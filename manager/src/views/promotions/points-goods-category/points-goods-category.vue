@@ -3,7 +3,6 @@
     <el-card>
       <div class="operation mb_10">
         <el-button type="primary" @click="addParent">添加积分商品分类</el-button>
-        <el-button @click="init">刷新</el-button>
       </div>
 
       <el-table

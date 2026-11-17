@@ -23,7 +23,7 @@
         <div class="log-content">{{ row.content }}</div>
         <div class="log-time">{{ row.createTime }}</div>
         <div class="log-point" :class="row.pointType === 'INCREASE' ? 'is-plus' : 'is-minus'">
-          <span v-if="row.pointType === 'INCREASE'">+</span>{{ row.variablePoint }}
+          <span v-if="row.pointType === 'INCREASE'">+</span><span v-else>-</span>{{ row.variablePoint }}
         </div>
       </div>
     </div>

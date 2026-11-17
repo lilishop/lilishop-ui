@@ -13,13 +13,7 @@
           >
             <div class="user-icon">
               <div class="user-img">
-                <img
-                  :src="userInfo.face"
-                  style="width: 100%; height: 100%"
-                  v-if="userInfo.face"
-                  alt
-                />
-                <el-avatar v-else :size="96" class="mb_10"><el-icon><User /></el-icon></el-avatar>
+                <el-avatar :src="userInfo.face" :size="96" class="mb_10"><el-icon><User /></el-icon></el-avatar>
               </div>
               <p>{{ userInfo.nickName }}</p>
             </div>

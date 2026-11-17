@@ -1,5 +1,15 @@
 <template>
   <div class="search">
+    <el-card class="mall-tab-card">
+      <el-tabs v-model="mallTab" class="mall-tabs">
+        <el-tab-pane label="积分商品列表" name="goods" />
+        <el-tab-pane label="积分商品分类" name="category" />
+        <el-tab-pane label="积分兑换券" name="coupons" />
+      </el-tabs>
+    </el-card>
+    <PointsGoodsCategory v-if="mallTab === 'category'" class="mt_10" />
+    <PointsCouponManage v-if="mallTab === 'coupons'" class="mt_10" />
+    <div v-show="mallTab === 'goods'" class="goods-pane mt_10">
     <el-card>
       <el-form
         ref="searchFormRef"
@@ -20,14 +30,14 @@
         <el-form-item label="积分区间">
           <el-input
             v-model="searchForm.pointsS"
-            placeholder="请输入开始区间"
+            placeholder="开始"
             clearable
             style="width: 110px"
           />
           <span style="margin: 0 6px">-</span>
           <el-input
             v-model="searchForm.pointsE"
-            placeholder="请输入结束区间"
+            placeholder="结束"
             clearable
             style="width: 110px"
           />
@@ -152,11 +162,15 @@
         />
       </div>
     </el-card>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { onMounted, ref } from "vue";
+import PointsGoodsCategory from '../points-goods-category/points-goods-category.vue';
+import PointsCouponManage from './PointsCouponManage.vue';
+const mallTab = ref('goods');
 import { useTable } from "@/utils/useTable";
 import { useRouter } from "vue-router";
 import {
@@ -281,6 +295,16 @@ function close(id) {
 </script>
 
 <style scoped>
+.mall-tab-card :deep(.el-card__body) {
+  padding-top: 8px;
+  padding-bottom: 0;
+}
+.mall-tabs :deep(.el-tabs__header) {
+  margin-bottom: 0;
+}
+.goods-pane > .el-card + .el-card {
+  margin-top: 10px;
+}
 .link-text {
   color: #409eff;
   cursor: pointer;

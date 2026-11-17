@@ -637,6 +637,7 @@ function handleSubmit() {
       if (params.couponType === "DISCOUNT") delete params.price;
       else delete params.couponDiscount;
       params.getType != "ACTIVITY" ? delete params.effectiveDays : "";
+      if (params.getType === "ACTIVITY") params.couponLimitNum = 0;
 
       if (rangeTimeType.value == 1) {
         params.rangeDayType = "FIXEDTIME";

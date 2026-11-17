@@ -2,44 +2,60 @@
   <div class="point-mall">
     <TopBar></TopBar>
     <SearchHeader></SearchHeader>
-    <cateNav></cateNav>
-    <h3 class="promotion-decorate">积分商品</h3>
-    <el-select @select="selectCate" size="small" class="cate-select-con" v-model="cateId">
-      <el-option v-for="(cate, index) in cateList" :value="cate.id" :key="index">{{cate.name}}</el-option>
-    </el-select>
-    <!-- 列表 -->
-    <div class="goods-list">
-      <empty v-if="goodsList.length === 0" />
-      <div
-        v-else
-        class="goods-show-info"
-        v-for="(item, index) in goodsList"
-        :key="index"
-        @click="goGoodsDetail(item.id)"
-      >
-        <div class="goods-show-img">
-          <img :src="itemThumbnail(item)" loading="lazy" decoding="async" />
+    <div class="mall-container">
+      <div class="mall-header">
+        <el-tabs v-model="mallTab" class="mall-tabs">
+          <el-tab-pane label="积分商品" name="goods" />
+          <el-tab-pane label="积分兑券" name="coupons" />
+        </el-tabs>
+        <el-select
+          v-if="mallTab === 'goods'"
+          v-model="cateId"
+          size="small"
+          class="cate-select-con"
+          placeholder="全部分类"
+          @change="selectCate"
+        >
+          <el-option v-for="cate in cateList" :key="cate.id" :label="cate.name" :value="cate.id" />
+        </el-select>
+      </div>
+      <PointsCouponMall v-if="mallTab === 'coupons'" />
+      <div v-show="mallTab === 'goods'">
+        <!-- 列表 -->
+        <div class="goods-list">
+          <empty v-if="goodsList.length === 0" />
+          <div
+            v-else
+            class="goods-show-info"
+            v-for="(item, index) in goodsList"
+            :key="index"
+            @click="goGoodsDetail(item.id)"
+          >
+            <div class="goods-show-img">
+              <img :src="itemThumbnail(item)" loading="lazy" decoding="async" />
+            </div>
+            <div class="goods-show-price">
+              <span>
+                <span class="seckill-price text-danger">{{item.points}}积分</span>
+              </span>
+            </div>
+            <div class="goods-show-detail">
+              <span>{{ itemGoodsName(item) }}</span>
+            </div>
+            <div class="goods-show-num">
+              已有<span>{{ item.commentNum || 0 }}</span>人评价
+            </div>
+            <div class="goods-show-seller">
+              <span>{{ item.storeName }}</span>
+            </div>
+          </div>
         </div>
-        <div class="goods-show-price">
-          <span>
-            <span class="seckill-price text-danger">{{item.points}}积分</span>
-          </span>
-        </div>
-        <div class="goods-show-detail">
-          <span>{{ itemGoodsName(item) }}</span>
-        </div>
-        <div class="goods-show-num">
-          已有<span>{{ item.commentNum || 0 }}</span>人评价
-        </div>
-        <div class="goods-show-seller">
-          <span>{{ item.storeName }}</span>
+        <div v-if="total > 0" class="page-size">
+          <el-pagination v-model:current-page="params.pageNumber" v-model:page-size="params.pageSize"
+            :total="total" @current-change="changePageNum"
+            @size-change="changePageSize" layout="total, sizes, prev, pager, next"></el-pagination>
         </div>
       </div>
-    </div>
-    <div class="page-size">
-      <el-pagination v-model:current-page="params.pageNumber" v-model:page-size="params.pageSize"
-        :total="total" @current-change="changePageNum"
-        @size-change="changePageSize" layout="total, sizes, prev, pager, next"></el-pagination>
     </div>
     <BaseFooter></BaseFooter>
   </div>
@@ -50,6 +66,8 @@ import TopBar from '@/components/indexDecorate/components/TopBar.vue';
 import SearchHeader from '@/components/indexDecorate/components/SearchHeader.vue';
 import { useRoute, useRouter } from "vue-router";
 import { pointGoods, pointGoodsCategory } from "@/api/promotion.js";
+import PointsCouponMall from './PointsCouponMall.vue';
+const mallTab = ref('goods');
 
 const route = useRoute();
 const router = useRouter();
@@ -104,11 +122,12 @@ function getCate() {
 }
 
 // 选择商品分类
-function selectCate(item) {
-  let cateId = item.value === 0 ? "" : item.value;
-  params.pointsGoodsCategoryId = cateId;
+function selectCate(val) {
+  const nextCateId = val === 0 || val === undefined || val === null ? "" : val;
+  params.pageNumber = 1;
+  params.pointsGoodsCategoryId = nextCateId;
   getList();
-  router.push({ query: { categoryId: cateId } });
+  router.push({ query: nextCateId ? { categoryId: nextCateId } : {} });
 }
 
 // 跳转商品详情
@@ -135,7 +154,36 @@ function changePageSize(val) {
 }
 </script>
 <style lang="scss" scoped>
+.mall-container {
+  max-width: 1200px;
+  margin: 16px auto 24px;
+  background: #fff;
+  border-radius: 10px;
+  padding: 12px 24px 24px;
+  box-sizing: border-box;
+}
+.mall-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #e4e7ed;
+  margin-bottom: 16px;
+}
+.mall-tabs {
+  flex: 1;
+}
+.mall-tabs :deep(.el-tabs__header) {
+  margin-bottom: 0;
+}
+.mall-tabs :deep(.el-tabs__nav-wrap::after) {
+  display: none;
+}
 @import '../../assets/styles/goodsList.scss';
+.goods-list,
+.page-size {
+  width: 100%;
+}
 .seckill-price {
   font-size: 18px;
 }
@@ -172,11 +220,7 @@ function changePageSize(val) {
   background-image: url('/src/assets/images/sprite@2x.png');
 }
 .cate-select-con{
-  display: block;
-  margin: 0 auto;
-  position: relative;
-  top: -60px;
-  left: 200px;
-  width: 100px;
+  width: 150px;
+  flex-shrink: 0;
 }
 </style>

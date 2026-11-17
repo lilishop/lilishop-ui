@@ -280,13 +280,6 @@ export const otherRouter = {
         import("@/views/promotions/points-goods/points-goods-edit.vue")
     },
     {
-      path: "promotions/manager-points-goods-category",
-      title: "积分商品分类",
-      name: "manager-points-goods-category",
-      component: () =>
-        import("@/views/promotions/points-goods-category/points-goods-category.vue")
-    },
-    {
       path: "promotions/add-kanJia-activity-goods",
       title: "添加砍价活动",
       name: "add-kanJia-activity-goods",
