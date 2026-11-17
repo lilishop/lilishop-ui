@@ -21,9 +21,6 @@
       <el-form-item label="AccessKey Secret" prop="imageOssAccessKeySecret">
         <el-input v-model.trim="formValidate.imageOssAccessKeySecret" type="password" show-password autocomplete="new-password" />
       </el-form-item>
-      <el-form-item>
-        <span class="desc">客户和客服的图片统一按会话所属店铺存储。支持 PNG、JPG、GIF、WebP，单张不超过10MB。四项均留空时无法发送图片，上传失败不会写入通用桶；持有图片链接即可查看。</span>
-      </el-form-item>
 
       <div class="label-btns">
         <el-button type="primary" @click="submit('formValidateRef')">保存</el-button>

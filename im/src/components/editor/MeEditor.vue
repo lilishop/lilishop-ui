@@ -76,10 +76,6 @@
       </el-main>
     </el-container>
 
-    <!-- 图片查看器 -->
-    <MeEditorImageView ref="imageViewerRef" v-model:show="imageViewer.isShow" :file="imageViewer.file"
-      @confirm="confirmUploadImage" />
-
     <MeEditorRecorder v-if="recorder" @close="recorder = false" />
 
     <!-- 代码块编辑器 -->
@@ -101,7 +97,6 @@
 import { computed, reactive, ref, watch } from "vue";
 import MeEditorEmoticon from "./MeEditorEmoticon";
 import MeEditorFileManage from "./MeEditorFileManage";
-import MeEditorImageView from "./MeEditorImageView";
 import MeEditorRecorder from "./MeEditorRecorder";
 import MeEditorVote from "./MeEditorVote";
 import TalkCodeBlock from "@/components/chat/TalkCodeBlock";
@@ -130,8 +125,6 @@ const popoverEmoticon = ref(null);
 const restFile = ref(null);
 const restFile2 = ref(null);
 const textarea = ref(null);
-// 模板 ref 原名 imageViewer，与下方 imageViewer 数据同名，改名避免互相覆盖
-const imageViewerRef = ref(null);
 const fileManageRef = ref(null);
 
 const talkUser = computed(() => dialogueStore.index_name);
@@ -140,14 +133,7 @@ const isGroupTalk = computed(() => dialogueStore.talk_type == 2);
 // 当前编辑的内容
 const editorText = ref("");
 
-// 图片查看器相关信息
-const imageViewer = reactive({
-  isShow: false,
-  file: null,
-});
-// 预览绑定原会话，上传期间切换会话后不发送，避免图片误发。
-let imageTalk = null;
-let imageTalkId = null;
+// 上传期间锁定并发，并绑定发起上传时的会话以防切换会话后误发。
 let uploadingImage = false;
 
 const codeBlock = reactive({
@@ -173,8 +159,6 @@ const sendtime = ref(0);
 const interval = ref(1000);
 
 watch(talkUser, (n_index_name) => {
-  imageViewer.isShow = false;
-  imageViewer.file = null;
   fileManageRef.value?.clear();
   editorText.value = getDraftText(n_index_name);
 });
@@ -189,7 +173,7 @@ function pasteImage(e) {
   let files = getPasteImgs(e);
   if (files.length == 0) return;
 
-  openImageViewer(files[0]);
+  sendImageFile(files[0]);
 }
 
 //拖拽上传图片回调方法
@@ -197,7 +181,7 @@ function dragPasteImage(e) {
   let files = getDragPasteImg(e);
   if (files.length == 0) return;
 
-  openImageViewer(files[0]);
+  sendImageFile(files[0]);
 }
 
 function inputEvent(e) {
@@ -231,7 +215,7 @@ function keydownEvent(e) {
 
 // 选择图片文件后回调方法
 function uploadImageChange(e) {
-  openImageViewer(e.target.files[0]);
+  sendImageFile(e.target.files[0]);
   restFile.value.value = null;
 }
 
@@ -244,7 +228,8 @@ function uploadFileChange(e) {
 
   let file = e.target.files[0];
   if (/\.(gif|jpg|jpeg|png|webp|GIF|JPG|PNG|WEBP)$/.test(file.name)) {
-    openImageViewer(file);
+    restFile2.value.value = null;
+    sendImageFile(file);
     return;
   }
 
@@ -261,8 +246,8 @@ function uploadFileChange(e) {
   fileManageRef.value?.upload(file);
 }
 
-// 打开图片查看器
-function openImageViewer(file) {
+// 校验图片后直接上传并发送，无需二次确认弹窗；上传期间切换会话则放弃发送。
+async function sendImageFile(file) {
   if (!file || uploadingImage) return;
   if (!props.talkId) {
     ElNotification.warning({ message: "会话尚未就绪，请稍后重试" });
@@ -276,10 +261,27 @@ function openImageViewer(file) {
     ElNotification.warning({ message: "图片不能大于10MB" });
     return;
   }
-  imageTalk = talkUser.value;
-  imageTalkId = props.talkId;
-  imageViewer.isShow = true;
-  imageViewer.file = file;
+  const targetTalk = talkUser.value;
+  const targetTalkId = props.talkId;
+  uploadingImage = true;
+  try {
+    const fileData = new FormData();
+    fileData.append("file", file);
+    fileData.append("talkId", targetTalkId);
+    const res = await ServeSendTalkImage(fileData);
+    if (res.code !== 200 || typeof res.result !== "string" || !/^https?:\/\//i.test(res.result)) {
+      throw new Error(res.message || "图片上传失败，请重试");
+    }
+    if (targetTalk !== talkUser.value || targetTalkId !== props.talkId) {
+      ElNotification.warning({ message: "会话已切换，图片未发送，请在目标会话重新选择" });
+      return;
+    }
+    emit("send-image", res.result);
+  } catch (error) {
+    ElNotification.error({ message: error.message || "图片上传失败，请重试" });
+  } finally {
+    uploadingImage = false;
+  }
 }
 
 // 代码块编辑器确认完成回调事件
@@ -301,36 +303,6 @@ function confirmCodeBlock(data) {
       });
     }
   });
-}
-
-// 上传返回地址后通过现有消息通道发送；失败保留预览以便重试。
-async function confirmUploadImage() {
-  if (uploadingImage) return;
-  const imageView = imageViewerRef.value;
-  const targetTalk = imageTalk;
-  const targetTalkId = imageTalkId;
-  uploadingImage = true;
-  try {
-    const fileData = new FormData();
-    fileData.append("file", imageViewer.file);
-    fileData.append("talkId", targetTalkId);
-    const res = await ServeSendTalkImage(fileData);
-    if (res.code !== 200 || typeof res.result !== "string" || !/^https?:\/\//i.test(res.result)) {
-      throw new Error(res.message || "图片上传失败，请重试");
-    }
-    if (targetTalk !== talkUser.value || targetTalkId !== props.talkId || !imageViewer.isShow) {
-      ElNotification.warning({ message: "会话已切换，图片未发送，请在目标会话重新选择" });
-      return;
-    }
-    emit("send-image", res.result);
-    imageView.loading = false;
-    imageView.closeBox();
-  } catch (error) {
-    ElNotification.error({ message: error.message || "图片上传失败，请重试" });
-  } finally {
-    uploadingImage = false;
-    imageView.loading = false;
-  }
 }
 
 // 选中表情包回调事件
