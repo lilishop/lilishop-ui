@@ -1,5 +1,5 @@
 <!--
-  管理端-满额活动列表页（支持满减活动 FULL_MINUS、满折活动 FULL_RATE、满赠活动 FULL_GIFT）
+  管理端-满额活动列表页（支持满减活动 FULL_MINUS、满折活动 FULL_RATE、满赠活动 FULL_GIFT、多件优惠 FULL_COUNT_MINUS）
   @author Bulbasaur
   @since 2026-11-09
 -->
@@ -62,7 +62,7 @@
       >
         <el-table-column prop="promotionName" label="活动名称" min-width="140" show-overflow-tooltip />
         <el-table-column prop="storeName" label="店铺名称" min-width="120" show-overflow-tooltip />
-        <el-table-column label="阶梯优惠规则" min-width="240" show-overflow-tooltip>
+        <el-table-column label="优惠规则" min-width="240" show-overflow-tooltip>
           <template #default="{ row }">
             <span v-if="row">{{ formatRowRules(row) }}</span>
           </template>
@@ -120,7 +120,7 @@ import { Message, Modal } from "@/utils/message";
 
 const props = defineProps({
   /**
-   * 固定活动子类型（FULL_MINUS-满减，FULL_RATE-满折，FULL_GIFT-满赠）
+   * 固定活动子类型（FULL_MINUS-满减，FULL_RATE-满折，FULL_GIFT-满赠，FULL_COUNT_MINUS-满件减钱）
    */
   defaultActivityType: {
     type: String,
@@ -137,6 +137,8 @@ const currentActivityType = computed(() => {
   }
   const routePath = String(route.path || "");
   const routeName = String(route.name || "");
+  if (routePath.includes("single-reduction") || routeName.includes("single-reduction")) return "SINGLE_REDUCTION";
+  if (routePath.includes("full-count-minus") || routeName.includes("full-count-minus")) return "FULL_COUNT_MINUS";
   if (routePath.includes("full-rate") || routeName.includes("full-rate")) {
     return "FULL_RATE";
   }
@@ -152,6 +154,7 @@ const tableRef = ref(null);
 const selectDate = ref([]);
 const total = ref(0);
 const loading = ref(false);
+let queryVersion = 0;
 const searchForm = reactive({
   pageNumber: 1,
   pageSize: 20,
@@ -176,6 +179,8 @@ function resolveRowType(row) {
 
 function activityTypeText(row) {
   const type = resolveRowType(row);
+  if (type === "SINGLE_REDUCTION") return "单品立减";
+  if (type === "FULL_COUNT_MINUS") return "多件优惠";
   if (type === "FULL_RATE") return "满折";
   if (type === "FULL_GIFT") return "满赠";
   return "满减";
@@ -197,6 +202,8 @@ function formatRowRules(row) {
         const type = resolveRowType(row);
         return rules
           .map((r) => {
+            if (type === "SINGLE_REDUCTION") return `每件立减${r.fullMinus}元`;
+            if (type === "FULL_COUNT_MINUS") return `满${r.fullNum}件减${r.fullMinus}元`;
             if (type === "FULL_RATE") return `满${r.fullMoney}元打${r.fullRate}折`;
             if (type === "FULL_GIFT") {
               const count = Array.isArray(r.giftItems) ? r.giftItems.length : 1;
@@ -270,6 +277,7 @@ function handleSearch() {
   getDataList();
 }
 function getDataList() {
+  const version = ++queryVersion;
   loading.value = true;
   if (selectDate.value && selectDate.value[0] && selectDate.value[1]) {
     searchForm.startTime = selectDate.value[0].getTime();
@@ -283,11 +291,15 @@ function getDataList() {
     activityType: currentActivityType.value,
   };
   getFullDiscountList(query).then((res) => {
-    loading.value = false;
+    if (version !== queryVersion) return;
     if (res.success) {
       data.value = res.result.records;
       total.value = res.result.total;
     }
+  }).catch(() => {
+    if (version === queryVersion) Message.error("活动列表加载失败，请点击搜索重试");
+  }).finally(() => {
+    if (version === queryVersion) loading.value = false;
   });
 }
 function view(row) {

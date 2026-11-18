@@ -84,7 +84,7 @@
             <img :src="item.thumbnail || item.small" loading="lazy" decoding="async" alt=""/>
           </div>
           <div class="goods-show-price">
-            <span class="seckill-price text-danger">{{ $filters.unitPrice(item.price, "￥") }}</span>
+            <span class="seckill-price text-danger">{{ $filters.unitPrice($filters.goodsDisplayPrice(item), "￥") }}</span>
           </div>
           <div class="goods-show-detail">
             <span>{{ item.goodsName }}</span>

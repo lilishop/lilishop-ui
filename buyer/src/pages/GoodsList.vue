@@ -52,7 +52,7 @@
               </div>
               <div class="goods-show-price">
                 <span>
-                  <span class="seckill-price text-danger">{{ $filters.unitPrice(item.price, "￥") }}</span>
+                  <span class="seckill-price text-danger">{{ $filters.unitPrice($filters.goodsDisplayPrice(item), "￥") }}</span>
                 </span>
               </div>
               <div class="goods-show-detail">

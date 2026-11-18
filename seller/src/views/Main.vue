@@ -132,6 +132,8 @@ const currentPageTitle = computed(() => {
   if (route.name === "full-discount-detail") {
     const type = route.query?.activityType;
     const isDetail = Boolean(route.query?.id);
+    if (type === "SINGLE_REDUCTION") return isDetail ? "单品立减活动详情" : "添加单品立减活动";
+    if (type === "FULL_COUNT_MINUS") return isDetail ? "多件优惠活动详情" : "添加多件优惠活动";
     if (type === "FULL_GIFT") return isDetail ? "满赠活动详情" : "添加满赠活动";
     if (type === "FULL_RATE") return isDetail ? "满折活动详情" : "添加满折活动";
     return isDetail ? "满减活动详情" : "添加满减活动";

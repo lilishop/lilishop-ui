@@ -1,5 +1,5 @@
 <!--
-  商家端-满减/满折/满赠活动新增、编辑与详情页（支持 1~3 级阶梯，满赠每阶梯最多 3 个赠品 × 1~10 件）
+  商家端-满减/满折/满赠/多件优惠活动新增、编辑与详情页（支持 1~3 级阶梯，满赠每阶梯最多 3 个赠品 × 1~10 件）
   @author Bulbasaur
   @since 2026-11-09
 -->
@@ -26,16 +26,19 @@
 
       <el-card class="section-card" shadow="never">
         <template #header>
-          <span class="section-title">阶梯优惠设置（共 {{ form.ruleList.length }} 级阶梯）</span>
+          <span class="section-title">{{ isSingleReduction ? "单品立减规则" : `阶梯优惠设置（共 ${form.ruleList.length} 级阶梯）` }}</span>
         </template>
         <el-descriptions border :column="1">
           <el-descriptions-item
             v-for="(tier, idx) in form.ruleList"
             :key="idx"
-            :label="`第 ${idx + 1} 级阶梯`"
+            :label="isSingleReduction ? '每件优惠' : `第 ${idx + 1} 级阶梯`"
           >
-            <template v-if="form.activityType === 'FULL_MINUS'">
-              满 <strong>{{ tier.fullMoney }}</strong> 元，立减现金
+            <template v-if="isSingleReduction">
+              每件立减 <strong style="color: #f56c6c">{{ tier.fullMinus }}</strong> 元
+            </template>
+            <template v-else-if="['FULL_MINUS', 'FULL_COUNT_MINUS'].includes(form.activityType)">
+              满 <strong>{{ isCountMinus ? tier.fullNum : tier.fullMoney }}</strong> {{ isCountMinus ? "件" : "元" }}，立减现金
               <strong style="color: #f56c6c">{{ tier.fullMinus }}</strong> 元
             </template>
             <template v-else-if="form.activityType === 'FULL_RATE'">
@@ -59,7 +62,7 @@
               </div>
             </template>
           </el-descriptions-item>
-          <el-descriptions-item label="适用商品范围">
+          <el-descriptions-item v-if="!isSingleReduction" label="适用商品范围">
             {{ form.scopeType === "ALL" ? "全品类" : "指定商品" }}
           </el-descriptions-item>
         </el-descriptions>
@@ -150,9 +153,9 @@
       <el-card class="section-card" shadow="never">
         <template #header>
           <div class="tier-card-header">
-            <span class="section-title">阶梯优惠设置（最多支持 3 级阶梯）</span>
+            <span class="section-title">{{ isSingleReduction ? "单品立减规则" : "阶梯优惠设置（最多支持 3 级阶梯）" }}</span>
             <el-button
-              v-if="form.ruleList.length < 3"
+              v-if="!isSingleReduction && form.ruleList.length < 3"
               type="primary"
               @click="addTier"
             >
@@ -167,7 +170,7 @@
           class="tier-block"
         >
           <div class="tier-block-title">
-            <span>第 {{ tierIdx + 1 }} 级阶梯</span>
+            <span>{{ isSingleReduction ? "每件减额" : `第 ${tierIdx + 1} 级阶梯` }}</span>
             <el-button
               v-if="form.ruleList.length > 1"
               type="danger"
@@ -178,7 +181,16 @@
             </el-button>
           </div>
 
-          <el-form-item label="优惠门槛" required>
+          <el-alert v-if="isCountMinus && tierIdx === 0" type="info" :closable="false"
+            title="活动商品可混买累计件数；仅享满足的最高档优惠，减一次、不循环，最多减至商品可优惠金额。" style="margin-bottom: 16px" />
+          <el-form-item v-if="isCountMinus" label="优惠门槛" required>
+            <span class="inline-prefix">满</span>
+            <el-input-number v-model="tier.fullNum" :min="2" :max="999999" :precision="0"
+              :controls="false" placeholder="购买件数" style="width: 180px" />
+            <span class="inline-suffix">件</span>
+            <span class="describe">须大于上一级阶梯件数</span>
+          </el-form-item>
+          <el-form-item v-else-if="!isSingleReduction" label="优惠门槛" required>
             <span class="inline-prefix">满</span>
             <el-input-number
               v-model="tier.fullMoney"
@@ -186,7 +198,7 @@
               :max="99999999"
               :precision="2"
               :step="10"
-              controls-position="right"
+              :controls="false"
               placeholder="门槛金额"
               style="width: 180px"
             />
@@ -195,7 +207,7 @@
           </el-form-item>
 
           <!-- 满减活动专属字段 -->
-          <el-form-item v-if="form.activityType === 'FULL_MINUS'" label="优惠金额" required>
+          <el-form-item v-if="['FULL_MINUS', 'FULL_COUNT_MINUS', 'SINGLE_REDUCTION'].includes(form.activityType)" :label="isSingleReduction ? '每件减额' : '优惠金额'" required>
             <span class="inline-prefix">减</span>
             <el-input-number
               v-model="tier.fullMinus"
@@ -203,12 +215,12 @@
               :max="99999999"
               :precision="2"
               :step="5"
-              controls-position="right"
+              :controls="false"
               placeholder="立减金额"
               style="width: 180px"
             />
             <span class="inline-suffix">元</span>
-            <span class="describe">须小于当前阶梯门槛，且随阶梯递增</span>
+            <span class="describe">{{ isSingleReduction ? "立减金额需低于所选商品售价（最多两位小数），购买多件按件叠加立减" : isCountMinus ? "优惠金额随阶梯递增，最多保留两位小数" : "须小于当前阶梯门槛，且随阶梯递增" }}</span>
           </el-form-item>
 
           <!-- 满折活动专属字段 -->
@@ -220,7 +232,7 @@
               :max="9.9"
               :step="0.1"
               :precision="1"
-              controls-position="right"
+              :controls="false"
               placeholder="优惠折扣"
               style="width: 180px"
             />
@@ -275,7 +287,7 @@
                       :max="10"
                       :step="1"
                       :precision="0"
-                      controls-position="right"
+                      :controls="false"
                       style="width: 130px"
                     />
                   </template>
@@ -290,7 +302,7 @@
           </el-form-item>
         </div>
 
-        <el-form-item label="适用范围" prop="scopeType" style="margin-top: 16px">
+        <el-form-item v-if="!isSingleReduction" label="适用范围" prop="scopeType" style="margin-top: 16px">
           <el-radio-group v-model="form.scopeType" :disabled="fieldDisabled">
             <el-radio-button value="ALL">全品类</el-radio-button>
             <el-radio-button value="PORTION_GOODS">指定商品</el-radio-button>
@@ -300,7 +312,11 @@
           </span>
         </el-form-item>
 
-        <el-form-item style="width: 100%" v-if="form.scopeType === 'PORTION_GOODS'">
+        <el-form-item
+          :label="isSingleReduction ? '参与商品' : ''"
+          style="width: 100%; margin-top: 16px"
+          v-if="form.scopeType === 'PORTION_GOODS'"
+        >
           <div v-if="!fieldDisabled" style="display: flex; margin-bottom: 10px">
             <el-button type="primary" @click="openSkuList">选择商品</el-button>
             <el-button type="danger" plain style="margin-left: 10px" @click="delSelectGoods">
@@ -389,9 +405,12 @@ const route = useRoute();
 const router = useRouter();
 
 const id = ref(route.query.id);
+const copyId = ref(route.query.copyId);
 const initialActivityType = String(route.query.activityType || "FULL_MINUS");
 
 function createEmptyTier(activityType) {
+  if (activityType === "SINGLE_REDUCTION") return { fullMinus: 10 };
+  if (activityType === "FULL_COUNT_MINUS") return { fullNum: 2, fullMinus: 10 };
   if (activityType === "FULL_RATE") {
     return { fullMoney: 100, fullRate: 9.0 };
   }
@@ -406,7 +425,7 @@ function createEmptyTier(activityType) {
 
 const form = ref({
   activityType: initialActivityType,
-  scopeType: "ALL",
+  scopeType: initialActivityType === "SINGLE_REDUCTION" ? "PORTION_GOODS" : "ALL",
   promotionGoodsList: [],
   promotionStatus: "NEW",
   description: "",
@@ -435,7 +454,12 @@ const fieldDisabled = computed(() => {
   return !!id.value && form.value.promotionStatus !== "NEW";
 });
 
+const isSingleReduction = computed(() => form.value.activityType === "SINGLE_REDUCTION");
+const isCountMinus = computed(() => form.value.activityType === "FULL_COUNT_MINUS");
+
 const activityTypeLabel = computed(() => {
+  if (isSingleReduction.value) return "单品立减";
+  if (isCountMinus.value) return "多件优惠";
   if (form.value.activityType === "FULL_RATE") return "满折活动";
   if (form.value.activityType === "FULL_GIFT") return "满赠活动";
   return "满减活动";
@@ -449,7 +473,9 @@ const activityTagType = computed(() => {
 
 onMounted(() => {
   if (id.value) {
-    getDetail();
+    getDetail(id.value, false);
+  } else if (copyId.value) {
+    getDetail(copyId.value, true);
   } else {
     const now = new Date();
     form.value.rangeTime = [now, new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)];
@@ -460,7 +486,9 @@ function addTier() {
   if (form.value.ruleList.length >= 3) return;
   const lastTier = form.value.ruleList[form.value.ruleList.length - 1];
   const nextMoney = lastTier && lastTier.fullMoney ? Number(lastTier.fullMoney) + 100 : 200;
-  if (form.value.activityType === "FULL_RATE") {
+  if (isCountMinus.value) {
+    form.value.ruleList.push({ fullNum: Number(lastTier.fullNum || 2) + 1, fullMinus: Number(lastTier.fullMinus || 10) + 10 });
+  } else if (form.value.activityType === "FULL_RATE") {
     const prevRate = lastTier && lastTier.fullRate ? Number(lastTier.fullRate) : 9.0;
     const nextRate = Math.max(0.1, Number((prevRate - 1.0).toFixed(1)));
     form.value.ruleList.push({ fullMoney: nextMoney, fullRate: nextRate });
@@ -567,14 +595,36 @@ function normalizeDetailRules(data) {
   data.ruleList = rules;
 }
 
-function getDetail() {
-  getFullDiscountById(id.value).then((res) => {
+function getDetail(targetId = id.value, isCopy = false) {
+  getFullDiscountById(targetId).then((res) => {
     const data = res.result;
     if (data.scopeType === "ALL") {
       data.promotionGoodsList = [];
     }
     normalizeDetailRules(data);
-    data.rangeTime = [new Date(data.startTime), new Date(data.endTime)];
+    if (isCopy) {
+      const now = new Date();
+      delete data.id;
+      delete data.createTime;
+      delete data.updateTime;
+      delete data.startTime;
+      delete data.endTime;
+      data.promotionStatus = "NEW";
+      data.promotionName = data.promotionName ? `${data.promotionName}-副本` : "";
+      data.rangeTime = [now, new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)];
+      if (Array.isArray(data.promotionGoodsList)) {
+        data.promotionGoodsList = data.promotionGoodsList.map((item) => {
+          const cloned = { ...item };
+          delete cloned.id;
+          delete cloned.promotionId;
+          delete cloned.startTime;
+          delete cloned.endTime;
+          return cloned;
+        });
+      }
+    } else {
+      data.rangeTime = [new Date(data.startTime), new Date(data.endTime)];
+    }
     form.value = data;
     if (data.activityType && route.query.activityType !== data.activityType) {
       router.replace({
@@ -584,7 +634,21 @@ function getDetail() {
   });
 }
 
+/** 校验单品每件减额或阶梯规则；单品规则不带金额/件数门槛。 */
 function validateTiers(activityType, ruleList) {
+  if (activityType === "SINGLE_REDUCTION") {
+    const amount = Number(ruleList?.[0]?.fullMinus);
+    if (ruleList?.length !== 1 || !Number.isFinite(amount) || amount <= 0 || amount > 99999999
+      || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001) {
+      Message.warning("请设置有效的每件减额，最多保留两位小数");
+      return false;
+    }
+    if ((form.value.promotionGoodsList || []).some(goods => amount >= Number(goods.price))) {
+      Message.warning("每件减额必须小于所有参与SKU的售价");
+      return false;
+    }
+    return true;
+  }
   if (!Array.isArray(ruleList) || ruleList.length < 1 || ruleList.length > 3) {
     Message.warning("请配置 1 至 3 级阶梯优惠");
     return false;
@@ -596,24 +660,25 @@ function validateTiers(activityType, ruleList) {
   for (let i = 0; i < ruleList.length; i++) {
     const tier = ruleList[i];
     const label = `第 ${i + 1} 级阶梯`;
-    const money = Number(tier.fullMoney);
-    if (!money || money <= 0 || money > 99999999) {
-      Message.warning(`${label}：请填写有效的优惠门槛金额`);
+    const countMinus = activityType === "FULL_COUNT_MINUS";
+    const money = Number(countMinus ? tier.fullNum : tier.fullMoney);
+    if (!Number.isFinite(money) || (countMinus ? !Number.isInteger(money) || money < 2 || money > 999999 : money <= 0 || money > 99999999)) {
+      Message.warning(`${label}：${countMinus ? "购买件数须为2~999999的整数" : "请填写有效的优惠门槛金额"}`);
       return false;
     }
     if (i > 0 && money <= prevMoney) {
-      Message.warning(`${label}：优惠门槛金额必须大于上一级阶梯（>${prevMoney}元）`);
+      Message.warning(`${label}：优惠门槛必须大于上一级阶梯（>${prevMoney}${countMinus ? "件" : "元"}）`);
       return false;
     }
     prevMoney = money;
 
-    if (activityType === "FULL_MINUS") {
+    if (activityType === "FULL_MINUS" || countMinus) {
       const minus = Number(tier.fullMinus);
-      if (!minus || minus <= 0) {
+      if (!Number.isFinite(minus) || minus <= 0 || minus > 99999999 || Math.abs(minus * 100 - Math.round(minus * 100)) > 0.000001) {
         Message.warning(`${label}：请填写有效的优惠金额`);
         return false;
       }
-      if (minus >= money) {
+      if (!countMinus && minus >= money) {
         Message.warning(`${label}：优惠金额必须小于当前阶梯门槛金额`);
         return false;
       }
@@ -662,6 +727,60 @@ function validateTiers(activityType, ruleList) {
   return true;
 }
 
+/** 将表单统一转换为活动接口参数，保存与预览共用，避免两条路径的范围或规则不一致。 */
+function buildActivityParams() {
+  if (!form.value.rangeTime?.[0] || !form.value.rangeTime?.[1] || !form.value.ruleList?.length
+    || !Number.isFinite(new Date(form.value.rangeTime[0]).getTime()) || !Number.isFinite(new Date(form.value.rangeTime[1]).getTime())) return null;
+  const params = JSON.parse(JSON.stringify(form.value));
+  params.startTime = unixToDate(new Date(form.value.rangeTime[0]).getTime() / 1000);
+  params.endTime = unixToDate(new Date(form.value.rangeTime[1]).getTime() / 1000);
+
+  if (params.scopeType === "ALL") {
+    delete params.promotionGoodsList;
+    params.scopeId = "";
+    params.number = -1;
+  } else {
+    const scopeId = [];
+    params.number = 1;
+    params.promotionGoodsList.forEach((e) => {
+      e.startTime = params.startTime;
+      e.endTime = params.endTime;
+      scopeId.push(e.skuId);
+    });
+    params.scopeId = scopeId.toString();
+  }
+
+  // 同步首档冗余字段以保持接口兼容
+  const firstTier = params.ruleList[0];
+  params.fullMoney = isCountMinus.value || isSingleReduction.value ? 0 : firstTier.fullMoney;
+  if (["FULL_MINUS", "FULL_COUNT_MINUS", "SINGLE_REDUCTION"].includes(params.activityType)) {
+    params.fullMinusFlag = true;
+    params.fullMinus = firstTier.fullMinus;
+    params.fullRateFlag = false;
+    params.giftFlag = false;
+  } else if (params.activityType === "FULL_RATE") {
+    params.fullMinusFlag = false;
+    params.fullRateFlag = true;
+    params.fullRate = firstTier.fullRate;
+    params.giftFlag = false;
+  } else if (params.activityType === "FULL_GIFT") {
+    params.fullMinusFlag = false;
+    params.fullRateFlag = false;
+    params.giftFlag = true;
+    params.giftId = (firstTier.giftItems || []).map((g) => g.skuId).join(",");
+  }
+  params.rulesJson = JSON.stringify(params.ruleList);
+
+  delete params.rangeTime;
+  if (!id.value) {
+    delete params.id;
+  } else {
+    delete params.updateTime;
+  }
+
+  return params;
+}
+
 function handleSubmit() {
   formRef.value.validate((valid) => {
     if (!valid) return;
@@ -669,57 +788,14 @@ function handleSubmit() {
       return;
     }
 
-    const params = JSON.parse(JSON.stringify(form.value));
-    params.startTime = unixToDate(form.value.rangeTime[0] / 1000);
-    params.endTime = unixToDate(form.value.rangeTime[1] / 1000);
-
-    if (
-      params.scopeType === "PORTION_GOODS" &&
-      (!params.promotionGoodsList || params.promotionGoodsList.length === 0)
-    ) {
+    if (form.value.scopeType === "PORTION_GOODS" && !form.value.promotionGoodsList?.length) {
       Message.warning("请选择指定商品");
       return;
     }
-    if (params.scopeType === "ALL") {
-      delete params.promotionGoodsList;
-      params.number = -1;
-    } else {
-      const scopeId = [];
-      params.number = 1;
-      params.promotionGoodsList.forEach((e) => {
-        e.startTime = params.startTime;
-        e.endTime = params.endTime;
-        scopeId.push(e.skuId);
-      });
-      params.scopeId = scopeId.toString();
-    }
-
-    // 同步首档冗余字段以保持接口兼容
-    const firstTier = params.ruleList[0];
-    params.fullMoney = firstTier.fullMoney;
-    if (params.activityType === "FULL_MINUS") {
-      params.fullMinusFlag = true;
-      params.fullMinus = firstTier.fullMinus;
-      params.fullRateFlag = false;
-      params.giftFlag = false;
-    } else if (params.activityType === "FULL_RATE") {
-      params.fullMinusFlag = false;
-      params.fullRateFlag = true;
-      params.fullRate = firstTier.fullRate;
-      params.giftFlag = false;
-    } else if (params.activityType === "FULL_GIFT") {
-      params.fullMinusFlag = false;
-      params.fullRateFlag = false;
-      params.giftFlag = true;
-      params.giftId = (firstTier.giftItems || []).map((g) => g.skuId).join(",");
-    }
-    params.rulesJson = JSON.stringify(params.ruleList);
-
-    delete params.rangeTime;
-    if (!id.value) {
-      delete params.id;
-    } else {
-      delete params.updateTime;
+    const params = buildActivityParams();
+    if (!params) {
+      Message.warning("请完善活动时间和优惠规则");
+      return;
     }
 
     submitLoading.value = true;

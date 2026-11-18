@@ -32,7 +32,7 @@
           <div class="goods-desc">{{ item.desc }}</div>
         </div>
         <div class="goods-price">
-          {{ $filters.unitPrice(item.price, "￥") }}
+          {{ $filters.unitPrice($filters.goodsDisplayPrice(item), "￥") }}
         </div>
         <!-- 查看 -->
         <div class="white-shadow">

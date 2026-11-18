@@ -118,36 +118,22 @@
                   <p>
                     {{ goods.goodsSku.goodsName }}
                   </p>
-                  <template
-                    v-for="(promotion, promotionIndex) in goods.promotions"
-                  >
-                    <div
-                      class="promotion"
-                      :key="promotionIndex"
-                      v-if="promotion.promotionType === 'SECKILL'"
-                    >
-                      <span>秒杀</span>
-                      <promotion
-                        :time="promotion.endTime"
-                        type="cart"
-                      ></promotion>
-                    </div>
-                  </template>
-                  <template
-                    v-for="(promotion, promotionIndex) in goods.promotions"
-                  >
-                    <div
-                      class="promotion"
-                      :key="promotionIndex"
-                      v-if="promotion.promotionType === 'FULL_DISCOUNT'"
-                    >
-                      <span>满优惠活动</span>
-                      <promotion
-                        :time="promotion.endTime"
-                        type="cart"
-                      ></promotion>
-                    </div>
-                  </template>
+                  <div class="promotion" v-if="getSeckill(goods)">
+                    <span>秒杀</span>
+                    <promotion
+                      :time="getSeckill(goods).endTime"
+                      type="cart"
+                    ></promotion>
+                  </div>
+                  <div class="promotion" v-if="getFullDiscount(goods)">
+                    <span>{{ getFullDiscountTag(goods) }}</span>
+                  </div>
+                  <div class="promotion" v-if="getSingleReduction(goods)">
+                    <span>单品立减</span>
+                    <p v-if="getSingleReduction(goods).fullMinus">
+                      每件立减{{ getSingleReduction(goods).fullMinus }}元
+                    </p>
+                  </div>
                 </div>
               </div>
               <div class="width_150 cart-col-price">
@@ -398,6 +384,48 @@ function clearCart() {
       });
     },
   });
+}
+// 获取商品绑定的秒杀活动
+function getSeckill(goods) {
+  const map = goods?.promotionMap;
+  if (map) {
+    const key = Object.keys(map).find((k) => k.startsWith("SECKILL-"));
+    if (key && map[key]) return map[key];
+  }
+  return Array.isArray(goods?.promotions)
+    ? goods.promotions.find((p) => p && p.promotionType === "SECKILL") || null
+    : null;
+}
+// 获取商品绑定的满额/多件优惠活动
+function getFullDiscount(goods) {
+  const map = goods?.promotionMap;
+  if (map) {
+    const key = Object.keys(map).find((k) => k.startsWith("FULL_DISCOUNT-"));
+    if (key && map[key]) return map[key];
+  }
+  return Array.isArray(goods?.promotions)
+    ? goods.promotions.find((p) => p && p.promotionType === "FULL_DISCOUNT") || null
+    : null;
+}
+// 获取满额/多件优惠标签文本
+function getFullDiscountTag(goods) {
+  const fd = getFullDiscount(goods);
+  if (!fd) return "满减";
+  if (fd.activityType === "FULL_COUNT_MINUS") return "多件优惠";
+  if (fd.activityType === "FULL_RATE") return "满折";
+  if (fd.activityType === "FULL_GIFT") return "满赠";
+  return "满减";
+}
+// 获取商品绑定的单品立减活动
+function getSingleReduction(goods) {
+  const map = goods?.promotionMap;
+  if (map) {
+    const key = Object.keys(map).find((k) => k.startsWith("SINGLE_REDUCTION-"));
+    if (key && map[key]) return map[key];
+  }
+  return Array.isArray(goods?.promotions)
+    ? goods.promotions.find((p) => p && p.promotionType === "SINGLE_REDUCTION") || null
+    : null;
 }
 // 跳转支付页面
 function pay() {
@@ -887,18 +915,22 @@ onMounted(() => {
 }
 .promotion {
   display: flex;
-  margin-top: 5px;
-  margin-left: 5px;
+  align-items: center;
+  margin-top: 6px;
+  line-height: 1.4;
   > span {
+    display: inline-block;
     border: 1px solid $theme_color;
     color: $theme_color;
-    font-size: 14px;
+    font-size: 12px;
+    line-height: 18px;
     border-radius: 2px;
-    padding: 0 2px;
+    padding: 0 6px;
   }
   > p {
-    font-size: 14px;
-    margin-left: 10px;
+    font-size: 12px;
+    line-height: 20px;
+    margin: 0 0 0 8px;
     color: #999;
   }
 }

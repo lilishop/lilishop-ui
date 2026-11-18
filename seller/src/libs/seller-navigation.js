@@ -41,6 +41,8 @@ export function flattenNavigation(menus) {
 }
 
 const FULL_DISCOUNT_DETAIL_MENUS = {
+  SINGLE_REDUCTION: ["store-single-reduction", "single-reduction", "full-discount", "full-cut"],
+  FULL_COUNT_MINUS: ["store-full-count-minus", "full-count-minus", "full-discount", "full-cut"],
   FULL_GIFT: ["store-full-gift", "full-gift", "full-discount", "full-cut"],
   FULL_RATE: ["store-full-rate", "full-rate", "full-discount", "full-cut"],
   FULL_MINUS: ["full-discount", "full-cut"],

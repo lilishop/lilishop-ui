@@ -61,20 +61,21 @@
     <el-card shadow="never" class="info-card mt_10">
       <div class="section-header">
         <span class="section-indicator"></span>
-        <span class="section-title">阶梯优惠规则</span>
-        <span class="section-badge">共 {{ (form.ruleList || []).length }} 级阶梯（仅生效满足的最高一级）</span>
+        <span class="section-title">{{ form.activityType === "SINGLE_REDUCTION" ? "单品立减规则" : "阶梯优惠规则" }}</span>
+        <span v-if="form.activityType !== 'SINGLE_REDUCTION'" class="section-badge">共 {{ (form.ruleList || []).length }} 级阶梯（仅生效满足的最高一级）</span>
       </div>
 
       <el-descriptions :column="1" border class="custom-descriptions">
         <el-descriptions-item
           v-for="(tier, idx) in form.ruleList || []"
           :key="idx"
-          :label="`第 ${idx + 1} 级阶梯`"
+          :label="form.activityType === 'SINGLE_REDUCTION' ? '每件优惠' : `第 ${idx + 1} 级阶梯`"
         >
-          <span class="money-highlight font-mono font-semibold">
-            满 ¥ {{ Number(tier.fullMoney || 0).toFixed(2) }}
+          <span v-if="form.activityType !== 'SINGLE_REDUCTION'" class="money-highlight font-mono font-semibold">
+            <template v-if="form.activityType === 'FULL_COUNT_MINUS'">满 {{ tier.fullNum }} 件</template>
+            <template v-else>满 ¥ {{ Number(tier.fullMoney || 0).toFixed(2) }}</template>
           </span>
-          <template v-if="form.activityType === 'FULL_MINUS'">
+          <template v-if="['FULL_MINUS', 'FULL_COUNT_MINUS', 'SINGLE_REDUCTION'].includes(form.activityType)">
             <el-tag size="small" effect="light" type="danger" class="ml_10">减现金</el-tag>
             <span class="money-highlight font-mono font-semibold ml_10">
               立减 ¥ {{ Number(tier.fullMinus || 0).toFixed(2) }}
@@ -198,6 +199,8 @@ const form = ref({
 const giftList = ref([]);
 
 const activityTypeTitle = computed(() => {
+  if (form.value.activityType === "SINGLE_REDUCTION") return "单品立减";
+  if (form.value.activityType === "FULL_COUNT_MINUS") return "多件优惠";
   if (form.value.activityType === "FULL_RATE") return "满折活动";
   if (form.value.activityType === "FULL_GIFT") return "满赠活动";
   return "满减活动";

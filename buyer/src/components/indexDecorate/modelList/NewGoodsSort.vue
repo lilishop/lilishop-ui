@@ -64,7 +64,7 @@
             </div>
           </div>
           <p>{{ item.name }}</p>
-          <p>{{ $filters.unitPrice(item.price, "￥") }}</p>
+          <p>{{ $filters.unitPrice($filters.goodsDisplayPrice(item), "￥") }}</p>
         </div>
       </div>
     </div>

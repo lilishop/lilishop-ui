@@ -65,3 +65,13 @@ export function secrecyMobile (mobile) {
   }
   return mobile.replace(/(\d{3})(\d{4})(\d{4})/, '$1****$3');
 }
+
+/**
+ * 读取商品列表展示价格，单品立减使用服务端活动价，其他类型保留当前售价。
+ * @param {object} goods 商品或SKU索引
+ * @returns {number|string} 展示价格（元）
+ */
+export function goodsDisplayPrice(goods) {
+  const hasSingle = goods?.promotionMap && Object.keys(goods.promotionMap).some(key => key.startsWith('SINGLE_REDUCTION-'));
+  return hasSingle && Number(goods.promotionPrice) > 0 ? goods.promotionPrice : goods?.price;
+}

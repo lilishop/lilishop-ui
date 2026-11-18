@@ -76,11 +76,12 @@
             <!-- 秒杀价格 -->
             <div
               class="item-price-row"
-              v-if="skuDetail.promotionPrice && promotionMap['SECKILL']"
+              v-if="skuDetail.promotionPrice && (promotionMap['SECKILL'] || promotionMap['SINGLE_REDUCTION'])"
             >
               <p>
                 <span class="item-price-title" v-if="promotionMap['SECKILL']"
                   >秒杀价</span>
+                <span class="item-price-title" v-else>立减价</span>
                 <span class="item-price">{{ $filters.unitPrice(skuDetail.promotionPrice, "￥") }}</span>
                 <span class="item-price-old">{{ $filters.unitPrice(skuDetail.price, "￥") }}</span>
               </p>
@@ -143,9 +144,13 @@
           </div>
 
           <!-- 促销活动行（满减/满折/满赠、拼团） -->
-          <div class="promo-item-row" v-if="promotionMap['FULL_DISCOUNT'] || promotionMap['PINTUAN']">
+          <div class="promo-item-row" v-if="promotionMap['FULL_DISCOUNT'] || promotionMap['PINTUAN'] || promotionMap['SINGLE_REDUCTION']">
             <span class="promo-title">促&emsp;销</span>
             <div class="promo-content-column">
+              <div class="promo-activity-entry" v-if="promotionMap['SINGLE_REDUCTION']">
+                <span class="promo-badge">单品立减</span>
+                <span class="promo-desc">每件立减{{ promotionMap['SINGLE_REDUCTION'].fullMinus }}元</span>
+              </div>
               <!-- 满减/满折/满赠 -->
               <div class="promo-activity-entry" v-if="promotionMap['FULL_DISCOUNT']">
                 <span class="promo-badge">{{ getFullDiscountTag(promotionMap['FULL_DISCOUNT']) }}</span>
@@ -360,7 +365,7 @@ const currentImg = computed(() => {
 /** 是否包含有效促销/优惠（优惠券、满减/满折/满赠、拼团） */
 const hasPromotions = computed(() => {
   const hasCoupon = Array.isArray(promotionMap.value?.COUPON) && promotionMap.value.COUPON.length > 0;
-  const hasFullDiscount = !!promotionMap.value?.FULL_DISCOUNT;
+  const hasFullDiscount = !!promotionMap.value?.FULL_DISCOUNT || !!promotionMap.value?.SINGLE_REDUCTION;
   const hasPintuan = !!promotionMap.value?.PINTUAN;
   return hasCoupon || hasFullDiscount || hasPintuan;
 });
@@ -536,6 +541,7 @@ function pointPay() {
 
 function getFullDiscountTag(fd) {
   if (!fd) return "满优惠";
+  if (fd.activityType === "FULL_COUNT_MINUS") return "多件优惠";
   if (fd.activityType === "FULL_RATE") return "满折";
   if (fd.activityType === "FULL_GIFT") return "满赠";
   if (fd.activityType === "FULL_MINUS") return "满减";
@@ -557,6 +563,7 @@ function formatFullDiscountDesc(fd) {
   if (Array.isArray(rules) && rules.length > 0) {
     return rules
       .map((rule) => {
+        if (fd.activityType === "FULL_COUNT_MINUS") return `满${rule.fullNum}件减${rule.fullMinus}元`;
         if (fd.activityType === "FULL_RATE") {
           return `满${rule.fullMoney}元打${rule.fullRate}折`;
         }
