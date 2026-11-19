@@ -290,12 +290,11 @@
           </div>
           <div class="goods-actions">
             <template v-if="!isGiftItem(goods)">
-              <button
-                v-if="goods.commentStatus == 'UNFINISHED'"
-                type="button"
-                class="comment-text"
+              <el-button
+                v-if="canEvaluateGoods(goods)"
+                size="small"
                 @click="comment(order.order.sn, goodsIndex)"
-              >评价</button>
+              >评价</el-button>
               <el-button
                 v-if="
                   order.order?.orderStatus !== 'CANCELLED' &&
@@ -308,12 +307,7 @@
                 >投诉</el-button
               >
               <el-button
-                v-if="
-                  !isECouponOrder &&
-                  order.order?.orderStatus !== 'CANCELLED' &&
-                  (goods.afterSaleStatus.includes('NOT_APPLIED') ||
-                    goods.afterSaleStatus.includes('PART_AFTER_SALE'))
-                "
+                v-if="canApplyGoodsAfterSale(goods)"
                 @click="applyAfterSale(goods.sn)"
                 size="small"
                 >申请售后</el-button
@@ -750,6 +744,27 @@ function isGiftItem(goods) {
   return goods.promotionType === 'GIFT' || (Number(goods.flowPrice) === 0 && goods.promotionType === 'GIFT');
 }
 
+/** 订单完成且商品尚未评价时显示入口；赠品沿用原有不单独评价的规则。 */
+function canEvaluateGoods(goods) {
+  return !isGiftItem(goods) &&
+    order.value.order?.orderStatus === 'COMPLETED' &&
+    goods?.commentStatus === 'UNFINISHED';
+}
+
+/**
+ * 售后入口遵循服务端商品售后状态，取消、未支付、全部退款、卡密及提货卡兑换订单不展示。
+ * 虚拟核销商品仍可申请；最终可退金额和资格由售后接口校验。
+ */
+function canApplyGoodsAfterSale(goods) {
+  const currentOrder = order.value.order;
+  return !isGiftItem(goods) && !isECouponOrder.value &&
+    currentOrder?.payStatus === 'PAID' &&
+    currentOrder.orderStatus !== 'CANCELLED' &&
+    !currentOrder.pickupCardId &&
+    goods?.isRefund !== 'ALL_REFUND' &&
+    ['NOT_APPLIED', 'PART_AFTER_SALE'].includes(goods?.afterSaleStatus);
+}
+
 function applyAfterSale(sn) {
   // 申请售后
   router.push({ name: "ApplyAfterSale", query: { sn: sn } });
@@ -1031,16 +1046,6 @@ onMounted(() => {
   flex-direction: column;
   align-items: flex-end;
   gap: 6px;
-
-  .comment-text {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: $theme_color;
-    font-size: 14px;
-    line-height: 22px;
-    cursor: pointer;
-  }
 
   .el-button {
     margin: 0;
