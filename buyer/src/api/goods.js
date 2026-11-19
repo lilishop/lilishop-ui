@@ -53,15 +53,6 @@ export function getCategory (parentId) {
   });
 }
 
-// 当前拼团活动未成团会员
-export function pintuanMembers (pintuanId) {
-  return request({
-    url: `/buyer/promotion/pintuan/${pintuanId}/members`,
-    method: Method.GET,
-    needToken: false
-  });
-}
-
 /**
  * 获取搜索热词
  * @param {Number} count 获取搜索热词数量

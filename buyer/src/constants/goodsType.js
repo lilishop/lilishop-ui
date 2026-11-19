@@ -2,7 +2,7 @@
  * 卡密商品（E_COUPON / 电子卡券）— 买家端公共常量与工具
  *
  * 与 VIRTUAL_GOODS（核销型虚拟）区分：E_COUPON 常规促销走 BUY_NOW，
- * 特殊活动走 PINTUAN / POINTS / KANJIA；禁止 CART / VIRTUAL。
+ * 特殊活动走 POINTS / KANJIA；禁止 CART / VIRTUAL。
  * 需求：lilishop/docs/requirements/card-key-goods-v4.md · M-02
  *
  * @author Mike
@@ -16,7 +16,6 @@ export const E_COUPON_MAX_BUY_NUM = 999;
 
 /** 常规立即购买（秒杀/满减/券等） */
 export const E_COUPON_CART_BUY_NOW = "BUY_NOW";
-export const E_COUPON_CART_PINTUAN = "PINTUAN";
 export const E_COUPON_CART_POINTS = "POINTS";
 export const E_COUPON_CART_KANJIA = "KANJIA";
 
@@ -52,16 +51,14 @@ export function getECouponMaxBuyNum(sku) {
  * 解析 E_COUPON 结算 cartType / way
  * @param {object} opts
  * @param {string} [opts.routeWay] 路由 query.way
- * @param {'BUY_NOW'|'PINTUAN'|'POINTS'|'KANJIA'} [opts.action] 用户点击的购买入口
+ * @param {'BUY_NOW'|'POINTS'|'KANJIA'} [opts.action] 用户点击的购买入口
  */
 export function resolveECouponCartType({ routeWay, action } = {}) {
-  if (action === E_COUPON_CART_PINTUAN) return E_COUPON_CART_PINTUAN;
   if (action === E_COUPON_CART_POINTS) return E_COUPON_CART_POINTS;
   if (action === E_COUPON_CART_KANJIA) return E_COUPON_CART_KANJIA;
   if (action === E_COUPON_CART_BUY_NOW) return E_COUPON_CART_BUY_NOW;
   const way = routeWay ? String(routeWay).toUpperCase() : "";
   if (way === "KANJIA") return E_COUPON_CART_KANJIA;
-  if (way === "PINTUAN") return E_COUPON_CART_PINTUAN;
   if (way === "POINT" || way === "POINTS") return E_COUPON_CART_POINTS;
   return E_COUPON_CART_BUY_NOW;
 }
@@ -70,9 +67,9 @@ export function resolveECouponCartType({ routeWay, action } = {}) {
 export function createEmptyPromotionMap() {
   return {
     SECKILL: null,
+    SINGLE_REDUCTION: null,
     FULL_DISCOUNT: null,
     COUPON: [],
-    PINTUAN: null,
     KANJIA: null,
   };
 }

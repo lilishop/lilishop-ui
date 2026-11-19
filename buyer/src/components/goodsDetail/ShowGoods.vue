@@ -143,8 +143,8 @@
             </div>
           </div>
 
-          <!-- 促销活动行（满减/满折/满赠、拼团） -->
-          <div class="promo-item-row" v-if="promotionMap['FULL_DISCOUNT'] || promotionMap['PINTUAN'] || promotionMap['SINGLE_REDUCTION']">
+          <!-- 促销活动行（满减/满折/满赠、单品立减） -->
+          <div class="promo-item-row" v-if="promotionMap['FULL_DISCOUNT'] || promotionMap['SINGLE_REDUCTION']">
             <span class="promo-title">促&emsp;销</span>
             <div class="promo-content-column">
               <div class="promo-activity-entry" v-if="promotionMap['SINGLE_REDUCTION']">
@@ -155,15 +155,6 @@
               <div class="promo-activity-entry" v-if="promotionMap['FULL_DISCOUNT']">
                 <span class="promo-badge">{{ getFullDiscountTag(promotionMap['FULL_DISCOUNT']) }}</span>
                 <span class="promo-desc">{{ formatFullDiscountDesc(promotionMap['FULL_DISCOUNT']) }}</span>
-              </div>
-              <!-- 拼团 -->
-              <div class="promo-activity-entry" v-if="promotionMap['PINTUAN']">
-                <span class="promo-badge">拼团</span>
-                <span class="promo-desc">
-                  拼团价
-                  <span class="promo-price-text">{{ $filters.unitPrice(promotionMap["PINTUAN"].price, "￥") }}</span>
-                  ，多人拼单更实惠
-                </span>
               </div>
             </div>
           </div>
@@ -249,14 +240,6 @@
                 >
                 <el-button
                   class="goods-action-btn is-solid"
-                  v-if="promotionMap['PINTUAN']"
-                  :loading="loadingPintuan"
-                  :disabled="isOutOfStock"
-                  @click="pintuanBuy"
-                  >拼团购买</el-button
-                >
-                <el-button
-                  class="goods-action-btn is-solid"
                   :loading="loading1"
                   :disabled="isOutOfStock"
                   @click="buyNow"
@@ -304,7 +287,6 @@ import {
   resolveECouponCartType,
   eCouponAfterSaleHint,
   E_COUPON_CART_BUY_NOW,
-  E_COUPON_CART_PINTUAN,
   E_COUPON_CART_POINTS,
 } from "@/constants/goodsType";
 
@@ -336,12 +318,11 @@ const promotionMap = ref(createEmptyPromotionMap());
 const formatList = ref([]); // 选择商品品类的数组
 const loading = ref(false); // 立即购买loading
 const loading1 = ref(false); // 加入购物车loading
-const loadingPintuan = ref(false);
 const isCollected = ref(false); // 是否收藏
 const skuList = ref([]); // formatSku 中赋值（原 data 未声明）
 
 // startCheckout 通过字符串 key 操作对应 loading
-const loadings = { loading, loading1, loadingPintuan };
+const loadings = { loading, loading1 };
 
 const currentMedia = computed(() => mediaList.value[mediaIndex.value] || null);
 const isCurrentVideo = computed(() => currentMedia.value?.type === "video");
@@ -362,12 +343,11 @@ const currentImg = computed(() => {
   return item.type === "video" ? item.poster : item.url || item;
 });
 
-/** 是否包含有效促销/优惠（优惠券、满减/满折/满赠、拼团） */
+/** 是否包含 PC 支持的促销/优惠（优惠券、满减/满折/满赠、单品立减） */
 const hasPromotions = computed(() => {
   const hasCoupon = Array.isArray(promotionMap.value?.COUPON) && promotionMap.value.COUPON.length > 0;
   const hasFullDiscount = !!promotionMap.value?.FULL_DISCOUNT || !!promotionMap.value?.SINGLE_REDUCTION;
-  const hasPintuan = !!promotionMap.value?.PINTUAN;
-  return hasCoupon || hasFullDiscount || hasPintuan;
+  return hasCoupon || hasFullDiscount;
 });
 
 
@@ -529,10 +509,6 @@ function addShoppingCartBtn() {
 
 function buyNow() {
   startCheckout(E_COUPON_CART_BUY_NOW, "loading1");
-}
-
-function pintuanBuy() {
-  startCheckout(E_COUPON_CART_PINTUAN, "loadingPintuan");
 }
 
 function pointPay() {
@@ -707,6 +683,7 @@ function handleReceiveCoupon(id) {
   });
 }
 
+/** 仅接收 PC 支持的促销类型，切换 SKU 时清理旧活动。 */
 function promotion() {
   promotionMap.value = createEmptyPromotionMap();
   if (!props.detail || !props.detail.promotionMap) return false;
@@ -721,8 +698,6 @@ function promotion() {
       }
       promotionMap.value.COUPON.push(props.detail.promotionMap[keysArr[i]]);
     } else if (Object.prototype.hasOwnProperty.call(promotionMap.value, key)) {
-      promotionMap.value[key] = props.detail.promotionMap[keysArr[i]];
-    } else {
       promotionMap.value[key] = props.detail.promotionMap[keysArr[i]];
     }
   }
@@ -1063,11 +1038,6 @@ onBeforeUnmount(() => {
   color: #333;
   line-height: 22px;
   word-break: break-all;
-}
-
-.promo-price-text {
-  color: $theme_color;
-  font-weight: 600;
 }
 
 .coupon-tags {
