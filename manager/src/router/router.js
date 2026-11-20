@@ -229,6 +229,10 @@ export const otherRouter = {
       component: () => import("@/views/member/paid/settings.vue")
     },
     {
+      path: "payment-success-settings", title: "支付成功页", name: "payment-success-settings",
+      component: () => import("@/views/promotions/payment-success/index.vue")
+    },
+    {
       path: "paid-member-records", title: "付费记录", name: "paid-member-records",
       component: () => import("@/views/member/paid/records.vue")
     },

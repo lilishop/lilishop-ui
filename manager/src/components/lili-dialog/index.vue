@@ -67,6 +67,7 @@
 
 <script setup>
 import { ref } from "vue";
+import { ElMessage } from "element-plus";
 import goodsDialog from "./goods-dialog";
 import linkDialog from "./link-dialog";
 
@@ -104,6 +105,10 @@ function clickOK() {
   if (goodsFlag.value) {
     emit("selectedGoodsData", goodsData.value);
   } else {
+    if (!linkData.value) {
+      ElMessage.warning("请选择链接");
+      return;
+    }
     emit("selectedLink", linkData.value);
   }
   clickClose();
@@ -118,6 +123,8 @@ function open(type, mutiple) {
     }
   } else {
     goodsFlag.value = false;
+    // 清空上次弹窗草稿，避免取消后再次打开时误提交旧选择。
+    linkData.value = "";
   }
 }
 // 关闭组件
@@ -169,6 +176,10 @@ defineExpose({
 </style>
 
 <style lang="scss">
+/* 装修与推广共用链接选择器，窄窗口下保持弹窗及底部操作区完整可见。 */
+.link-selector-dialog {
+  max-width: calc(100vw - 40px);
+}
 /* 商品选择器弹窗全局尺寸与布局增强 */
 .goods-selector-dialog {
   max-width: 1360px;
