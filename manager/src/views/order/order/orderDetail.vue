@@ -44,7 +44,6 @@
         </div>
 
         <div class="header-actions">
-          <el-button v-if="allowOperation.editPrice" size="default" @click="modifyPrice">调整价格</el-button>
           <el-button v-if="allowOperation.editConsignee" size="default" plain type="primary" @click="editAddress">
             修改收件信息
           </el-button>
@@ -507,20 +506,6 @@
       </div>
     </el-card>
 
-    <!-- 弹窗：修改金额 -->
-    <el-dialog v-model="modal" title="调整订单金额" width="480px" destroy-on-close>
-      <el-form ref="modifyPriceFormRef" :model="modifyPriceForm" label-width="90px" :rules="modifyPriceValidate">
-        <el-form-item label="调整后金额" prop="price">
-          <el-input-number v-model="modifyPriceForm.price" :min="0" :max="999999" :precision="2" style="width: 180px" />
-          <span class="ml_10">元</span>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="modal = false">关闭</el-button>
-        <el-button type="primary" @click="modifyPriceSubmit">确定调整</el-button>
-      </template>
-    </el-dialog>
-
     <!-- 弹窗：取消订单 -->
     <el-dialog v-model="orderCancelModal" title="取消订单" width="480px" destroy-on-close>
       <el-form ref="orderCancelFormRef" :model="orderCancelForm" label-width="90px" :rules="orderCancelValidate">
@@ -855,7 +840,6 @@ defineOptions({ name: "orderDetail" });
 const route = useRoute();
 const router = useRouter();
 
-const modifyPriceFormRef = ref(null);
 const orderCancelFormRef = ref(null);
 const addressFormRef = ref(null);
 const map = ref(null);
@@ -874,18 +858,11 @@ const orderInfo = ref({
   orderLogs: [],
 });
 const appointmentExt = ref({});
-const modal = ref(false);
 const orderLogDrawer = ref(false);
 
-const modifyPriceForm = reactive({ price: 0 });
 const orderCancelForm = reactive({ reason: "" });
 const orderCancelModal = ref(false);
 
-const modifyPriceValidate = {
-  price: [
-    { required: true, message: "请输入合法的订单金额", trigger: "change" },
-  ],
-};
 
 const orderCancelValidate = {
   reason: [{ required: true, message: "取消原因不能为空", trigger: "blur" }],
@@ -1254,25 +1231,6 @@ function parseFormAnswerGroups(formAnswerJson) {
         .filter((row) => row.value !== "" && row.value != null);
     })
     .filter((rows) => rows.length);
-}
-
-function modifyPrice() {
-  modifyPriceForm.price = orderInfo.value.order.flowPrice || 0;
-  modal.value = true;
-}
-
-function modifyPriceSubmit() {
-  modifyPriceFormRef.value.validate((valid) => {
-    if (valid) {
-      API_Order.updateOrderPrice(sn.value, modifyPriceForm).then((res) => {
-        if (res.success) {
-          ElMessage.success("修改订单金额成功");
-          modal.value = false;
-          getDataList();
-        }
-      });
-    }
-  });
 }
 
 function selectedRegion(val) {

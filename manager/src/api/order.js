@@ -102,10 +102,6 @@ export const orderDetail = (sn) => {
   return getRequest(`/order/order/${sn}`)
 }
 
-//  修改订单价格
-export const updateOrderPrice = (sn, params) => {
-  return putRequest(`/order/order/update/${sn}/price`, params)
-}
 
 // 获取订单日志
 export const getOrderLog = (params) => {

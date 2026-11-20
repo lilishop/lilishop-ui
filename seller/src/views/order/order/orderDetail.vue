@@ -3,7 +3,6 @@
     <div>
       <el-card style="height: 60px">
         <div class="order-toolbar">
-          <el-button v-if="allowOperation.editPrice" @click="modifyPrice">调整价格</el-button>
           <el-button v-if="showDelivery && allowOperation.editConsignee" @click="editAddress">修改收货地址</el-button>
           <el-button
             v-if="showDelivery && (allowOperation.showLogistics || orderPackages.length > 0)"
@@ -499,17 +498,6 @@
       </el-card>
     </div>
 
-    <el-dialog v-model="modal" title="修改金额" width="530px">
-      <el-form ref="modifyPriceFormRef" :model="modifyPriceForm" label-width="100px" :rules="modifyPriceValidate" @submit.prevent>
-        <el-form-item label="订单金额" prop="orderPrice">
-          <el-input-number v-model="modifyPriceForm.orderPrice" :min="0.01" :max="99999" style="width: 100%" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="modal = false">关闭</el-button>
-        <el-button type="primary" @click="modifyPriceSubmit">调整</el-button>
-      </template>
-    </el-dialog>
 
     <el-dialog v-model="sellerRemarkModal" title="编辑备注" width="530px">
       <el-form ref="modifyRemarkFormRef" :model="modifyRemarkForm" label-width="100px">
@@ -1012,7 +1000,6 @@ const route = useRoute();
 const router = useRouter();
 
 // 模板 ref（与表单 data 同名的改为 xxxRef，避免互相覆盖）
-const modifyPriceFormRef = ref(null);
 const modifyRemarkFormRef = ref(null);
 const addressFormRef = ref(null);
 const faceSheetFormRef = ref(null);
@@ -1052,11 +1039,6 @@ const orderInfo = ref({
     priceDetailDTO: {},
   },
 });
-const modal = ref(false);
-//调整价格表单
-const modifyPriceForm = reactive({
-  orderPrice: 0,
-});
 const modifyRemarkForm = reactive({
   sellerRemark: "",
 });
@@ -1072,17 +1054,6 @@ const fulfillForm = ref({
   deliveryNumMap: {},
 });
 const orderPackages = ref([]);
-//验证要调整的订单金额
-const modifyPriceValidate = {
-  orderPrice: [
-    { required: true, message: "请输入大于等于0或小于99999的合法金额" },
-    {
-      pattern: /^\d+(\.(([1-9])|(0[1-9])|([\d^0]\d)))?$/,
-      message: "请输入大于0小于9999的合法金额",
-      trigger: "change",
-    },
-  ],
-};
 
 const addressModal = ref(false);
 const printModal = ref(false);
@@ -1600,23 +1571,6 @@ function getDataDetail () {
         autoOpenFulfill.value = false;
         nextTick(() => openFulfill(route.query.fulfillMode));
       }
-    }
-  });
-}
-function modifyPrice () {
-  modifyPriceForm.orderPrice = orderInfo.value.order.flowPrice;
-  modal.value = true;
-}
-function modifyPriceSubmit () {
-  modifyPriceFormRef.value.validate((valid) => {
-    if (valid) {
-      API_Order.modifyOrderPrice(sn.value, modifyPriceForm).then((res) => {
-        if (res.success) {
-          Message.success("修改订单金额成功");
-          modal.value = false;
-          getDataDetail();
-        }
-      });
     }
   });
 }

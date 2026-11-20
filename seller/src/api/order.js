@@ -45,10 +45,6 @@ export const orderPay = sn => {
   return postRequest(`/order/order/${sn}/pay`);
 };
 
-// 调整订单金额
-export const modifyOrderPrice = (sn, params) => {
-  return putRequest(`/order/order/update/${sn}/price`, params);
-};
 
 // 修改订单备注
 export const modifyOrderRemark = (sn, params) => {
