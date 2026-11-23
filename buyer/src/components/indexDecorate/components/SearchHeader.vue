@@ -276,7 +276,7 @@ const cartBtnStyle = computed(() => {
         align-items: flex-end;
         gap: 4px;
         margin-bottom: 0px;
-        padding-left: 2px;
+        padding-left: 0;
         z-index: 2;
 
         .tab-item {
