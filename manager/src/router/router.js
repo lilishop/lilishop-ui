@@ -106,7 +106,14 @@ export const otherRouter = {
       path: "apply-goods",
       title: "商品审核列表",
       name: "apply-goods",
-      component: () => import("@/views/goods/goods-info/goodsApply.vue")
+      // 保留旧地址及路由名，统一进入商品列表待审核页签。
+      redirect: (to) => ({ name: "manager-goods", query: { ...to.query, goodsStatus: "TOBEAUDITED" } })
+    },
+    {
+      path: "applyGoods",
+      name: "applyGoods",
+      // 兼容旧动态菜单名及已保存的页签。
+      redirect: (to) => ({ name: "manager-goods", query: { ...to.query, goodsStatus: "TOBEAUDITED" } })
     },
     {
       path: "manager-goods",

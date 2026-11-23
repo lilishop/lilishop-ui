@@ -301,6 +301,10 @@ const rangeTitle = computed(() => {
 
 // 路由跳转
 function navigateTo(name) {
+  if (name === "applyGoods") {
+    router.push({ name: "manager-goods", query: { goodsStatus: "TOBEAUDITED" } });
+    return;
+  }
   router.push({
     name,
   });

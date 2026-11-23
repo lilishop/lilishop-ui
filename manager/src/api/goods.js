@@ -154,10 +154,6 @@ export const addGoodsGroupItems = (groupId, goodsIds) => {
         goodsIds: Array.isArray(goodsIds) ? goodsIds.join(",") : goodsIds,
     })
 }
-//  获取待审核商品分页列表
-export const getAuthGoodsListData = (params) => {
-    return getRequest('/goods/goods/auth/list', params)
-}
 //  审核商品
 export const authGoods = (params) => {
   return putRequest(`/goods/goods/auth`, params,{

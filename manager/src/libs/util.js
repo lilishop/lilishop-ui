@@ -2,6 +2,7 @@ import lazyLoading from "./lazyLoading.js";
 import { getRouter } from "./router-holder";
 import { useAppStore } from "@/stores/app";
 import Cookies from "js-cookie";
+import { mergeGoodsAuditMenus } from "./goods-audit-menu";
 
 let util = {};
 
@@ -325,7 +326,7 @@ util.initRouter = function() {
 // 添加所有顶部导航栏下的菜单路由
 util.initAllMenuData = function(constRoutes, data) {
   let allMenuData = [];
-  data.forEach(e => {
+  mergeGoodsAuditMenus(data).forEach(e => {
     if (e.level == 0) {
       e.children.forEach(item => {
         allMenuData.push(item);
@@ -339,7 +340,7 @@ util.initAllMenuData = function(constRoutes, data) {
 util.initMenuData = function(data) {
   const appStore = useAppStore();
   const menuRoutes = [];
-  let menuData = data;
+  let menuData = mergeGoodsAuditMenus(data);
   // 顶部菜单 —— 首页固定置顶
   let navList = [{ name: 'home_index', title: '首页' }];
   menuData.forEach(e => {

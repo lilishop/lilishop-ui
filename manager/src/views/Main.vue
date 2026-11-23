@@ -68,7 +68,8 @@
     >
       <div class="single-page">
         <router-view v-slot="{ Component }">
-          <component :is="Component" v-if="Component" :key="$route.fullPath" />
+          <!-- 商品页签通过 query 同步；保持列表实例，避免切换页签时丢失搜索条件。 -->
+          <component :is="Component" v-if="Component" :key="['managerGoods', 'manager-goods'].includes($route.name) ? $route.name : $route.fullPath" />
         </router-view>
       </div>
     </div>

@@ -291,7 +291,8 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useTable } from "@/utils/useTable";
 import {
   getGoodsListData,
@@ -307,6 +308,8 @@ import { unitPrice, customRouterPush } from "@/utils/filters";
 
 defineOptions({ name: "goods" });
 const emit = defineEmits(["delete-schedule"]);
+const route = useRoute();
+const router = useRouter();
 const props = defineProps({
   scheduledStatus: { type: String, default: "SCHEDULED_UPPER" },
   scheduledOnly: { type: Boolean, default: false },
@@ -329,7 +332,12 @@ const auditModalVisible = ref(false);
 const auditSubmitLoading = ref(false);
 const currentAuditGoods = ref(null);
 const submitLoading = ref(false);
-const currentStatus = ref(props.scheduledOnly ? props.scheduledStatus : "ALL");
+/** 仅接受商品列表公开页签状态，定时列表仍由自身参数控制。 */
+function routeGoodsStatus() {
+  const status = route.query.goodsStatus;
+  return ["UPPER", "DOWN", "TOBEAUDITED", "REFUSE"].includes(status) ? status : "ALL";
+}
+const currentStatus = ref(props.scheduledOnly ? props.scheduledStatus : routeGoodsStatus());
 
 const { loading, data, total, searchForm, getDataList, handleSearch, resetSearch } = useTable(
   getGoodsListData,
@@ -497,8 +505,12 @@ function showDetail(v) {
   });
 }
 
-// 商品状态筛选
-function goodsStatusClick(name) {
+/**
+ * 切换商品状态并清空跨状态勾选，页签写入 URL 以支持待办跳转与历史导航。
+ * @param {string} name 页签状态
+ * @param {boolean} syncRoute 路由监听触发时为 false，避免重复导航
+ */
+function goodsStatusClick(name, syncRoute = true) {
   if (name === "ALL" || name === "" || name === undefined || name === null) {
     delete searchForm.goodsStatus;
     currentStatus.value = "ALL";
@@ -510,7 +522,20 @@ function goodsStatusClick(name) {
   clearTableSelection();
   searchForm.pageNumber = 1;
   getDataList();
+  if (!props.scheduledOnly && syncRoute) {
+    const query = { ...route.query };
+    if (currentStatus.value === "ALL") delete query.goodsStatus;
+    else query.goodsStatus = currentStatus.value;
+    router.replace({ query });
+  }
 }
+
+// 页面复用或浏览器前进后退时同步页签；忽略缓存页面离开后的其他路由。
+watch(() => [route.name, route.query.goodsStatus], () => {
+  if (props.scheduledOnly || !["managerGoods", "manager-goods"].includes(route.name)) return;
+  const status = routeGoodsStatus();
+  if (status !== currentStatus.value) goodsStatusClick(status, false);
+});
 function examine(v, authFlag) {
   // 审核商品
   let examine = "通过";

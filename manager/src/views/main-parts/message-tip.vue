@@ -60,6 +60,10 @@ const value = computed(() => {
 });
 
 function navigateTo(name) {
+  if (name === "applyGoods") {
+    router.push({ name: "manager-goods", query: { goodsStatus: "TOBEAUDITED" } });
+    return;
+  }
   if (name === "withdrawApply") {
     router.push({ name: "withdrawApply", query: { applyStatus: "APPLY" } });
     return;
