@@ -38,6 +38,7 @@ export const otherRouter = {
   redirect: "/home",
   component: Main,
   children: [
+    { path: "goods-arrival", name: "goods-arrival", title: "缺货登记", meta: { title: "缺货登记" }, component: () => import("@/views/goods/arrival/arrivalManage.vue") },
     {
       path: "messageTemplate",
       title: "消息模板",

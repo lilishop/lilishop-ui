@@ -230,9 +230,10 @@
           >
             <div class="item-select-column">
               <div class="add-buy-car">
+                <ArrivalNotice :sku="skuDetail" />
                 <el-button
                   class="goods-action-btn"
-                  v-if="!isECouponGoods && skuDetail.goodsType !== 'VIRTUAL_GOODS'"
+                  v-if="!showArrivalNotice && !isECouponGoods && skuDetail.goodsType !== 'VIRTUAL_GOODS'"
                   :loading="loading"
                   :disabled="isOutOfStock"
                   @click="addShoppingCartBtn"
@@ -240,6 +241,7 @@
                 >
                 <el-button
                   class="goods-action-btn is-solid"
+                  v-if="!showArrivalNotice"
                   :loading="loading1"
                   :disabled="isOutOfStock"
                   @click="buyNow"
@@ -268,6 +270,7 @@ import { useRoute, useRouter } from "vue-router";
 import { Message } from "@/utils/message";
 import { StarFilled } from '@element-plus/icons-vue';
 import Promotion from "./Promotion.vue";
+import ArrivalNotice from './ArrivalNotice.vue';
 import DPlayer from "dplayer";
 import storage from "@/plugins/storage.js";
 import {
@@ -280,6 +283,7 @@ import { addCartGoods } from "@/api/cart.js";
 import playIcon from "@/assets/iconfont/play.svg";
 /** 卡密商品（E_COUPON）判定与库存工具，见 @/constants/goodsType */
 import {
+  canShowArrivalNotice,
   isECoupon,
   getECouponStock,
   getECouponMaxBuyNum,
@@ -377,6 +381,9 @@ const isOutOfStock = computed(() => {
   }
   return (Number(skuDetail.value.quantity) || 0) <= 0;
 });
+
+/** 与到货提醒共用资格规则，缺货登记及购买入口互斥，随当前SKU响应式更新。 */
+const showArrivalNotice = computed(() => canShowArrivalNotice(skuDetail.value, route.query.way));
 
 watch(
   () => props.detail,

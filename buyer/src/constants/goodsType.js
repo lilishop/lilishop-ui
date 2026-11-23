@@ -11,6 +11,18 @@
 export const E_COUPON_GOODS_TYPE = "E_COUPON";
 export const E_COUPON_ORDER_TYPE = "E_COUPON";
 
+/**
+ * 判断详情页是否展示到货提醒，供提醒入口及购买按钮共用，切换SKU时保持互斥。
+ * @param {object} sku 当前规格
+ * @param {string} routeWay 当前购买方式，积分购买不提供到货提醒
+ * @returns {boolean} 是否支持缺货登记
+ */
+export function canShowArrivalNotice(sku, routeWay) {
+  return Boolean(sku?.id && ['PHYSICAL_GOODS', 'VIRTUAL_GOODS'].includes(sku.goodsType)
+    && sku.authFlag === 'PASS' && sku.marketEnable === 'UPPER' && Number(sku.quantity) <= 0
+    && routeWay !== 'POINT');
+}
+
 /** 单次购买数量上限（O-09 默认：min(quantity, 999)） */
 export const E_COUPON_MAX_BUY_NUM = 999;
 

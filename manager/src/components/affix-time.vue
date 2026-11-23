@@ -1,6 +1,7 @@
 <template>
   <div>
     <div class="breadcrumb">
+      <template v-if="!storeOnly">
       <span
         v-for="(item, index) in dateList"
         :key="index"
@@ -25,13 +26,14 @@
           />
         </el-select>
       </div>
+      </template>
       <div v-if="!closeShop" class="shop-list">
         <el-select
           v-model="storeId"
           placeholder="店铺查询"
           clearable
           filterable
-          style="width: 200px; margin-left: 10px"
+          :style="{ width: '200px', marginLeft: storeOnly ? '0' : '10px' }"
           @change="changeshop"
         >
           <el-option
@@ -47,11 +49,16 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { getShopListData } from "@/api/shops.js";
 
-defineProps(["closeShop"]);
-const emit = defineEmits(["selected"]);
+// storeOnly复用概览统计的店铺下拉筛选；默认模式保持既有日期、店铺与selected事件行为。
+const props = defineProps({
+  closeShop: { type: Boolean, default: false },
+  storeOnly: { type: Boolean, default: false },
+  modelValue: { type: String, default: "" },
+});
+const emit = defineEmits(["selected", "update:modelValue"]);
 
 const month = ref("");
 const selectedWay = ref({
@@ -59,7 +66,7 @@ const selectedWay = ref({
   selected: true,
   searchType: "LAST_SEVEN",
 });
-const storeId = ref("");
+const storeId = ref(props.storeOnly ? props.modelValue || "" : "");
 const dates = ref([]);
 const params = ref({
   pageNumber: 1,
@@ -82,7 +89,7 @@ const shopTotal = ref(0);
 const shopsData = ref([]);
 
 onMounted(() => {
-  getFiveYears();
+  if (!props.storeOnly) getFiveYears();
   getShopList();
 });
 
@@ -96,8 +103,13 @@ function getShopList() {
 }
 function changeshop() {
   selectedWay.value.storeId = storeId.value;
+  if (props.storeOnly) emit("update:modelValue", storeId.value || "");
   emit("selected", selectedWay.value);
 }
+// 外部重置只同步纯店铺模式，不影响统计页自行维护的日期和店铺筛选。
+watch(() => props.modelValue, value => {
+  if (props.storeOnly) storeId.value = value || "";
+});
 function getFiveYears() {
   const getYear = new Date().getFullYear();
   const lastFiveYear = getYear - 5;

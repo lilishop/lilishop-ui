@@ -92,7 +92,7 @@ const itemTitle = (item) => {
   if (typeof item.title === "object") {
     return t(item.title.i18n);
   }
-  return item.title;
+  return item.title || item.meta?.title;
 };
 
 const closePage = (event, name) => {

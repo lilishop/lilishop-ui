@@ -1,5 +1,18 @@
 <template>
   <div class="goods-detail-page" v-loading="loading">
+    <el-drawer v-model="restockVisible" title="商品补货" size="440px" append-to-body destroy-on-close :close-on-click-modal="!restockBusy" :close-on-press-escape="!restockBusy" :show-close="!restockBusy">
+      <el-form label-width="120px">
+        <el-form-item label="规格"><span>{{ restockSku?.specs }}</span></el-form-item>
+        <el-form-item label="增加库存">
+          <el-input-number v-model="restockQuantity" :min="1" :max="99999999" :precision="0" :controls="false" :disabled="restockBusy" />
+        </el-form-item>
+        <el-form-item><span class="muted">缺货商品补货成功后，将提醒已登记用户。</span></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button :disabled="restockBusy" @click="restockVisible = false">取消</el-button>
+        <el-button type="primary" :loading="restockBusy" @click="submitRestock">确认补货</el-button>
+      </template>
+    </el-drawer>
     <el-dialog v-model="goodsPictureVisible" title="预览图片" width="720px">
       <img v-if="goodsPictureVisible" :src="previewGoodsPicture" class="preview-image" alt="" />
     </el-dialog>
@@ -308,6 +321,9 @@
                   <span v-else class="muted">—</span>
                 </template>
               </el-table-column>
+              <el-table-column v-if="['PHYSICAL_GOODS', 'VIRTUAL_GOODS'].includes(goods.goodsType)" label="操作" width="100" fixed="right">
+                <template #default="{ row }"><el-button link type="primary" :disabled="restockBusy" @click="openRestock(row)">补货</el-button></template>
+              </el-table-column>
             </el-table>
           </div>
         </div>
@@ -366,12 +382,40 @@
 import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { useRoute } from "vue-router";
 import { View } from "@element-plus/icons-vue";
-import { authGoods, getBrandListData, getGoodsDetail } from "@/api/goods";
+import { authGoods, getBrandListData, getGoodsDetail, restockGoodsSku } from "@/api/goods";
 import { ElMessage } from "element-plus";
 
 defineOptions({ name: "goodsDetail" });
 
 const route = useRoute();
+const restockVisible = ref(false), restockBusy = ref(false), restockQuantity = ref(1), restockSku = ref(null);
+let restockRequestId = '', restockPayload = '';
+/** 沿用当前商品详情页规格表和右侧抽屉，仅增加主动补货入口。 */
+function openRestock(row) {
+  restockSku.value = row;
+  restockQuantity.value = 1;
+  restockRequestId = '';
+  restockPayload = '';
+  restockVisible.value = true;
+}
+/** 提交增加数量并刷新真实库存，失败保留输入供重试。 */
+async function submitRestock() {
+  if (restockBusy.value || !restockSku.value || !Number.isInteger(restockQuantity.value) || restockQuantity.value < 1) return;
+  restockBusy.value = true;
+  try {
+    const payload = `${restockSku.value.id}:${restockQuantity.value}`;
+    if (payload !== restockPayload) {
+      restockRequestId = `restock-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      restockPayload = payload;
+    }
+    const res = await restockGoodsSku(restockSku.value.id, restockQuantity.value, restockRequestId);
+    if (!res?.success) throw new Error(res?.message || '补货失败');
+    ElMessage.success('补货成功');
+    restockVisible.value = false;
+    initGoods(goods.value.id);
+  } catch (error) { ElMessage.error(error?.message || '补货失败，请重试'); }
+  finally { restockBusy.value = false; }
+}
 
 const loading = ref(false);
 const goods = ref({});

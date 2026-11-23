@@ -87,7 +87,7 @@ const itemTitle = (item) => {
   if (typeof item.title === "object") {
     return item.title;
   }
-  return item.title;
+  return item.title || item.meta?.title;
 };
 
 const closePage = (event, name) => {

@@ -36,10 +36,12 @@
         <el-table-column label="短信" width="100" align="center">
           <template #default="{ row }">
             <el-switch
+              v-if="!['STORE_GOODS_ARRIVAL_REGISTERED', 'GOODS_ARRIVAL'].includes(row.sceneCode)"
               :model-value="isOpen(row.smsStatus)"
               :loading="row._switchLoading === 'SMS'"
               @change="(v) => handleSwitchChange(row, 'SMS', v)"
             />
+            <span v-else>—</span>
           </template>
         </el-table-column>
 
@@ -47,10 +49,12 @@
         <el-table-column v-if="activeTab !== 'PLATFORM'" label="微信公众号" width="120" align="center">
           <template #default="{ row }">
             <el-switch
+              v-if="!['STORE_GOODS_ARRIVAL_REGISTERED', 'GOODS_ARRIVAL'].includes(row.sceneCode)"
               :model-value="isOpen(row.oaStatus)"
               :loading="row._switchLoading === 'WECHAT_OA'"
               @change="(v) => handleSwitchChange(row, 'WECHAT_OA', v)"
             />
+            <span v-else>—</span>
           </template>
         </el-table-column>
 
@@ -58,17 +62,22 @@
         <el-table-column v-if="activeTab === 'MEMBER'" label="微信小程序" width="120" align="center">
           <template #default="{ row }">
             <el-switch
+              v-if="row.sceneCode !== 'GOODS_ARRIVAL'"
               :model-value="isOpen(row.mpStatus)"
               :loading="row._switchLoading === 'WECHAT_MP'"
               @change="(v) => handleSwitchChange(row, 'WECHAT_MP', v)"
             />
+            <span v-else>—</span>
           </template>
         </el-table-column>
 
         <!-- 操作列 -->
-        <el-table-column label="操作" :width="activeTab === 'PLATFORM' ? 120 : (activeTab === 'STORE' ? 240 : 340)" align="center" fixed="right">
+        <el-table-column label="操作" :width="activeTab === 'PLATFORM' ? 120 : (activeTab === 'STORE' ? 240 : 340)" align="right" fixed="right">
           <template #default="{ row }">
-            <div class="ops" v-if="activeTab === 'MEMBER'">
+            <div class="ops" v-if="row.sceneCode === 'GOODS_ARRIVAL'">
+              <a class="link-text" @click="openNoticeModal(row)">站内信</a>
+            </div>
+            <div class="ops" v-else-if="activeTab === 'MEMBER'">
               <a class="link-text" @click="openNoticeModal(row)">站内信</a>
               <span class="op-split">|</span>
               <a class="link-text" @click="openSmsModal(row)">短信</a>
@@ -76,6 +85,9 @@
               <a class="link-text" @click="openOaModal(row)">微信公众号</a>
               <span class="op-split">|</span>
               <a class="link-text" @click="openMpModal(row)">微信小程序</a>
+            </div>
+            <div class="ops" v-else-if="activeTab === 'STORE' && row.sceneCode === 'STORE_GOODS_ARRIVAL_REGISTERED'">
+              <a class="link-text" @click="openNoticeModal(row)">站内信</a>
             </div>
             <div class="ops" v-else-if="activeTab === 'STORE'">
               <a class="link-text" @click="openNoticeModal(row)">站内信</a>
@@ -734,7 +746,7 @@ onMounted(() => {
 
 .ops {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
 

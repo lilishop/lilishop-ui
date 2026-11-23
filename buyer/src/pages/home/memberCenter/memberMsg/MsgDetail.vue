@@ -8,6 +8,8 @@
         </div>
         <div class="msg-detail-content">{{ detail.content || '暂无内容' }}</div>
         <div class="msg-detail-actions">
+          <el-button v-if="detail.businessType === 'GOODS_ARRIVAL' && detail.businessId && detail.messageId"
+            type="primary" @click="router.push({ name: 'GoodsDetail', query: { skuId: detail.businessId, goodsId: detail.messageId } })">查看到货商品</el-button>
           <el-button @click="goBack">返回</el-button>
           <el-button v-if="detail.status !== 'ALREADY_REMOVE'" type="danger" @click="removeMessage">删除</el-button>
         </div>

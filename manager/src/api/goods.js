@@ -1,6 +1,9 @@
 // 统一请求路径前缀在libs/axios.js中修改
 import { getRequest, postRequest, putRequest, deleteRequest} from '@/libs/axios';
 
+/** 后台主动补货，服务端复用库存服务并在缺货恢复时触发提醒。 */
+export const restockGoodsSku = (skuId, quantity, requestId) => putRequest(`/goods/goods/restock/${encodeURIComponent(skuId)}`, { quantity, requestId });
+
 export const cancelGoodsMarketSchedule = (goodsId, status) => {
     return deleteRequest(`/goods/goods/schedule/market/${goodsId}`, { status });
 };

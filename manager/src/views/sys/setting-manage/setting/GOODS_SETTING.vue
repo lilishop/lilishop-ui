@@ -15,6 +15,10 @@
         </el-radio-group>
         <span class="desc">独立控制自营店新增、编辑商品是否需要审核</span>
       </el-form-item>
+      <el-form-item label="仅展示有货商品" prop="onlyInStock">
+        <el-switch v-model="formValidate.onlyInStock" />
+        <span class="desc">开启后，前台商城商品列表不再展示缺货商品；预约商品保留现有时段规则</span>
+      </el-form-item>
       <div class="label-btns goods-setting-btns">
         <div class="goods-setting-save-row">
           <el-button type="primary" @click="submit('formValidate')">保存</el-button>
@@ -34,6 +38,7 @@ const props = defineProps(["res", "type"]);
 const formValidate = ref({
   goodsCheck: "false",
   selfOperatedGoodsCheck: "false",
+  onlyInStock: false,
 });
 // 校验规则（只做属性合并）
 const ruleValidate = reactive({});
@@ -68,6 +73,7 @@ function init() {
   formValidate.value = {
     goodsCheck: toBooleanText(result.value.goodsCheck),
     selfOperatedGoodsCheck: toBooleanText(result.value.selfOperatedGoodsCheck ?? result.value.goodsCheck),
+    onlyInStock: result.value.onlyInStock === true || result.value.onlyInStock === "true",
   };
   Object.keys(formValidate.value).forEach((item) => {
     ruleValidate[item] = [

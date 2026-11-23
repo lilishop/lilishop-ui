@@ -44,6 +44,28 @@ function unauthorized(config) {
   throw new axios.AxiosError('unauthorized', 'ERR_BAD_REQUEST', config, null, { status: 401, data: {}, config });
 }
 
+test('到货登记经真实请求拦截链仍发送JSON对象，查询和取消不附带请求体', async () => {
+  const h = harness();
+  const source = fs.readFileSync(path.join(__dirname, '../src/api/arrival-notice.js'), 'utf8')
+    .replace(/^import .*;\r?\n/gm, '').replace(/export function /g, 'function ');
+  const api = new Function('request', 'Method', source + '; return {registerArrival, getArrivalState, cancelArrival};')(
+    h.request, { GET: 'get', POST: 'post', DELETE: 'delete' });
+  await api.registerArrival('1415275858856628226');
+  const config = h.sent[0];
+  assert.equal(config.method, 'post');
+  assert.equal(config.headers.get('Content-Type'), 'application/json');
+  assert.equal(config.needToken, true);
+  assert.deepEqual(JSON.parse(config.data), {});
+  assert.equal(config.url, '/buyer/members/arrival-notice/1415275858856628226');
+  await api.getArrivalState('sku/one');
+  await api.cancelArrival('sku/one');
+  assert.equal(h.sent[1].method, 'get');
+  assert.equal(h.sent[2].method, 'delete');
+  assert.equal(h.sent[1].url, '/buyer/members/arrival-notice/sku%2Fone');
+  assert.equal(h.sent[1].data, undefined);
+  assert.equal(h.sent[2].data, undefined);
+});
+
 test('并发过期请求只刷新一次，返回配置并各发送一次业务请求', async () => {
   const h = harness({ expired: true, refresh: async jwt => {
     await new Promise(resolve => setImmediate(resolve));
