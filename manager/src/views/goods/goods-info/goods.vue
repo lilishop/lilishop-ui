@@ -82,11 +82,10 @@
         </el-tabs>
       </div>
 
-      <div v-if="!readOnly" class="batch-operations" style="margin: 10px 0">
+      <list-action-bar v-if="!readOnly">
         <el-button
           type="primary"
           :disabled="selectedRows.length === 0"
-          style="margin-right: 10px"
           @click="openSetGoodsGroup"
         >
           批量设置分组
@@ -94,7 +93,6 @@
         <el-button
           type="success"
           :disabled="selectedRows.length === 0"
-          style="margin-right: 10px"
           @click="batchUpper"
         >
           批量上架
@@ -102,7 +100,6 @@
         <el-button
           type="warning"
           :disabled="selectedRows.length === 0"
-          style="margin-right: 10px"
           @click="batchLower"
         >
           批量下架
@@ -115,7 +112,7 @@
         >
           批量审核
         </el-button>
-      </div>
+      </list-action-bar>
 
       <el-table
         ref="table"
@@ -126,9 +123,9 @@
         row-key="id"
         @selection-change="onSelectionChange"
       >
-        <el-table-column v-if="!readOnly" type="selection" width="100" align="center" />
-        <el-table-column prop="id" label="SPU编码" width="200" show-overflow-tooltip />
-        <el-table-column label="商品图片" width="100" align="center">
+        <el-table-column v-if="!readOnly" type="selection" width="48" align="center" />
+        <el-table-column prop="id" label="SPU编码" width="190" show-overflow-tooltip />
+        <el-table-column label="商品图片" width="88" align="center">
           <template #default="{ row }">
             <img alt="商品图片"
               v-if="row && row.original"
@@ -137,42 +134,42 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="商品名称" min-width="200" show-overflow-tooltip>
+        <el-table-column label="商品名称" min-width="200">
           <template #default="{ row }">
-            <a class="link-text" @click="linkTo(row.id, row.skuId)">{{ row.goodsName }}</a>
+            <a class="link-text goods-name" @click="linkTo(row.id, row.skuId)">{{ row.goodsName }}</a>
           </template>
         </el-table-column>
         <el-table-column v-if="currentStatus === 'SCHEDULED_UPPER'" prop="scheduledUpperTime" label="计划上架时间" width="190" />
         <el-table-column v-if="currentStatus === 'SCHEDULED_DOWN'" prop="scheduledDownTime" label="计划下架时间" width="190" />
-        <el-table-column label="价格" width="200">
+        <el-table-column label="价格" width="130">
           <template #default="{ row }">
             <span :style="{ color: $mainColor }">{{ unitPrice(row.price, '￥') }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="buyCount" label="销量" width="150" />
-        <el-table-column prop="quantity" label="库存" width="150" />
-        <el-table-column label="商品类型" width="150">
+        <el-table-column prop="buyCount" label="销量" width="90" align="center" />
+        <el-table-column prop="quantity" label="库存" width="90" align="center" />
+        <el-table-column label="商品类型" width="110" align="center">
           <template #default="{ row }">
             <span v-if="row">{{ goodsTypeText(row.goodsType) }}</span>
           </template>
         </el-table-column>
-        <el-table-column v-if="!scheduledOnly" label="状态" width="150">
+        <el-table-column v-if="!scheduledOnly" label="状态" width="90" align="center">
           <template #default="{ row }">
             <span v-if="row">{{ marketEnableText(row.marketEnable) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="审核状态" width="150">
+        <el-table-column label="审核状态" width="100" align="center">
           <template #default="{ row }">
             <span v-if="row">{{ authFlagText(row.authFlag) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="storeName" label="店铺名称" width="200" show-overflow-tooltip />
+        <el-table-column prop="storeName" label="店铺名称" width="150" show-overflow-tooltip />
         <el-table-column v-if="scheduledOnly" label="操作" width="100" align="center" fixed="right">
           <template #default="{ row }">
             <a class="link-text" @click="emit('delete-schedule', row)">删除</a>
           </template>
         </el-table-column>
-        <el-table-column v-else-if="!readOnly" label="操作" width="200" align="center" fixed="right">
+        <el-table-column v-else-if="!readOnly" label="操作" width="130" align="center" fixed="right">
           <template #default="{ row }">
             <template v-if="row.authFlag === 'TOBEAUDITED'">
               <a class="link-text" @click="openAuditModal(row)">审核</a>
@@ -294,6 +291,7 @@
 import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useTable } from "@/utils/useTable";
+import ListActionBar from "@/components/list-action-bar.vue";
 import {
   getGoodsListData,
   getGoodsNumerData,
@@ -749,6 +747,14 @@ onMounted(() => {
 });
 </script>
 <style lang="scss" scoped>
+// 商品名称完整展示，长名称及连续字符换行后由表格自动撑开行高。
+.goods-name {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
 // Tab组件样式
 .goods-tab {
   :deep(.el-tabs__item) {
