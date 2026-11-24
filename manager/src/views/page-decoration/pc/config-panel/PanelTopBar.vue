@@ -69,10 +69,10 @@
             <span class="row-label">用户中心链接</span>
             <div
               class="link-box-btn"
-              @click="handleSetLink('userCenterUrl', '设置用户中心跳转链接', localOptions.userCenterUrl || '/order-list')"
+              @click="handleSetLink('userCenterUrl', '设置用户中心跳转链接', localOptions.userCenterUrl || '/home/MyOrder')"
             >
               <el-icon><Link /></el-icon>
-              <span class="link-box-text">自定义链接 · {{ localOptions.userCenterUrl || '/order-list' }}</span>
+              <span class="link-box-text">自定义链接 · {{ localOptions.userCenterUrl || '/home/MyOrder' }}</span>
             </div>
           </div>
 
@@ -216,7 +216,7 @@ const localOptions = computed(() => {
   if (props.options.loginUrl === undefined) props.options.loginUrl = '/login';
   if (props.options.registerText === undefined) props.options.registerText = '免费注册';
   if (props.options.registerUrl === undefined) props.options.registerUrl = '/signUp';
-  if (props.options.userCenterUrl === undefined) props.options.userCenterUrl = '/order-list';
+  if (props.options.userCenterUrl === undefined) props.options.userCenterUrl = '/home/MyOrder';
   if (props.options.logoutText === undefined) props.options.logoutText = '退出';
   if (!Array.isArray(props.options.rightMenus)) {
     props.options.rightMenus = [
