@@ -109,7 +109,7 @@ export const COMPONENT_DEFINITIONS = [
       loginUrl: '/login',
       registerText: '免费注册',
       registerUrl: '/signUp',
-      userCenterUrl: '/order-list',
+      userCenterUrl: '/home/MyOrder',
       logoutText: '退出',
       rightMenus: [
         { title: '基本信息', url: '/home/UserInfo' },
