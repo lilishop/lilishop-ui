@@ -17,6 +17,7 @@
         <el-table-column prop="orderPrice" label="订单实付" width="110" />
         <el-table-column prop="refundPrice" label="退款" width="110" />
         <el-table-column prop="commissionPrice" label="佣金" width="100" />
+        <el-table-column prop="lotterySettlementPrice" label="抽奖商品结算" width="130" />
         <el-table-column prop="billPrice" label="应结" width="110" />
         <el-table-column prop="outBillAmount" label="已出账" width="110" />
         <el-table-column prop="checkBillAmount" label="已对账" width="110" />

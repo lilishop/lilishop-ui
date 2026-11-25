@@ -178,6 +178,7 @@ const PROMOTION_OPTIONS = [
   { label: "赠品订单", value: "GIFT" },
   { label: "积分订单", value: "POINTS" },
   { label: "砍价订单", value: "KANJIA" },
+  { label: "抽奖奖品", value: "LOTTERY" },
 ];
 
 const ORDER_TYPE_OPTIONS = [
@@ -283,7 +284,7 @@ function orderGoods(row) {
   return items && items.length ? items : [];
 }
 function clientTypeText(v) {
-  const map = { H5: "移动端", PC: "PC端", WECHAT_MP: "小程序端", APP: "移动应用端" };
+  const map = { H5: "移动端", PC: "PC端", WECHAT_MP: "小程序端", APP: "移动应用端", UNKNOWN: "未知来源" };
   return map[v] || v || "—";
 }
 function orderTypeText(v) {

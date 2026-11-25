@@ -31,6 +31,7 @@
         <el-table-column prop="netGmv" label="净GMV" width="110" />
         <el-table-column prop="commissionIncome" label="佣金收入" width="110" />
         <el-table-column prop="couponSubsidy" label="券补贴" width="110" />
+        <el-table-column prop="lotterySettlementPrice" label="抽奖商品结算" width="130" />
         <el-table-column prop="giftCardSubsidy" label="礼品卡补贴" width="120" />
         <el-table-column prop="distributionExpense" label="分销支出" width="110" />
         <el-table-column prop="storeSettlementTotal" label="商家应结" width="120" />

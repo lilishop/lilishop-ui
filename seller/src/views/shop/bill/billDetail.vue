@@ -69,6 +69,7 @@
                 <span v-if="row">{{ formatPrice(row.kanjiaSettlementPrice) }}</span>
               </template>
             </el-table-column>
+            <el-table-column label="抽奖商品结算" prop="lotterySettlementPrice" align="center" width="200"><template #default="{ row }"><span v-if="row">{{ formatPrice(row.lotterySettlementPrice) }}</span></template></el-table-column>
             <el-table-column label="礼品卡补贴" prop="giftCardSubsidy" align="center" width="200">
               <template #default="{ row }">
                 <span v-if="row">{{ formatPrice(row.giftCardSubsidy) }}</span>
@@ -190,7 +191,9 @@
           >
             <el-table-column label="结算信息" align="center">
               <el-table-column label="时间" prop="createTime" />
-              <el-table-column label="订单编号" prop="orderSn" width="250" />
+              <el-table-column label="业务单号" prop="orderSn" width="250" />
+              <el-table-column label="业务来源" width="110"><template #default="{ row }">{{ row.orderPromotionType === 'LOTTERY' ? '抽奖商品' : '订单' }}</template></el-table-column>
+              <el-table-column label="活动结算类型" width="130"><template #default="{ row }">{{ { NONE: '—', POINTS: '积分商品', KANJIA: '砍价商品', LOTTERY: '抽奖商品' }[row.activitySettlementType] || '—' }}</template></el-table-column>
               <el-table-column label="子订单号" prop="orderItemSn" width="250" />
               <el-table-column label="类型" prop="flowType">
                 <template #default="{ row }">
@@ -313,6 +316,7 @@ const billData = ref([
     pointSettlementPrice: 0,
     kanjiaSettlementPrice: 0,
     giftCardSubsidy: 0,
+    lotterySettlementPrice: 0,
     distributionCommission: 0,
     commissionPrice: 0,
     refundPrice: 0,
@@ -383,16 +387,13 @@ function negate(value) {
 function isPayFlow(row) {
   return row.flowType === "PAY";
 }
+/** 流水明细统一读取活动金额，账单上方仍按活动类型展示分类汇总。 */
 function orderSubsidyTotal(row) {
-  return (
-    row.pointSettlementPrice + row.kanjiaSettlementPrice + row.siteCouponCommission
-  );
+  return Number(row.activitySettlementPrice || 0) + Number(row.siteCouponCommission || 0);
 }
 function orderSubsidyDisplay(row) {
-  if (row.pointSettlementPrice == 0) {
-    return "-";
-  }
-  return orderSubsidyTotal(row);
+  const total = orderSubsidyTotal(row);
+  return total === 0 ? "-" : total;
 }
 function orderCommissionDisplay(row) {
   return row.commissionPrice == 0 ? "-" : row.commissionPrice;
@@ -515,6 +516,7 @@ function initTable() {
   billData.value[0].pointSettlementPrice = money(billVal.pointSettlementPrice);
   billData.value[0].kanjiaSettlementPrice = money(billVal.kanjiaSettlementPrice);
   billData.value[0].giftCardSubsidy = money(billVal.giftCardSubsidy);
+  billData.value[0].lotterySettlementPrice = money(billVal.lotterySettlementPrice);
   billData.value[0].distributionCommission = money(billVal.distributionCommission);
   billData.value[0].commissionPrice = money(billVal.commissionPrice);
   billData.value[0].refundPrice = money(billVal.refundPrice);

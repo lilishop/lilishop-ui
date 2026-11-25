@@ -20,6 +20,7 @@
         <el-descriptions-item label="平台服务费">{{ summary.commissionPrice }}</el-descriptions-item>
         <el-descriptions-item label="分销佣金">{{ summary.distributionCommission }}</el-descriptions-item>
         <el-descriptions-item label="券补贴">{{ summary.siteCouponCommission }}</el-descriptions-item>
+        <el-descriptions-item label="抽奖商品结算">{{ summary.lotterySettlementPrice }}</el-descriptions-item>
         <el-descriptions-item label="礼品卡补贴">{{ summary.giftCardSubsidy }}</el-descriptions-item>
         <el-descriptions-item label="应结金额">{{ summary.billPrice }}</el-descriptions-item>
       </el-descriptions>

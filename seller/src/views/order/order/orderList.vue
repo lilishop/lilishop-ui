@@ -32,6 +32,7 @@
             <el-option label="拼团订单" value="PINTUAN" />
             <el-option label="赠品订单" value="GIFT" />
             <el-option label="积分订单" value="POINTS" />
+            <el-option label="抽奖奖品" value="LOTTERY" />
           </el-select>
         </el-form-item>
         <el-form-item label="支付方式" prop="paymentMethod">
@@ -283,7 +284,7 @@ function copyTextFallback(text, done) {
   done();
 }
 function clientTypeText(v) {
-  const map = { H5: "移动端", PC: "PC端", WECHAT_MP: "小程序端", APP: "移动应用端" };
+  const map = { H5: "移动端", PC: "PC端", WECHAT_MP: "小程序端", APP: "移动应用端", UNKNOWN: "未知来源" };
   return map[v] || v || "-";
 }
 function orderPromotionText(v) {
@@ -293,6 +294,7 @@ function orderPromotionText(v) {
     GIFT: "赠品订单",
     POINTS: "积分订单",
     KANJIA: "砍价订单",
+    LOTTERY: "抽奖奖品",
   };
   return map[v] || v || "-";
 }

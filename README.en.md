@@ -142,3 +142,14 @@ lilishop-ui
 ## 6. License
 
 Lilishop is licensed under the [Apache-2.0](./LICENSE) License. Copyright © 2020-2026 **Beijing Hongye Huicheng Technology Co., Ltd.**
+
+---
+
+## 7. Recent Updates
+
+Dates indicate feature updates, not production releases.
+
+| Date | Feature | Description |
+| :--- | :--- | :--- |
+| 2026-11-24 | Prize Draws | Configure draw modes and prizes; manage draw records, prize orders, and merchant settlements. |
+| 2026-11-20 | Payment Success Page | Configure recommended products and promotional images on the payment success page. |
