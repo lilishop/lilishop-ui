@@ -1,7 +1,7 @@
 <template>
   <div class="member-recharge-page search">
     <!-- 顶部筛选表单 -->
-    <el-card shadow="never" class="filter-card">
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
@@ -53,7 +53,7 @@
     <!-- 充值数据表格 -->
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
-        <span class="total-count">共 <strong class="total-num">{{ total }}</strong> 条充值记录</span>
+        <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 条充值记录</span>
       </list-action-bar>
 
       <el-table
@@ -69,9 +69,9 @@
         <!-- 会员信息：名称与 ID 分层展示 -->
         <el-table-column label="会员信息" min-width="210">
           <template #default="{ row }">
-            <div v-if="row" class="cell-stack">
-              <span class="cell-primary" :title="row.memberName">{{ row.memberName || "-" }}</span>
-              <span class="cell-secondary tabular-num" :title="String(row.memberId || '')">
+            <div v-if="row" class="mgmt-cell-stack">
+              <span class="mgmt-cell-primary" :title="row.memberName">{{ row.memberName || "-" }}</span>
+              <span class="mgmt-cell-secondary mgmt-tabular" :title="String(row.memberId || '')">
                 ID：{{ row.memberId || "-" }}
               </span>
             </div>
@@ -81,11 +81,11 @@
         <!-- 充值单号与第三方流水号分层展示 -->
         <el-table-column label="充值单号 / 流水号" min-width="230">
           <template #default="{ row }">
-            <div v-if="row" class="cell-stack">
-              <span class="sn-primary tabular-num" :title="row.rechargeSn">
+            <div v-if="row" class="mgmt-cell-stack">
+              <span class="mgmt-sn-primary mgmt-tabular" :title="row.rechargeSn">
                 {{ row.rechargeSn || "-" }}
               </span>
-              <span class="cell-secondary tabular-num" :title="row.receivableNo || ''">
+              <span class="mgmt-cell-secondary mgmt-tabular" :title="row.receivableNo || ''">
                 流水：{{ row.receivableNo || "-" }}
               </span>
             </div>
@@ -97,10 +97,7 @@
           <template #default="{ row }">
             <span
               v-if="row"
-              :class="[
-                'recharge-money-text',
-                row.payStatus === 'PAID' ? 'is-paid' : 'is-unpaid',
-              ]"
+              :class="row.payStatus === 'PAID' ? 'mgmt-money-in' : 'mgmt-money-muted'"
             >
               +¥ {{ formatMoney(row.rechargeMoney) }}
             </span>
@@ -116,9 +113,9 @@
               size="small"
               effect="plain"
             >
-              {{ rechargeWayText(row.rechargeWay) }}
+              {{ formatPaymentMethod(row.rechargeWay) }}
             </el-tag>
-            <span v-else class="empty-dash">-</span>
+            <span v-else class="mgmt-empty-dash">-</span>
           </template>
         </el-table-column>
 
@@ -133,19 +130,19 @@
             >
               {{ row.payStatus === "PAID" ? "已付款" : "未付款" }}
             </el-tag>
-            <span v-else class="empty-dash">-</span>
+            <span v-else class="mgmt-empty-dash">-</span>
           </template>
         </el-table-column>
 
         <!-- 充值与支付时间分层对比 -->
         <el-table-column label="时间信息" width="212">
           <template #default="{ row }">
-            <div v-if="row" class="time-stack">
-              <span class="time-line tabular-num">
-                <span class="time-label">充值</span>{{ row.createTime || "-" }}
+            <div v-if="row" class="mgmt-time-stack">
+              <span class="mgmt-time-line mgmt-tabular">
+                <span class="mgmt-time-label">充值</span>{{ row.createTime || "-" }}
               </span>
-              <span class="time-line is-sub tabular-num">
-                <span class="time-label">支付</span>{{ row.payTime || "-" }}
+              <span class="mgmt-time-line is-sub mgmt-tabular">
+                <span class="mgmt-time-label">支付</span>{{ row.payTime || "-" }}
               </span>
             </div>
           </template>
@@ -159,19 +156,19 @@
                 v-if="row.memberId"
                 link
                 type="primary"
-                class="action-link"
+                class="mgmt-action-link"
                 @click="viewMemberDetail(row)"
               >
                 客户详情
               </el-button>
-              <span v-else class="empty-dash">-</span>
+              <span v-else class="mgmt-empty-dash">-</span>
             </template>
           </template>
         </el-table-column>
       </el-table>
 
       <!-- 底部分页 -->
-      <div class="pagination-wrap mt_10">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -193,6 +190,7 @@ import ListActionBar from "@/components/list-action-bar.vue";
 import { useTable } from "@/utils/useTable";
 import { getUserRecharge } from "@/api/member";
 import { customRouterPush } from "@/utils/filters";
+import { formatMoney, formatPaymentMethod } from "@/utils/formatters";
 
 defineOptions({ name: "recharge" });
 
@@ -229,24 +227,11 @@ const { loading, data, total, searchForm, getDataList, handleSearch, resetSearch
   }
 );
 
-function rechargeWayText(way) {
-  if (way === "ALIPAY") return "支付宝";
-  if (way === "WECHAT") return "微信支付";
-  if (way === "BANK_TRANSFER") return "线下转账";
-  return way || "-";
-}
-
 /** 映射充值方式的轻量语义标签类型。 */
 function rechargeWayTagType(way) {
   if (way === "ALIPAY") return "primary";
   if (way === "WECHAT") return "success";
   return "info";
-}
-
-/** 以元展示充值金额，保留两位小数并使用千分位；不改变金额计算口径。 */
-function formatMoney(val) {
-  const num = Number(val || 0);
-  return num.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function viewMemberDetail(row) {
@@ -290,123 +275,3 @@ onMounted(() => {
   getDataList();
 });
 </script>
-
-<style lang="scss" scoped>
-.filter-card {
-  :deep(.el-card__body) {
-    padding: 18px 20px 2px;
-  }
-  .el-form-item {
-    margin-bottom: 16px;
-  }
-  :deep(.el-input),
-  :deep(.el-date-editor) {
-    width: 100%;
-  }
-  .search-btn {
-    margin-left: 0;
-  }
-  .form-actions :deep(.el-form-item__content) {
-    margin-left: 0 !important;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-  .form-actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
-}
-.total-count {
-  color: #606266;
-  font-size: 13px;
-}
-.total-num {
-  color: #303133;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.cell-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.cell-primary {
-  color: #303133;
-  font-weight: 600;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sn-primary {
-  color: #303133;
-  font-weight: 500;
-  font-size: 13px;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cell-secondary {
-  color: #606266;
-  font-size: 12px;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tabular-num {
-  font-variant-numeric: tabular-nums;
-}
-.recharge-money-text {
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  &.is-paid {
-    color: #2f7d32;
-  }
-  &.is-unpaid {
-    color: #606266;
-  }
-}
-.time-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.time-line {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #303133;
-  font-size: 12px;
-  line-height: 1.45;
-  white-space: nowrap;
-  &.is-sub {
-    color: #606266;
-  }
-}
-.time-label {
-  color: #909399;
-  flex-shrink: 0;
-}
-.empty-dash {
-  color: #909399;
-}
-.action-link {
-  padding: 2px 4px;
-  font-weight: 400;
-}
-.action-link:focus-visible {
-  outline: 2px solid #409eff;
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-.pagination-wrap {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 6px;
-  overflow-x: auto;
-}
-</style>

@@ -52,21 +52,21 @@
         <div class="status-metrics-right">
           <div class="metric-block">
             <span class="metric-label">申请退款金额</span>
-            <span class="metric-val text-danger">
-              ¥ {{ (afterSaleInfo.applyRefundPrice || 0).toFixed(2) }}
+            <span class="metric-val text-danger mgmt-tabular">
+              ¥ {{ formatMoney(afterSaleInfo.applyRefundPrice) }}
             </span>
           </div>
           <div class="metric-divider"></div>
           <div class="metric-block">
             <span class="metric-label">实际退款金额</span>
-            <span class="metric-val" :class="afterSaleInfo.actualRefundPrice ? 'text-success' : 'text-gray'">
-              {{ afterSaleInfo.actualRefundPrice ? `¥ ${Number(afterSaleInfo.actualRefundPrice).toFixed(2)}` : '待确认' }}
+            <span class="metric-val mgmt-tabular" :class="afterSaleInfo.actualRefundPrice ? 'text-success' : 'text-gray'">
+              {{ afterSaleInfo.actualRefundPrice ? `¥ ${formatMoney(afterSaleInfo.actualRefundPrice)}` : "待确认" }}
             </span>
           </div>
           <div class="metric-divider"></div>
           <div class="metric-block">
             <span class="metric-label">退货数量</span>
-            <span class="metric-val text-dark">
+            <span class="metric-val text-dark mgmt-tabular">
               {{ afterSaleInfo.num || 1 }} <small>件</small>
             </span>
           </div>
@@ -108,7 +108,8 @@
             <div class="goods-image-wrap">
               <el-image
                 :src="afterSaleInfo.goodsImage"
-                :preview-src-list="[afterSaleInfo.goodsImage]"
+                :preview-src-list="afterSaleInfo.goodsImage ? [afterSaleInfo.goodsImage] : []"
+                preview-teleported
                 fit="cover"
                 class="goods-img"
               />
@@ -126,14 +127,14 @@
             <div class="goods-price-box">
               <div class="price-item">
                 <span class="label">申请退款：</span>
-                <span class="value refund-price">
-                  ¥ {{ (afterSaleInfo.applyRefundPrice || 0).toFixed(2) }}
+                <span class="value refund-price mgmt-tabular">
+                  ¥ {{ formatMoney(afterSaleInfo.applyRefundPrice) }}
                 </span>
               </div>
               <div v-if="afterSaleInfo.actualRefundPrice" class="price-item">
                 <span class="label">实际退款：</span>
-                <span class="value actual-price">
-                  ¥ {{ Number(afterSaleInfo.actualRefundPrice).toFixed(2) }}
+                <span class="value actual-price mgmt-tabular">
+                  ¥ {{ formatMoney(afterSaleInfo.actualRefundPrice) }}
                 </span>
               </div>
             </div>
@@ -161,14 +162,14 @@
             </el-descriptions-item>
 
             <el-descriptions-item label="申请退款金额">
-              <span class="text-danger font-bold">
-                ¥ {{ (afterSaleInfo.applyRefundPrice || 0).toFixed(2) }}
+              <span class="text-danger font-bold mgmt-tabular">
+                ¥ {{ formatMoney(afterSaleInfo.applyRefundPrice) }}
               </span>
             </el-descriptions-item>
 
             <el-descriptions-item label="实际退款金额">
-              <span v-if="afterSaleInfo.actualRefundPrice" class="text-success font-bold">
-                ¥ {{ Number(afterSaleInfo.actualRefundPrice).toFixed(2) }}
+              <span v-if="afterSaleInfo.actualRefundPrice" class="text-success font-bold mgmt-tabular">
+                ¥ {{ formatMoney(afterSaleInfo.actualRefundPrice) }}
               </span>
               <span v-else class="text-gray">待审核结算</span>
             </el-descriptions-item>
@@ -195,6 +196,7 @@
                   :src="img"
                   :preview-src-list="afterSaleImage"
                   :initial-index="idx"
+                  preview-teleported
                   fit="cover"
                   class="proof-img"
                 />
@@ -228,8 +230,8 @@
               </el-form-item>
 
               <el-form-item label="申请金额">
-                <span class="text-danger font-bold">
-                  ¥ {{ (afterSaleInfo.applyRefundPrice || 0).toFixed(2) }}
+                <span class="text-danger font-bold mgmt-tabular">
+                  ¥ {{ formatMoney(afterSaleInfo.applyRefundPrice) }}
                 </span>
               </el-form-item>
 
@@ -524,6 +526,7 @@
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import * as API_Order from "@/api/order";
+import { formatMoney } from "@/utils/formatters";
 import { formatSkuSpecs } from "@/utils/specs";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {

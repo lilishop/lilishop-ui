@@ -1,0 +1,221 @@
+/**
+ * 运营后台列表页与抽屉表单公共样式规范（.mgmt-* 前缀）
+ * 统一筛选卡片、工具栏计数、主副分层单元格、时间对比、金额语义色、操作列与分页器表现。
+ *
+ * @author Bulbasaur
+ * @since 2026-11-26
+ */
+
+/* 顶部筛选卡片 */
+.mgmt-filter-card {
+  .el-card__body {
+    padding: 18px 20px 2px;
+  }
+
+  .el-form-item {
+    margin-bottom: 16px;
+  }
+
+  .el-input,
+  .el-select,
+  .el-date-editor {
+    width: 100%;
+  }
+
+  .search-btn {
+    margin-left: 0;
+  }
+
+  .form-actions .el-form-item__content {
+    margin-left: 0 !important;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .form-actions .el-button + .el-button {
+    margin-left: 0;
+  }
+}
+
+/* 列表工具栏计数 */
+.mgmt-total-count {
+  color: #606266;
+  font-size: 13px;
+}
+
+.mgmt-total-num {
+  color: #303133;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 表格主副分层单元格 */
+.mgmt-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mgmt-cell-primary {
+  color: #303133;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mgmt-sn-primary {
+  color: #303133;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+
+.mgmt-cell-secondary {
+  color: #606266;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 等宽数字与金额语义 */
+.mgmt-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.mgmt-num-text {
+  color: #303133;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+
+  &.is-muted {
+    color: #606266;
+    font-weight: 400;
+  }
+}
+
+.mgmt-money-in,
+.mgmt-money-out,
+.mgmt-money-muted {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mgmt-money-in {
+  color: #2f7d32;
+}
+
+.mgmt-money-out {
+  color: #c93b3b;
+}
+
+.mgmt-money-muted {
+  color: #606266;
+}
+
+/* 双行时间对比与单行时间 */
+.mgmt-time-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mgmt-time-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #303133;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: nowrap;
+
+  &.is-sub {
+    color: #606266;
+  }
+}
+
+.mgmt-time-label {
+  color: #909399;
+  flex-shrink: 0;
+}
+
+.mgmt-time-text {
+  color: #606266;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mgmt-empty-dash {
+  color: #909399;
+}
+
+/* 表格操作列 */
+.mgmt-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.mgmt-op-split {
+  color: #dcdfe6;
+  font-size: 12px;
+  user-select: none;
+}
+
+.mgmt-action-link {
+  padding: 2px 4px;
+  font-weight: 400;
+  margin-left: 0;
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* 底部分页器容器 */
+.mgmt-pagination-wrap {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+  overflow-x: auto;
+}
+
+/* 右侧表单抽屉 */
+.mgmt-form-drawer {
+  .el-drawer__header {
+    margin-bottom: 0;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+    color: #303133;
+    font-weight: 600;
+  }
+
+  .el-drawer__body {
+    padding: 20px 24px;
+  }
+
+  .el-drawer__footer {
+    padding: 14px 24px;
+    border-top: 1px solid var(--el-border-color-lighter);
+  }
+}
+
+.mgmt-drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

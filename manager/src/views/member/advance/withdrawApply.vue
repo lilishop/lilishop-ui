@@ -1,7 +1,7 @@
 <template>
   <div class="member-withdraw-apply-page search">
     <!-- 顶部筛选表单 -->
-    <el-card shadow="never" class="filter-card">
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
@@ -66,7 +66,7 @@
     <!-- 提现申请数据表格 -->
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
-        <span class="total-count">共 <strong class="total-num">{{ total }}</strong> 条提现申请</span>
+        <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 条提现申请</span>
       </list-action-bar>
 
       <el-table
@@ -83,9 +83,9 @@
         <!-- 会员信息：名称与 ID 分层展示 -->
         <el-table-column label="会员信息" min-width="210">
           <template #default="{ row }">
-            <div v-if="row" class="cell-stack">
-              <span class="cell-primary" :title="row.memberName">{{ row.memberName || "-" }}</span>
-              <span class="cell-secondary tabular-num" :title="String(row.memberId || '')">
+            <div v-if="row" class="mgmt-cell-stack">
+              <span class="mgmt-cell-primary" :title="row.memberName">{{ row.memberName || "-" }}</span>
+              <span class="mgmt-cell-secondary mgmt-tabular" :title="String(row.memberId || '')">
                 ID：{{ row.memberId || "-" }}
               </span>
             </div>
@@ -95,7 +95,7 @@
         <!-- 申请编号 -->
         <el-table-column prop="sn" label="申请编号" min-width="200">
           <template #default="{ row }">
-            <span v-if="row" class="sn-primary tabular-num" :title="row.sn">
+            <span v-if="row" class="mgmt-sn-primary mgmt-tabular" :title="row.sn">
               {{ row.sn || "-" }}
             </span>
           </template>
@@ -110,7 +110,7 @@
           prop="applyMoney"
         >
           <template #default="{ row }">
-            <span v-if="row" class="apply-money-text">¥ {{ formatMoney(row.applyMoney) }}</span>
+            <span v-if="row" class="mgmt-money-out">¥ {{ formatMoney(row.applyMoney) }}</span>
           </template>
         </el-table-column>
 
@@ -125,19 +125,19 @@
             >
               {{ applyStatusText(row.applyStatus) }}
             </el-tag>
-            <span v-else class="empty-dash">-</span>
+            <span v-else class="mgmt-empty-dash">-</span>
           </template>
         </el-table-column>
 
         <!-- 申请与审核时间分层对比，保留按申请时间排序 -->
         <el-table-column label="时间信息" width="212" sortable="custom" prop="createTime">
           <template #default="{ row }">
-            <div v-if="row" class="time-stack">
-              <span class="time-line tabular-num">
-                <span class="time-label">申请</span>{{ row.createTime || "-" }}
+            <div v-if="row" class="mgmt-time-stack">
+              <span class="mgmt-time-line mgmt-tabular">
+                <span class="mgmt-time-label">申请</span>{{ row.createTime || "-" }}
               </span>
-              <span class="time-line is-sub tabular-num">
-                <span class="time-label">审核</span>{{ row.inspectTime || "-" }}
+              <span class="mgmt-time-line is-sub mgmt-tabular">
+                <span class="mgmt-time-label">审核</span>{{ row.inspectTime || "-" }}
               </span>
             </div>
           </template>
@@ -146,25 +146,25 @@
         <!-- 操作 -->
         <el-table-column label="操作" width="156" align="center" fixed="right">
           <template #default="{ row }">
-            <div v-if="row" class="row-actions">
+            <div v-if="row" class="mgmt-row-actions">
               <el-button
                 v-if="row.applyStatus === 'APPLY'"
                 link
                 type="primary"
-                class="action-link"
+                class="mgmt-action-link"
                 @click="openAudit(row)"
               >
                 审核
               </el-button>
-              <el-button v-else link type="primary" class="action-link" @click="openQuery(row)">
+              <el-button v-else link type="primary" class="mgmt-action-link" @click="openQuery(row)">
                 查看
               </el-button>
               <template v-if="row.memberId">
-                <span class="op-split" aria-hidden="true">|</span>
+                <span class="mgmt-op-split" aria-hidden="true">|</span>
                 <el-button
                   link
                   type="primary"
-                  class="action-link"
+                  class="mgmt-action-link"
                   @click="viewMemberDetail(row)"
                 >
                   客户详情
@@ -176,7 +176,7 @@
       </el-table>
 
       <!-- 底部分页 -->
-      <div class="pagination-wrap mt_10">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -201,21 +201,21 @@
       <div class="dialog-body">
         <el-descriptions :column="1" border size="small" class="custom-dialog-descriptions">
           <el-descriptions-item label="申请编号">
-            <span class="tabular-num">{{ showList.sn || "-" }}</span>
+            <span class="mgmt-tabular">{{ showList.sn || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="客户ID">
-            <span class="tabular-num">{{ showList.memberId || "-" }}</span>
+            <span class="mgmt-tabular">{{ showList.memberId || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="客户名称">
             <span class="font-semibold">{{ showList.memberName || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="申请金额">
-            <span class="money-text font-semibold tabular-num">
+            <span class="money-text font-semibold mgmt-tabular">
               ¥ {{ formatMoney(showList.applyMoney) }}
             </span>
           </el-descriptions-item>
           <el-descriptions-item label="申请时间">
-            <span class="tabular-num">{{ showList.createTime || "-" }}</span>
+            <span class="mgmt-tabular">{{ showList.createTime || "-" }}</span>
           </el-descriptions-item>
         </el-descriptions>
 
@@ -253,16 +253,16 @@
       <div class="dialog-body">
         <el-descriptions :column="1" border size="small" class="custom-dialog-descriptions">
           <el-descriptions-item label="申请编号">
-            <span class="tabular-num">{{ showList.sn || "-" }}</span>
+            <span class="mgmt-tabular">{{ showList.sn || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="客户ID">
-            <span class="tabular-num">{{ showList.memberId || "-" }}</span>
+            <span class="mgmt-tabular">{{ showList.memberId || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="客户名称">
             <span class="font-semibold">{{ showList.memberName || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="申请金额">
-            <span class="money-text font-semibold tabular-num">
+            <span class="money-text font-semibold mgmt-tabular">
               ¥ {{ formatMoney(showList.applyMoney) }}
             </span>
           </el-descriptions-item>
@@ -272,10 +272,10 @@
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="申请时间">
-            <span class="tabular-num">{{ showList.createTime || "-" }}</span>
+            <span class="mgmt-tabular">{{ showList.createTime || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="审核时间">
-            <span class="tabular-num">{{ showList.inspectTime || "-" }}</span>
+            <span class="mgmt-tabular">{{ showList.inspectTime || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="审核备注">
             <span>{{ showList.inspectRemark || "暂无备注" }}</span>
@@ -296,6 +296,7 @@ import ListActionBar from "@/components/list-action-bar.vue";
 import { useTable } from "@/utils/useTable";
 import { getUserWithdrawApply, withdrawApply } from "@/api/member";
 import { customRouterPush } from "@/utils/filters";
+import { formatMoney } from "@/utils/formatters";
 import { ElMessage } from "element-plus";
 
 defineOptions({ name: "withdrawApply" });
@@ -339,12 +340,6 @@ const { loading, data, total, searchForm, getDataList, handleSearch, resetSearch
     },
   }
 );
-
-/** 以元展示提现申请金额，保留两位小数并使用千分位；不改变金额计算口径。 */
-function formatMoney(val) {
-  const num = Number(val || 0);
-  return num.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
 function viewMemberDetail(row) {
   if (!row || !row.memberId) return;
@@ -467,128 +462,8 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.filter-card {
-  :deep(.el-card__body) {
-    padding: 18px 20px 2px;
-  }
-  .el-form-item {
-    margin-bottom: 16px;
-  }
-  :deep(.el-input),
-  :deep(.el-select),
-  :deep(.el-date-editor) {
-    width: 100%;
-  }
-  .search-btn {
-    margin-left: 0;
-  }
-  .form-actions :deep(.el-form-item__content) {
-    margin-left: 0 !important;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-  .form-actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
-}
-.total-count {
-  color: #606266;
-  font-size: 13px;
-}
-.total-num {
-  color: #303133;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.cell-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.cell-primary {
-  color: #303133;
-  font-weight: 600;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sn-primary {
-  color: #303133;
-  font-weight: 500;
-  font-size: 13px;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  display: block;
-}
-.cell-secondary {
-  color: #606266;
-  font-size: 12px;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tabular-num {
-  font-variant-numeric: tabular-nums;
-}
 .font-semibold {
   font-weight: 600;
-}
-.apply-money-text {
-  color: #c93b3b;
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.time-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.time-line {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #303133;
-  font-size: 12px;
-  line-height: 1.45;
-  white-space: nowrap;
-  &.is-sub {
-    color: #606266;
-  }
-}
-.time-label {
-  color: #909399;
-  flex-shrink: 0;
-}
-.empty-dash {
-  color: #909399;
-}
-.row-actions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.op-split {
-  color: #dcdfe6;
-  font-size: 12px;
-  user-select: none;
-}
-.action-link {
-  padding: 2px 4px;
-  font-weight: 400;
-  margin-left: 0;
-}
-.action-link:focus-visible {
-  outline: 2px solid #409eff;
-  outline-offset: 2px;
-  border-radius: 4px;
 }
 .custom-dialog-descriptions {
   :deep(.el-descriptions__label) {
@@ -608,11 +483,5 @@ onMounted(() => {
   font-size: 13px;
   color: #606266;
   margin-bottom: 8px;
-}
-.pagination-wrap {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 6px;
-  overflow-x: auto;
 }
 </style>

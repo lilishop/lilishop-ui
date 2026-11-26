@@ -1,7 +1,7 @@
 <template>
   <div class="search member-benefit">
     <!-- 顶部筛选表单 -->
-    <el-card shadow="never" class="filter-card">
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         :model="searchForm"
         label-width="72px"
@@ -43,7 +43,7 @@
         <el-button type="primary" @click="openAdd">添加权益设置</el-button>
         <el-button @click="router.push({ name: 'member-benefit-deliveries' })">发放明细</el-button>
         <template #right>
-          <span class="total-count">共 <strong class="total-num">{{ data.length }}</strong> 条权益</span>
+          <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ data.length }}</strong> 条权益</span>
         </template>
       </list-action-bar>
 
@@ -61,7 +61,7 @@
           <!-- 权益ID -->
           <el-table-column prop="id" label="权益ID" width="110" align="center" show-overflow-tooltip>
             <template #default="{ row }">
-              <span v-if="row" class="num-text is-muted">{{ row.id ?? "-" }}</span>
+              <span v-if="row" class="mgmt-num-text is-muted">{{ row.id ?? "-" }}</span>
             </template>
           </el-table-column>
 
@@ -81,14 +81,14 @@
                   </template>
                 </el-image>
               </div>
-              <span v-else class="empty-dash">-</span>
+              <span v-else class="mgmt-empty-dash">-</span>
             </template>
           </el-table-column>
 
           <!-- 权益名称 -->
           <el-table-column prop="benefitName" label="权益名称" min-width="180" show-overflow-tooltip>
             <template #default="{ row }">
-              <span v-if="row" class="benefit-name-text">{{ row.benefitName || "-" }}</span>
+              <span v-if="row" class="mgmt-cell-primary">{{ row.benefitName || "-" }}</span>
             </template>
           </el-table-column>
 
@@ -98,14 +98,14 @@
               <el-tag v-if="row && row.benefitType" size="small" type="info" effect="light">
                 {{ benefitTypeLabel(row.benefitType) }}
               </el-tag>
-              <span v-else class="empty-dash">-</span>
+              <span v-else class="mgmt-empty-dash">-</span>
             </template>
           </el-table-column>
 
           <!-- 排序 -->
           <el-table-column prop="benefitSort" label="排序" width="88" align="center">
             <template #default="{ row }">
-              <span v-if="row" class="num-text is-muted">{{ row.benefitSort ?? "-" }}</span>
+              <span v-if="row" class="mgmt-num-text is-muted">{{ row.benefitSort ?? "-" }}</span>
             </template>
           </el-table-column>
 
@@ -127,12 +127,12 @@
           <!-- 操作 -->
           <el-table-column label="操作" width="144" align="center" fixed="right">
             <template #default="{ row }">
-              <div v-if="row" class="row-actions">
-                <el-button link type="primary" class="action-link" @click="openEdit(row)">
+              <div v-if="row" class="mgmt-row-actions">
+                <el-button link type="primary" class="mgmt-action-link" @click="openEdit(row)">
                   编辑
                 </el-button>
-                <span class="op-split" aria-hidden="true">|</span>
-                <el-button link type="danger" class="action-link" @click="remove(row)">
+                <span class="mgmt-op-split" aria-hidden="true">|</span>
+                <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">
                   删除
                 </el-button>
               </div>
@@ -1242,58 +1242,6 @@ onMounted(() => {
 
 
 <style lang="scss" scoped>
-.filter-card {
-  :deep(.el-card__body) {
-    padding: 18px 20px 2px;
-  }
-  .el-form-item {
-    margin-bottom: 16px;
-  }
-  :deep(.el-input),
-  :deep(.el-select) {
-    width: 100%;
-  }
-  .search-btn {
-    margin-left: 0;
-  }
-  .form-actions :deep(.el-form-item__content) {
-    margin-left: 0 !important;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-  .form-actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
-}
-
-.total-count {
-  color: #606266;
-  font-size: 13px;
-}
-
-.total-num {
-  color: #303133;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.benefit-name-text {
-  color: #303133;
-  font-weight: 600;
-}
-
-.num-text {
-  color: #303133;
-  font-variant-numeric: tabular-nums;
-  &.is-muted {
-    color: #606266;
-  }
-}
-
-.empty-dash {
-  color: #909399;
-}
-
 .custom-benefit-table {
   .logo-thumb-wrapper {
     width: 44px;
@@ -1317,31 +1265,6 @@ onMounted(() => {
       color: #c0c4cc;
     }
   }
-}
-
-.row-actions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.op-split {
-  color: #dcdfe6;
-  font-size: 12px;
-  user-select: none;
-}
-
-.action-link {
-  padding: 2px 4px;
-  font-weight: 400;
-  margin-left: 0;
-}
-
-.action-link:focus-visible {
-  outline: 2px solid #409eff;
-  outline-offset: 2px;
-  border-radius: 4px;
 }
 
 .benefit-drawer-footer-btns {

@@ -3,6 +3,7 @@ import { createPinia } from "pinia";
 import "core-js/stable";
 import "./styles/theme.less";
 import "@/styles/common.scss";
+import "@/styles/list-page.scss";
 import App from "./App.vue";
 import { router } from "./router/index";
 import i18n from "@/locale";

@@ -1,7 +1,7 @@
 <template>
   <div class="search paid-member-records-page">
     <!-- 顶部筛选表单 -->
-    <el-card shadow="never" class="filter-card">
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         :model="query"
         label-width="72px"
@@ -45,7 +45,7 @@
         <el-button type="primary" :loading="exporting" @click="exportRecords">导出记录</el-button>
         <el-button @click="router.push({ name: 'paid-member-settings' })">付费会员</el-button>
         <template #right>
-          <span class="total-count">共 <strong class="total-num">{{ total }}</strong> 条付费记录</span>
+          <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 条付费记录</span>
         </template>
       </list-action-bar>
 
@@ -61,14 +61,14 @@
         <!-- 订单 / 会员方案 -->
         <el-table-column label="会员方案 / 订单号" min-width="210">
           <template #default="{ row }">
-            <div v-if="row" class="cell-stack">
+            <div v-if="row" class="mgmt-cell-stack">
               <div class="plan-line">
-                <span class="cell-primary" :title="name(row)">{{ name(row) }}</span>
-                <span v-if="row.months" class="months-badge tabular-num">
+                <span class="mgmt-cell-primary" :title="name(row)">{{ name(row) }}</span>
+                <span v-if="row.months" class="months-badge mgmt-tabular">
                   {{ row.months }} 个月
                 </span>
               </div>
-              <span class="cell-secondary tabular-num" :title="row.sn || ''">
+              <span class="mgmt-cell-secondary mgmt-tabular" :title="row.sn || ''">
                 单号：{{ row.sn || "-" }}
               </span>
             </div>
@@ -78,9 +78,9 @@
         <!-- 客户信息 -->
         <el-table-column label="客户信息" min-width="190">
           <template #default="{ row }">
-            <div v-if="row" class="cell-stack">
-              <span class="cell-primary" :title="row.memberName">{{ row.memberName || "-" }}</span>
-              <span class="cell-secondary tabular-num" :title="String(row.memberId || '')">
+            <div v-if="row" class="mgmt-cell-stack">
+              <span class="mgmt-cell-primary" :title="row.memberName">{{ row.memberName || "-" }}</span>
+              <span class="mgmt-cell-secondary mgmt-tabular" :title="String(row.memberId || '')">
                 ID：{{ row.memberId || "-" }}
               </span>
             </div>
@@ -91,7 +91,7 @@
         <el-table-column label="付费金额" width="144" align="right">
           <template #default="{ row }">
             <div v-if="row" class="money-stack">
-              <span :class="['amount-text', row.status === 'PAID' ? 'is-paid' : 'is-unpaid']">
+              <span :class="row.status === 'PAID' ? 'mgmt-money-in' : 'mgmt-money-muted'">
                 ¥ {{ formatMoney(row.amount) }}
               </span>
               <span class="pay-method">{{ formatPaymentMethod(row.paymentMethod) }}</span>
@@ -120,12 +120,12 @@
         <!-- 有效期 -->
         <el-table-column label="会员有效期" width="212">
           <template #default="{ row }">
-            <div v-if="row" class="time-stack">
-              <span class="time-line tabular-num">
-                <span class="time-label">生效</span>{{ row.startTime || "-" }}
+            <div v-if="row" class="mgmt-time-stack">
+              <span class="mgmt-time-line mgmt-tabular">
+                <span class="mgmt-time-label">生效</span>{{ row.startTime || "-" }}
               </span>
-              <span class="time-line is-sub tabular-num">
-                <span class="time-label">到期</span>{{ row.endTime || "-" }}
+              <span class="mgmt-time-line is-sub mgmt-tabular">
+                <span class="mgmt-time-label">到期</span>{{ row.endTime || "-" }}
               </span>
             </div>
           </template>
@@ -134,12 +134,12 @@
         <!-- 交易时间 -->
         <el-table-column label="交易时间" width="212">
           <template #default="{ row }">
-            <div v-if="row" class="time-stack">
-              <span class="time-line tabular-num">
-                <span class="time-label">创建</span>{{ row.createTime || "-" }}
+            <div v-if="row" class="mgmt-time-stack">
+              <span class="mgmt-time-line mgmt-tabular">
+                <span class="mgmt-time-label">创建</span>{{ row.createTime || "-" }}
               </span>
-              <span class="time-line is-sub tabular-num">
-                <span class="time-label">支付</span>{{ row.payTime || "-" }}
+              <span class="mgmt-time-line is-sub mgmt-tabular">
+                <span class="mgmt-time-label">支付</span>{{ row.payTime || "-" }}
               </span>
             </div>
           </template>
@@ -147,7 +147,7 @@
       </el-table>
 
       <!-- 底部分页 -->
-      <div class="pagination-wrap mt_10">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="query.pageNumber"
           v-model:page-size="query.pageSize"
@@ -169,6 +169,7 @@ import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import ListActionBar from "@/components/list-action-bar.vue";
 import { getPaidOrders } from "@/api/paid-member";
+import { formatMoney, formatPaymentMethod } from "@/utils/formatters";
 
 defineOptions({ name: "paidMemberRecords" });
 
@@ -220,24 +221,6 @@ function name(row) {
   } catch {
     return "付费会员";
   }
-}
-
-/** 以元展示付费金额，保留两位小数并使用千分位；不改变金额口径。 */
-function formatMoney(val) {
-  const num = Number(val || 0);
-  return num.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-/** 将常见支付方式编码映射为中文展示，未知编码保留原值。 */
-function formatPaymentMethod(method) {
-  if (!method) return "-";
-  const map = {
-    WECHAT: "微信支付",
-    ALIPAY: "支付宝",
-    WALLET: "余额支付",
-    BANK_TRANSFER: "线下转账",
-  };
-  return map[method] || method;
 }
 
 async function load() {
@@ -343,73 +326,16 @@ onMounted(load);
 </script>
 
 <style lang="scss" scoped>
-.filter-card {
-  :deep(.el-card__body) {
-    padding: 18px 20px 2px;
-  }
-  .el-form-item {
-    margin-bottom: 16px;
-  }
-  :deep(.el-input),
-  :deep(.el-select) {
-    width: 100%;
-  }
-  .search-btn {
-    margin-left: 0;
-  }
-  .form-actions :deep(.el-form-item__content) {
-    margin-left: 0 !important;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-  .form-actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
-}
-.total-count {
-  color: #606266;
-  font-size: 13px;
-}
-.total-num {
-  color: #303133;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.cell-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
 .plan-line {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
-.cell-primary {
-  color: #303133;
-  font-weight: 600;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .months-badge {
   color: #606266;
   font-size: 12px;
   flex-shrink: 0;
-}
-.cell-secondary {
-  color: #606266;
-  font-size: 12px;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tabular-num {
-  font-variant-numeric: tabular-nums;
 }
 .money-stack {
   display: flex;
@@ -417,48 +343,9 @@ onMounted(load);
   align-items: flex-end;
   gap: 2px;
 }
-.amount-text {
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  &.is-paid {
-    color: #2f7d32;
-  }
-  &.is-unpaid {
-    color: #606266;
-  }
-}
 .pay-method {
   color: #606266;
   font-size: 12px;
   line-height: 1.4;
-}
-.time-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.time-line {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #303133;
-  font-size: 12px;
-  line-height: 1.45;
-  white-space: nowrap;
-  &.is-sub {
-    color: #606266;
-  }
-}
-.time-label {
-  color: #909399;
-  flex-shrink: 0;
-}
-.pagination-wrap {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 6px;
-  overflow-x: auto;
 }
 </style>

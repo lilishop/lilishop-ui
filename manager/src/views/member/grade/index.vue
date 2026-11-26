@@ -4,7 +4,7 @@
       <list-action-bar>
         <el-button type="primary" @click="openAdd">添加客户等级</el-button>
         <template #right>
-          <span class="total-count">共 <strong class="total-num">{{ data.length }}</strong> 个等级</span>
+          <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ data.length }}</strong> 个等级</span>
         </template>
       </list-action-bar>
 
@@ -19,7 +19,7 @@
       >
         <el-table-column prop="gradeName" label="等级名称" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row" class="grade-name-text">{{ row.gradeName || "-" }}</span>
+            <span v-if="row" class="mgmt-cell-primary">{{ row.gradeName || "-" }}</span>
           </template>
         </el-table-column>
 
@@ -47,7 +47,7 @@
               alt="等级图标"
               class="grade-icon-thumb"
             />
-            <span v-else class="empty-dash">-</span>
+            <span v-else class="mgmt-empty-dash">-</span>
           </template>
         </el-table-column>
 
@@ -62,19 +62,19 @@
               alt="等级背景图"
               class="grade-bg-thumb"
             />
-            <span v-else class="empty-dash">-</span>
+            <span v-else class="mgmt-empty-dash">-</span>
           </template>
         </el-table-column>
 
         <el-table-column prop="requiredExperience" label="所需经验值" width="130" align="right">
           <template #default="{ row }">
-            <span v-if="row" class="num-text">{{ formatNumber(row.requiredExperience) }}</span>
+            <span v-if="row" class="mgmt-num-text">{{ formatInteger(row.requiredExperience) }}</span>
           </template>
         </el-table-column>
 
         <el-table-column prop="gradeSort" label="等级排序" width="104" align="center">
           <template #default="{ row }">
-            <span v-if="row" class="num-text is-muted">{{ row.gradeSort ?? "-" }}</span>
+            <span v-if="row" class="mgmt-num-text is-muted">{{ row.gradeSort ?? "-" }}</span>
           </template>
         </el-table-column>
 
@@ -94,12 +94,12 @@
 
         <el-table-column label="操作" width="144" align="center" fixed="right">
           <template #default="{ row }">
-            <div v-if="row" class="row-actions">
-              <el-button link type="primary" class="action-link" @click="openEdit(row)">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="openEdit(row)">
                 编辑
               </el-button>
-              <span class="op-split" aria-hidden="true">|</span>
-              <el-button link type="danger" class="action-link" @click="remove(row)">
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">
                 删除
               </el-button>
             </div>
@@ -116,7 +116,7 @@
       append-to-body
       :close-on-click-modal="false"
       destroy-on-close
-      class="grade-form-drawer"
+      class="mgmt-form-drawer"
     >
       <el-form ref="addForm" :model="formAdd" :rules="rules" label-width="104px" class="grade-form">
         <el-form-item label="等级名称" prop="gradeName">
@@ -203,7 +203,7 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <div class="drawer-footer">
+        <div class="mgmt-drawer-footer">
           <el-button @click="addFlag = false">取消</el-button>
           <el-button type="primary" :loading="submitAddLoading" @click="submitAdd">确定</el-button>
         </div>
@@ -218,7 +218,7 @@
       append-to-body
       :close-on-click-modal="false"
       destroy-on-close
-      class="grade-form-drawer"
+      class="mgmt-form-drawer"
     >
       <el-form
         ref="editForm"
@@ -312,7 +312,7 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <div class="drawer-footer">
+        <div class="mgmt-drawer-footer">
           <el-button @click="editFlag = false">取消</el-button>
           <el-button type="primary" :loading="submitEditLoading" @click="submitEdit">确定</el-button>
         </div>
@@ -326,6 +326,7 @@ import { ref, nextTick, onMounted } from "vue";
 import ListActionBar from "@/components/list-action-bar.vue";
 import * as API_Member from "@/api/member.js";
 import uploadPicInput from "@/components/lili/upload-pic-input";
+import { formatInteger } from "@/utils/formatters";
 import { ElMessage, ElMessageBox } from "element-plus";
 
 defineOptions({ name: "memberGrade" });
@@ -354,14 +355,6 @@ function syncOrderedBenefitIds(prevOrder, selected) {
     if (!out.includes(s)) out.push(s);
   });
   return out;
-}
-
-/** 格式化整数经验值，使用千分位方便纵列扫视。 */
-function formatNumber(val) {
-  if (val === null || val === undefined || val === "") return "-";
-  const num = Number(val);
-  if (Number.isNaN(num)) return String(val);
-  return num.toLocaleString("zh-CN");
 }
 
 // 模板 el-form 的 ref（ref="addForm" / ref="editForm"）
@@ -622,19 +615,6 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.total-count {
-  color: #606266;
-  font-size: 13px;
-}
-.total-num {
-  color: #303133;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.grade-name-text {
-  color: #303133;
-  font-weight: 600;
-}
 .grade-icon-thumb {
   width: 44px;
   height: 44px;
@@ -650,39 +630,6 @@ onMounted(() => {
   border-radius: 6px;
   background-color: #fafafa;
   vertical-align: middle;
-}
-.num-text {
-  color: #303133;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  &.is-muted {
-    color: #606266;
-    font-weight: 400;
-  }
-}
-.empty-dash {
-  color: #909399;
-}
-.row-actions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.op-split {
-  color: #dcdfe6;
-  font-size: 12px;
-  user-select: none;
-}
-.action-link {
-  padding: 2px 4px;
-  font-weight: 400;
-  margin-left: 0;
-}
-.action-link:focus-visible {
-  outline: 2px solid #409eff;
-  outline-offset: 2px;
-  border-radius: 4px;
 }
 .grade-form {
   .full-width-control {
@@ -702,29 +649,5 @@ onMounted(() => {
   color: var(--el-text-color-secondary);
   font-size: 12px;
   line-height: 20px;
-}
-.drawer-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-</style>
-
-<style lang="scss">
-.grade-form-drawer {
-  .el-drawer__header {
-    margin-bottom: 0;
-    padding: 18px 24px;
-    border-bottom: 1px solid var(--el-border-color-lighter);
-    color: #303133;
-    font-weight: 600;
-  }
-  .el-drawer__body {
-    padding: 20px 24px;
-  }
-  .el-drawer__footer {
-    padding: 14px 24px;
-    border-top: 1px solid var(--el-border-color-lighter);
-  }
 }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <div class="search benefit-delivery-page">
     <!-- 顶部筛选表单 -->
-    <el-card shadow="never" class="filter-card">
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         :model="query"
         label-width="72px"
@@ -39,7 +39,7 @@
       <list-action-bar>
         <el-button @click="router.push({ name: 'member-benefit' })">返回客户权益</el-button>
         <template #right>
-          <span class="total-count">共 <strong class="total-num">{{ total }}</strong> 条发放记录</span>
+          <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 条发放记录</span>
         </template>
       </list-action-bar>
 
@@ -54,15 +54,15 @@
       >
         <el-table-column prop="memberId" label="会员ID" min-width="170" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row" class="num-text">{{ row.memberId || "-" }}</span>
+            <span v-if="row" class="mgmt-num-text">{{ row.memberId || "-" }}</span>
           </template>
         </el-table-column>
 
         <el-table-column label="权益 / 来源等级" min-width="190">
           <template #default="{ row }">
-            <div v-if="row" class="cell-stack">
-              <span class="cell-primary" :title="row.benefitName">{{ row.benefitName || "-" }}</span>
-              <span class="cell-secondary tabular-num" :title="String(row.sourceRef || '')">
+            <div v-if="row" class="mgmt-cell-stack">
+              <span class="mgmt-cell-primary" :title="row.benefitName">{{ row.benefitName || "-" }}</span>
+              <span class="mgmt-cell-secondary mgmt-tabular" :title="String(row.sourceRef || '')">
                 来源等级：{{ row.sourceRef || "-" }}
               </span>
             </div>
@@ -71,7 +71,7 @@
 
         <el-table-column prop="cycleKey" label="发放周期" min-width="130" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row" class="num-text is-muted">{{ row.cycleKey || "-" }}</span>
+            <span v-if="row" class="mgmt-num-text is-muted">{{ row.cycleKey || "-" }}</span>
           </template>
         </el-table-column>
 
@@ -90,20 +90,20 @@
 
         <el-table-column prop="attempts" label="尝试次数" width="96" align="center">
           <template #default="{ row }">
-            <span v-if="row" class="num-text is-muted">{{ row.attempts ?? "-" }}</span>
+            <span v-if="row" class="mgmt-num-text is-muted">{{ row.attempts ?? "-" }}</span>
           </template>
         </el-table-column>
 
         <el-table-column prop="errorMessage" label="失败原因" min-width="200" show-overflow-tooltip>
           <template #default="{ row }">
             <span v-if="row && row.errorMessage" class="error-reason">{{ row.errorMessage }}</span>
-            <span v-else class="empty-dash">-</span>
+            <span v-else class="mgmt-empty-dash">-</span>
           </template>
         </el-table-column>
 
         <el-table-column prop="updateTime" label="更新时间" width="176" align="center">
           <template #default="{ row }">
-            <span class="time-text">{{ (row && row.updateTime) || "-" }}</span>
+            <span class="mgmt-time-text">{{ (row && row.updateTime) || "-" }}</span>
           </template>
         </el-table-column>
 
@@ -114,20 +114,20 @@
                 v-if="row.status === 'FAILED'"
                 link
                 type="primary"
-                class="action-link"
+                class="mgmt-action-link"
                 :loading="retrying === row.id"
                 @click="retry(row)"
               >
                 重试
               </el-button>
-              <span v-else class="empty-dash">-</span>
+              <span v-else class="mgmt-empty-dash">-</span>
             </template>
           </template>
         </el-table-column>
       </el-table>
 
       <!-- 底部分页 -->
-      <div class="pagination-wrap mt_10">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="query.pageNumber"
           v-model:page-size="query.pageSize"
@@ -222,95 +222,7 @@ onMounted(load);
 </script>
 
 <style lang="scss" scoped>
-.filter-card {
-  :deep(.el-card__body) {
-    padding: 18px 20px 2px;
-  }
-  .el-form-item {
-    margin-bottom: 16px;
-  }
-  :deep(.el-input),
-  :deep(.el-select) {
-    width: 100%;
-  }
-  .search-btn {
-    margin-left: 0;
-  }
-  .form-actions :deep(.el-form-item__content) {
-    margin-left: 0 !important;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-  .form-actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
-}
-.total-count {
-  color: #606266;
-  font-size: 13px;
-}
-.total-num {
-  color: #303133;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.cell-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.cell-primary {
-  color: #303133;
-  font-weight: 600;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cell-secondary {
-  color: #606266;
-  font-size: 12px;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tabular-num {
-  font-variant-numeric: tabular-nums;
-}
-.num-text {
-  color: #303133;
-  font-variant-numeric: tabular-nums;
-  &.is-muted {
-    color: #606266;
-  }
-}
 .error-reason {
   color: #c93b3b;
-}
-.time-text {
-  color: #606266;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.empty-dash {
-  color: #909399;
-}
-.action-link {
-  padding: 2px 4px;
-  font-weight: 400;
-}
-.action-link:focus-visible {
-  outline: 2px solid #409eff;
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-.pagination-wrap {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 6px;
-  overflow-x: auto;
 }
 </style>
