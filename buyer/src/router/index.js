@@ -361,6 +361,11 @@ export const router = createRouter({
       meta: { title: "店铺列表" },
     },
     {
+      // 兼容已保存的装修顶栏用户中心旧地址，统一进入我的订单。
+      path: "/order-list",
+      redirect: "/home/MyOrder",
+    },
+    {
       path: "/:pathMatch(.*)*",
       name: "NotFound",
       component: NotFound,
