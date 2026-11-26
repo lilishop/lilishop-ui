@@ -1,41 +1,29 @@
 <template>
   <div class="member-group-page search">
-    <!-- 顶部筛选与操作栏 -->
+    <!-- 分组筛选 -->
     <el-card shadow="never" class="filter-card">
-      <div class="card-toolbar">
-        <el-form inline :model="searchForm" class="filter-form" @keyup.enter="handleSearch">
-          <el-form-item label="分组名称">
-            <el-input
-              v-model="searchForm.groupName"
-              placeholder="请输入分组名称"
-              clearable
-              style="width: 220px"
-              @clear="handleSearch"
-            />
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" @click="handleSearch">搜索</el-button>
-            <el-button @click="handleReset">重置</el-button>
-          </el-form-item>
-        </el-form>
-        <div class="toolbar-right">
-          <el-button type="primary" @click="openAdd">添加分组</el-button>
-        </div>
-      </div>
+      <el-form inline :model="searchForm" class="filter-form" @submit.prevent @keyup.enter="handleSearch">
+        <el-form-item label="分组名称">
+          <el-input
+            v-model="searchForm.groupName"
+            placeholder="请输入分组名称"
+            clearable
+            style="width: 220px"
+            @clear="handleSearch"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-button @click="handleReset">重置</el-button>
+        </el-form-item>
+      </el-form>
     </el-card>
 
     <!-- 分组数据表格 -->
     <el-card shadow="never" class="table-card mt_10">
-      <template #header>
-        <div class="card-header-bar">
-          <div class="header-title">
-            <span>会员分组列表</span>
-          </div>
-          <div class="header-actions">
-            <el-button size="small" @click="getData">刷新</el-button>
-          </div>
-        </div>
-      </template>
+      <list-action-bar>
+        <el-button type="primary" @click="openAdd">添加分组</el-button>
+      </list-action-bar>
 
       <el-table
         ref="table"
@@ -43,17 +31,20 @@
         :data="data"
         border
         stripe
+        row-key="id"
         style="width: 100%"
         class="custom-group-table"
       >
-        <!-- 分组ID -->
-        <el-table-column prop="id" label="分组ID" min-width="190" />
-
-        <!-- 分组名称 -->
-        <el-table-column prop="groupName" label="分组名称" min-width="160" show-overflow-tooltip />
+        <!-- 名称为主、ID 为辅，保留完整分组标识供排查和核对。 -->
+        <el-table-column label="分组信息" min-width="240">
+          <template #default="{ row }">
+            <div class="group-name" :title="row.groupName || '-'">{{ row.groupName || "-" }}</div>
+            <div class="group-id" :title="String(row.id)">ID：{{ row.id }}</div>
+          </template>
+        </el-table-column>
 
         <!-- 分组人数 -->
-        <el-table-column prop="memberCount" label="分组人数" width="110" align="center">
+        <el-table-column prop="memberCount" label="分组人数" width="110" align="right">
           <template #default="{ row }">
             <template v-if="row">
               <a
@@ -61,9 +52,9 @@
                 class="link-text"
                 @click="viewGroupMembers(row)"
               >
-                {{ row.memberCount }}
+                {{ row.memberCount }} 人
               </a>
-              <span v-else>{{ row.memberCount ?? 0 }}</span>
+              <span v-else class="empty-member-count">{{ row.memberCount ?? 0 }} 人</span>
             </template>
           </template>
         </el-table-column>
@@ -76,13 +67,15 @@
         </el-table-column>
 
         <!-- 创建时间 -->
-        <el-table-column prop="createTime" label="创建时间" min-width="170" align="center" />
+        <el-table-column prop="createTime" label="创建时间" width="170" />
 
         <!-- 更新时间 -->
-        <el-table-column prop="updateTime" label="更新时间" min-width="170" align="center" />
+        <el-table-column prop="updateTime" label="更新时间" width="170">
+          <template #default="{ row }">{{ row.updateTime || "-" }}</template>
+        </el-table-column>
 
         <!-- 操作栏 -->
-        <el-table-column label="操作" width="180" align="center" fixed="right">
+        <el-table-column label="操作" width="220" align="center" fixed="right">
           <template #default="{ row }">
             <template v-if="row">
               <a class="link-text" @click="viewGroupMembers(row)">查看会员</a>
@@ -110,11 +103,12 @@
       </div>
     </el-card>
 
-    <!-- 添加分组弹窗 -->
-    <el-dialog
+    <!-- 添加分组抽屉 -->
+    <el-drawer
       v-model="addFlag"
       title="添加分组"
-      width="520px"
+      size="min(480px, 100vw)"
+      append-to-body
       :close-on-click-modal="false"
       destroy-on-close
     >
@@ -144,13 +138,14 @@
           确定
         </el-button>
       </template>
-    </el-dialog>
+    </el-drawer>
 
-    <!-- 编辑分组弹窗 -->
-    <el-dialog
+    <!-- 编辑分组抽屉 -->
+    <el-drawer
       v-model="editFlag"
       title="编辑分组"
-      width="520px"
+      size="min(480px, 100vw)"
+      append-to-body
       :close-on-click-modal="false"
       destroy-on-close
     >
@@ -183,7 +178,7 @@
           确定
         </el-button>
       </template>
-    </el-dialog>
+    </el-drawer>
   </div>
 </template>
 
@@ -192,6 +187,7 @@ import { nextTick, onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import * as API_Member from "@/api/member.js";
 import { ElMessage, ElMessageBox } from "element-plus";
+import ListActionBar from "@/components/list-action-bar.vue";
 
 defineOptions({ name: "memberGroup" });
 
@@ -387,40 +383,15 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .member-group-page {
-  .card-toolbar {
+  .filter-form {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 12px;
+    margin-bottom: 0;
 
-    .filter-form {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
+    :deep(.el-form-item) {
       margin-bottom: 0;
-
-      :deep(.el-form-item) {
-        margin-bottom: 0;
-        margin-right: 16px;
-      }
-    }
-
-    .toolbar-right {
-      display: flex;
-      align-items: center;
-    }
-  }
-
-  .card-header-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    .header-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: #303133;
+      margin-right: 16px;
     }
   }
 
@@ -428,6 +399,28 @@ onMounted(() => {
     display: flex;
     justify-content: flex-end;
   }
+}
+
+.group-name,
+.group-id {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.group-name {
+  color: #303133;
+  font-weight: 600;
+  line-height: 20px;
+}
+.group-id {
+  margin-top: 2px;
+  color: #606266;
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.empty-member-count {
+  color: #606266;
 }
 
 .link-text {

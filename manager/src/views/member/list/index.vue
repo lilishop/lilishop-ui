@@ -1,49 +1,64 @@
 <template>
-  <div class="search">
+  <div class="search member-list-page">
     <el-card>
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
         label-width="70px"
-        class="search-form"
+        class="search-form member-filter-form"
+        @submit.prevent
         @keyup.enter="handleSearch"
       >
-        <el-form-item label="客户ID" prop="id">
-          <el-input v-model="searchForm.id" placeholder="请输入客户ID" clearable style="width: 240px" />
-        </el-form-item>
-        <el-form-item label="客户名称" prop="username">
-          <el-input v-model="searchForm.username" placeholder="请输入客户名称" clearable style="width: 240px" />
-        </el-form-item>
-        <el-form-item label="会员昵称" prop="nickName">
-          <el-input v-model="searchForm.nickName" placeholder="请输入会员昵称" clearable style="width: 240px" />
-        </el-form-item>
-        <el-form-item label="联系方式" prop="mobile">
-          <el-input v-model="searchForm.mobile" placeholder="请输入会员联系方式" clearable style="width: 240px" />
-        </el-form-item>
-        <el-form-item label="会员分组" prop="groupId">
-          <el-select v-model="searchForm.groupId" clearable filterable style="width: 240px">
-            <el-option
-              v-for="item in memberGroupList"
-              :key="item.id"
-              :value="item.id"
-              :label="item.groupName"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="会员等级" prop="gradeId">
-          <el-select v-model="searchForm.gradeId" clearable filterable style="width: 240px">
-            <el-option
-              v-for="item in memberGradeList"
-              :key="item.id"
-              :value="item.id"
-              :label="item.gradeName"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
+        <el-row :gutter="24">
+          <el-col :xs="24" :sm="12" :lg="8">
+            <el-form-item label="客户ID" prop="id">
+              <el-input v-model="searchForm.id" placeholder="请输入客户ID" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="8">
+            <el-form-item label="客户名称" prop="username">
+              <el-input v-model="searchForm.username" placeholder="请输入客户名称" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="8">
+            <el-form-item label="会员昵称" prop="nickName">
+              <el-input v-model="searchForm.nickName" placeholder="请输入会员昵称" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="8">
+            <el-form-item label="联系方式" prop="mobile">
+              <el-input v-model="searchForm.mobile" placeholder="请输入会员联系方式" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="8">
+            <el-form-item label="会员分组" prop="groupId">
+              <el-select v-model="searchForm.groupId" placeholder="全部分组" clearable filterable>
+                <el-option
+                  v-for="item in memberGroupList"
+                  :key="item.id"
+                  :value="item.id"
+                  :label="item.groupName"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="8">
+            <el-form-item label="会员等级" prop="gradeId">
+              <el-select v-model="searchForm.gradeId" placeholder="全部等级" clearable filterable>
+                <el-option
+                  v-for="item in memberGradeList"
+                  :key="item.id"
+                  :value="item.id"
+                  :label="item.gradeName"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <div class="member-filter-actions">
           <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-        </el-form-item>
+          <el-button @click="handleReset">重置</el-button>
+        </div>
       </el-form>
     </el-card>
 
@@ -53,15 +68,9 @@
         <el-tab-pane label="启用" name="OPEN" />
         <el-tab-pane label="禁用" name="CLOSE" />
       </el-tabs>
-      <div v-if="!selectedMember" class="operation padding-row">
+      <list-action-bar v-if="!selectedMember">
         <el-button type="primary" @click="addMember">添加会员</el-button>
-        <el-button
-          style="margin-left: 10px"
-          type="primary"
-          :disabled="selectedRows.length === 0"
-          @click="openSetMemberGroup"
-        >设定会员分组</el-button>
-      </div>
+      </list-action-bar>
 
       <el-table
         ref="table"
@@ -74,61 +83,58 @@
         @selection-change="onSelectionChange"
       >
         <el-table-column
-          v-if="!selectedMember || checkboxSelect"
+          v-if="selectedMember && checkboxSelect"
           type="selection"
-          width="60"
+          width="52"
           align="center"
           :reserve-selection="checkboxSelect"
         />
-        <el-table-column prop="id" label="客户ID" min-width="120" show-overflow-tooltip />
-        <el-table-column label="头像" min-width="80" align="center">
+        <el-table-column label="会员信息" min-width="240">
           <template #default="{ row }">
-            <img
-              v-if="row"
-              :src="row.face || defaultPic"
-              alt="头像"
-              style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover"
-            />
+            <div v-if="row" class="member-identity">
+              <img :src="row.face || defaultPic" alt="会员头像" class="member-avatar" />
+              <div class="member-identity-text">
+                <div class="member-name-row">
+                  <span class="member-name" :title="row.nickName || row.username || '-'">{{ row.nickName || row.username || "-" }}</span>
+                  <el-tag v-if="row.gradeName" class="member-grade" size="small" type="primary" effect="light" :title="row.gradeName">{{ row.gradeName }}</el-tag>
+                </div>
+                <div class="member-account" :title="row.username || '-'">客户名称：{{ row.username || "-" }}</div>
+              </div>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="username" label="客户名称" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="nickName" label="会员昵称" min-width="120" show-overflow-tooltip />
-        <el-table-column v-if="!selectedMember" label="状态" width="90" align="center">
+        <el-table-column prop="id" label="客户ID" min-width="165" show-overflow-tooltip />
+        <el-table-column v-if="!selectedMember" label="状态" width="80" align="center">
           <template #default="{ row }">
             <el-tag :type="row.disabled ? 'success' : 'info'">{{ row.disabled ? '启用' : '禁用' }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="联系方式" min-width="130">
           <template #default="{ row }">
-            <span v-if="row">{{ row.mobile || "" }}</span>
+            <span v-if="row">{{ row.mobile || "-" }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="注册时间" min-width="160" />
         <el-table-column prop="lastLoginDate" label="最后登录时间" min-width="160" />
-        <el-table-column label="积分数量" min-width="120" align="left">
+        <el-table-column label="积分数量" min-width="80" align="right">
           <template #default="{ row }">
             <span v-if="row">{{ row.point == void 0 ? "0" : row.point }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="经验值" min-width="100">
+        <el-table-column label="经验值" min-width="80" align="right">
           <template #default="{ row }">
             <span v-if="row">{{ row.experience == null ? "0" : row.experience }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="会员等级" min-width="120" show-overflow-tooltip>
+        <el-table-column label="余额" width="110" align="right">
           <template #default="{ row }">
-            <span v-if="row">{{ row.gradeName || "-" }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="余额" width="120">
-          <template #default="{ row }">
-            <priceColorScheme v-if="row" :value="row.memberWallet" :color="$mainColor" />
+            <priceColorScheme v-if="row" :value="row.memberWallet" :color="Number(row.memberWallet) === 0 ? '#606266' : $mainColor" />
           </template>
         </el-table-column>
         <el-table-column
           v-if="!selectedMember || !checkboxSelect"
           label="操作"
-          width="200"
+          width="140"
           align="center"
           fixed="right"
         >
@@ -290,25 +296,6 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="memberGroupFlag" title="设定会员分组" width="420px" destroy-on-close>
-      <el-form ref="memberGroupFormRef" :model="memberGroupForm" :rules="memberGroupRule" label-width="90px">
-        <el-form-item label="会员分组" prop="groupId">
-          <el-select v-model="memberGroupForm.groupId" clearable filterable style="width: 240px">
-            <el-option
-              v-for="item in memberGroupList"
-              :key="item.id"
-              :value="item.id"
-              :label="item.groupName"
-            />
-          </el-select>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="memberGroupFlag = false">取消</el-button>
-        <el-button type="primary" :loading="memberGroupLoading" @click="submitSetMemberGroup">确定</el-button>
-      </template>
-    </el-dialog>
-
     <el-dialog v-model="picModelFlag" width="1200px">
       <ossManage ref="ossManageRef" @callback="callbackSelected" :isComponent="true" :initialize="picModelFlag" />
     </el-dialog>
@@ -328,6 +315,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { customRouterPush } from "@/utils/filters";
 import { md5 } from "@/utils/md5.js";
 import defaultPic from "@/assets/default.png";
+import ListActionBar from "@/components/list-action-bar.vue";
 
 defineOptions({ name: "member" });
 
@@ -357,7 +345,6 @@ const addMemberFormRef = ref(null);
 const formRef = ref(null);
 const walletIncreaseFormRef = ref(null);
 const memberPointFormRef = ref(null);
-const memberGroupFormRef = ref(null);
 const ossManageRef = ref(null);
 
 const descTitle = ref("");
@@ -376,9 +363,11 @@ const searchForm = ref({
   order: "desc",
   id: "",
   username: "",
+  nickName: "",
   mobile: "",
   disabled: props.selectedMember ? "OPEN" : "",
   groupId: "",
+  gradeId: "",
 });
 const picModelFlag = ref(false);
 const form = ref({});
@@ -409,15 +398,6 @@ const memberPointForm = ref({
   memberId: "",
   point: null,
   type: "INCREASE",
-});
-const selectedRows = ref([]);
-const memberGroupFlag = ref(false);
-const memberGroupLoading = ref(false);
-const memberGroupForm = ref({
-  groupId: "",
-});
-const memberGroupRule = ref({
-  groupId: [{ required: true, message: "请选择会员分组", trigger: "change" }],
 });
 const memberGroupList = ref([]);
 const memberGradeList = ref([]);
@@ -465,12 +445,11 @@ function handleMoreCommand(name, row) {
   if (name === "increaseWallet") openWalletIncrease(row);
   if (name === "updatePoint") openMemberPoint(row);
 }
+/** 仅在复用为多选会员选择器时更新选中数据，管理页不再提供批量选择。 */
 function onSelectionChange(selection) {
   if (props.selectedMember && props.checkboxSelect) {
     selectMember.value = selection || [];
-    return;
   }
-  selectedRows.value = selection || [];
 }
 function getSelection() {
   return selectMember.value || [];
@@ -488,15 +467,6 @@ function syncTableSelection() {
     });
   });
 }
-function openSetMemberGroup() {
-  memberGroupFlag.value = true;
-  memberGroupLoading.value = false;
-  memberGroupForm.value = { groupId: "" };
-  nextTick(() => {
-    if (memberGroupFormRef.value) memberGroupFormRef.value.resetFields();
-  });
-  loadMemberGroupList();
-}
 function loadMemberGroupList() {
   API_Member.getMemberGroupByPage({ pageNumber: 1, pageSize: 1000 }).then((res) => {
     if (res && res.success && res.result) {
@@ -513,46 +483,6 @@ function loadMemberGradeList() {
 }
 function clearSelection() {
   table.value?.clearSelection();
-}
-function submitSetMemberGroup() {
-  if (selectedRows.value.length === 0) {
-    ElMessage.warning("请先选择会员");
-    return;
-  }
-  memberGroupFormRef.value.validate((valid) => {
-    if (!valid) return;
-    const memberIds = selectedRows.value.map((item) => item.id);
-    const groupId = memberGroupForm.value.groupId;
-    memberGroupLoading.value = true;
-    Promise.all(
-      memberIds.map((memberId) =>
-        API_Member.setMemberUserGroups(memberId, [groupId]).then((res) => {
-          if (!res || !res.success) {
-            // 后端 updateUserGroups 若因原无分组返回失败，自动降级尝试 addMemberGroupUsers
-            return API_Member.addMemberGroupUsers(groupId, [memberId]);
-          }
-          return res;
-        })
-      )
-    )
-      .then((results) => {
-        memberGroupLoading.value = false;
-        const failed = results.find((res) => !res || !res.success);
-        if (failed) {
-          ElMessage.error(failed.message || "设置失败");
-          return;
-        }
-        ElMessage.success("设置成功");
-        memberGroupFlag.value = false;
-        selectedRows.value = [];
-        clearSelection();
-        getData();
-      })
-      .catch(() => {
-        memberGroupLoading.value = false;
-        ElMessage.error("设置失败，请稍后重试");
-      });
-  });
 }
 function callback(val) {
   selectMember.value.forEach((item) => {
@@ -597,6 +527,21 @@ function handleSearch() {
   searchForm.value.pageSize = 20;
   getData();
 }
+/** 清空用户筛选并从第一页查询，保留状态页签、选择器启用范围及路由指定的分组。 */
+function handleReset() {
+  Object.assign(searchForm.value, {
+    id: "",
+    username: "",
+    nickName: "",
+    mobile: "",
+    groupId: route.query.groupId ? String(route.query.groupId) : "",
+    gradeId: "",
+    disabled: props.selectedMember ? "OPEN" : memberStatus.value === "ALL" ? "" : memberStatus.value,
+    pageNumber: 1,
+  });
+  searchFormRef.value?.clearValidate();
+  getData();
+}
 function handleStatusChange(status) {
   searchForm.value.disabled = status === "ALL" ? "" : status;
   searchForm.value.pageNumber = 1;
@@ -629,10 +574,6 @@ let memberListRequestId = 0;
 function getData() {
   const requestId = ++memberListRequestId;
   loading.value = true;
-  if (!props.selectedMember) {
-    selectedRows.value = [];
-    clearSelection();
-  }
   API_Member.getMemberListData({ ...searchForm.value })
     .then((res) => {
       if (requestId !== memberListRequestId) return;
@@ -816,6 +757,71 @@ watch(
 defineExpose({ getSelection });
 </script>
 <style lang="scss" scoped>
+.member-list-page .member-filter-form {
+  display: block;
+  :deep(.el-form-item) {
+    margin-right: 0;
+    margin-bottom: 16px;
+  }
+  :deep(.el-input),
+  :deep(.el-select) {
+    width: 100%;
+  }
+}
+.member-filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  padding-top: 4px;
+}
+.member-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.member-avatar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.member-identity-text {
+  min-width: 0;
+  flex: 1;
+}
+.member-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.member-grade {
+  flex-shrink: 0;
+  max-width: 110px;
+  :deep(.el-tag__content) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.member-name,
+.member-account {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.member-name {
+  color: #303133;
+  font-weight: 600;
+  line-height: 20px;
+}
+.member-account {
+  margin-top: 2px;
+  color: #606266;
+  font-size: 12px;
+  line-height: 18px;
+}
 .face {
   width: 60px;
   height: 60px;

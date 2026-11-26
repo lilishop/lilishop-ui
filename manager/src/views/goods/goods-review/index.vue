@@ -5,135 +5,133 @@
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
         label-width="76px"
-        class="search-form"
+        class="search-form review-filter-form"
+        @submit.prevent
         @keyup.enter="handleSearch"
       >
-        <el-form-item label="客户ID" prop="memberId">
-          <el-input
-            v-model="searchForm.memberId"
-            placeholder="请输入客户ID"
-            clearable
-            style="width: 180px"
-          />
-        </el-form-item>
-        <el-form-item label="客户名称" prop="memberName">
-          <el-input
-            v-model="searchForm.memberName"
-            placeholder="请输入客户名称"
-            clearable
-            style="width: 160px"
-          />
-        </el-form-item>
-        <el-form-item label="商品名称" prop="goodsName">
-          <el-input
-            v-model="searchForm.goodsName"
-            placeholder="请输入商品名称"
-            clearable
-            style="width: 180px"
-          />
-        </el-form-item>
-        <el-form-item label="店铺名称" prop="storeName">
-          <el-input
-            v-model="searchForm.storeName"
-            placeholder="请输入店铺名称"
-            clearable
-            style="width: 160px"
-          />
-        </el-form-item>
-        <el-form-item label="评价等级" prop="grade">
-          <el-select
-            v-model="searchForm.grade"
-            placeholder="全部等级"
-            clearable
-            style="width: 120px"
-          >
-            <el-option label="全部" value="" />
-            <el-option label="好评" value="GOOD" />
-            <el-option label="中评" value="MODERATE" />
-            <el-option label="差评" value="WORSE" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="页面展示" prop="status">
-          <el-select
-            v-model="searchForm.status"
-            placeholder="全部状态"
-            clearable
-            style="width: 120px"
-          >
-            <el-option label="全部" value="" />
-            <el-option label="展示" value="OPEN" />
-            <el-option label="隐藏" value="CLOSE" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="评价时间">
-          <el-date-picker
-            v-model="dateRange"
-            type="daterange"
-            range-separator="至"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            value-format="YYYY-MM-DD"
-            style="width: 230px"
-            @change="handleDateChange"
-          />
-        </el-form-item>
-        <el-form-item class="form-actions">
-          <el-button type="primary" class="search-btn" @click="handleSearch">
-            搜索
-          </el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
+        <el-row :gutter="24">
+          <el-col :xs="24" :sm="12" :lg="8" :xl="6">
+            <el-form-item label="客户ID" prop="memberId">
+              <el-input
+                v-model="searchForm.memberId"
+                placeholder="请输入客户ID"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="8" :xl="6">
+            <el-form-item label="客户名称" prop="memberName">
+              <el-input
+                v-model="searchForm.memberName"
+                placeholder="请输入客户名称"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="8" :xl="6">
+            <el-form-item label="商品名称" prop="goodsName">
+              <el-input
+                v-model="searchForm.goodsName"
+                placeholder="请输入商品名称"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="8" :xl="6">
+            <el-form-item label="店铺名称" prop="storeName">
+              <el-input
+                v-model="searchForm.storeName"
+                placeholder="请输入店铺名称"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="8" :xl="6">
+            <el-form-item label="评价等级" prop="grade">
+              <el-select
+                v-model="searchForm.grade"
+                placeholder="全部等级"
+                clearable
+              >
+                <el-option label="全部" value="" />
+                <el-option label="好评" value="GOOD" />
+                <el-option label="中评" value="MODERATE" />
+                <el-option label="差评" value="WORSE" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="8" :xl="6">
+            <el-form-item label="展示状态" prop="status">
+              <el-select
+                v-model="searchForm.status"
+                placeholder="全部状态"
+                clearable
+              >
+                <el-option label="全部" value="" />
+                <el-option label="展示" value="OPEN" />
+                <el-option label="隐藏" value="CLOSE" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="8" :xl="6">
+            <el-form-item label="评价时间">
+              <el-date-picker
+                v-model="dateRange"
+                type="daterange"
+                range-separator="至"
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+                value-format="YYYY-MM-DD"
+                @change="handleDateChange"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="8" :xl="6">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">
+                搜索
+              </el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
     <!-- 评价数据表格 -->
     <el-card shadow="never" class="table-card mt_10">
-      <template #header>
-        <div class="card-header-bar">
-          <div class="header-title">
-            <span>商品评价列表</span>
-            <span class="total-badge">共 {{ total }} 条评价</span>
-          </div>
-          <div class="header-actions">
-            <el-button size="small" @click="getDataList">刷新</el-button>
-          </div>
-        </div>
-      </template>
+      <list-action-bar>
+        <span class="review-count">共 {{ total }} 条评价</span>
+      </list-action-bar>
 
       <el-table
         ref="table"
         v-loading="loading"
         border
         stripe
+        row-key="id"
         :data="data"
         style="width: 100%"
         class="custom-review-table"
       >
-        <!-- 客户ID -->
-        <el-table-column label="客户ID" width="185" align="center">
-          <template #default="{ row }">
-            <span v-if="row" class="font-mono text-dark">{{ row.memberId || "-" }}</span>
-          </template>
-        </el-table-column>
-
         <!-- 评价客户 -->
-        <el-table-column label="评价客户" width="130">
+        <el-table-column label="评价客户" min-width="220">
           <template #default="{ row }">
             <div v-if="row" class="member-cell">
-              <el-avatar :size="28" :src="row.memberProfile || undefined" class="member-avatar">
+              <el-avatar :size="32" :src="row.memberProfile || undefined" class="member-avatar">
                 {{ (row.memberName || "用")[0] }}
               </el-avatar>
-              <span class="member-name font-medium" :title="row.memberName">
-                {{ row.memberName || "-" }}
-              </span>
+              <div class="member-meta">
+                <div class="member-name" :title="row.memberName">{{ row.memberName || "-" }}</div>
+                <div class="member-id font-mono" :title="String(row.memberId || '-')">ID：{{ row.memberId || "-" }}</div>
+              </div>
             </div>
           </template>
         </el-table-column>
 
         <!-- 商品信息 -->
-        <el-table-column label="商品信息" min-width="260">
+        <el-table-column label="商品信息" min-width="280">
           <template #default="{ row }">
             <div v-if="row" class="goods-cell">
               <div class="goods-thumb-box">
@@ -169,8 +167,45 @@
           </template>
         </el-table-column>
 
+        <!-- 评价内容与凭证 -->
+        <el-table-column label="评价内容" min-width="380">
+          <template #default="{ row }">
+            <div v-if="row" class="content-cell">
+              <div v-if="row.top || row.reply" class="content-flags">
+                <el-tag v-if="row.top" size="small" type="warning" effect="light">已置顶</el-tag>
+                <el-tag v-if="row.reply" size="small" type="success" effect="plain">商家已回复</el-tag>
+              </div>
+              <div class="content-text" :title="row.content">
+                {{ row.content || "默认好评" }}
+              </div>
+              <!-- 图片凭证 -->
+              <div v-if="row.parsedImages && row.parsedImages.length" class="content-images-row">
+                <div class="mini-thumbs">
+                  <el-image
+                    v-for="(img, idx) in row.parsedImages.slice(0, 3)"
+                    :key="img || idx"
+                    :src="img"
+                    :preview-src-list="row.parsedImages"
+                    :initial-index="idx"
+                    preview-teleported
+                    fit="cover"
+                    class="mini-thumb-img"
+                  >
+                    <template #error>
+                      <div class="thumb-slot">无图</div>
+                    </template>
+                  </el-image>
+                  <span v-if="row.parsedImages.length > 3" class="thumb-more-tag">
+                    +{{ row.parsedImages.length - 3 }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
         <!-- 评价等级 -->
-        <el-table-column label="评价等级" width="110" align="center">
+        <el-table-column label="评价等级" width="100" align="center">
           <template #default="{ row }">
             <div v-if="row" class="grade-cell">
               <el-tag
@@ -200,62 +235,8 @@
           </template>
         </el-table-column>
 
-        <!-- 评价内容与凭证 -->
-        <el-table-column label="评价内容" min-width="240">
-          <template #default="{ row }">
-            <div v-if="row" class="content-cell">
-              <div class="content-text" :title="row.content">
-                {{ row.content || "默认好评" }}
-              </div>
-              <!-- 图片凭证 -->
-              <div v-if="row.parsedImages && row.parsedImages.length" class="content-images-row">
-                <div class="mini-thumbs">
-                  <el-image
-                    v-for="(img, idx) in row.parsedImages.slice(0, 3)"
-                    :key="img || idx"
-                    :src="img"
-                    :preview-src-list="row.parsedImages"
-                    :initial-index="idx"
-                    preview-teleported
-                    fit="cover"
-                    class="mini-thumb-img"
-                  >
-                    <template #error>
-                      <div class="thumb-slot">无图</div>
-                    </template>
-                  </el-image>
-                  <span v-if="row.parsedImages.length > 3" class="thumb-more-tag">
-                    +{{ row.parsedImages.length - 3 }}
-                  </span>
-                </div>
-              </div>
-              <!-- 商家已回复标记 -->
-              <div v-if="row.reply" class="reply-hint-tag">
-                <el-tag size="small" type="success" effect="plain">
-                  商家已回复
-                </el-tag>
-              </div>
-            </div>
-          </template>
-        </el-table-column>
-
-        <!-- 置顶状态 -->
-        <el-table-column label="置顶" width="80" align="center">
-          <template #default="{ row }">
-            <el-tag
-              v-if="row && row.top"
-              type="danger"
-              effect="dark"
-              size="small"
-            >
-              已置顶
-            </el-tag>
-            <span v-else class="text-placeholder">-</span>
-          </template>
-        </el-table-column>
-
-        <!-- 页面展示开关 -->
-        <el-table-column label="页面展示" width="95" align="center">
+        <!-- 展示状态开关 -->
+        <el-table-column label="展示状态" width="95" align="center">
           <template #default="{ row }">
             <el-switch
               v-if="row"
@@ -278,22 +259,16 @@
         </el-table-column>
 
         <!-- 操作栏 -->
-        <el-table-column label="操作" width="140" align="center" fixed="right">
+        <el-table-column label="操作" width="220" align="center" fixed="right">
           <template #default="{ row }">
             <div v-if="row" class="action-buttons">
-              <el-button link type="primary" @click="info(row)">
-                详情
-              </el-button>
-              <el-button
-                link
-                :type="row.top ? 'warning' : 'primary'"
-                @click="updateTop(row)"
-              >
+              <a class="link-text" @click="info(row)">详情</a>
+              <span class="op-split">|</span>
+              <a class="link-text" @click="updateTop(row)">
                 {{ row.top ? "取消置顶" : "置顶" }}
-              </el-button>
-              <el-button link type="danger" @click="remove(row)">
-                删除
-              </el-button>
+              </a>
+              <span class="op-split">|</span>
+              <a class="link-text error-text" @click="remove(row)">删除</a>
             </div>
           </template>
         </el-table-column>
@@ -314,13 +289,15 @@
       </div>
     </el-card>
 
-    <!-- 评价详情弹窗 -->
-    <el-dialog
+    <!-- 评价详情抽屉，挂到 body 以避免后台内容区的裁剪和层叠影响。 -->
+    <el-drawer
       v-model="infoFlag"
       :title="infoTitle"
-      width="720px"
+      size="min(720px, 100vw)"
+      append-to-body
+      :close-on-click-modal="false"
       destroy-on-close
-      class="review-detail-dialog"
+      class="review-detail-drawer"
       @closed="onInfoDialogClosed"
     >
       <div v-loading="infoLoading" class="detail-container">
@@ -363,7 +340,7 @@
             </div>
           </div>
           <div class="banner-right">
-            <span class="switch-label">页面展示：</span>
+            <span class="switch-label">展示状态：</span>
             <el-switch
               v-if="detailStatusReady"
               v-model="infoData.status"
@@ -506,9 +483,9 @@
       </div>
 
       <template #footer>
-        <el-button @click="infoFlag = false">关 闭</el-button>
+        <el-button @click="infoFlag = false">关闭</el-button>
       </template>
-    </el-dialog>
+    </el-drawer>
   </div>
 </template>
 
@@ -517,6 +494,7 @@ import { nextTick, ref } from "vue";
 import { useTable } from "@/utils/useTable";
 import * as API_Member from "@/api/member";
 import { ElMessage, ElMessageBox } from "element-plus";
+import ListActionBar from "@/components/list-action-bar.vue";
 
 defineOptions({ name: "goods-review" });
 
@@ -824,13 +802,11 @@ function remove(v) {
 
 <style lang="scss" scoped>
 .goods-review-page {
-  padding: 16px 20px;
-  background-color: #f6f8fa;
-  min-height: calc(100vh - 110px);
+  color: #303133;
 }
 
 .font-mono {
-  font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 .font-semibold {
@@ -838,54 +814,31 @@ function remove(v) {
 }
 
 .filter-card {
-  border-radius: 8px;
-  border: 1px solid #ebeef5;
-
-  :deep(.el-card__body) {
-    padding: 16px 16px 2px;
-  }
-
-  .search-form {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-
-    .el-form-item {
-      margin-bottom: 14px;
-      margin-right: 16px;
+  .review-filter-form {
+    display: block;
+    :deep(.el-form-item) {
+      margin-bottom: 16px;
+      margin-right: 0;
     }
-
-    .form-actions {
-      margin-left: auto;
+    :deep(.el-input),
+    :deep(.el-select),
+    :deep(.el-date-editor) {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+    .form-actions :deep(.el-form-item__content) {
+      justify-content: flex-end;
     }
   }
 }
 
+.review-count {
+  color: #606266;
+  font-size: 14px;
+}
+
 .table-card {
-  border-radius: 8px;
-  border: 1px solid #ebeef5;
-
-  .card-header-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    .header-title {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 15px;
-      font-weight: 600;
-      color: #303133;
-
-      .total-badge {
-        font-size: 12px;
-        font-weight: normal;
-        color: #909399;
-      }
-    }
-  }
-
   .pagination-wrap {
     display: flex;
     justify-content: flex-end;
@@ -895,15 +848,8 @@ function remove(v) {
 
 /* 表格单元格深度样式穿透 */
 :deep(.custom-review-table) {
-  th.el-table__cell {
-    background-color: #fafafa !important;
-    color: #303133;
-    font-weight: 600;
-    font-size: 13px;
-  }
-
   td.el-table__cell {
-    padding: 10px 0;
+    padding: 8px 0;
   }
 
   /* 商品信息列 */
@@ -949,7 +895,7 @@ function remove(v) {
       min-width: 0;
 
       .goods-cell-title {
-        font-size: 13px;
+        font-size: 14px;
         line-height: 1.4;
         max-height: 36px;
         overflow: hidden;
@@ -962,23 +908,31 @@ function remove(v) {
 
       .goods-cell-meta {
         display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-        font-size: 11px;
-        color: #909399;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        font-size: 12px;
+        color: #606266;
 
         .store-tag {
-          color: #409eff;
+          color: #337ecc;
           background-color: #ecf5ff;
           padding: 1px 5px;
           border-radius: 2px;
-          font-size: 11px;
+          font-size: 12px;
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
 
         .order-no {
-          color: #909399;
-          font-size: 11px;
+          color: #606266;
+          font-size: 12px;
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
       }
     }
@@ -988,7 +942,13 @@ function remove(v) {
   .member-cell {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    min-width: 0;
+
+    .member-meta {
+      flex: 1;
+      min-width: 0;
+    }
 
     .member-avatar {
       flex-shrink: 0;
@@ -998,8 +958,17 @@ function remove(v) {
     }
 
     .member-name {
-      font-size: 13px;
+      font-size: 14px;
+      font-weight: 600;
       color: #303133;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .member-id {
+      margin-top: 2px;
+      color: #606266;
+      font-size: 12px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1019,8 +988,8 @@ function remove(v) {
 
     .score-sub-text {
       .score-summary {
-        font-size: 11px;
-        color: #e6a23c;
+        font-size: 13px;
+        color: #9a670d;
         cursor: pointer;
       }
     }
@@ -1030,8 +999,15 @@ function remove(v) {
   .content-cell {
     text-align: left;
 
+    .content-flags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
     .content-text {
-      font-size: 13px;
+      font-size: 14px;
       color: #303133;
       line-height: 1.5;
       display: -webkit-box;
@@ -1075,15 +1051,12 @@ function remove(v) {
       }
     }
 
-    .reply-hint-tag {
-      display: inline-block;
-    }
   }
 
   /* 文本与操作列 */
   .time-text {
     font-size: 12px;
-    color: #909399;
+    color: #606266;
   }
 
   .text-placeholder {
@@ -1095,17 +1068,39 @@ function remove(v) {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    white-space: nowrap;
 
-    .el-button {
-      padding: 0 4px;
-      font-size: 12px;
+    .link-text {
+      color: #2d8cf0;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 14px;
+      line-height: 1;
+      display: inline-block;
+
+      &:hover {
+        color: #57a3f3;
+      }
+
+      &.error-text {
+        color: #ed4014;
+
+        &:hover {
+          color: #f16643;
+        }
+      }
+    }
+
+    .op-split {
+      margin: 0 8px;
+      color: #dcdee2;
+      font-size: 14px;
     }
   }
 }
 
-/* 详情弹窗 */
-.review-detail-dialog {
+/* 详情抽屉 */
+.review-detail-drawer {
   .detail-container {
     padding: 4px 0;
   }
@@ -1115,6 +1110,8 @@ function remove(v) {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
     background-color: #f8fafc;
     border: 1px solid #ebeef5;
     border-radius: 6px;
@@ -1125,7 +1122,7 @@ function remove(v) {
       display: flex;
       align-items: center;
       gap: 12px;
-      flex: 1;
+      flex: 1 1 340px;
       min-width: 0;
 
       .banner-goods-img {
@@ -1164,14 +1161,18 @@ function remove(v) {
         .banner-meta {
           display: flex;
           align-items: center;
+          flex-wrap: wrap;
           gap: 14px;
           font-size: 12px;
-          color: #909399;
+          color: #606266;
 
           .meta-item {
             display: inline-flex;
             align-items: center;
             gap: 4px;
+            min-width: 0;
+            max-width: 100%;
+            overflow-wrap: anywhere;
           }
         }
       }
@@ -1182,7 +1183,6 @@ function remove(v) {
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
-      margin-left: 12px;
 
       .switch-label {
         font-size: 13px;
@@ -1208,6 +1208,7 @@ function remove(v) {
         display: flex;
         align-items: center;
         gap: 10px;
+        min-width: 0;
 
         .detail-avatar {
           background-color: #ecf5ff;
@@ -1216,6 +1217,7 @@ function remove(v) {
         }
 
         .user-meta {
+          min-width: 0;
           .user-name {
             font-size: 14px;
             color: #303133;
@@ -1223,6 +1225,7 @@ function remove(v) {
 
           .user-id-line {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 6px;
             font-size: 12px;
@@ -1263,7 +1266,7 @@ function remove(v) {
         }
 
         .rate-val {
-          color: #e6a23c;
+          color: #9a670d;
         }
       }
     }

@@ -9,7 +9,7 @@
             <el-icon class="icon" :size="31"><Picture /></el-icon>
           </div>
           <div>
-            <div class="counts">{{ homeData.goodsNum || 0 }}</div>
+            <div class="counts">{{ homeMetric("goodsNum") }}</div>
             <div>商品数量</div>
           </div>
         </div>
@@ -18,7 +18,7 @@
             <el-icon class="icon" :size="31"><User /></el-icon>
           </div>
           <div>
-            <div class="counts">{{ homeData.memberNum || 0 }}</div>
+            <div class="counts">{{ homeMetric("memberNum") }}</div>
             <div>会员数量</div>
           </div>
         </div>
@@ -27,7 +27,7 @@
             <el-icon class="icon" :size="31"><List /></el-icon>
           </div>
           <div>
-            <div class="counts">{{ homeData.orderNum || 0 }}</div>
+            <div class="counts">{{ homeMetric("orderNum") }}</div>
             <div>订单数量</div>
           </div>
         </div>
@@ -36,7 +36,7 @@
             <el-icon class="icon" :size="31"><DataLine /></el-icon>
           </div>
           <div>
-            <div class="counts">{{ homeData.storeNum || 0 }}</div>
+            <div class="counts">{{ homeMetric("storeNum") }}</div>
             <div>店铺数量</div>
           </div>
         </div>
@@ -91,7 +91,7 @@
           <div class="flow-member">
             <div>当前在线人数</div>
             <span>
-              {{ homeData.currentNumberPeopleOnline || 0 }}</span>
+              {{ homeMetric("currentNumberPeopleOnline") }}</span>
           </div>
           <div class="flow-wrapper">
             <h4>流量概括</h4>
@@ -99,13 +99,13 @@
               <div class="flow-box-item">
                 <div>今日访客数</div>
                 <div class="counts">
-                  {{ homeData.todayUV || 0 }}
+                  {{ homeMetric("todayUV") }}
                 </div>
               </div>
               <div class="flow-box-item">
                 <div>昨日访客数</div>
                 <div class="counts">
-                  {{ homeData.yesterdayUV || 0 }}
+                  {{ homeMetric("yesterdayUV") }}
                 </div>
               </div>
             </div>
@@ -114,13 +114,13 @@
               <div class="flow-box-splice">
                 <div>前七日访客数</div>
                 <div class="counts">
-                  {{ homeData.lastSevenUV || 0 }}
+                  {{ homeMetric("lastSevenUV") }}
                 </div>
               </div>
               <div class="flow-box-splice">
                 <div>前三十日访客数</div>
                 <div class="counts">
-                  {{ homeData.lastThirtyUV || 0 }}
+                  {{ homeMetric("lastThirtyUV") }}
                 </div>
               </div>
             </div>
@@ -131,27 +131,27 @@
           <div class="today-list flex">
             <div class="today-item">
               <div>今日订单数</div>
-              <span>{{ homeData.todayOrderNum || 0 }}</span>
+              <span>{{ homeMetric("todayOrderNum") }}</span>
             </div>
             <div class="today-item">
               <div>今日交易额</div>
-              <span>{{ $filters.unitPrice(homeData.todayOrderPrice || 0, "￥") }}</span>
+              <span>{{ homeData ? $filters.unitPrice(homeData.todayOrderPrice, "￥") : "-" }}</span>
             </div>
             <div class="today-item">
               <div>今日新增店铺</div>
-              <span>{{ homeData.todayStoreNum || 0 }}</span>
+              <span>{{ homeMetric("todayStoreNum") }}</span>
             </div>
             <div class="today-item">
               <div>今日新增会员数</div>
-              <span>{{ homeData.todayMemberNum || 0 }}</span>
+              <span>{{ homeMetric("todayMemberNum") }}</span>
             </div>
             <div class="today-item">
               <div>今日上架商品数量</div>
-              <span>{{ homeData.todayGoodsNum || 0 }}</span>
+              <span>{{ homeMetric("todayGoodsNum") }}</span>
             </div>
             <div class="today-item">
               <div>今日新增评论</div>
-              <span>{{ homeData.todayMemberEvaluation || 0 }}</span>
+              <span>{{ homeMetric("todayMemberEvaluation") }}</span>
             </div>
           </div>
         </div>
@@ -255,7 +255,7 @@ const appStore = useAppStore();
 const topHotGoodsData = ref([]); //热卖商品集合
 const topHotShopsData = ref([]); //热卖店铺集合
 const awaitTodoData = ref(""); //今日待办集合
-const homeData = ref(""); // 首页数据
+const homeData = ref(null); // 首页统计；未取得有效响应时为 null，不能将失败显示为业务零值
 const pvChart = ref(""); // 流量统计
 const orderChart = ref(""); // 订单统计
 const historyMemberChart = ref(""); // 最近会员流量统计
@@ -379,16 +379,33 @@ async function awaitTodo() {
   res.success ? (awaitTodoData.value = res.result) : "";
 }
 
-//首页统计数据
+/**
+ * 展示首页计数；未取得有效统计时显示占位符，成功响应中的零值沿用原显示口径。
+ * @param {string} field 首页统计字段名
+ * @returns {number|string} 统计值或未取得数据的占位符
+ */
+function homeMetric(field) {
+  return homeData.value ? homeData.value[field] || 0 : "-";
+}
+
+/** 获取首页统计；网络或业务失败均清空统计，错误提示由公共请求层负责。 */
 async function getHomeData() {
-  let res = await homeStatistics();
-  if (res.success) {
-    const price = res.result.todayOrderPrice;
-    const amount = price === null || price === undefined || price === "" || price === "null"
-      ? 0
-      : Number(price);
-    res.result.todayOrderPrice = Number.isNaN(amount) ? 0 : amount;
-    homeData.value = res.result;
+  homeData.value = null;
+  try {
+    const res = await homeStatistics();
+    if (res.success && res.result) {
+      const price = res.result.todayOrderPrice;
+      const amount = price === null || price === undefined || price === "" || price === "null"
+        ? 0
+        : Number(price);
+      homeData.value = {
+        ...res.result,
+        todayOrderPrice: Number.isNaN(amount) ? 0 : amount,
+      };
+    }
+  } catch {
+    // 请求层统一提示网络错误；此处保留占位符，避免显示旧统计或未处理的 Promise 拒绝。
+    homeData.value = null;
   }
 }
 
