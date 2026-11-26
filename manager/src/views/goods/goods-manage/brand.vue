@@ -30,9 +30,6 @@
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
         <el-button type="primary" @click="add">添加品牌</el-button>
-        <template #right>
-          <el-button @click="getDataList">刷新</el-button>
-        </template>
       </list-action-bar>
 
       <el-table

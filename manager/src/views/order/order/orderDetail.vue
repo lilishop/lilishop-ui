@@ -82,7 +82,6 @@
           >
             打印发货单
           </el-button>
-          <el-button size="default" :icon="Refresh" @click="getDataList">刷新</el-button>
         </div>
       </div>
 
@@ -827,7 +826,6 @@ import {
   Tickets,
   Printer,
   CopyDocument,
-  Refresh,
   ArrowLeft,
   TopRight,
   User,

@@ -11,7 +11,6 @@
         </template>
         <template #extra>
           <div class="nav-actions">
-            <el-button :icon="Refresh" @click="getDetail">刷新数据</el-button>
             <el-button
               v-if="complaintInfo.complainStatus === 'NEW'"
               type="warning"
@@ -656,7 +655,6 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { unitPrice } from "@/utils/filters";
 import {
   ArrowLeft,
-  Refresh,
   CopyDocument,
   TopRight,
   Goods,

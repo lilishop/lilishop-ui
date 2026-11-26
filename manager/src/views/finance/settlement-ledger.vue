@@ -1,8 +1,7 @@
 <template>
   <div class="search">
     <el-card>
-      <el-button type="primary" @click="loadData">刷新</el-button>
-      <el-button @click="handleExport">导出</el-button>
+      <el-button type="primary" @click="handleExport">导出</el-button>
     </el-card>
     <el-card class="mt_10">
       <el-table v-loading="loading" border :data="data">

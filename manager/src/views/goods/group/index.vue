@@ -25,9 +25,6 @@
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
         <el-button type="primary" @click="openAdd">添加分组</el-button>
-        <template #right>
-          <el-button @click="getData">刷新</el-button>
-        </template>
       </list-action-bar>
 
       <el-table

@@ -44,7 +44,6 @@
             @keyup.enter="handleSearch"
           />
           <el-button :icon="Search" @click="handleSearch">搜索</el-button>
-          <el-button :icon="Refresh" @click="handleReset">刷新</el-button>
         </div>
       </div>
     </el-card>
@@ -412,7 +411,6 @@ import {
   Plus,
   MoreFilled,
   Search,
-  Refresh,
   Upload,
   VideoPlay,
   CopyDocument,

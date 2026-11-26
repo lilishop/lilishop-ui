@@ -1,44 +1,84 @@
 <template>
-  <div class="search">
-    <el-card>
-      <div class="operation padding-row">
+  <div class="member-grade-page search">
+    <el-card shadow="never" class="table-card">
+      <list-action-bar>
         <el-button type="primary" @click="openAdd">添加客户等级</el-button>
-      </div>
+        <template #right>
+          <span class="total-count">共 <strong class="total-num">{{ data.length }}</strong> 个等级</span>
+        </template>
+      </list-action-bar>
 
-      <el-table v-loading="loading" border :data="data" class="mt_10" style="width: 100%">
-        <el-table-column prop="gradeName" label="等级名称" width="130" show-overflow-tooltip />
-        <el-table-column label="默认等级" width="95">
+      <el-table
+        v-loading="loading"
+        border
+        stripe
+        :data="data"
+        row-key="id"
+        empty-text="暂无客户等级"
+        style="width: 100%"
+      >
+        <el-table-column prop="gradeName" label="等级名称" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
-            <el-tag v-if="row" :type="row.isDefault === true ? 'success' : 'info'">
+            <span v-if="row" class="grade-name-text">{{ row.gradeName || "-" }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="默认等级" width="108" align="center">
+          <template #default="{ row }">
+            <el-tag
+              v-if="row"
+              :type="row.isDefault === true ? 'success' : 'info'"
+              size="small"
+              effect="light"
+            >
               {{ row.isDefault === true ? "是" : "否" }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="等级图标" width="100">
+
+        <el-table-column label="等级图标" width="110" align="center">
           <template #default="{ row }">
-            <span v-if="row && !row.gradeImage">-</span>
-            <img
-              v-else-if="row"
+            <el-image
+              v-if="row && row.gradeImage"
               :src="row.gradeImage"
+              :preview-src-list="[row.gradeImage]"
+              preview-teleported
+              fit="contain"
               alt="等级图标"
-              style="width: 48px; height: 48px; object-fit: contain; border: 1px solid #dcdee2; border-radius: 4px; background: #fff"
+              class="grade-icon-thumb"
             />
+            <span v-else class="empty-dash">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="等级背景图" width="120">
+
+        <el-table-column label="等级背景图" width="136" align="center">
           <template #default="{ row }">
-            <span v-if="row && !row.gradeBackground">-</span>
-            <img
-              v-else-if="row"
+            <el-image
+              v-if="row && row.gradeBackground"
               :src="row.gradeBackground"
+              :preview-src-list="[row.gradeBackground]"
+              preview-teleported
+              fit="cover"
               alt="等级背景图"
-              style="width: 64px; height: 40px; object-fit: cover; border: 1px solid #dcdee2; border-radius: 4px; background: #fff"
+              class="grade-bg-thumb"
             />
+            <span v-else class="empty-dash">-</span>
           </template>
         </el-table-column>
-        <el-table-column prop="requiredExperience" label="所需经验值" width="110" />
-        <el-table-column prop="gradeSort" label="等级排序" width="95" />
-        <el-table-column label="状态" width="118" align="center">
+
+        <el-table-column prop="requiredExperience" label="所需经验值" width="130" align="right">
+          <template #default="{ row }">
+            <span v-if="row" class="num-text">{{ formatNumber(row.requiredExperience) }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="gradeSort" label="等级排序" width="104" align="center">
+          <template #default="{ row }">
+            <span v-if="row" class="num-text is-muted">{{ row.gradeSort ?? "-" }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="状态" width="116" align="center">
           <template #default="{ row }">
             <el-switch
               v-if="row"
@@ -51,59 +91,106 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="130" align="center">
+
+        <el-table-column label="操作" width="144" align="center" fixed="right">
           <template #default="{ row }">
-            <div v-if="row" class="ops" style="display: flex; justify-content: center">
-              <a class="link-text" @click="openEdit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
+            <div v-if="row" class="row-actions">
+              <el-button link type="primary" class="action-link" @click="openEdit(row)">
+                编辑
+              </el-button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <el-button link type="danger" class="action-link" @click="remove(row)">
+                删除
+              </el-button>
             </div>
           </template>
         </el-table-column>
       </el-table>
     </el-card>
 
-    <el-dialog v-model="addFlag" title="添加客户等级" width="720px" :z-index="950" :close-on-click-modal="false" destroy-on-close>
-      <el-form ref="addForm" :model="formAdd" :rules="rules" label-width="110px">
+    <el-drawer
+      v-model="addFlag"
+      title="添加客户等级"
+      size="min(640px, 92vw)"
+      direction="rtl"
+      append-to-body
+      :close-on-click-modal="false"
+      destroy-on-close
+      class="grade-form-drawer"
+    >
+      <el-form ref="addForm" :model="formAdd" :rules="rules" label-width="104px" class="grade-form">
         <el-form-item label="等级名称" prop="gradeName">
           <el-input v-model="formAdd.gradeName" maxlength="50" placeholder="请输入等级名称" />
         </el-form-item>
-        <el-form-item label="是否默认" prop="isDefault">
-          <el-radio-group v-model="formAdd.isDefault">
-            <el-radio :value="true">是</el-radio>
-            <el-radio :value="false">否</el-radio>
-          </el-radio-group>
-        </el-form-item>
+
+        <el-row :gutter="20">
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="是否默认" prop="isDefault">
+              <el-radio-group v-model="formAdd.isDefault">
+                <el-radio :value="true">是</el-radio>
+                <el-radio :value="false">否</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="等级开关" prop="gradeState">
+              <el-radio-group v-model="formAdd.gradeState">
+                <el-radio value="OPEN">开启</el-radio>
+                <el-radio value="CLOSE">关闭</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="20">
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="所需经验值" prop="requiredExperience">
+              <el-input-number
+                v-model="formAdd.requiredExperience"
+                :min="1"
+                :precision="0"
+                class="full-width-control"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="等级排序" prop="gradeSort">
+              <el-input-number
+                v-model="formAdd.gradeSort"
+                :min="1"
+                :max="9999"
+                :precision="0"
+                class="full-width-control"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
         <el-form-item label="等级图标" prop="gradeImage">
           <upload-pic-input v-model="formAdd.gradeImage" />
           <div class="image-size-hint">推荐 100 × 100 像素，使用透明背景 PNG。</div>
         </el-form-item>
+
         <el-form-item label="等级背景图" prop="gradeBackground">
           <upload-pic-input v-model="formAdd.gradeBackground" />
           <div class="image-size-hint">推荐 750 × 460 像素</div>
         </el-form-item>
+
         <el-form-item label="字体颜色" prop="gradeFontColor">
-          <el-input v-model="formAdd.gradeFontColor" maxlength="20" placeholder="如：#333333" />
+          <div class="color-field">
+            <el-input v-model="formAdd.gradeFontColor" maxlength="20" placeholder="如：#333333" clearable />
+            <el-color-picker v-model="formAdd.gradeFontColor" />
+          </div>
         </el-form-item>
-        <el-form-item label="所需经验值" prop="requiredExperience">
-          <el-input-number v-model="formAdd.requiredExperience" :min="1" :precision="0" style="width: 220px" />
-        </el-form-item>
-        <el-form-item label="等级排序" prop="gradeSort">
-          <el-input-number v-model="formAdd.gradeSort" :min="1" :max="9999" :precision="0" style="width: 220px" />
-        </el-form-item>
-        <el-form-item label="等级开关" prop="gradeState">
-          <el-radio-group v-model="formAdd.gradeState">
-            <el-radio value="OPEN">开启</el-radio>
-            <el-radio value="CLOSE">关闭</el-radio>
-          </el-radio-group>
-        </el-form-item>
+
         <el-form-item label="关联权益" prop="benefitIds">
           <el-select
             :model-value="addBenefitOrder"
             multiple
             filterable
+            :loading="benefitOptionsLoading"
             placeholder="请选择客户权益"
-            style="width: 100%"
+            class="full-width-control"
             @change="onAddBenefitIdsChange"
           >
             <el-option
@@ -116,53 +203,103 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="addFlag = false">取消</el-button>
-        <el-button type="primary" :loading="submitAddLoading" @click="submitAdd">确定</el-button>
+        <div class="drawer-footer">
+          <el-button @click="addFlag = false">取消</el-button>
+          <el-button type="primary" :loading="submitAddLoading" @click="submitAdd">确定</el-button>
+        </div>
       </template>
-    </el-dialog>
+    </el-drawer>
 
-    <el-dialog v-model="editFlag" title="编辑客户等级" width="720px" :z-index="950" :close-on-click-modal="false" destroy-on-close>
-      <el-form ref="editForm" :model="formEdit" :rules="rules" label-width="110px">
-        <el-input v-model="formEdit.id" style="display: none" />
+    <el-drawer
+      v-model="editFlag"
+      title="编辑客户等级"
+      size="min(640px, 92vw)"
+      direction="rtl"
+      append-to-body
+      :close-on-click-modal="false"
+      destroy-on-close
+      class="grade-form-drawer"
+    >
+      <el-form
+        ref="editForm"
+        v-loading="editDetailLoading"
+        :model="formEdit"
+        :rules="rules"
+        label-width="104px"
+        class="grade-form"
+      >
         <el-form-item label="等级名称" prop="gradeName">
           <el-input v-model="formEdit.gradeName" maxlength="50" placeholder="请输入等级名称" />
         </el-form-item>
-        <el-form-item label="是否默认" prop="isDefault">
-          <el-radio-group v-model="formEdit.isDefault">
-            <el-radio :value="true">是</el-radio>
-            <el-radio :value="false">否</el-radio>
-          </el-radio-group>
-        </el-form-item>
+
+        <el-row :gutter="20">
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="是否默认" prop="isDefault">
+              <el-radio-group v-model="formEdit.isDefault">
+                <el-radio :value="true">是</el-radio>
+                <el-radio :value="false">否</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="等级开关" prop="gradeState">
+              <el-radio-group v-model="formEdit.gradeState">
+                <el-radio value="OPEN">开启</el-radio>
+                <el-radio value="CLOSE">关闭</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="20">
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="所需经验值" prop="requiredExperience">
+              <el-input-number
+                v-model="formEdit.requiredExperience"
+                :min="1"
+                :precision="0"
+                class="full-width-control"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12">
+            <el-form-item label="等级排序" prop="gradeSort">
+              <el-input-number
+                v-model="formEdit.gradeSort"
+                :min="1"
+                :max="9999"
+                :precision="0"
+                class="full-width-control"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
         <el-form-item label="等级图标" prop="gradeImage">
           <upload-pic-input v-model="formEdit.gradeImage" />
           <div class="image-size-hint">推荐 100 × 100 像素，使用透明背景 PNG。</div>
         </el-form-item>
+
         <el-form-item label="等级背景图" prop="gradeBackground">
           <upload-pic-input v-model="formEdit.gradeBackground" />
           <div class="image-size-hint">推荐 750 × 460 像素</div>
         </el-form-item>
+
         <el-form-item label="字体颜色" prop="gradeFontColor">
-          <el-input v-model="formEdit.gradeFontColor" maxlength="20" placeholder="如：#333333" />
+          <div class="color-field">
+            <el-input v-model="formEdit.gradeFontColor" maxlength="20" placeholder="如：#333333" clearable />
+            <el-color-picker v-model="formEdit.gradeFontColor" />
+          </div>
         </el-form-item>
-        <el-form-item label="所需经验值" prop="requiredExperience">
-          <el-input-number v-model="formEdit.requiredExperience" :min="1" :precision="0" style="width: 220px" />
-        </el-form-item>
-        <el-form-item label="等级排序" prop="gradeSort">
-          <el-input-number v-model="formEdit.gradeSort" :min="1" :max="9999" :precision="0" style="width: 220px" />
-        </el-form-item>
-        <el-form-item label="等级开关" prop="gradeState">
-          <el-radio-group v-model="formEdit.gradeState">
-            <el-radio value="OPEN">开启</el-radio>
-            <el-radio value="CLOSE">关闭</el-radio>
-          </el-radio-group>
-        </el-form-item>
+
         <el-form-item label="关联权益" prop="benefitIds">
           <el-select
             :model-value="editBenefitOrder"
             multiple
             filterable
+            :loading="benefitOptionsLoading"
             placeholder="请选择客户权益"
-            style="width: 100%"
+            class="full-width-control"
             @change="onEditBenefitIdsChange"
           >
             <el-option
@@ -175,15 +312,18 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="editFlag = false">取消</el-button>
-        <el-button type="primary" :loading="submitEditLoading" @click="submitEdit">确定</el-button>
+        <div class="drawer-footer">
+          <el-button @click="editFlag = false">取消</el-button>
+          <el-button type="primary" :loading="submitEditLoading" @click="submitEdit">确定</el-button>
+        </div>
       </template>
-    </el-dialog>
+    </el-drawer>
   </div>
 </template>
 
 <script setup>
 import { ref, nextTick, onMounted } from "vue";
+import ListActionBar from "@/components/list-action-bar.vue";
 import * as API_Member from "@/api/member.js";
 import uploadPicInput from "@/components/lili/upload-pic-input";
 import { ElMessage, ElMessageBox } from "element-plus";
@@ -214,6 +354,14 @@ function syncOrderedBenefitIds(prevOrder, selected) {
     if (!out.includes(s)) out.push(s);
   });
   return out;
+}
+
+/** 格式化整数经验值，使用千分位方便纵列扫视。 */
+function formatNumber(val) {
+  if (val === null || val === undefined || val === "") return "-";
+  const num = Number(val);
+  if (Number.isNaN(num)) return String(val);
+  return num.toLocaleString("zh-CN");
 }
 
 // 模板 el-form 的 ref（ref="addForm" / ref="editForm"）
@@ -330,12 +478,15 @@ function init() {
 }
 function getData() {
   loading.value = true;
-  API_Member.getMemberGradeByPage().then((res) => {
-    loading.value = false;
-    if (res && res.success) {
-      data.value = Array.isArray(res.result) ? res.result : [];
-    }
-  });
+  API_Member.getMemberGradeByPage()
+    .then((res) => {
+      if (res && res.success) {
+        data.value = Array.isArray(res.result) ? res.result : [];
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 function openAdd() {
   addFlag.value = true;
@@ -358,14 +509,17 @@ function submitAdd() {
       ...rest,
       benefitIds: (addBenefitOrder.value || []).join(","),
     };
-    API_Member.addMemberGrade(payload).then((res) => {
-      submitAddLoading.value = false;
-      if (res && res.success) {
-        ElMessage.success("添加成功");
-        addFlag.value = false;
-        getData();
-      }
-    });
+    API_Member.addMemberGrade(payload)
+      .then((res) => {
+        if (res && res.success) {
+          ElMessage.success("添加成功");
+          addFlag.value = false;
+          getData();
+        }
+      })
+      .finally(() => {
+        submitAddLoading.value = false;
+      });
   });
 }
 function openEdit(row) {
@@ -410,14 +564,17 @@ function submitEdit() {
       ...rest,
       benefitIds: (editBenefitOrder.value || []).join(","),
     };
-    API_Member.updateMemberGrade(id, payload).then((res) => {
-      submitEditLoading.value = false;
-      if (res && res.success) {
-        ElMessage.success("修改成功");
-        editFlag.value = false;
-        getData();
-      }
-    });
+    API_Member.updateMemberGrade(id, payload)
+      .then((res) => {
+        if (res && res.success) {
+          ElMessage.success("修改成功");
+          editFlag.value = false;
+          getData();
+        }
+      })
+      .finally(() => {
+        submitEditLoading.value = false;
+      });
   });
 }
 function onGradeStateSwitch(row, checked) {
@@ -425,41 +582,120 @@ function onGradeStateSwitch(row, checked) {
   const prevState = row.gradeState;
   if (nextState === prevState) return;
   const text = checked ? "开启" : "关闭";
-  ElMessageBox.confirm(`确定${text}该客户等级？`, "提示", { type: "warning" }).then(() => {
-    row._gradeStateLoading = true;
-    return API_Member.updateMemberGradeState(row.id, nextState)
-      .then((res) => {
-        row._gradeStateLoading = false;
-        if (res && res.success) {
-          ElMessage.success(`${text}成功`);
-          row.gradeState = nextState;
-        } else {
-          getData();
-        }
-      })
-      .catch(() => {
-        row._gradeStateLoading = false;
-      });
-  }).catch(() => {});
+  ElMessageBox.confirm(`确定${text}该客户等级？`, "提示", { type: "warning" })
+    .then(() => {
+      row._gradeStateLoading = true;
+      return API_Member.updateMemberGradeState(row.id, nextState)
+        .then((res) => {
+          row._gradeStateLoading = false;
+          if (res && res.success) {
+            ElMessage.success(`${text}成功`);
+            row.gradeState = nextState;
+          } else {
+            getData();
+          }
+        })
+        .catch(() => {
+          row._gradeStateLoading = false;
+        });
+    })
+    .catch(() => {});
 }
 function remove(row) {
-  ElMessageBox.confirm("确定删除该客户等级？", "提示", { type: "warning" }).then(() => {
-    API_Member.deleteMemberGrade(row.id).then((res) => {
-      if (res && res.success) {
-        ElMessage.success("删除成功");
-        getData();
-      } else if (res && res.message) {
-        ElMessage.error(res.message);
-      }
-    });
-  }).catch(() => {});
+  ElMessageBox.confirm("确定删除该客户等级？", "提示", { type: "warning" })
+    .then(() => {
+      API_Member.deleteMemberGrade(row.id).then((res) => {
+        if (res && res.success) {
+          ElMessage.success("删除成功");
+          getData();
+        } else if (res && res.message) {
+          ElMessage.error(res.message);
+        }
+      });
+    })
+    .catch(() => {});
 }
 
 onMounted(() => {
   init();
 });
 </script>
-<style scoped>
+
+<style lang="scss" scoped>
+.total-count {
+  color: #606266;
+  font-size: 13px;
+}
+.total-num {
+  color: #303133;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.grade-name-text {
+  color: #303133;
+  font-weight: 600;
+}
+.grade-icon-thumb {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #e4e7ed;
+  border-radius: 6px;
+  background-color: #fafafa;
+  vertical-align: middle;
+}
+.grade-bg-thumb {
+  width: 72px;
+  height: 44px;
+  border: 1px solid #e4e7ed;
+  border-radius: 6px;
+  background-color: #fafafa;
+  vertical-align: middle;
+}
+.num-text {
+  color: #303133;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  &.is-muted {
+    color: #606266;
+    font-weight: 400;
+  }
+}
+.empty-dash {
+  color: #909399;
+}
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.op-split {
+  color: #dcdfe6;
+  font-size: 12px;
+  user-select: none;
+}
+.action-link {
+  padding: 2px 4px;
+  font-weight: 400;
+  margin-left: 0;
+}
+.action-link:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.grade-form {
+  .full-width-control {
+    width: 100%;
+  }
+}
+.color-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 260px;
+}
 .image-size-hint {
   width: 100%;
   margin-top: 6px;
@@ -467,14 +703,28 @@ onMounted(() => {
   font-size: 12px;
   line-height: 20px;
 }
-.ops a {
-  color: #2d8cf0;
-  cursor: pointer;
-  text-decoration: none;
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
-.ops span {
-  display: inline-block;
-  margin: 0 8px;
-  color: #dcdee2;
+</style>
+
+<style lang="scss">
+.grade-form-drawer {
+  .el-drawer__header {
+    margin-bottom: 0;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+    color: #303133;
+    font-weight: 600;
+  }
+  .el-drawer__body {
+    padding: 20px 24px;
+  }
+  .el-drawer__footer {
+    padding: 14px 24px;
+    border-top: 1px solid var(--el-border-color-lighter);
+  }
 }
 </style>

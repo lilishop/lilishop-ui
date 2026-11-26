@@ -20,7 +20,6 @@
         <el-tab-pane label="投诉" name="COMPLAIN">
           <div class="operation" style="margin-bottom: 10px">
             <el-button type="primary" @click="add">添加</el-button>
-            <el-button @click="getDataList">刷新</el-button>
           </div>
         </el-tab-pane>
       </el-tabs>

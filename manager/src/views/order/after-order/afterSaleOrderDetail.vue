@@ -9,11 +9,6 @@
             <span class="page-subtitle font-mono">{{ sn }}</span>
           </div>
         </template>
-        <template #extra>
-          <div class="nav-actions">
-            <el-button :icon="Refresh" @click="getDetail">刷新数据</el-button>
-          </div>
-        </template>
       </el-page-header>
     </div>
 
@@ -539,7 +534,6 @@ import {
   Tickets,
   Van,
   CopyDocument,
-  Refresh,
   Search,
   ArrowLeft,
   TopRight,

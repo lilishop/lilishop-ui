@@ -16,7 +16,6 @@
           <el-button @click="toggleExpandAll">
             {{ isAllExpanded ? "折叠全部" : "展开全部" }}
           </el-button>
-          <el-button @click="getAllList">刷新</el-button>
         </div>
 
         <div class="toolbar-right">

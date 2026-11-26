@@ -5,61 +5,51 @@
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="76px"
-        class="search-form"
+        label-width="72px"
+        class="wallet-filter-form"
+        @submit.prevent
         @keyup.enter="handleSearch"
       >
-        <el-form-item label="客户ID" prop="memberId">
-          <el-input
-            v-model="searchForm.memberId"
-            placeholder="请输入客户ID"
-            clearable
-            style="width: 180px"
-          />
-        </el-form-item>
-        <el-form-item label="客户名称" prop="memberName">
-          <el-input
-            v-model="searchForm.memberName"
-            placeholder="请输入客户名称"
-            clearable
-            style="width: 160px"
-          />
-        </el-form-item>
-        <el-form-item label="变动时间">
-          <el-date-picker
-            v-model="selectDate"
-            type="datetimerange"
-            value-format="YYYY-MM-DD HH:mm:ss"
-            clearable
-            range-separator="至"
-            start-placeholder="开始时间"
-            end-placeholder="结束时间"
-            style="width: 320px"
-            @change="selectDateRange"
-          />
-        </el-form-item>
-        <el-form-item class="form-actions">
-          <el-button type="primary" class="search-btn" @click="handleSearch">
-            搜索
-          </el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="12" :lg="5" :xl="5">
+            <el-form-item label="客户ID" prop="memberId">
+              <el-input v-model="searchForm.memberId" placeholder="请输入客户ID" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="12" :lg="5" :xl="5">
+            <el-form-item label="客户名称" prop="memberName">
+              <el-input v-model="searchForm.memberName" placeholder="请输入客户名称" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="16" :lg="9" :xl="9">
+            <el-form-item label="变动时间">
+              <el-date-picker
+                v-model="selectDate"
+                type="datetimerange"
+                value-format="YYYY-MM-DD HH:mm:ss"
+                clearable
+                range-separator="至"
+                start-placeholder="开始时间"
+                end-placeholder="结束时间"
+                @change="selectDateRange"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="8" :lg="5" :xl="5">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
     <!-- 变动记录表格 -->
     <el-card shadow="never" class="table-card mt_10">
-      <template #header>
-        <div class="card-header-bar">
-          <div class="header-title">
-            <span>预存款变动明细</span>
-          </div>
-          <div class="header-actions">
-            <el-button size="small" @click="getDataList">刷新</el-button>
-          </div>
-        </div>
-      </template>
+      <list-action-bar>
+        <span class="total-count">共 <strong class="total-num">{{ total }}</strong> 条明细</span>
+      </list-action-bar>
 
       <el-table
         ref="table"
@@ -67,16 +57,24 @@
         border
         stripe
         :data="data"
+        row-key="id"
+        empty-text="暂无预存款变动记录"
         style="width: 100%"
       >
-        <!-- 客户ID -->
-        <el-table-column prop="memberId" label="客户ID" min-width="190" show-overflow-tooltip />
-
-        <!-- 客户名称 -->
-        <el-table-column prop="memberName" label="客户名称" min-width="140" show-overflow-tooltip />
+        <!-- 名称与 ID 分层，保留流水返回的客户信息。 -->
+        <el-table-column label="会员信息" min-width="220">
+          <template #default="{ row }">
+            <div v-if="row" class="member-info">
+              <span class="member-name" :title="row.memberName">{{ row.memberName || "-" }}</span>
+              <span class="member-id" :title="String(row.memberId || '')">
+                ID：{{ row.memberId || "-" }}
+              </span>
+            </div>
+          </template>
+        </el-table-column>
 
         <!-- 变动金额 -->
-        <el-table-column label="变动金额" width="140" align="right" sortable prop="money">
+        <el-table-column label="变动金额" width="160" align="right" prop="money">
           <template #default="{ row }">
             <template v-if="row">
               <span v-if="row.money > 0" class="money-increase">
@@ -85,9 +83,7 @@
               <span v-else-if="row.money < 0" class="money-decrease">
                 -¥ {{ formatMoney(Math.abs(row.money)) }}
               </span>
-              <span v-else class="money-zero">
-                ¥ 0.00
-              </span>
+              <span v-else class="money-zero">¥ 0.00</span>
             </template>
           </template>
         </el-table-column>
@@ -95,22 +91,67 @@
         <!-- 业务类型 -->
         <el-table-column label="业务类型" width="120" align="center">
           <template #default="{ row }">
-            {{ row ? serviceTypeText(row.serviceType) : "-" }}
+            <el-tag
+              v-if="row"
+              :type="getServiceTagType(row.serviceType)"
+              size="small"
+              effect="light"
+            >
+              {{ serviceTypeText(row.serviceType) }}
+            </el-tag>
+            <span v-else>-</span>
           </template>
         </el-table-column>
 
         <!-- 日志详细说明 -->
-        <el-table-column prop="detail" label="变动说明" min-width="260" show-overflow-tooltip />
+        <el-table-column label="变动说明" min-width="300">
+          <template #default="{ row }">
+            <el-popover
+              v-if="row && row.detail"
+              trigger="click"
+              placement="top-start"
+              width="min(420px, calc(100vw - 32px))"
+              title="完整变动说明"
+              :show-after="0"
+              :hide-after="0"
+            >
+              <p class="wallet-detail-full">{{ row.detail }}</p>
+              <template #reference>
+                <button
+                  type="button"
+                  class="detail-preview"
+                  :title="row.detail"
+                  aria-label="查看完整变动说明"
+                >
+                  <span class="detail-text">{{ row.detail }}</span>
+                </button>
+              </template>
+            </el-popover>
+            <span v-else class="empty-dash">-</span>
+          </template>
+        </el-table-column>
 
         <!-- 变动时间 -->
-        <el-table-column prop="createTime" label="变动时间" width="170" align="center" />
+        <el-table-column prop="createTime" label="变动时间" width="176" align="center">
+          <template #default="{ row }">
+            <span class="time-text">{{ (row && row.createTime) || "-" }}</span>
+          </template>
+        </el-table-column>
 
         <!-- 操作 -->
-        <el-table-column label="操作" width="110" align="center" fixed="right">
+        <el-table-column label="操作" width="108" align="center" fixed="right">
           <template #default="{ row }">
             <template v-if="row">
-              <a v-if="row.memberId" class="link-text" @click="viewMemberDetail(row)">客户详情</a>
-              <span v-else>-</span>
+              <el-button
+                v-if="row.memberId"
+                link
+                type="primary"
+                class="action-link"
+                @click="viewMemberDetail(row)"
+              >
+                客户详情
+              </el-button>
+              <span v-else class="empty-dash">-</span>
             </template>
           </template>
         </el-table-column>
@@ -135,10 +176,10 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
+import ListActionBar from "@/components/list-action-bar.vue";
 import { useTable } from "@/utils/useTable";
 import { getUserWallet } from "@/api/member";
 import { customRouterPush } from "@/utils/filters";
-import { ElMessage } from "element-plus";
 
 defineOptions({ name: "walletLog" });
 
@@ -189,9 +230,10 @@ function getServiceTagType(type) {
   return "info";
 }
 
+/** 以元展示流水金额，保留两位小数并使用千分位；不改变金额计算口径。 */
 function formatMoney(val) {
   const num = Number(val || 0);
-  return num.toFixed(2);
+  return num.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function viewMemberDetail(row) {
@@ -236,88 +278,138 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.member-wallet-log-page {
-  padding: 16px 20px;
-  background-color: #f6f8fa;
-  min-height: calc(100vh - 110px);
-}
-
-.font-mono {
-  font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-}
-
-.font-semibold {
-  font-weight: 600;
-}
-
-.text-dark {
-  color: #303133;
-}
-
-.text-muted {
-  color: #909399;
-}
-
-/* 筛选卡片 */
 .filter-card {
-  border-radius: 8px;
-  border: 1px solid #ebeef5;
-
   :deep(.el-card__body) {
-    padding: 16px 16px 2px;
+    padding: 18px 20px 2px;
   }
-
-  .search-form {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-
-    .el-form-item {
-      margin-bottom: 14px;
-      margin-right: 16px;
-    }
-
-    .form-actions {
-      margin-left: auto;
-    }
+  .el-form-item {
+    margin-bottom: 16px;
   }
-}
-
-/* 表格卡片 */
-.table-card {
-  border-radius: 8px;
-  border: 1px solid #ebeef5;
-
-  .card-header-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    .header-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: #303133;
-    }
+  :deep(.el-input),
+  :deep(.el-date-editor) {
+    width: 100%;
+  }
+  .search-btn {
+    margin-left: 0;
+  }
+  .form-actions :deep(.el-form-item__content) {
+    margin-left: 0 !important;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .form-actions :deep(.el-button + .el-button) {
+    margin-left: 0;
   }
 }
-
-.money-increase {
-  font-size: 14px;
-  color: #67c23a;
+.total-count {
+  color: #606266;
+  font-size: 13px;
 }
-
-.money-decrease {
-  font-size: 14px;
-  color: #f56c6c;
+.total-num {
+  color: #303133;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-
+.member-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.member-name {
+  color: #303133;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.member-id {
+  color: #606266;
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.money-increase,
+.money-decrease,
 .money-zero {
   font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-
+.money-increase {
+  color: #2f7d32;
+}
+.money-decrease {
+  color: #c93b3b;
+}
+.money-zero {
+  color: #606266;
+}
+.detail-preview {
+  display: block;
+  width: 100%;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: #303133;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.detail-preview:hover {
+  background-color: #f5f7fa;
+}
+.detail-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.detail-preview:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+}
+.wallet-detail-full {
+  margin: 0;
+  color: #303133;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.time-text {
+  color: #606266;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.empty-dash {
+  color: #909399;
+}
+.action-link {
+  padding: 2px 4px;
+  font-weight: 400;
+}
+.action-link:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 .pagination-wrap {
   display: flex;
   justify-content: flex-end;
   padding-top: 6px;
+  overflow-x: auto;
 }
 </style>

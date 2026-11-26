@@ -87,9 +87,6 @@
           <span class="section-title">已报名秒杀商品</span>
           <span class="total-badge">共 {{ total }} 件商品</span>
         </div>
-        <div class="header-actions">
-          <el-button size="small" @click="getDataList">刷新</el-button>
-        </div>
       </div>
 
       <el-table

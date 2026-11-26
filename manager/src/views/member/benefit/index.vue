@@ -1,194 +1,145 @@
 <template>
-
   <div class="search member-benefit">
-
-    <el-card>
+    <!-- 顶部筛选表单 -->
+    <el-card shadow="never" class="filter-card">
       <el-form
         :model="searchForm"
-        inline
-        label-width="70px"
-        class="search-form"
+        label-width="72px"
+        class="benefit-filter-form"
         @submit.prevent
         @keyup.enter="searchBenefits"
       >
-        <el-form-item label="权益名称" prop="keyword">
-          <el-input
-            v-model="searchForm.keyword"
-            placeholder="请输入权益名称"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="状态" prop="state">
-          <el-select v-model="searchForm.state" placeholder="全部状态" clearable style="width: 240px">
-            <el-option label="开启" value="OPEN" />
-            <el-option label="关闭" value="CLOSE" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="searchBenefits">搜索</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="9" :lg="7" :xl="6">
+            <el-form-item label="权益名称" prop="keyword">
+              <el-input
+                v-model="searchForm.keyword"
+                placeholder="请输入权益名称"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="9" :lg="7" :xl="6">
+            <el-form-item label="状态" prop="state">
+              <el-select v-model="searchForm.state" placeholder="全部状态" clearable>
+                <el-option label="开启" value="OPEN" />
+                <el-option label="关闭" value="CLOSE" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="6" :lg="10" :xl="12">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="searchBenefits">搜索</el-button>
+              <el-button @click="resetBenefits">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card>
-      <div class="operation padding-row">
+    <!-- 权益列表 -->
+    <el-card shadow="never" class="table-card mt_10">
+      <list-action-bar>
         <el-button type="primary" @click="openAdd">添加权益设置</el-button>
-        <el-button type="primary" @click="router.push({ name: 'member-benefit-deliveries' })">发放明细</el-button>
-      </div>
-
-
+        <el-button @click="router.push({ name: 'member-benefit-deliveries' })">发放明细</el-button>
+        <template #right>
+          <span class="total-count">共 <strong class="total-num">{{ data.length }}</strong> 条权益</span>
+        </template>
+      </list-action-bar>
 
       <div class="benefit-list-panel">
-
         <el-table
-
           v-loading="loading"
           border
-
+          stripe
           :data="data"
-
-          empty-text="暂无数据"
-
-          class="custom-benefit-table mt_10"
+          empty-text="暂无客户权益"
+          class="custom-benefit-table"
           row-key="id"
-
           style="width: 100%"
-
         >
-
           <!-- 权益ID -->
-
-          <el-table-column prop="id" label="权益ID" width="100" align="center" show-overflow-tooltip />
-
-
+          <el-table-column prop="id" label="权益ID" width="110" align="center" show-overflow-tooltip>
+            <template #default="{ row }">
+              <span v-if="row" class="num-text is-muted">{{ row.id ?? "-" }}</span>
+            </template>
+          </el-table-column>
 
           <!-- 权益LOGO -->
-
-          <el-table-column label="权益LOGO" width="100" align="center">
-
+          <el-table-column label="权益LOGO" width="104" align="center">
             <template #default="{ row }">
-
               <div v-if="row && row.benefitLogo" class="logo-thumb-wrapper">
-
                 <el-image
-
                   :src="row.benefitLogo"
-
                   fit="contain"
-
                   preview-teleported
-
                   :preview-src-list="[row.benefitLogo]"
-
                   class="logo-thumb-img"
-
                 >
-
                   <template #error>
-
                     <div class="logo-slot">无图</div>
-
                   </template>
-
                 </el-image>
-
               </div>
-
-              <span v-else>-</span>
-
+              <span v-else class="empty-dash">-</span>
             </template>
-
           </el-table-column>
-
-
 
           <!-- 权益名称 -->
-
-          <el-table-column prop="benefitName" label="权益名称" min-width="150" show-overflow-tooltip />
-
-
-
-          <!-- 权益编码 -->
-
-          
-
-
+          <el-table-column prop="benefitName" label="权益名称" min-width="180" show-overflow-tooltip>
+            <template #default="{ row }">
+              <span v-if="row" class="benefit-name-text">{{ row.benefitName || "-" }}</span>
+            </template>
+          </el-table-column>
 
           <!-- 权益类型 -->
-
-          <el-table-column label="权益类型" width="120" align="center">
-
+          <el-table-column label="权益类型" width="136" align="center">
             <template #default="{ row }">
-
-              {{ row ? benefitTypeLabel(row.benefitType) : "-" }}
-
+              <el-tag v-if="row && row.benefitType" size="small" type="info" effect="light">
+                {{ benefitTypeLabel(row.benefitType) }}
+              </el-tag>
+              <span v-else class="empty-dash">-</span>
             </template>
-
           </el-table-column>
-
-
 
           <!-- 排序 -->
-
-          <el-table-column prop="benefitSort" label="排序" width="70" align="center" />
-
-
+          <el-table-column prop="benefitSort" label="排序" width="88" align="center">
+            <template #default="{ row }">
+              <span v-if="row" class="num-text is-muted">{{ row.benefitSort ?? "-" }}</span>
+            </template>
+          </el-table-column>
 
           <!-- 状态 -->
-
-          <el-table-column label="状态" width="100" align="center">
-
+          <el-table-column label="状态" width="112" align="center">
             <template #default="{ row }">
-
               <el-switch
-
                 v-if="row"
-
                 :model-value="row.benefitState === 'OPEN'"
-
                 inline-prompt
-
                 active-text="开启"
-
                 inactive-text="关闭"
-
                 :loading="!!row._benefitStateLoading"
-
                 @change="(checked) => onBenefitStateSwitch(row, checked)"
-
               />
-
             </template>
-
           </el-table-column>
-
-
 
           <!-- 操作 -->
-
-          <el-table-column label="操作" width="120" align="center" fixed="right">
-
+          <el-table-column label="操作" width="144" align="center" fixed="right">
             <template #default="{ row }">
-
-              <template v-if="row">
-
-                <a class="link-text" @click="openEdit(row)">编辑</a>
-
-                <span class="op-split">|</span>
-
-                <a class="link-text" @click="remove(row)">删除</a>
-
-              </template>
-
+              <div v-if="row" class="row-actions">
+                <el-button link type="primary" class="action-link" @click="openEdit(row)">
+                  编辑
+                </el-button>
+                <span class="op-split" aria-hidden="true">|</span>
+                <el-button link type="danger" class="action-link" @click="remove(row)">
+                  删除
+                </el-button>
+              </div>
             </template>
-
           </el-table-column>
-
         </el-table>
-
       </div>
-
     </el-card>
 
 
@@ -300,7 +251,7 @@
 <script setup>
 
 import { ref, computed, nextTick, onMounted } from "vue";
-
+import ListActionBar from "@/components/list-action-bar.vue";
 import * as API_Member from "@/api/member.js";
 
 import { getPlatformCoupon } from "@/api/promotion";
@@ -962,30 +913,31 @@ function loadBenefitTypes() {
 }
 
 function getData() {
-
   loading.value = true;
-
   const params = { ...searchForm.value, pageNumber: 1, pageSize: 999 };
-
-  API_Member.getMemberBenefitByPage(params).then((res) => {
-
-    loading.value = false;
-
-    if (res && res.success && res.result) {
-
-      data.value = Array.isArray(res.result.records) ? res.result.records : [];
-
-    } else {
-
-      data.value = [];
-
-    }
-
-  });
-
+  API_Member.getMemberBenefitByPage(params)
+    .then((res) => {
+      if (res && res.success && res.result) {
+        data.value = Array.isArray(res.result.records) ? res.result.records : [];
+      } else {
+        data.value = [];
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
-function searchBenefits() { getData(); }
+function searchBenefits() {
+  getData();
+}
+
+/** 重置筛选条件并重新加载客户权益列表。 */
+function resetBenefits() {
+  searchForm.value.keyword = "";
+  searchForm.value.state = "";
+  getData();
+}
 
 function openAdd() {
 
@@ -1290,93 +1242,106 @@ onMounted(() => {
 
 
 <style lang="scss" scoped>
-
-.font-mono {
-
-  font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-
+.filter-card {
+  :deep(.el-card__body) {
+    padding: 18px 20px 2px;
+  }
+  .el-form-item {
+    margin-bottom: 16px;
+  }
+  :deep(.el-input),
+  :deep(.el-select) {
+    width: 100%;
+  }
+  .search-btn {
+    margin-left: 0;
+  }
+  .form-actions :deep(.el-form-item__content) {
+    margin-left: 0 !important;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .form-actions :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
 }
 
-
-
-.font-semibold {
-
-  font-weight: 600;
-
-}
-
-
-
-.text-dark {
-
-  color: #303133;
-
-}
-
-
-
-.text-secondary {
-
+.total-count {
   color: #606266;
-
+  font-size: 13px;
 }
 
-
-
-.text-placeholder {
-
-  color: #c0c4cc;
-
+.total-num {
+  color: #303133;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
+.benefit-name-text {
+  color: #303133;
+  font-weight: 600;
+}
 
+.num-text {
+  color: #303133;
+  font-variant-numeric: tabular-nums;
+  &.is-muted {
+    color: #606266;
+  }
+}
+
+.empty-dash {
+  color: #909399;
+}
 
 .custom-benefit-table {
-
   .logo-thumb-wrapper {
-
     width: 44px;
-
     height: 44px;
-
     margin: 0 auto;
-
-    border: 1px solid #ebeef5;
-
-    border-radius: 4px;
-
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
     background: #fafafa;
-
     display: flex;
-
     align-items: center;
-
     justify-content: center;
-
     overflow: hidden;
 
-
-
     .logo-thumb-img {
-
       width: 40px;
-
       height: 40px;
-
     }
-
-
 
     .logo-slot {
-
       font-size: 11px;
-
       color: #c0c4cc;
-
     }
-
   }
+}
 
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.op-split {
+  color: #dcdfe6;
+  font-size: 12px;
+  user-select: none;
+}
+
+.action-link {
+  padding: 2px 4px;
+  font-weight: 400;
+  margin-left: 0;
+}
+
+.action-link:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .benefit-drawer-footer-btns {
@@ -1388,25 +1353,6 @@ onMounted(() => {
 .benefit-drawer-footer-btns .el-button + .el-button {
   margin-left: 0;
 }
-
-.link-text {
-
-  color: #409eff;
-
-  cursor: pointer;
-
-  text-decoration: none;
-
-}
-
-.op-split {
-
-  margin: 0 8px;
-
-  color: #dcdfe6;
-
-}
-
 </style>
 
 

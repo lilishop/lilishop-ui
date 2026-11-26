@@ -5,85 +5,69 @@
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="76px"
-        class="search-form"
+        label-width="72px"
+        class="withdraw-filter-form"
+        @submit.prevent
         @keyup.enter="handleSearch"
       >
-        <el-form-item label="客户ID" prop="memberId">
-          <el-input
-            v-model="searchForm.memberId"
-            placeholder="请输入客户ID"
-            clearable
-            style="width: 180px"
-          />
-        </el-form-item>
-        <el-form-item label="客户名称" prop="memberName">
-          <el-input
-            v-model="searchForm.memberName"
-            placeholder="请输入客户名称"
-            clearable
-            style="width: 160px"
-          />
-        </el-form-item>
-        <el-form-item label="申请编号" prop="sn">
-          <el-input
-            v-model="searchForm.sn"
-            placeholder="请输入申请编号"
-            clearable
-            style="width: 180px"
-          />
-        </el-form-item>
-        <el-form-item label="提现状态" prop="applyStatus">
-          <el-select
-            v-model="searchForm.applyStatus"
-            placeholder="全部状态"
-            clearable
-            style="width: 130px"
-          >
-            <el-option label="全部" value="" />
-            <el-option label="申请中" value="APPLY" />
-            <el-option label="审核通过" value="VIA_AUDITING" />
-            <el-option label="提现成功" value="SUCCESS" />
-            <el-option label="用户确认" value="WAIT_USER_CONFIRM" />
-            <el-option label="审核拒绝" value="FAIL_AUDITING" />
-            <el-option label="提现失败" value="ERROR" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="申请时间">
-          <el-date-picker
-            v-model="selectDate"
-            type="datetimerange"
-            value-format="YYYY-MM-DD HH:mm:ss"
-            clearable
-            range-separator="至"
-            start-placeholder="开始时间"
-            end-placeholder="结束时间"
-            style="width: 320px"
-            @change="selectDateRange"
-          />
-        </el-form-item>
-        <el-form-item class="form-actions">
-          <el-button type="primary" class="search-btn" @click="handleSearch">
-            搜索
-          </el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+            <el-form-item label="客户ID" prop="memberId">
+              <el-input v-model="searchForm.memberId" placeholder="请输入客户ID" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+            <el-form-item label="客户名称" prop="memberName">
+              <el-input v-model="searchForm.memberName" placeholder="请输入客户名称" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+            <el-form-item label="申请编号" prop="sn">
+              <el-input v-model="searchForm.sn" placeholder="请输入申请编号" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+            <el-form-item label="提现状态" prop="applyStatus">
+              <el-select v-model="searchForm.applyStatus" placeholder="全部状态" clearable>
+                <el-option label="全部" value="" />
+                <el-option label="申请中" value="APPLY" />
+                <el-option label="审核通过" value="VIA_AUDITING" />
+                <el-option label="提现成功" value="SUCCESS" />
+                <el-option label="用户确认" value="WAIT_USER_CONFIRM" />
+                <el-option label="审核拒绝" value="FAIL_AUDITING" />
+                <el-option label="提现失败" value="ERROR" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="16" :lg="12" :xl="12">
+            <el-form-item label="申请时间">
+              <el-date-picker
+                v-model="selectDate"
+                type="datetimerange"
+                value-format="YYYY-MM-DD HH:mm:ss"
+                clearable
+                range-separator="至"
+                start-placeholder="开始时间"
+                end-placeholder="结束时间"
+                @change="selectDateRange"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="8" :lg="12" :xl="12">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
     <!-- 提现申请数据表格 -->
     <el-card shadow="never" class="table-card mt_10">
-      <template #header>
-        <div class="card-header-bar">
-          <div class="header-title">
-            <span>会员提现申请</span>
-          </div>
-          <div class="header-actions">
-            <el-button size="small" @click="getDataList">刷新</el-button>
-          </div>
-        </div>
-      </template>
+      <list-action-bar>
+        <span class="total-count">共 <strong class="total-num">{{ total }}</strong> 条提现申请</span>
+      </list-action-bar>
 
       <el-table
         ref="table"
@@ -91,49 +75,102 @@
         border
         stripe
         :data="data"
+        row-key="id"
+        empty-text="暂无会员提现申请"
         style="width: 100%"
         @sort-change="changeSort"
       >
-        <!-- 客户ID -->
-        <el-table-column prop="memberId" label="客户ID" min-width="170" show-overflow-tooltip />
-
-        <!-- 客户名称 -->
-        <el-table-column prop="memberName" label="客户名称" min-width="140" show-overflow-tooltip />
+        <!-- 会员信息：名称与 ID 分层展示 -->
+        <el-table-column label="会员信息" min-width="210">
+          <template #default="{ row }">
+            <div v-if="row" class="cell-stack">
+              <span class="cell-primary" :title="row.memberName">{{ row.memberName || "-" }}</span>
+              <span class="cell-secondary tabular-num" :title="String(row.memberId || '')">
+                ID：{{ row.memberId || "-" }}
+              </span>
+            </div>
+          </template>
+        </el-table-column>
 
         <!-- 申请编号 -->
-        <el-table-column prop="sn" label="申请编号" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="sn" label="申请编号" min-width="200">
+          <template #default="{ row }">
+            <span v-if="row" class="sn-primary tabular-num" :title="row.sn">
+              {{ row.sn || "-" }}
+            </span>
+          </template>
+        </el-table-column>
 
         <!-- 申请提现金额 -->
-        <el-table-column label="申请金额" width="130" align="right" sortable="custom" prop="applyMoney">
+        <el-table-column
+          label="申请金额"
+          width="150"
+          align="right"
+          sortable="custom"
+          prop="applyMoney"
+        >
           <template #default="{ row }">
-            <span v-if="row">¥ {{ formatMoney(row.applyMoney) }}</span>
+            <span v-if="row" class="apply-money-text">¥ {{ formatMoney(row.applyMoney) }}</span>
           </template>
         </el-table-column>
 
         <!-- 提现状态 -->
-        <el-table-column label="提现状态" width="120" align="center">
+        <el-table-column label="提现状态" width="116" align="center">
           <template #default="{ row }">
-            {{ row ? applyStatusText(row.applyStatus) : "-" }}
+            <el-tag
+              v-if="row"
+              :type="applyStatusTagType(row.applyStatus)"
+              size="small"
+              effect="light"
+            >
+              {{ applyStatusText(row.applyStatus) }}
+            </el-tag>
+            <span v-else class="empty-dash">-</span>
           </template>
         </el-table-column>
 
-        <!-- 申请时间 -->
-        <el-table-column prop="createTime" label="申请时间" width="170" align="center" sortable="custom" />
-
-        <!-- 审核时间 -->
-        <el-table-column prop="inspectTime" label="审核时间" width="170" align="center" />
+        <!-- 申请与审核时间分层对比，保留按申请时间排序 -->
+        <el-table-column label="时间信息" width="212" sortable="custom" prop="createTime">
+          <template #default="{ row }">
+            <div v-if="row" class="time-stack">
+              <span class="time-line tabular-num">
+                <span class="time-label">申请</span>{{ row.createTime || "-" }}
+              </span>
+              <span class="time-line is-sub tabular-num">
+                <span class="time-label">审核</span>{{ row.inspectTime || "-" }}
+              </span>
+            </div>
+          </template>
+        </el-table-column>
 
         <!-- 操作 -->
-        <el-table-column label="操作" width="160" align="center" fixed="right">
+        <el-table-column label="操作" width="156" align="center" fixed="right">
           <template #default="{ row }">
-            <template v-if="row">
-              <a v-if="row.applyStatus === 'APPLY'" class="link-text" @click="openAudit(row)">审核</a>
-              <a v-else class="link-text" @click="openQuery(row)">查看</a>
+            <div v-if="row" class="row-actions">
+              <el-button
+                v-if="row.applyStatus === 'APPLY'"
+                link
+                type="primary"
+                class="action-link"
+                @click="openAudit(row)"
+              >
+                审核
+              </el-button>
+              <el-button v-else link type="primary" class="action-link" @click="openQuery(row)">
+                查看
+              </el-button>
               <template v-if="row.memberId">
-                <span class="op-split">|</span>
-                <a class="link-text" @click="viewMemberDetail(row)">客户详情</a>
+                <span class="op-split" aria-hidden="true">|</span>
+                <el-button
+                  link
+                  type="primary"
+                  class="action-link"
+                  @click="viewMemberDetail(row)"
+                >
+                  客户详情
+                </el-button>
               </template>
-            </template>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -164,26 +201,26 @@
       <div class="dialog-body">
         <el-descriptions :column="1" border size="small" class="custom-dialog-descriptions">
           <el-descriptions-item label="申请编号">
-            <span class="font-mono">{{ showList.sn }}</span>
+            <span class="tabular-num">{{ showList.sn || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="客户ID">
-            <span class="font-mono">{{ showList.memberId || "-" }}</span>
+            <span class="tabular-num">{{ showList.memberId || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="客户名称">
-            <span class="font-semibold">{{ showList.memberName }}</span>
+            <span class="font-semibold">{{ showList.memberName || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="申请金额">
-            <span class="money-text font-semibold">¥ {{ formatMoney(showList.applyMoney) }}</span>
+            <span class="money-text font-semibold tabular-num">
+              ¥ {{ formatMoney(showList.applyMoney) }}
+            </span>
           </el-descriptions-item>
           <el-descriptions-item label="申请时间">
-            <span>{{ showList.createTime }}</span>
+            <span class="tabular-num">{{ showList.createTime || "-" }}</span>
           </el-descriptions-item>
         </el-descriptions>
 
-        <div class="remark-form-item" style="margin-top: 14px">
-          <div class="remark-label" style="font-size: 13px; color: #606266; margin-bottom: 6px">
-            审核备注说明（拒绝时必填）：
-          </div>
+        <div class="remark-form-item">
+          <div class="remark-label">审核备注说明（拒绝时必填）：</div>
           <el-input
             v-model="audit"
             type="textarea"
@@ -196,18 +233,10 @@
       </div>
       <template #footer>
         <el-button @click="roleModalVisible = false">取消</el-button>
-        <el-button
-          type="danger"
-          :loading="submitLoading"
-          @click="submitRole(false)"
-        >
+        <el-button type="danger" :loading="submitLoading" @click="submitRole(false)">
           拒绝
         </el-button>
-        <el-button
-          type="primary"
-          :loading="submitLoading"
-          @click="submitRole(true)"
-        >
+        <el-button type="primary" :loading="submitLoading" @click="submitRole(true)">
           通过
         </el-button>
       </template>
@@ -224,27 +253,29 @@
       <div class="dialog-body">
         <el-descriptions :column="1" border size="small" class="custom-dialog-descriptions">
           <el-descriptions-item label="申请编号">
-            <span class="font-mono">{{ showList.sn }}</span>
+            <span class="tabular-num">{{ showList.sn || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="客户ID">
-            <span class="font-mono">{{ showList.memberId || "-" }}</span>
+            <span class="tabular-num">{{ showList.memberId || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="客户名称">
-            <span class="font-semibold">{{ showList.memberName }}</span>
+            <span class="font-semibold">{{ showList.memberName || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="申请金额">
-            <span class="money-text font-semibold">¥ {{ formatMoney(showList.applyMoney) }}</span>
+            <span class="money-text font-semibold tabular-num">
+              ¥ {{ formatMoney(showList.applyMoney) }}
+            </span>
           </el-descriptions-item>
           <el-descriptions-item label="提现状态">
-            <el-tag :type="applyStatusTagType(showList.applyStatus)" size="small">
+            <el-tag :type="applyStatusTagType(showList.applyStatus)" size="small" effect="light">
               {{ paramTypeFilter(showList.applyStatus) }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="申请时间">
-            <span>{{ showList.createTime }}</span>
+            <span class="tabular-num">{{ showList.createTime || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="审核时间">
-            <span>{{ showList.inspectTime || "-" }}</span>
+            <span class="tabular-num">{{ showList.inspectTime || "-" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="审核备注">
             <span>{{ showList.inspectRemark || "暂无备注" }}</span>
@@ -252,7 +283,7 @@
         </el-descriptions>
       </div>
       <template #footer>
-        <el-button @click="queryModalVisible = false">关 闭</el-button>
+        <el-button @click="queryModalVisible = false">关闭</el-button>
       </template>
     </el-dialog>
   </div>
@@ -261,6 +292,7 @@
 <script setup>
 import { onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
+import ListActionBar from "@/components/list-action-bar.vue";
 import { useTable } from "@/utils/useTable";
 import { getUserWithdrawApply, withdrawApply } from "@/api/member";
 import { customRouterPush } from "@/utils/filters";
@@ -308,9 +340,10 @@ const { loading, data, total, searchForm, getDataList, handleSearch, resetSearch
   }
 );
 
+/** 以元展示提现申请金额，保留两位小数并使用千分位；不改变金额计算口径。 */
 function formatMoney(val) {
   const num = Number(val || 0);
-  return num.toFixed(2);
+  return num.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function viewMemberDetail(row) {
@@ -434,87 +467,152 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.member-withdraw-apply-page {
-  padding: 16px 20px;
-  background-color: #f6f8fa;
-  min-height: calc(100vh - 110px);
+.filter-card {
+  :deep(.el-card__body) {
+    padding: 18px 20px 2px;
+  }
+  .el-form-item {
+    margin-bottom: 16px;
+  }
+  :deep(.el-input),
+  :deep(.el-select),
+  :deep(.el-date-editor) {
+    width: 100%;
+  }
+  .search-btn {
+    margin-left: 0;
+  }
+  .form-actions :deep(.el-form-item__content) {
+    margin-left: 0 !important;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .form-actions :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
 }
-
-.font-mono {
-  font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+.total-count {
+  color: #606266;
+  font-size: 13px;
 }
-
+.total-num {
+  color: #303133;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cell-primary {
+  color: #303133;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sn-primary {
+  color: #303133;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.cell-secondary {
+  color: #606266;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tabular-num {
+  font-variant-numeric: tabular-nums;
+}
 .font-semibold {
   font-weight: 600;
 }
-
-.text-dark {
-  color: #303133;
+.apply-money-text {
+  color: #c93b3b;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-
-.text-muted {
+.time-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.time-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #303133;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: nowrap;
+  &.is-sub {
+    color: #606266;
+  }
+}
+.time-label {
+  color: #909399;
+  flex-shrink: 0;
+}
+.empty-dash {
   color: #909399;
 }
-
-/* 筛选卡片 */
-.filter-card {
-  border-radius: 8px;
-  border: 1px solid #ebeef5;
-
-  :deep(.el-card__body) {
-    padding: 16px 16px 2px;
-  }
-
-  .search-form {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-
-    .el-form-item {
-      margin-bottom: 14px;
-      margin-right: 16px;
-    }
-
-    .form-actions {
-      margin-left: auto;
-    }
-  }
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
-
-/* 表格卡片 */
-.table-card {
-  border-radius: 8px;
-  border: 1px solid #ebeef5;
-
-  .card-header-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    .header-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: #303133;
-    }
-  }
+.op-split {
+  color: #dcdfe6;
+  font-size: 12px;
+  user-select: none;
 }
-
+.action-link {
+  padding: 2px 4px;
+  font-weight: 400;
+  margin-left: 0;
+}
+.action-link:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 .custom-dialog-descriptions {
   :deep(.el-descriptions__label) {
     width: 100px;
     background-color: #fafafa;
     color: #606266;
   }
-
   .money-text {
     font-size: 15px;
-    color: #f56c6c;
+    color: #c93b3b;
   }
 }
-
+.remark-form-item {
+  margin-top: 16px;
+}
+.remark-label {
+  font-size: 13px;
+  color: #606266;
+  margin-bottom: 8px;
+}
 .pagination-wrap {
   display: flex;
   justify-content: flex-end;
   padding-top: 6px;
+  overflow-x: auto;
 }
 </style>

@@ -18,7 +18,6 @@
             style="width: 240px; margin-right: 12px"
             :prefix-icon="Search"
           />
-          <el-button :icon="Refresh" @click="loadData" :loading="loading">刷新</el-button>
         </div>
       </div>
 
@@ -200,7 +199,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Search, Refresh, Edit } from '@element-plus/icons-vue';
+import { Search, Edit } from '@element-plus/icons-vue';
 import { getTimedTaskList, updateTimedTask, triggerTimedTask } from '@/api/timedTask.js';
 
 defineOptions({ name: 'timed-task-manage' });

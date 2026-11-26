@@ -5,126 +5,157 @@
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
         label-width="84px"
-        class="search-form"
+        class="experience-filter-form"
+        @submit.prevent
         @keyup.enter="handleSearch"
       >
-        <el-form-item label="客户手机号" prop="memberMobile">
-          <el-input
-            v-model="searchForm.memberMobile"
-            clearable
-            placeholder="请输入客户手机号"
-            style="width: 200px"
-          />
-        </el-form-item>
-        <el-form-item label="规则类型" prop="ruleKey">
-          <el-select
-            v-model="searchForm.ruleKey"
-            clearable
-            filterable
-            placeholder="全部规则"
-            style="width: 180px"
-          >
-            <el-option label="全部规则" value="" />
-            <el-option
-              v-for="item in ruleOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item class="form-actions">
-          <el-button type="primary" class="search-btn" @click="handleSearch">
-            搜索
-          </el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="9" :lg="7" :xl="6">
+            <el-form-item label="客户手机号" prop="memberMobile">
+              <el-input
+                v-model="searchForm.memberMobile"
+                clearable
+                placeholder="请输入客户手机号"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="9" :lg="7" :xl="6">
+            <el-form-item label="规则类型" prop="ruleKey">
+              <el-select
+                v-model="searchForm.ruleKey"
+                clearable
+                filterable
+                placeholder="全部规则"
+              >
+                <el-option label="全部规则" value="" />
+                <el-option
+                  v-for="item in ruleOptions"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="6" :lg="10" :xl="12">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
     <!-- 经验值记录表格 -->
     <el-card shadow="never" class="table-card mt_10">
-      <template #header>
-        <div class="card-header-bar">
-          <div class="header-title">
-            <span>客户经验值流水</span>
-          </div>
-          <div class="header-actions">
-            <el-button size="small" @click="getData">刷新</el-button>
-          </div>
-        </div>
-      </template>
+      <list-action-bar>
+        <span class="total-count">共 <strong class="total-num">{{ total }}</strong> 条经验值记录</span>
+      </list-action-bar>
 
       <el-table
         v-loading="loading"
         border
         stripe
         :data="data"
+        row-key="id"
+        empty-text="暂无客户经验值记录"
         style="width: 100%"
       >
-        <!-- 客户ID -->
-        <el-table-column prop="memberId" label="客户ID" min-width="190" show-overflow-tooltip />
-
-        <!-- 客户名称 -->
-        <el-table-column prop="memberName" label="客户名称" min-width="130" show-overflow-tooltip />
-
-        <!-- 客户手机号 -->
-        <el-table-column label="客户手机号" width="130" align="center">
+        <!-- 会员信息：名称、手机号与 ID 分层展示 -->
+        <el-table-column label="会员信息" min-width="230">
           <template #default="{ row }">
-            {{ row ? (row.memberMobile || row.mobile || "-") : "-" }}
+            <div v-if="row" class="cell-stack">
+              <div class="member-primary-line">
+                <span class="cell-primary" :title="row.memberName">{{ row.memberName || "-" }}</span>
+                <span
+                  v-if="row.memberMobile || row.mobile"
+                  class="member-mobile tabular-num"
+                >
+                  {{ row.memberMobile || row.mobile }}
+                </span>
+              </div>
+              <span class="cell-secondary tabular-num" :title="String(row.memberId || '')">
+                ID：{{ row.memberId || "-" }}
+              </span>
+            </div>
           </template>
         </el-table-column>
 
         <!-- 规则名称 -->
-        <el-table-column label="规则名称" width="130" align="center">
+        <el-table-column label="规则类型" width="124" align="center">
           <template #default="{ row }">
-            {{ row ? (row.ruleName || findRuleName(row.ruleKey) || "-") : "-" }}
-          </template>
-        </el-table-column>
-
-        <!-- 变动前经验值 -->
-        <el-table-column label="变动前经验值" width="120" align="right">
-          <template #default="{ row }">
-            <span v-if="row">{{ row.beforeExperience != null ? formatNumber(row.beforeExperience) : "-" }}</span>
+            <el-tag
+              v-if="row && (row.ruleName || findRuleName(row.ruleKey))"
+              size="small"
+              type="info"
+              effect="light"
+            >
+              {{ row.ruleName || findRuleName(row.ruleKey) }}
+            </el-tag>
+            <span v-else class="empty-dash">-</span>
           </template>
         </el-table-column>
 
         <!-- 变动经验值 -->
         <el-table-column label="变动经验值" width="120" align="right">
           <template #default="{ row }">
-            <span v-if="row" class="experience-increase">
-              +{{ formatNumber(row.variableExperience ?? row.value ?? 0) }}
-            </span>
+            <template v-if="row">
+              <span v-if="getDelta(row) > 0" class="experience-increase">
+                +{{ formatNumber(getDelta(row)) }}
+              </span>
+              <span v-else-if="getDelta(row) < 0" class="experience-decrease">
+                -{{ formatNumber(Math.abs(getDelta(row))) }}
+              </span>
+              <span v-else class="experience-zero">0</span>
+            </template>
           </template>
         </el-table-column>
 
-        <!-- 当前经验值 -->
-        <el-table-column label="变动后经验值" width="120" align="right">
+        <!-- 变动前 / 变动后经验值对比 -->
+        <el-table-column label="变动前 / 后" width="180" align="right">
           <template #default="{ row }">
-            <span v-if="row" class="experience-after">
-              {{ formatNumber(row.experience ?? 0) }}
-            </span>
+            <div v-if="row" class="exp-transition tabular-num">
+              <span class="exp-before">
+                {{ row.beforeExperience != null ? formatNumber(row.beforeExperience) : "-" }}
+              </span>
+              <span class="exp-arrow" aria-hidden="true">→</span>
+              <span class="exp-after">{{ formatNumber(row.experience ?? 0) }}</span>
+            </div>
           </template>
         </el-table-column>
 
         <!-- 操作说明 / 备注 -->
-        <el-table-column label="操作说明" min-width="200" show-overflow-tooltip>
+        <el-table-column label="操作说明" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">
-            <span>{{ row ? row.content || row.remark || row.description || "-" : "-" }}</span>
+            <span class="content-text">
+              {{ row ? row.content || row.remark || row.description || "-" : "-" }}
+            </span>
           </template>
         </el-table-column>
 
         <!-- 创建时间 -->
-        <el-table-column prop="createTime" label="创建时间" width="170" align="center" />
+        <el-table-column prop="createTime" label="创建时间" width="176" align="center">
+          <template #default="{ row }">
+            <span class="time-text">{{ (row && row.createTime) || "-" }}</span>
+          </template>
+        </el-table-column>
 
         <!-- 操作 -->
-        <el-table-column label="操作" width="110" align="center" fixed="right">
+        <el-table-column label="操作" width="108" align="center" fixed="right">
           <template #default="{ row }">
             <template v-if="row">
-              <a v-if="row.memberId" class="link-text" @click="viewMemberDetail(row)">客户详情</a>
-              <span v-else>-</span>
+              <el-button
+                v-if="row.memberId"
+                link
+                type="primary"
+                class="action-link"
+                @click="viewMemberDetail(row)"
+              >
+                客户详情
+              </el-button>
+              <span v-else class="empty-dash">-</span>
             </template>
           </template>
         </el-table-column>
@@ -149,10 +180,10 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
+import ListActionBar from "@/components/list-action-bar.vue";
 import { useTable } from "@/utils/useTable";
 import * as API_Member from "@/api/member";
 import { customRouterPush } from "@/utils/filters";
-import { ElMessage } from "element-plus";
 
 const ruleOptions = [
   { value: "CONSUME", label: "消费" },
@@ -182,9 +213,14 @@ const { loading, data, total, searchForm, getDataList: getData, resetSearch } = 
   }
 );
 
+/** 获取单条记录的经验值变动量（兼容 variableExperience 与 value 字段）。 */
+function getDelta(row) {
+  return Number(row?.variableExperience ?? row?.value ?? 0);
+}
+
 function formatNumber(val) {
   const num = Number(val || 0);
-  return num.toLocaleString();
+  return num.toLocaleString("zh-CN");
 }
 
 function findRuleName(ruleKey) {
@@ -236,84 +272,136 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.member-experience-log-page {
-  padding: 16px 20px;
-  background-color: #f6f8fa;
-  min-height: calc(100vh - 110px);
+.filter-card {
+  :deep(.el-card__body) {
+    padding: 18px 20px 2px;
+  }
+  .el-form-item {
+    margin-bottom: 16px;
+  }
+  :deep(.el-input),
+  :deep(.el-select) {
+    width: 100%;
+  }
+  .search-btn {
+    margin-left: 0;
+  }
+  .form-actions :deep(.el-form-item__content) {
+    margin-left: 0 !important;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .form-actions :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
 }
-
-.font-mono {
-  font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+.total-count {
+  color: #606266;
+  font-size: 13px;
 }
-
-.font-semibold {
+.total-num {
+  color: #303133;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-
-.text-dark {
+.cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.member-primary-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.cell-primary {
+  color: #303133;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.member-mobile {
+  color: #606266;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.cell-secondary {
+  color: #606266;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tabular-num {
+  font-variant-numeric: tabular-nums;
+}
+.experience-increase,
+.experience-decrease,
+.experience-zero {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.experience-increase {
+  color: #2f7d32;
+}
+.experience-decrease {
+  color: #c93b3b;
+}
+.experience-zero {
+  color: #606266;
+}
+.exp-transition {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+}
+.exp-before {
+  color: #606266;
+  font-size: 13px;
+}
+.exp-arrow {
+  color: #909399;
+  font-size: 12px;
+}
+.exp-after {
+  color: #303133;
+  font-weight: 600;
+  font-size: 13px;
+}
+.content-text {
   color: #303133;
 }
-
-.text-muted {
+.time-text {
+  color: #606266;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.empty-dash {
   color: #909399;
 }
-
-/* 筛选卡片 */
-.filter-card {
-  border-radius: 8px;
-  border: 1px solid #ebeef5;
-
-  :deep(.el-card__body) {
-    padding: 16px 16px 2px;
-  }
-
-  .search-form {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-
-    .el-form-item {
-      margin-bottom: 14px;
-      margin-right: 16px;
-    }
-
-    .form-actions {
-      margin-left: auto;
-    }
-  }
+.action-link {
+  padding: 2px 4px;
+  font-weight: 400;
 }
-
-/* 表格卡片 */
-.table-card {
-  border-radius: 8px;
-  border: 1px solid #ebeef5;
-
-  .card-header-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    .header-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: #303133;
-    }
-  }
+.action-link:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
-
-.experience-increase {
-  font-size: 13px;
-  color: #67c23a;
-}
-
-.experience-after {
-  font-size: 13px;
-  color: #e6a23c;
-}
-
 .pagination-wrap {
   display: flex;
   justify-content: flex-end;
   padding-top: 6px;
+  overflow-x: auto;
 }
 </style>

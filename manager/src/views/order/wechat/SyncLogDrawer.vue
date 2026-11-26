@@ -6,8 +6,7 @@
 <template>
   <el-drawer :model-value="modelValue" title="微信订单同步日志" size="min(1100px, 95vw)" @update:model-value="emit('update:modelValue', $event)">
     <p>订单：{{ orderSn }}。日志包含同笔微信支付下的关联子订单操作；上报成功仅代表微信接口已受理。</p>
-    <el-button :loading="loading" @click="load">刷新</el-button>
-    <el-alert v-if="failed" title="日志加载失败，请点击刷新重试" type="error" :closable="false" class="mt_10" />
+    <el-alert v-if="failed" title="日志加载失败，请重新打开日志抽屉重试" type="error" :closable="false" class="mt_10" />
     <el-table v-loading="loading" :data="records" class="mt_10" empty-text="暂无本地同步记录，历史上报结果需核查">
       <el-table-column type="expand">
         <template #default="{ row }">

@@ -14,10 +14,6 @@
           结束直播
         </el-button>
         <el-button @click="handleShare">复制分享链接</el-button>
-        <el-button @click="refreshAll">
-          <el-icon><Refresh /></el-icon>
-          刷新
-        </el-button>
       </div>
     </div>
 
@@ -249,7 +245,7 @@ import {
   startLive,
 } from "@/api/live";
 import config from "@/config";
-import { DocumentCopy, Refresh } from "@element-plus/icons-vue";
+import { DocumentCopy } from "@element-plus/icons-vue";
 import { Message, Modal } from "@/utils/message";
 import { unixToDate } from "@/utils/filters";
 import CommentReview from "./components/CommentReview.vue";

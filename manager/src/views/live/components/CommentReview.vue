@@ -9,10 +9,6 @@
         @keyup.enter="handleSearch"
       />
       <el-button type="primary" @click="handleSearch">搜索</el-button>
-      <el-button @click="handleRefresh">
-        <el-icon><Refresh /></el-icon>
-        刷新
-      </el-button>
     </div>
 
     <template v-if="embedded">
@@ -195,7 +191,6 @@
 
 <script setup>
 import { ref, reactive, watch, onMounted } from "vue";
-import { Refresh } from "@element-plus/icons-vue";
 import {
   authLiveMessage,
   blockUser,
@@ -450,10 +445,6 @@ function onBlockPageSizeChange() {
 
 function handleSearch() {
   messagePagination.pageNumber = 1;
-  loadMessages();
-}
-
-function handleRefresh() {
   loadMessages();
 }
 

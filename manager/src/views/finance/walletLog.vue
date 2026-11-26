@@ -25,9 +25,6 @@
           <div class="header-title">
             <span>钱包流水明细</span>
           </div>
-          <div class="header-actions">
-            <el-button size="small" @click="getDataList">刷新</el-button>
-          </div>
         </div>
       </template>
 

@@ -12,7 +12,6 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
-          <el-button @click="loadData">刷新</el-button>
         </el-form-item>
       </el-form>
     </el-card>

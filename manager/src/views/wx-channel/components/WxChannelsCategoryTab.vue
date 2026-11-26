@@ -1,10 +1,7 @@
 <template>
   <div class="wx-channel-category">
     <div class="toolbar">
-      <el-switch v-model="forceRefresh" active-text="强刷" inactive-text="缓存" />
-      <el-button type="primary" :loading="loading" style="margin-left: 10px" @click="loadThirdCategories">
-        刷新
-      </el-button>
+      <el-switch v-model="forceRefresh" active-text="强刷" inactive-text="缓存" @change="loadThirdCategories" />
     </div>
     <el-table v-loading="loading" border :data="data" style="width: 100%">
       <el-table-column prop="firstCatName" label="一级类目" min-width="150" show-overflow-tooltip />
