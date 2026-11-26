@@ -124,7 +124,7 @@
                 <el-icon class="link-icon"><TopRight /></el-icon>
               </div>
               <div class="goods-sub">
-                <span v-if="afterSaleInfo.specs" class="goods-spec">{{ afterSaleInfo.specs }}</span>
+                <span class="goods-spec">{{ formatSkuSpecs(afterSaleInfo.specs, afterSaleInfo.simpleSpecs) }}</span>
                 <span class="goods-num">退货件数：<b>{{ afterSaleInfo.num || 1 }}</b> 件</span>
               </div>
             </div>
@@ -529,6 +529,7 @@
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import * as API_Order from "@/api/order";
+import { formatSkuSpecs } from "@/utils/specs";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
   Goods,
