@@ -1,37 +1,63 @@
 <template>
-  <div class="search">
-    <el-card>
+  <div class="search goods-unit-page">
+    <el-card shadow="never" class="table-card">
       <list-action-bar>
-        <el-button type="primary" @click="add">添加</el-button>
-        <el-button @click="delAll">批量删除</el-button>
+        <el-button type="primary" @click="add">添加计量单位</el-button>
+        <el-button :disabled="selectCount === 0" @click="delAll">批量删除</el-button>
+        <template #right>
+          <span class="mgmt-total-count">
+            <template v-if="selectCount > 0">
+              已选 <strong class="mgmt-total-num">{{ selectCount }}</strong> 项 ·
+            </template>
+            共 <strong class="mgmt-total-num">{{ total }}</strong> 个单位
+          </span>
+        </template>
       </list-action-bar>
 
       <el-table
         ref="table"
         v-loading="loading"
         border
+        stripe
         :data="data"
+        empty-text="暂无计量单位"
         style="width: 100%"
         row-key="id"
         @selection-change="changeSelect"
       >
-        <el-table-column type="selection" width="60" align="center" />
-        <el-table-column prop="name" label="计量单位" min-width="120" />
-        <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column prop="updateTime" label="更新时间" width="180" />
-        <el-table-column prop="createBy" label="操作人" min-width="150" />
-        <el-table-column label="操作" width="200" align="center" fixed="right">
+        <el-table-column type="selection" width="52" align="center" />
+        <el-table-column prop="name" label="计量单位" min-width="140" show-overflow-tooltip>
           <template #default="{ row }">
-            <template v-if="row">
-              <a class="link-text" @click="edit(row)">修改</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
-            </template>
+            <span v-if="row" class="mgmt-cell-primary">{{ row.name || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createBy" label="操作人" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row">{{ row.createBy || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createTime" label="创建时间" width="180" align="center">
+          <template #default="{ row }">
+            <span class="mgmt-time-text">{{ (row && row.createTime) || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="updateTime" label="更新时间" width="180" align="center">
+          <template #default="{ row }">
+            <span class="mgmt-time-text">{{ (row && row.updateTime) || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="144" align="center" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">修改</el-button>
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -47,14 +73,30 @@
 
     <el-dialog
       v-model="modalVisible"
-      :title="modalTitle"
-      width="500px"
+      :title="modalMode === 'add' ? '添加计量单位' : '编辑计量单位'"
+      width="440px"
+      append-to-body
+      align-center
       :close-on-click-modal="false"
       destroy-on-close
     >
-      <el-form ref="formRef" :model="form" label-width="100px" :rules="formValidate">
+      <el-form
+        ref="formRef"
+        :model="form"
+        label-width="88px"
+        :rules="formValidate"
+        @submit.prevent="handleSubmit"
+      >
         <el-form-item label="计量单位" prop="name">
-          <el-input v-model="form.name" clearable style="width: 100%" />
+          <el-input
+            v-model="form.name"
+            maxlength="5"
+            show-word-limit
+            placeholder="请输入计量单位（最多5字）"
+            clearable
+            @keyup.enter="handleSubmit"
+          />
+          <div class="unit-form-tip">常用示例：件、盒、瓶、箱、套、kg，最多 5 个字符</div>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -67,7 +109,7 @@
 
 <script setup>
 import ListActionBar from "@/components/list-action-bar.vue";
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, nextTick, onMounted } from "vue";
 import {
   addGoodsUnit,
   getGoodsUnitPage,
@@ -81,7 +123,7 @@ defineOptions({ name: "goods-unit" });
 
 const loading = ref(true);
 const modalVisible = ref(false);
-const modalTitle = ref("");
+const modalMode = ref("add");
 const searchForm = reactive({
   pageNumber: 1,
   pageSize: 20,
@@ -92,8 +134,15 @@ const searchForm = reactive({
 const form = ref({
   name: "",
 });
+const validateUnitName = (_rule, value, callback) => {
+  if (!value || !String(value).trim()) {
+    callback(new Error("请输入计量单位"));
+    return;
+  }
+  callback();
+};
 const formValidate = reactive({
-  name: [regular.REQUIRED, regular.VARCHAR5],
+  name: [{ required: true, validator: validateUnitName, trigger: "blur" }, regular.VARCHAR5],
 });
 const submitLoading = ref(false);
 const selectList = ref([]);
@@ -116,6 +165,7 @@ function changePage(v) {
   clearSelectAll();
 }
 function changePageSize(v) {
+  searchForm.pageNumber = 1;
   searchForm.pageSize = v;
   getDataList();
 }
@@ -145,48 +195,51 @@ function getDataList() {
     });
 }
 function handleSubmit() {
-  formRef.value.validate((valid) => {
-    if (valid) {
-      submitLoading.value = true;
-      if (modalTitle.value == "添加") {
-        if (data.value.find((item) => item.name == form.value.name)) {
-          Message.error("请勿添加重复计量单位!");
-          submitLoading.value = false;
-          return;
-        }
-        delete form.value.id;
-        addGoodsUnit(form.value).then((res) => {
-          submitLoading.value = false;
-          if (res.success) {
-            Message.success("操作成功");
-            getDataList();
-            modalVisible.value = false;
-          }
-        });
-      } else {
-        updateGoodsUnit(id, form.value).then((res) => {
-          submitLoading.value = false;
-          if (res.success) {
-            Message.success("操作成功");
-            getDataList();
-            modalVisible.value = false;
-          }
-        });
+  formRef.value?.validate((valid) => {
+    if (!valid) return;
+    const trimmedName = String(form.value.name || "").trim();
+    form.value.name = trimmedName;
+    submitLoading.value = true;
+    const isAdd = modalMode.value === "add";
+    if (isAdd) {
+      if (data.value.find((item) => item.name == trimmedName)) {
+        Message.error("请勿添加重复计量单位!");
+        submitLoading.value = false;
+        return;
       }
+      delete form.value.id;
     }
+    const req = isAdd ? addGoodsUnit(form.value) : updateGoodsUnit(id, form.value);
+    req
+      .then((res) => {
+        if (res && res.success) {
+          Message.success("操作成功");
+          getDataList();
+          modalVisible.value = false;
+        }
+      })
+      .finally(() => {
+        submitLoading.value = false;
+      });
   });
 }
 function add() {
-  modalTitle.value = "添加";
-  form.value = {};
-  formRef.value?.resetFields();
+  id = null;
+  modalMode.value = "add";
+  form.value = { name: "" };
   modalVisible.value = true;
+  nextTick(() => {
+    formRef.value?.clearValidate?.();
+  });
 }
 function edit(v) {
   id = v.id;
-  modalTitle.value = "修改";
+  modalMode.value = "edit";
+  form.value = { name: v.name || "" };
   modalVisible.value = true;
-  form.value.name = v.name;
+  nextTick(() => {
+    formRef.value?.clearValidate?.();
+  });
 }
 function remove(v) {
   Modal.confirm({
@@ -235,3 +288,13 @@ onMounted(() => {
   init();
 });
 </script>
+
+<style lang="scss" scoped>
+.unit-form-tip {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--el-text-color-secondary);
+}
+</style>

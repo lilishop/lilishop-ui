@@ -1,43 +1,100 @@
 <template>
   <div class="stock-reason-page search">
-    <el-card shadow="never" class="filter-card">
-      <el-form :model="searchForm" inline class="filter-form" @submit.prevent @keyup.enter="handleSearch">
-        <el-form-item label="原因">
-          <el-input v-model="searchForm.reason" placeholder="请输入原因" clearable style="width: 220px" />
-        </el-form-item>
-        <el-form-item label="类别">
-          <el-select v-model="searchForm.category" placeholder="全部类别" clearable style="width: 160px">
-            <el-option label="入库" value="INBOUND" />
-            <el-option label="出库" value="OUTBOUND" />
-            <el-option label="报损" value="DAMAGE" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="handleSearch">搜索</el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
+    <el-card shadow="never" class="mgmt-filter-card">
+      <el-form
+        :model="searchForm"
+        label-width="56px"
+        @submit.prevent
+        @keyup.enter="handleSearch"
+      >
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="8">
+            <el-form-item label="原因">
+              <el-input
+                v-model="searchForm.reason"
+                placeholder="请输入原因"
+                clearable
+                @clear="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="8">
+            <el-form-item label="类别">
+              <el-select
+                v-model="searchForm.category"
+                placeholder="全部类别"
+                clearable
+                style="width: 100%"
+              >
+                <el-option label="入库" value="INBOUND" />
+                <el-option label="出库" value="OUTBOUND" />
+                <el-option label="报损" value="DAMAGE" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="8" :lg="8" class="mgmt-filter-actions">
+            <el-button type="primary" @click="handleSearch">搜索</el-button>
+            <el-button @click="handleReset">重置</el-button>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
         <el-button type="primary" @click="openAdd">添加原因</el-button>
+        <template #right>
+          <span class="mgmt-total-count">
+            共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 条原因
+          </span>
+        </template>
       </list-action-bar>
-      <el-table v-loading="loading" :data="data" row-key="id" border stripe empty-text="暂无数据" style="width: 100%">
-        <el-table-column prop="reason" label="原因" min-width="240" show-overflow-tooltip />
-        <el-table-column label="类别" width="120" align="center">
-          <template #default="{ row }">{{ stockReasonCategoryText(row.category) }}</template>
-        </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" min-width="170" align="center" />
-        <el-table-column label="操作" width="150" align="center" fixed="right">
+
+      <el-table
+        v-loading="loading"
+        :data="data"
+        row-key="id"
+        border
+        stripe
+        empty-text="暂无出入库原因"
+        style="width: 100%"
+      >
+        <el-table-column prop="reason" label="原因" min-width="260" show-overflow-tooltip>
           <template #default="{ row }">
-            <a class="link-text" @click="openEdit(row)">编辑</a>
-            <span class="op-split">|</span>
-            <a class="link-text" @click="handleDelete(row)">删除</a>
+            <span v-if="row" class="mgmt-cell-primary">{{ row.reason || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="类别" width="120" align="center">
+          <template #default="{ row }">
+            <el-tag
+              v-if="row && row.category"
+              size="small"
+              effect="light"
+              :type="categoryTagType(row.category)"
+            >
+              {{ stockReasonCategoryText(row.category) }}
+            </el-tag>
+            <span v-else class="mgmt-empty-dash">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="创建时间" width="180" align="center">
+          <template #default="{ row }">
+            <span v-if="row && row.createTime" class="mgmt-time-text">{{ row.createTime }}</span>
+            <span v-else class="mgmt-empty-dash">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="144" align="center" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="openEdit(row)">编辑</el-button>
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="handleDelete(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
-      <div class="pagination-wrap mt_10">
+
+      <div class="mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -51,13 +108,29 @@
       </div>
     </el-card>
 
-    <el-drawer v-model="modalVisible" :title="modalTitle" size="min(480px, 100vw)" append-to-body :close-on-click-modal="false" destroy-on-close>
-      <el-form ref="formRef" :model="form" label-width="80px">
+    <el-drawer
+      v-model="modalVisible"
+      :title="modalTitle"
+      direction="rtl"
+      size="min(480px, 100vw)"
+      append-to-body
+      :close-on-click-modal="false"
+      destroy-on-close
+      class="mgmt-form-drawer"
+    >
+      <el-form ref="formRef" :model="form" label-width="80px" @submit.prevent="handleSubmit">
         <el-form-item label="原因" required>
-          <el-input v-model="form.reason" placeholder="请输入出入库原因" />
+          <el-input
+            v-model="form.reason"
+            placeholder="请输入出入库原因"
+            maxlength="50"
+            show-word-limit
+            clearable
+            @keyup.enter="handleSubmit"
+          />
         </el-form-item>
         <el-form-item label="类别" required>
-          <el-select v-model="form.category" style="width: 100%">
+          <el-select v-model="form.category" placeholder="请选择类别" style="width: 100%">
             <el-option label="入库" value="INBOUND" />
             <el-option label="出库" value="OUTBOUND" />
             <el-option label="报损" value="DAMAGE" />
@@ -65,8 +138,10 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="modalVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">确定</el-button>
+        <div class="mgmt-drawer-footer">
+          <el-button @click="modalVisible = false">取消</el-button>
+          <el-button type="primary" :loading="submitLoading" @click="handleSubmit">确定</el-button>
+        </div>
       </template>
     </el-drawer>
   </div>
@@ -82,6 +157,7 @@ import {
   deleteStockReason,
 } from "@/api/procurement";
 import { stockReasonCategoryText } from "../constants";
+import { formatInteger } from "@/utils/formatters";
 import { Message, Modal } from "@/utils/message";
 
 defineOptions({ name: "manager-stock-reason-manage" });
@@ -96,6 +172,13 @@ const searchForm = reactive({ pageNumber: 1, pageSize: 10, reason: "", category:
 const form = ref({ id: "", reason: "", category: "INBOUND" });
 
 const formRef = ref(null);
+
+function categoryTagType(category) {
+  if (category === "INBOUND") return "success";
+  if (category === "OUTBOUND") return "warning";
+  if (category === "DAMAGE") return "danger";
+  return "info";
+}
 
 /** 按当前筛选条件从第一页查询原因。 */
 function handleSearch() {
@@ -144,14 +227,15 @@ function openEdit(row) {
 
 /** 保存原因，成功后关闭抽屉并刷新当前列表。 */
 function handleSubmit() {
-  if (!form.value.reason || !form.value.category) {
+  const reason = String(form.value.reason || "").trim();
+  if (!reason || !form.value.category) {
     Message.warning("请填写完整信息");
     return;
   }
   submitLoading.value = true;
   const req = form.value.id
-    ? updateStockReason(form.value)
-    : addStockReason({ reason: form.value.reason, category: form.value.category });
+    ? updateStockReason({ ...form.value, reason })
+    : addStockReason({ reason, category: form.value.category });
   req
     .then((res) => {
       if (res.success) {
@@ -185,27 +269,3 @@ onMounted(() => {
   getDataList();
 });
 </script>
-
-<style scoped>
-.filter-form {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 16px;
-}
-
-.filter-form :deep(.el-form-item) {
-  margin: 0;
-}
-
-.pagination-wrap {
-  display: flex;
-  justify-content: flex-end;
-  overflow-x: auto;
-}
-
-.op-split {
-  margin: 0 6px;
-  color: #dcdfe6;
-}
-</style>

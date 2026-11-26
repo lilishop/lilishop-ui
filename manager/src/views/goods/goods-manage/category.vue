@@ -1,21 +1,35 @@
 <template>
   <div>
-    <el-card>
+    <el-card shadow="never">
       <list-action-bar>
         <el-button type="primary" @click="addParent">添加一级分类</el-button>
+        <el-button @click="toggleExpandAll">{{ isExpandedAll ? "折叠全部" : "展开全部" }}</el-button>
+        <template #right>
+          <span class="mgmt-total-count">
+            共 <span class="mgmt-total-num">{{ tableData.length }}</span> 个一级分类
+          </span>
+        </template>
       </list-action-bar>
 
       <el-table
+        :key="tableKey"
         v-loading="loading"
         class="table"
         :data="tableData"
         row-key="id"
         border
+        stripe
+        :default-expand-all="isExpandedAll"
         :tree-props="{ children: 'children' }"
+        empty-text="暂无商品分类"
         style="width: 100%"
       >
-        <el-table-column prop="name" label="分类名称" min-width="200" />
-        <el-table-column label="状态" width="120">
+        <el-table-column prop="name" label="分类名称" min-width="260" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-cell-primary">{{ row?.name || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="120" align="center">
           <template #default="{ row }">
             <el-switch
               v-if="row"
@@ -30,48 +44,53 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="佣金" width="120">
+        <el-table-column label="佣金" width="120" align="right">
           <template #default="{ row }">
             <span
               v-if="row"
-              :style="row.commissionRate > 0 ? { color: $mainColor } : {}"
+              class="mgmt-tabular"
+              :class="Number(row.commissionRate) > 0 ? 'commission-active' : 'mgmt-money-muted'"
+              :style="Number(row.commissionRate) > 0 ? { color: $mainColor } : {}"
             >
-              {{ row.commissionRate }}%
+              {{ row.commissionRate ?? 0 }}%
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" min-width="220" fixed="right">
+        <el-table-column label="操作" width="210" align="center" fixed="right">
           <template #default="{ row }">
-            <div v-if="row" class="ops">
-              <a class="link-text" @click="edit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
               <template v-if="row.level != 2">
-                <span class="op-split">|</span>
-                <a class="link-text" @click="addChildren(row)">添加子分类</a>
+                <span class="mgmt-op-split">|</span>
+                <el-button link type="primary" class="mgmt-action-link" @click="addChildren(row)">添加子分类</el-button>
               </template>
+              <span class="mgmt-op-split">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
             </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <el-dialog
+      <el-drawer
         v-model="modalVisible"
         :title="modalTitle"
-        width="500px"
-        :close-on-click-modal="false"
+        direction="rtl"
+        size="480px"
+        append-to-body
         destroy-on-close
+        :close-on-click-modal="false"
+        class="mgmt-form-drawer"
       >
         <el-form ref="formRef" :model="formAdd" label-width="110px" :rules="formValidate">
           <el-form-item v-if="showParent" label="上级分类" prop="parentId">
-            {{ parentTitle }}
+            <span class="mgmt-cell-primary">{{ parentTitle }}</span>
             <el-input v-model="formAdd.parentId" style="display: none" />
           </el-form-item>
           <el-form-item label="层级" prop="level" style="display: none">
             <el-input v-model="formAdd.level" />
           </el-form-item>
           <el-form-item label="分类名称" prop="name">
-            <el-input v-model="formAdd.name" clearable />
+            <el-input v-model="formAdd.name" placeholder="请输入分类名称" clearable />
           </el-form-item>
           <el-form-item v-if="formAdd.level !== 1" label="分类图标" prop="image">
             <upload-pic-input v-model="formAdd.image" style="width: 100%" />
@@ -95,15 +114,18 @@
           </el-form-item>
         </el-form>
         <template #footer>
-          <el-button @click="modalVisible = false">取消</el-button>
-          <el-button type="primary" :loading="submitLoading" @click="Submit">提交</el-button>
+          <div class="mgmt-drawer-footer">
+            <el-button @click="modalVisible = false">取消</el-button>
+            <el-button type="primary" :loading="submitLoading" @click="Submit">提交</el-button>
+          </div>
         </template>
-      </el-dialog>
+      </el-drawer>
 
       <el-dialog
         v-model="modalBrandVisible"
         :title="modalBrandTitle"
         width="500px"
+        append-to-body
         :close-on-click-modal="false"
       >
         <el-form ref="brandFormRef" :model="brandForm" label-width="100px">
@@ -170,9 +192,16 @@ const formValidate = reactive({
   sortOrder: [regular.REQUIRED, regular.INTEGER],
 });
 const tableData = ref([]);
+const isExpandedAll = ref(false);
+const tableKey = ref(0);
 
 const formRef = ref(null);
 const brandFormRef = ref(null);
+
+function toggleExpandAll() {
+  isExpandedAll.value = !isExpandedAll.value;
+  tableKey.value += 1;
+}
 
 function normalizeCategoryTree(list) {
   if (!Array.isArray(list) || list.length === 0) return;
@@ -283,28 +312,24 @@ function Submit() {
   formRef.value.validate((valid) => {
     if (!valid) return;
     submitLoading.value = true;
-    if (modalType.value === 0) {
-      delete formAdd.id;
-      insertCategory(formAdd).then((res) => {
-        submitLoading.value = false;
+    const req = modalType.value === 0
+      ? (() => {
+          delete formAdd.id;
+          return insertCategory(formAdd);
+        })()
+      : updateCategory(formAdd);
+    req
+      .then((res) => {
         if (res.success) {
-          ElMessage.success("添加成功");
+          ElMessage.success(modalType.value === 0 ? "添加成功" : "修改成功");
           getAllList();
           modalVisible.value = false;
-          formRef.value.resetFields();
+          formRef.value?.resetFields();
         }
-      });
-    } else {
-      updateCategory(formAdd).then((res) => {
+      })
+      .finally(() => {
         submitLoading.value = false;
-        if (res.success) {
-          ElMessage.success("修改成功");
-          getAllList();
-          modalVisible.value = false;
-          formRef.value.resetFields();
-        }
       });
-    }
   });
 }
 
@@ -323,7 +348,6 @@ function getAllList() {
   loading.value = true;
   getCategoryTree()
     .then((res) => {
-      loading.value = false;
       if (res.success) {
         localStorage.setItem("category", JSON.stringify(res.result));
         normalizeCategoryTree(res.result);
@@ -331,7 +355,7 @@ function getAllList() {
         tableData.value = JSON.parse(JSON.stringify(res.result));
       }
     })
-    .catch(() => {
+    .finally(() => {
       loading.value = false;
     });
 }
@@ -382,8 +406,8 @@ onMounted(() => {
 .table {
   min-height: 60vh;
 }
-.mb_10 {
-  margin-bottom: 10px;
+.commission-active {
+  font-weight: 500;
 }
 .commission-rate-item :deep(.el-form-item__label) {
   white-space: nowrap;

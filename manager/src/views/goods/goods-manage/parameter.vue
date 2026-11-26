@@ -1,65 +1,100 @@
 <template>
-  <div class="search">
-    <el-card class="parameter-filter-card">
-      <el-form ref="searchFormRef" :model="searchForm" inline class="search-form" @keyup.enter="handleSearch">
-        <el-form-item label="参数名称" prop="paramName">
-          <el-input
-            v-model="searchForm.paramName"
-            type="text"
-            placeholder="请输入参数名称"
-            clearable
-            style="width: 200px"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" icon="search" @click="handleSearch">搜索</el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
+  <div class="search parameter-list-page">
+    <el-card shadow="never" class="mgmt-filter-card">
+      <el-form
+        ref="searchFormRef"
+        :model="searchForm"
+        label-width="72px"
+        class="parameter-filter-form"
+        @submit.prevent
+        @keyup.enter="handleSearch"
+      >
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="10" :lg="8" :xl="6">
+            <el-form-item label="参数名称" prop="paramName">
+              <el-input
+                v-model="searchForm.paramName"
+                type="text"
+                placeholder="请输入参数名称"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="14" :lg="16" :xl="18">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card class="parameter-list-card" style="margin-top: 10px">
+    <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
-        <el-button type="primary" @click="goAdd">添加</el-button>
+        <el-button type="primary" @click="goAdd">添加参数</el-button>
+        <template #right>
+          <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 条参数</span>
+        </template>
       </list-action-bar>
+
       <el-table
         ref="tableRef"
         v-loading="loading"
         :data="data"
         border
+        stripe
+        row-key="id"
+        empty-text="暂无商品参数"
         style="width: 100%"
       >
-        <el-table-column prop="paramName" label="参数名称" min-width="140">
+        <el-table-column prop="paramName" label="参数名称" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row">{{ row.paramName }}</span>
+            <span v-if="row" class="mgmt-cell-primary">{{ row.paramName || "-" }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="paramType" label="类型" width="120">
+        <el-table-column prop="paramType" label="类型" width="110" align="center">
           <template #default="{ row }">
-            <span v-if="row">{{ row.paramType === 1 ? '文本' : '单选' }}</span>
+            <el-tag
+              v-if="row"
+              :type="row.paramType === 1 ? 'info' : 'primary'"
+              size="small"
+              effect="light"
+            >
+              {{ row.paramType === 1 ? "文本" : "单选" }}
+            </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="options" label="参数值" min-width="160">
+        <el-table-column prop="options" label="参数值" min-width="240" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row">{{ row.options }}</span>
+            <span v-if="row && row.options">{{ row.options }}</span>
+            <span v-else class="mgmt-empty-dash">-</span>
           </template>
         </el-table-column>
-        <el-table-column prop="isIndex" label="是否检索" width="100">
+        <el-table-column prop="isIndex" label="是否检索" width="108" align="center">
           <template #default="{ row }">
-            <span v-if="row">{{ isTruthyFlag(row.isIndex) ? "是" : "否" }}</span>
+            <el-tag
+              v-if="row"
+              :type="isTruthyFlag(row.isIndex) ? 'success' : 'info'"
+              size="small"
+              effect="light"
+            >
+              {{ isTruthyFlag(row.isIndex) ? "是" : "否" }}
+            </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="300" align="center" fixed="right">
+        <el-table-column label="操作" width="144" align="center" fixed="right">
           <template #default="{ row }">
-            <div v-if="row">
-              <a class="link-text" @click="goEdit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="goEdit(row)">编辑</el-button>
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
             </div>
           </template>
         </el-table-column>
       </el-table>
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -68,7 +103,7 @@
           layout="total, sizes, prev, pager, next, jumper"
           size="small"
           @current-change="getDataList"
-          @size-change="() => { searchForm.pageNumber = 1; getDataList(); }"
+          @size-change="handleSizeChange"
         />
       </div>
     </el-card>
@@ -100,6 +135,11 @@ function isTruthyFlag(val) {
   return val === 1 || val === "1" || val === true;
 }
 
+function handleSizeChange() {
+  searchForm.pageNumber = 1;
+  getDataList();
+}
+
 function handleReset() {
   resetSearch();
 }
@@ -127,10 +167,3 @@ function remove(row) {
   }).catch(() => {});
 }
 </script>
-<style lang="scss">
-.link-text {
-  color: #409eff;
-  cursor: pointer;
-  text-decoration: none;
-}
-</style>

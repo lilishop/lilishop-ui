@@ -1,28 +1,49 @@
 <template>
-  <div class="search">
-    <el-card>
-      <el-form ref="formRef" :model="form" label-width="100px" :rules="formValidate">
+  <div class="search parameter-edit-page">
+    <el-card shadow="never">
+      <div class="page-header">
+        <div class="page-header-title">
+          {{ modalType === 1 ? "编辑商品参数" : "添加商品参数" }}
+        </div>
+        <el-button @click="back">返回列表</el-button>
+      </div>
+
+      <el-form
+        ref="formRef"
+        :model="form"
+        label-width="100px"
+        :rules="formValidate"
+        class="parameter-form"
+      >
         <el-form-item label="参数名称" prop="paramName">
-          <el-input v-model="form.paramName" clearable style="width: 520px" />
+          <el-input
+            v-model="form.paramName"
+            maxlength="5"
+            show-word-limit
+            placeholder="请输入参数名称（最多5字）"
+            clearable
+            style="width: 520px"
+          />
         </el-form-item>
         <el-form-item label="是否必填" prop="required">
           <el-radio-group v-model="form.required">
             <el-radio :value="0">否</el-radio>
             <el-radio :value="1">是</el-radio>
           </el-radio-group>
-          <span style="margin-left: 10px; color: #999; font-size: 12px">商品发布时参数是否必填</span>
+          <span class="field-hint">商品发布时参数是否必填</span>
         </el-form-item>
         <el-form-item label="是否索引" prop="isIndex">
           <el-radio-group v-model="form.isIndex">
             <el-radio :value="0">否</el-radio>
             <el-radio :value="1">是</el-radio>
           </el-radio-group>
-          <span style="margin-left: 10px; color: #999; font-size: 12px">
-            开启索引后，用户将可以通过该参数筛选商品，索引开关不影响商详页的参数展示
+          <span class="field-hint">
+            开启索引后，用户可通过该参数筛选商品，不影响商详页的参数展示
           </span>
         </el-form-item>
         <el-form-item label="排序" prop="sort">
-          <el-input-number :min="0" v-model="form.sort" style="width: 520px" />
+          <el-input-number v-model="form.sort" :min="0" style="width: 200px" />
+          <span class="field-hint">数值越小越靠前</span>
         </el-form-item>
         <el-form-item label="参数值" prop="options">
           <div class="options-editor">
@@ -32,6 +53,7 @@
                   <el-input
                     v-if="row"
                     v-model="form.options[$index].value"
+                    placeholder="请输入参数值"
                     clearable
                     @blur="touchOptionsValidate"
                   />
@@ -39,56 +61,130 @@
               </el-table-column>
               <el-table-column label="操作" width="90" align="center">
                 <template #default="{ row, $index }">
-                  <a v-if="row" class="link-text" @click="removeOptionRow($index)">
+                  <el-button
+                    v-if="row"
+                    link
+                    type="danger"
+                    class="mgmt-action-link"
+                    :disabled="form.options.length <= 1"
+                    @click="removeOptionRow($index)"
+                  >
                     删除
-                  </a>
+                  </el-button>
                 </template>
               </el-table-column>
             </el-table>
-            <div class="options-editor__actions">
-              <el-button type="primary" @click="addOptionRow">新增</el-button>
+            <div class="options-editor__footer">
+              <el-button plain @click="addOptionRow">新增参数值</el-button>
+              <span
+                class="options-length-tip mgmt-tabular"
+                :class="{ 'is-over': optionsJoinedLength > 255 }"
+              >
+                有效值 {{ normalizedOptionsList.length }} 个 · 合并长度 {{ optionsJoinedLength }} / 255
+              </span>
             </div>
           </div>
         </el-form-item>
         <el-form-item label="关联分类" prop="categoryIds">
-          <el-button @click="openCategoryModal">选择分类</el-button>
-          <span v-if="selectedCategoryNamesText" style="margin-left: 10px; color: #999; font-size: 12px">
-            {{ selectedCategoryNamesText }}</span>
-          <span v-else style="margin-left: 10px; color: #999; font-size: 12px">
-            已选择{{ (form.categoryIds || []).length }}个分类
-          </span>
+          <div class="category-picker-field">
+            <div class="category-picker-trigger">
+              <el-button @click="openCategoryModal">选择分类</el-button>
+              <span class="field-hint">
+                已选择 <strong class="mgmt-total-num">{{ (form.categoryIds || []).length }}</strong> 个分类
+              </span>
+            </div>
+            <div v-if="selectedCategoryNames.length > 0" class="selected-category-tags">
+              <el-tag
+                v-for="name in selectedCategoryNames.slice(0, 12)"
+                :key="name"
+                size="small"
+                effect="light"
+                type="info"
+              >
+                {{ name }}
+              </el-tag>
+              <el-tag
+                v-if="selectedCategoryNames.length > 12"
+                size="small"
+                effect="plain"
+                type="info"
+              >
+                +{{ selectedCategoryNames.length - 12 }} 个
+              </el-tag>
+            </div>
+          </div>
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="form-footer-item">
           <el-button @click="back">返回</el-button>
           <el-button type="primary" :loading="submitLoading" @click="handleSubmit">保存</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
-    <el-dialog
+    <el-drawer
       v-model="categoryModalVisible"
       :title="categoryModalTitle"
-      width="700px"
+      direction="rtl"
+      size="520px"
+      append-to-body
       :close-on-click-modal="false"
+      destroy-on-close
+      class="mgmt-form-drawer param-category-drawer"
     >
-      <div v-loading="categoryTreeLoading" style="position: relative; max-height: 520px; overflow: auto">
-        <el-tree
-          ref="categoryTree"
-          :key="categoryTreeKey"
-          :data="categoryTreeData"
-          :props="{ label: 'title', children: 'children' }"
-          node-key="id"
-          show-checkbox
-          default-expand-all
-          :default-checked-keys="selectedCategoryIds"
-          @check="onCategoryTreeCheckChange"
-        />
+      <div class="category-drawer-content">
+        <div class="category-toolbar">
+          <el-input
+            v-model="categoryKeyword"
+            placeholder="搜索分类名称"
+            clearable
+            :prefix-icon="Search"
+          />
+          <div class="category-meta-bar">
+            <span class="mgmt-total-count">
+              已选 <span class="mgmt-total-num">{{ draftCategoryIds.length }}</span> 个分类
+            </span>
+            <div class="category-quick-actions">
+              <el-button link type="primary" size="small" @click="toggleCategoryExpandAll">
+                {{ categoryExpandedAll ? "折叠全部" : "展开全部" }}
+              </el-button>
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
+              <el-button
+                link
+                type="danger"
+                size="small"
+                :disabled="draftCategoryIds.length === 0"
+                @click="clearDraftCategories"
+              >
+                清空已选
+              </el-button>
+            </div>
+          </div>
+        </div>
+
+        <div v-loading="categoryTreeLoading" class="category-tree-wrap">
+          <el-tree
+            ref="categoryTree"
+            :key="categoryTreeKey"
+            :data="categoryTreeData"
+            :props="{ label: 'title', children: 'children' }"
+            node-key="id"
+            show-checkbox
+            :default-expand-all="categoryExpandedAll"
+            :default-expanded-keys="defaultExpandedCategoryKeys"
+            :default-checked-keys="draftCategoryIds"
+            :filter-node-method="filterCategoryNode"
+            empty-text="未找到匹配的分类"
+            @check="onCategoryTreeCheckChange"
+          />
+        </div>
       </div>
       <template #footer>
-        <el-button @click="categoryModalVisible = false">取消</el-button>
-        <el-button type="primary" style="margin-left: 8px" @click="categoryModalVisible = false">确定</el-button>
+        <div class="mgmt-drawer-footer">
+          <el-button @click="categoryModalVisible = false">取消</el-button>
+          <el-button type="primary" @click="confirmCategorySelection">确定</el-button>
+        </div>
       </template>
-    </el-dialog>
+    </el-drawer>
   </div>
 </template>
 
@@ -103,6 +199,7 @@ import {
 } from "@/api/goods";
 import { regular } from "@/utils";
 import { ElMessage } from "element-plus";
+import { Search } from "@element-plus/icons-vue";
 
 defineOptions({ name: "parameterEdit" });
 
@@ -233,6 +330,10 @@ const categoryTreeSource = ref([]);
 const categoryIdNameMap = ref({});
 const categoryTreeKey = ref(0);
 const selectedCategoryIds = ref([]);
+const draftCategoryIds = ref([]);
+const categoryKeyword = ref("");
+const categoryExpandedAll = ref(false);
+const defaultExpandedCategoryKeys = ref([]);
 const form = ref({
   paramName: "",
   options: [{ value: "" }],
@@ -261,8 +362,11 @@ const formValidate = reactive({
 const id = computed(() =>
   route.query && route.query.id ? String(route.query.id) : ""
 );
-const selectedCategoryNamesText = computed(() => {
-  if (!Array.isArray(categoryTreeSource.value) || categoryTreeSource.value.length === 0) return "";
+const normalizedOptionsList = computed(() => normalizeOptions(form.value?.options));
+const optionsJoinedLength = computed(() => normalizedOptionsList.value.join(",").length);
+
+const selectedCategoryNames = computed(() => {
+  if (!Array.isArray(categoryTreeSource.value) || categoryTreeSource.value.length === 0) return [];
   const selectedSet = new Set(toStringArray(selectedCategoryIds.value));
   const isSelected = (node) => {
     if (!node) return false;
@@ -283,7 +387,11 @@ const selectedCategoryNamesText = computed(() => {
   };
   const names = [];
   categoryTreeSource.value.forEach((n) => collect(n, names));
-  return names.join("，");
+  return names;
+});
+
+watch(categoryKeyword, (val) => {
+  categoryTree.value?.filter(val);
 });
 
 watch(
@@ -324,9 +432,49 @@ function addOptionRow() {
   form.value.options.push({ value: "" });
 }
 function removeOptionRow(index) {
-  if (!Array.isArray(form.value.options)) form.value.options = [];
+  if (!Array.isArray(form.value.options) || form.value.options.length <= 1) return;
   form.value.options.splice(index, 1);
   touchOptionsValidate();
+}
+function collectExpandedAncestors(nodes, selectedSet, expandedSet) {
+  let hasSelectedInSubtree = false;
+  for (const node of nodes || []) {
+    const childHasSelected = collectExpandedAncestors(node.children, selectedSet, expandedSet);
+    if (childHasSelected) {
+      expandedSet.add(node.id);
+      hasSelectedInSubtree = true;
+    }
+    if (selectedSet.has(String(node.id))) {
+      hasSelectedInSubtree = true;
+    }
+  }
+  return hasSelectedInSubtree;
+}
+function filterCategoryNode(value, data) {
+  if (!value) return true;
+  return (data.title || "").toLowerCase().includes(value.trim().toLowerCase());
+}
+function toggleCategoryExpandAll() {
+  categoryExpandedAll.value = !categoryExpandedAll.value;
+  if (!categoryExpandedAll.value) {
+    const expanded = new Set();
+    collectExpandedAncestors(
+      categoryTreeData.value,
+      new Set(toStringArray(draftCategoryIds.value)),
+      expanded
+    );
+    defaultExpandedCategoryKeys.value = Array.from(expanded);
+  }
+  categoryTreeKey.value += 1;
+  if (categoryKeyword.value) {
+    nextTick(() => {
+      categoryTree.value?.filter(categoryKeyword.value);
+    });
+  }
+}
+function clearDraftCategories() {
+  draftCategoryIds.value = [];
+  categoryTree.value?.setCheckedKeys([]);
 }
 function buildCategoryTreeNodes(list) {
   if (!Array.isArray(list) || list.length === 0) return [];
@@ -345,6 +493,9 @@ async function loadDetail(parameterId) {
   selectedCategoryIds.value = [...form.value.categoryIds];
 }
 async function openCategoryModal() {
+  categoryKeyword.value = "";
+  categoryExpandedAll.value = false;
+  draftCategoryIds.value = [...toStringArray(selectedCategoryIds.value)];
   categoryModalVisible.value = true;
   categoryTreeLoading.value = true;
   categoryTreeKey.value += 1;
@@ -356,13 +507,22 @@ async function openCategoryModal() {
       buildCategoryIdNameMap(categoryTreeSource.value, map);
       categoryIdNameMap.value = map;
     }
-    categoryTreeData.value = buildCategoryTreeNodes(categoryTreeSource.value || []);
+    const treeNodes = buildCategoryTreeNodes(categoryTreeSource.value || []);
+    const expanded = new Set();
+    collectExpandedAncestors(treeNodes, new Set(draftCategoryIds.value), expanded);
+    defaultExpandedCategoryKeys.value = Array.from(expanded);
+    categoryTreeData.value = treeNodes;
+    categoryTreeKey.value += 1;
   } finally {
     categoryTreeLoading.value = false;
   }
 }
 function onCategoryTreeCheckChange(_data, checkedInfo) {
-  syncCategoryIds(checkedInfo?.checkedKeys || []);
+  draftCategoryIds.value = toStringArray(checkedInfo?.checkedKeys || []);
+}
+function confirmCategorySelection() {
+  syncCategoryIds(draftCategoryIds.value);
+  categoryModalVisible.value = false;
   nextTick(() => {
     const formEl = formRef.value;
     if (formEl && typeof formEl.validateField === "function") {
@@ -444,14 +604,117 @@ onMounted(() => {
 });
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+.page-header-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.parameter-form {
+  max-width: 780px;
+}
+
+.field-hint {
+  margin-left: 12px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
 .options-editor {
   display: flex;
   flex-direction: column;
   width: 520px;
 }
 
-.options-editor__actions {
+.options-editor__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-top: 10px;
+}
+
+.options-length-tip {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+
+  &.is-over {
+    color: var(--el-color-danger);
+    font-weight: 500;
+  }
+}
+
+.category-picker-field {
+  width: 520px;
+}
+
+.category-picker-trigger {
+  display: flex;
+  align-items: center;
+}
+
+.selected-category-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.form-footer-item {
+  margin-top: 24px;
+  margin-bottom: 0;
+}
+
+.category-drawer-content {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.category-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.category-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.category-quick-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.category-tree-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  padding: 10px;
+}
+</style>
+
+<style lang="scss">
+.param-category-drawer {
+  .el-drawer__body {
+    overflow: hidden;
+  }
 }
 </style>
