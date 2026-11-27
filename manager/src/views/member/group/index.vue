@@ -6,6 +6,8 @@
         <el-form-item label="分组名称">
           <el-input
             v-model="searchForm.groupName"
+            name="member-group-search-name"
+            autocomplete="off"
             placeholder="请输入分组名称"
             clearable
             style="width: 220px"
@@ -29,6 +31,7 @@
         ref="table"
         v-loading="loading"
         :data="data"
+        empty-text="暂无会员分组数据"
         border
         stripe
         row-key="id"
@@ -38,7 +41,7 @@
         <!-- 名称为主、ID 为辅，保留完整分组标识供排查和核对。 -->
         <el-table-column label="分组信息" min-width="240">
           <template #default="{ row }">
-            <div class="group-name" :title="row.groupName || '-'">{{ row.groupName || "-" }}</div>
+            <div class="group-name" :title="row.groupName || '—'">{{ row.groupName || "—" }}</div>
             <div class="group-id" :title="String(row.id)">ID：{{ row.id }}</div>
           </template>
         </el-table-column>
@@ -47,14 +50,14 @@
         <el-table-column prop="memberCount" label="分组人数" width="110" align="right">
           <template #default="{ row }">
             <template v-if="row">
-              <a
+              <router-link
                 v-if="row.memberCount > 0"
-                class="link-text"
-                @click="viewGroupMembers(row)"
+                class="link-text tabular-num"
+                :to="{ name: 'memberList', query: { groupId: row.id } }"
               >
                 {{ row.memberCount }} 人
-              </a>
-              <span v-else class="empty-member-count">{{ row.memberCount ?? 0 }} 人</span>
+              </router-link>
+              <span v-else class="empty-member-count tabular-num">{{ row.memberCount ?? 0 }} 人</span>
             </template>
           </template>
         </el-table-column>
@@ -62,27 +65,38 @@
         <!-- 分组描述 -->
         <el-table-column prop="description" label="分组描述" min-width="240" show-overflow-tooltip>
           <template #default="{ row }">
-            {{ row ? row.description || "-" : "-" }}
+            {{ row ? row.description || "—" : "—" }}
           </template>
         </el-table-column>
 
         <!-- 创建时间 -->
-        <el-table-column prop="createTime" label="创建时间" width="170" />
+        <el-table-column prop="createTime" label="创建时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-num">{{ row?.createTime || "—" }}</span>
+          </template>
+        </el-table-column>
 
         <!-- 更新时间 -->
         <el-table-column prop="updateTime" label="更新时间" width="170">
-          <template #default="{ row }">{{ row.updateTime || "-" }}</template>
+          <template #default="{ row }">
+            <span class="tabular-num">{{ row?.updateTime || "—" }}</span>
+          </template>
         </el-table-column>
 
         <!-- 操作栏 -->
         <el-table-column label="操作" width="220" align="center" fixed="right">
           <template #default="{ row }">
             <template v-if="row">
-              <a class="link-text" @click="viewGroupMembers(row)">查看会员</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="openEdit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text error-text" @click="remove(row)">删除</a>
+              <router-link
+                class="link-text"
+                :to="{ name: 'memberList', query: { groupId: row.id } }"
+              >
+                查看会员
+              </router-link>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text" @click="openEdit(row)">编辑</button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text error-text" @click="remove(row)">删除</button>
             </template>
           </template>
         </el-table-column>
@@ -110,12 +124,23 @@
       size="min(480px, 100vw)"
       append-to-body
       :close-on-click-modal="false"
+      :before-close="handleAddDrawerBeforeClose"
+      class="member-group-drawer"
       destroy-on-close
     >
-      <el-form ref="addForm" :model="formAdd" :rules="rulesAdd" label-width="90px">
+      <el-form
+        ref="addForm"
+        :model="formAdd"
+        :rules="rulesAdd"
+        label-width="90px"
+        scroll-to-error
+        @submit.prevent="submitAdd"
+      >
         <el-form-item label="分组名称" prop="groupName">
           <el-input
             v-model="formAdd.groupName"
+            name="group-add-name"
+            autocomplete="off"
             maxlength="30"
             show-word-limit
             placeholder="请输入分组名称"
@@ -124,6 +149,8 @@
         <el-form-item label="分组描述" prop="description">
           <el-input
             v-model="formAdd.description"
+            name="group-add-description"
+            autocomplete="off"
             type="textarea"
             :rows="3"
             maxlength="200"
@@ -133,7 +160,7 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="addFlag = false">取消</el-button>
+        <el-button :disabled="submitAddLoading" @click="requestCloseAddDrawer">取消</el-button>
         <el-button type="primary" :loading="submitAddLoading" @click="submitAdd">
           确定
         </el-button>
@@ -147,15 +174,26 @@
       size="min(480px, 100vw)"
       append-to-body
       :close-on-click-modal="false"
+      :before-close="handleEditDrawerBeforeClose"
+      class="member-group-drawer"
       destroy-on-close
     >
-      <el-form ref="editForm" :model="formEdit" :rules="rulesEdit" label-width="90px">
+      <el-form
+        ref="editForm"
+        :model="formEdit"
+        :rules="rulesEdit"
+        label-width="90px"
+        scroll-to-error
+        @submit.prevent="submitEdit"
+      >
         <el-form-item label="分组ID">
-          <span>{{ formEdit.id }}</span>
+          <span class="tabular-num">{{ formEdit.id }}</span>
         </el-form-item>
         <el-form-item label="分组名称" prop="groupName">
           <el-input
             v-model="formEdit.groupName"
+            name="group-edit-name"
+            autocomplete="off"
             maxlength="30"
             show-word-limit
             placeholder="请输入分组名称"
@@ -164,6 +202,8 @@
         <el-form-item label="分组描述" prop="description">
           <el-input
             v-model="formEdit.description"
+            name="group-edit-description"
+            autocomplete="off"
             type="textarea"
             :rows="3"
             maxlength="200"
@@ -173,7 +213,7 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="editFlag = false">取消</el-button>
+        <el-button :disabled="submitEditLoading" @click="requestCloseEditDrawer">取消</el-button>
         <el-button type="primary" :loading="submitEditLoading" @click="submitEdit">
           确定
         </el-button>
@@ -184,24 +224,15 @@
 
 <script setup>
 import { nextTick, onMounted, reactive, ref } from "vue";
-import { useRouter } from "vue-router";
 import * as API_Member from "@/api/member.js";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ListActionBar from "@/components/list-action-bar.vue";
 
 defineOptions({ name: "memberGroup" });
 
-const router = useRouter();
-
-function viewGroupMembers(row) {
-  router.push({
-    name: "memberList",
-    query: { groupId: row.id },
-  });
-}
-
 const addForm = ref(null);
 const editForm = ref(null);
+const editInitialSnapshot = ref("");
 
 const loading = ref(true);
 const searchForm = reactive({
@@ -290,6 +321,58 @@ function getData() {
     });
 }
 
+/** 提取编辑表单快照，用于抽屉关闭前判断是否存在未保存修改。 */
+function getEditGroupSnapshot(source) {
+  const target = source || {};
+  return JSON.stringify({
+    groupName: target.groupName || "",
+    description: target.description || "",
+  });
+}
+
+function handleAddDrawerBeforeClose(done) {
+  if (submitAddLoading.value) return;
+  const { groupName, description } = formAdd.value;
+  if (!(groupName && groupName.trim()) && !(description && description.trim())) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前表单有未保存的内容，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+
+function requestCloseAddDrawer() {
+  handleAddDrawerBeforeClose(() => {
+    addFlag.value = false;
+  });
+}
+
+function handleEditDrawerBeforeClose(done) {
+  if (submitEditLoading.value) return;
+  if (!editInitialSnapshot.value || getEditGroupSnapshot(formEdit.value) === editInitialSnapshot.value) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前修改尚未保存，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+
+function requestCloseEditDrawer() {
+  handleEditDrawerBeforeClose(() => {
+    editFlag.value = false;
+  });
+}
+
 function openAdd() {
   addFlag.value = true;
   nextTick(() => {
@@ -320,21 +403,32 @@ function submitAdd() {
 function openEdit(row) {
   editFlag.value = true;
   submitEditLoading.value = false;
-  API_Member.getMemberGroup(row.id).then((res) => {
-    if (res && res.success && res.result) {
-      formEdit.value = {
-        id: res.result.id,
-        groupName: res.result.groupName || "",
-        description: res.result.description || "",
-      };
-    } else {
+  editInitialSnapshot.value = "";
+  API_Member.getMemberGroup(row.id)
+    .then((res) => {
+      if (res && res.success && res.result) {
+        formEdit.value = {
+          id: res.result.id,
+          groupName: res.result.groupName || "",
+          description: res.result.description || "",
+        };
+      } else {
+        formEdit.value = {
+          id: row.id,
+          groupName: row.groupName || "",
+          description: row.description || "",
+        };
+      }
+      editInitialSnapshot.value = getEditGroupSnapshot(formEdit.value);
+    })
+    .catch(() => {
       formEdit.value = {
         id: row.id,
         groupName: row.groupName || "",
         description: row.description || "",
       };
-    }
-  });
+      editInitialSnapshot.value = getEditGroupSnapshot(formEdit.value);
+    });
 }
 
 function submitEdit() {
@@ -347,6 +441,7 @@ function submitEdit() {
         submitEditLoading.value = false;
         if (res && res.success) {
           ElMessage.success("修改成功");
+          editInitialSnapshot.value = getEditGroupSnapshot(formEdit.value);
           editFlag.value = false;
           getData();
         }
@@ -358,7 +453,7 @@ function submitEdit() {
 }
 
 function remove(row) {
-  ElMessageBox.confirm(`确定删除分组 "${row.groupName || "该分组"}" 吗？`, "删除确认", {
+  ElMessageBox.confirm(`确定删除分组“${row.groupName || "该分组"}”吗？`, "删除确认", {
     type: "warning",
     confirmButtonText: "确定删除",
     cancelButtonText: "取消",
@@ -422,17 +517,30 @@ onMounted(() => {
 .empty-member-count {
   color: #606266;
 }
+.tabular-num {
+  font-variant-numeric: tabular-nums;
+}
 
 .link-text {
+  display: inline-block;
+  padding: 0;
+  border: none;
+  background: transparent;
   color: #2d8cf0;
   cursor: pointer;
   text-decoration: none;
+  font: inherit;
   font-size: 14px;
   line-height: 1;
-  display: inline-block;
 
   &:hover {
     color: #57a3f3;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 
   &.error-text {
@@ -448,5 +556,11 @@ onMounted(() => {
   margin: 0 8px;
   color: #dcdee2;
   font-size: 14px;
+}
+</style>
+
+<style lang="scss">
+.member-group-drawer .el-drawer__body {
+  overscroll-behavior: contain;
 }
 </style>

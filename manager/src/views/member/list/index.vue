@@ -12,22 +12,51 @@
         <el-row :gutter="24">
           <el-col :xs="24" :sm="12" :lg="8">
             <el-form-item label="客户ID" prop="id">
-              <el-input v-model="searchForm.id" placeholder="请输入客户ID" clearable />
+              <el-input
+                v-model="searchForm.id"
+                name="member-search-id"
+                autocomplete="off"
+                :spellcheck="false"
+                placeholder="请输入客户ID"
+                clearable
+              />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :lg="8">
             <el-form-item label="客户名称" prop="username">
-              <el-input v-model="searchForm.username" placeholder="请输入客户名称" clearable />
+              <el-input
+                v-model="searchForm.username"
+                name="member-search-username"
+                autocomplete="off"
+                :spellcheck="false"
+                placeholder="请输入客户名称"
+                clearable
+              />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :lg="8">
             <el-form-item label="会员昵称" prop="nickName">
-              <el-input v-model="searchForm.nickName" placeholder="请输入会员昵称" clearable />
+              <el-input
+                v-model="searchForm.nickName"
+                name="member-search-nickname"
+                autocomplete="off"
+                placeholder="请输入会员昵称"
+                clearable
+              />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :lg="8">
             <el-form-item label="联系方式" prop="mobile">
-              <el-input v-model="searchForm.mobile" placeholder="请输入会员联系方式" clearable />
+              <el-input
+                v-model="searchForm.mobile"
+                name="member-search-mobile"
+                type="tel"
+                inputmode="tel"
+                autocomplete="off"
+                :spellcheck="false"
+                placeholder="请输入会员联系方式"
+                clearable
+              />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :lg="8">
@@ -92,18 +121,29 @@
         <el-table-column label="会员信息" min-width="240">
           <template #default="{ row }">
             <div v-if="row" class="member-identity">
-              <img :src="row.face || defaultPic" alt="会员头像" class="member-avatar" />
+              <img
+                :src="row.face || defaultPic"
+                alt="会员头像"
+                width="36"
+                height="36"
+                loading="lazy"
+                class="member-avatar"
+              />
               <div class="member-identity-text">
                 <div class="member-name-row">
-                  <span class="member-name" :title="row.nickName || row.username || '-'">{{ row.nickName || row.username || "-" }}</span>
+                  <span class="member-name" :title="row.nickName || row.username || '—'">{{ row.nickName || row.username || "—" }}</span>
                   <el-tag v-if="row.gradeName" class="member-grade" size="small" type="primary" effect="light" :title="row.gradeName">{{ row.gradeName }}</el-tag>
                 </div>
-                <div class="member-account" :title="row.username || '-'">客户名称：{{ row.username || "-" }}</div>
+                <div class="member-account" :title="row.username || '—'">客户名称：{{ row.username || "—" }}</div>
               </div>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="id" label="客户ID" min-width="165" show-overflow-tooltip />
+        <el-table-column prop="id" label="客户ID" min-width="165" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="tabular-num">{{ row?.id || "—" }}</span>
+          </template>
+        </el-table-column>
         <el-table-column v-if="!selectedMember" label="状态" width="80" align="center">
           <template #default="{ row }">
             <el-tag :type="row.disabled ? 'success' : 'info'">{{ row.disabled ? '启用' : '禁用' }}</el-tag>
@@ -111,19 +151,27 @@
         </el-table-column>
         <el-table-column label="联系方式" min-width="130">
           <template #default="{ row }">
-            <span v-if="row">{{ row.mobile || "-" }}</span>
+            <span v-if="row" class="tabular-num">{{ row.mobile || "—" }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="注册时间" min-width="160" />
-        <el-table-column prop="lastLoginDate" label="最后登录时间" min-width="160" />
+        <el-table-column prop="createTime" label="注册时间" min-width="160">
+          <template #default="{ row }">
+            <span class="tabular-num">{{ row?.createTime || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="lastLoginDate" label="最后登录时间" min-width="160">
+          <template #default="{ row }">
+            <span class="tabular-num">{{ row?.lastLoginDate || "—" }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="积分数量" min-width="80" align="right">
           <template #default="{ row }">
-            <span v-if="row">{{ row.point == void 0 ? "0" : row.point }}</span>
+            <span v-if="row" class="tabular-num">{{ row.point == void 0 ? "0" : row.point }}</span>
           </template>
         </el-table-column>
         <el-table-column label="经验值" min-width="80" align="right">
           <template #default="{ row }">
-            <span v-if="row">{{ row.experience == null ? "0" : row.experience }}</span>
+            <span v-if="row" class="tabular-num">{{ row.experience == null ? "0" : row.experience }}</span>
           </template>
         </el-table-column>
         <el-table-column label="余额" width="110" align="right">
@@ -141,18 +189,24 @@
           <template #default="{ row }">
             <div v-if="row" style="display: flex; justify-content: center; align-items: center">
               <template v-if="selectedMember && !checkboxSelect">
-                <a class="link-text" @click="callback(row)">
+                <button type="button" class="link-text" @click="callback(row)">
                   {{ row.___selected ? "已选择" : "选择" }}
-                </a>
+                </button>
               </template>
               <template v-else>
-                <a class="link-text" @click="detail(row)">查看</a>
-                <span class="op-split">|</span>
+                <router-link
+                  v-slot="{ href }"
+                  :to="{ name: 'member-detail', query: { id: row.id } }"
+                  custom
+                >
+                  <a :href="href" class="link-text" @click="handleDetailClick($event, row)">查看</a>
+                </router-link>
+                <span class="op-split" aria-hidden="true">|</span>
                 <el-dropdown trigger="click" @command="(cmd) => handleMoreCommand(cmd, row)">
-                  <a class="link-text">
+                  <button type="button" class="link-text link-dropdown-trigger">
                     更多
-                    <el-icon style="margin-left: 4px"><ArrowDown /></el-icon>
-                  </a>
+                    <el-icon style="margin-left: 4px" aria-hidden="true"><ArrowDown /></el-icon>
+                  </button>
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item command="edit">编辑会员</el-dropdown-item>
@@ -182,20 +236,33 @@
       </div>
     </el-card>
 
-    <el-dialog v-model="addFlag" title="添加会员" width="500px" destroy-on-close class="add-member-dialog">
+    <el-dialog
+      v-model="addFlag"
+      title="添加会员"
+      width="min(500px, 95vw)"
+      destroy-on-close
+      :before-close="handleAddDialogBeforeClose"
+      class="member-dialog add-member-dialog"
+    >
       <el-form
         ref="addMemberFormRef"
         :model="addMemberForm"
         :rules="addRule"
         label-width="100px"
         autocomplete="off"
+        scroll-to-error
+        @submit.prevent="addMemberSubmit"
       >
         <el-form-item label="手机号码" prop="mobile" style="width: 90%">
           <el-input
             v-model="addMemberForm.mobile"
+            name="member-mobile"
+            type="tel"
+            inputmode="tel"
             maxlength="11"
             placeholder="请输入手机号码"
             autocomplete="off"
+            :spellcheck="false"
           />
         </el-form-item>
         <el-form-item label="客户名称" prop="username" style="width: 90%">
@@ -204,6 +271,7 @@
             maxlength="15"
             placeholder="请输入客户名称"
             autocomplete="off"
+            :spellcheck="false"
             name="member-username"
           />
         </el-form-item>
@@ -220,16 +288,29 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="addFlag = false">取消</el-button>
-        <el-button type="primary" @click="addMemberSubmit">确定</el-button>
+        <el-button :disabled="addMemberLoading" @click="requestCloseAddDialog">取消</el-button>
+        <el-button type="primary" :loading="addMemberLoading" @click="addMemberSubmit">确定</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="descFlag" :title="descTitle" width="500px" destroy-on-close>
-      <el-form ref="formRef" :model="form" :rules="ruleValidate" label-width="80px">
-        <el-input v-model="form.id" style="display: none" />
+    <el-dialog
+      v-model="descFlag"
+      :title="descTitle"
+      width="min(500px, 95vw)"
+      destroy-on-close
+      :before-close="handleEditDialogBeforeClose"
+      class="member-dialog"
+    >
+      <el-form
+        ref="formRef"
+        :model="form"
+        :rules="ruleValidate"
+        label-width="80px"
+        scroll-to-error
+        @submit.prevent="handleSubmitModal"
+      >
         <el-form-item label="头像">
-          <img alt="会员头像" :src="form.face || defaultPic" class="face" />
+          <img alt="会员头像" :src="form.face || defaultPic" width="60" height="60" class="face" />
           <el-button
             type="primary"
             link
@@ -237,11 +318,11 @@
             @click="openPicSelector"
           >修改</el-button>
         </el-form-item>
-        <el-form-item label="用户名" prop="name">
-          <el-input v-model="form.username" style="width: 200px" disabled />
+        <el-form-item label="用户名" prop="username">
+          <el-input v-model="form.username" name="edit-username" style="width: 200px" disabled />
         </el-form-item>
-        <el-form-item label="用户昵称" prop="name">
-          <el-input v-model="form.nickName" style="width: 200px" />
+        <el-form-item label="用户昵称" prop="nickName">
+          <el-input v-model="form.nickName" name="edit-nickname" autocomplete="off" style="width: 200px" />
         </el-form-item>
         <el-form-item label="性别" prop="sex">
           <el-radio-group v-model="form.sex">
@@ -249,37 +330,44 @@
             <el-radio-button :value="0">女</el-radio-button>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="修改密码" prop="password">
-          <el-input v-model="form.newPassword" type="password" show-password style="width: 220px" />
+        <el-form-item label="修改密码" prop="newPassword">
+          <el-input
+            v-model="form.newPassword"
+            name="edit-new-password"
+            type="password"
+            autocomplete="new-password"
+            show-password
+            style="width: 220px"
+          />
         </el-form-item>
         <el-form-item label="生日" prop="birthday">
           <el-date-picker v-model="form.birthday" type="date" value-format="YYYY-MM-DD" style="width: 220px" />
         </el-form-item>
-        <el-form-item label="所在地" prop="mail">
+        <el-form-item label="所在地" prop="region">
           {{ form.region || "暂无地址" }}
-          <el-button style="margin-left: 10px" @click="$refs.map.open()">选择</el-button>
+          <el-button style="margin-left: 10px" @click="$refs.map.open()">选择地区</el-button>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="descFlag = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmitModal">确定</el-button>
+        <el-button :disabled="editMemberLoading" @click="requestCloseEditDialog">取消</el-button>
+        <el-button type="primary" :loading="editMemberLoading" @click="handleSubmitModal">确定</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="walletIncreaseFlag" title="增加余额" width="420px" destroy-on-close>
-      <el-form ref="walletIncreaseFormRef" :model="walletIncreaseForm" :rules="walletIncreaseRule" label-width="90px">
+    <el-dialog v-model="walletIncreaseFlag" title="增加余额" width="min(420px, 95vw)" destroy-on-close class="member-dialog">
+      <el-form ref="walletIncreaseFormRef" :model="walletIncreaseForm" :rules="walletIncreaseRule" label-width="90px" @submit.prevent="submitWalletIncrease">
         <el-form-item label="充值金额" prop="rechargeMoney">
           <el-input-number v-model="walletIncreaseForm.rechargeMoney" :min="0.01" :precision="2" style="width: 240px" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="walletIncreaseFlag = false">取消</el-button>
+        <el-button :disabled="walletIncreaseLoading" @click="walletIncreaseFlag = false">取消</el-button>
         <el-button type="primary" :loading="walletIncreaseLoading" @click="submitWalletIncrease">确定</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="memberPointFlag" title="修改积分" width="420px" destroy-on-close>
-      <el-form ref="memberPointFormRef" :model="memberPointForm" :rules="memberPointRule" label-width="90px">
+    <el-dialog v-model="memberPointFlag" title="修改积分" width="min(420px, 95vw)" destroy-on-close class="member-dialog">
+      <el-form ref="memberPointFormRef" :model="memberPointForm" :rules="memberPointRule" label-width="90px" @submit.prevent="submitMemberPoint">
         <el-form-item label="类型" prop="type">
           <el-radio-group v-model="memberPointForm.type">
             <el-radio-button value="INCREASE">增加</el-radio-button>
@@ -291,12 +379,12 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="memberPointFlag = false">取消</el-button>
+        <el-button :disabled="memberPointLoading" @click="memberPointFlag = false">取消</el-button>
         <el-button type="primary" :loading="memberPointLoading" @click="submitMemberPoint">确定</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="picModelFlag" width="1200px">
+    <el-dialog v-model="picModelFlag" width="min(1200px, 95vw)" class="member-dialog">
       <ossManage ref="ossManageRef" @callback="callbackSelected" :isComponent="true" :initialize="picModelFlag" />
     </el-dialog>
     <multipleMap ref="map" @callback="selectedRegion" />
@@ -351,6 +439,9 @@ const descTitle = ref("");
 const descFlag = ref(false);
 const loading = ref(true);
 const addFlag = ref(false);
+const addMemberLoading = ref(false);
+const editMemberLoading = ref(false);
+const editInitialSnapshot = ref("");
 const addMemberForm = ref({
   mobile: "",
   username: "",
@@ -547,8 +638,65 @@ function handleStatusChange(status) {
   searchForm.value.pageNumber = 1;
   getData();
 }
+/** 提取编辑弹窗中可编辑字段快照，用于关闭前判断是否存在未保存修改。 */
+function getEditFormSnapshot(source) {
+  const target = source || {};
+  return JSON.stringify({
+    face: target.face || "",
+    nickName: target.nickName || "",
+    sex: target.sex ?? null,
+    newPassword: target.newPassword || "",
+    birthday: target.birthday || "",
+    region: target.region || "",
+    regionId: target.regionId || "",
+  });
+}
+function hasUnsavedAddForm() {
+  const { mobile, username, password } = addMemberForm.value;
+  return Boolean((mobile && mobile.trim()) || (username && username.trim()) || password);
+}
+function handleAddDialogBeforeClose(done) {
+  if (addMemberLoading.value) return;
+  if (!hasUnsavedAddForm()) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前表单有未保存的内容，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+function requestCloseAddDialog() {
+  handleAddDialogBeforeClose(() => {
+    addFlag.value = false;
+  });
+}
+function handleEditDialogBeforeClose(done) {
+  if (editMemberLoading.value) return;
+  if (!editInitialSnapshot.value || getEditFormSnapshot(form.value) === editInitialSnapshot.value) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前修改尚未保存，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+function requestCloseEditDialog() {
+  handleEditDialogBeforeClose(() => {
+    descFlag.value = false;
+  });
+}
 function editPerm(val) {
   descTitle.value = `查看用户 ${val.username}`;
+  editInitialSnapshot.value = "";
+  form.value = {};
   descFlag.value = true;
   getMemberInfo(val.id);
 }
@@ -566,7 +714,8 @@ function addMember() {
 function getMemberInfo(id) {
   API_Member.getMemberInfoData(id).then((res) => {
     if (res.result) {
-      form.value = res.result;
+      form.value = { ...res.result, newPassword: "" };
+      editInitialSnapshot.value = getEditFormSnapshot(form.value);
     }
   });
 }
@@ -601,18 +750,26 @@ function callbackSelected(val) {
   form.value.face = val.url;
 }
 function addMemberSubmit() {
-  addMemberForm.value.password = md5(addMemberForm.value.password);
+  if (addMemberLoading.value) return;
   addMemberFormRef.value.validate((valid) => {
-    if (valid) {
-      API_Member.addMember(addMemberForm.value).then((res) => {
-        if (res.result) {
+    if (!valid) return;
+    addMemberLoading.value = true;
+    const payload = {
+      ...addMemberForm.value,
+      password: md5(addMemberForm.value.password),
+    };
+    API_Member.addMember(payload)
+      .then((res) => {
+        if (res && res.result) {
           addMemberFormRef.value.resetFields();
           getData();
           ElMessage.success("添加成功！");
           addFlag.value = false;
         }
+      })
+      .finally(() => {
+        addMemberLoading.value = false;
       });
-    }
   });
 }
 function selectedRegion(val) {
@@ -628,6 +785,14 @@ function selectedRegion(val) {
 }
 function detail(row) {
   customRouterPush({ name: "member-detail", query: { id: row.id } });
+}
+/** 保留浏览器原生的中键及组合键新标签页打开，普通左键沿用系统路由打开策略。 */
+function handleDetailClick(event, row) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  detail(row);
 }
 function disabled(v) {
   const action = v.disabled ? "禁用" : "启用";
@@ -705,32 +870,47 @@ function submitMemberPoint() {
       });
   });
 }
+/** 将生日字段规范为 YYYY-MM-DD，空值或非法日期返回空字符串。 */
+function formatBirthdayValue(rawBirthday) {
+  if (!rawBirthday) return "";
+  if (typeof rawBirthday === "string" && /^\d{4}-\d{2}-\d{2}$/.test(rawBirthday)) {
+    return rawBirthday;
+  }
+  const time = new Date(rawBirthday);
+  if (Number.isNaN(time.getTime())) return "";
+  const year = time.getFullYear();
+  const month = String(time.getMonth() + 1).padStart(2, "0");
+  const day = String(time.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 function handleSubmitModal() {
-  const { nickName, sex, username, face, newPassword, id, regionId, region } = form.value;
-  let time = new Date(form.value.birthday);
-  let birthday =
-    form.value.birthday === undefined
-      ? ""
-      : time.getFullYear() + "-" + (time.getMonth() + 1) + "-" + time.getDate();
-  let submit = {
+  if (editMemberLoading.value) return;
+  const { nickName, sex, face, newPassword, id, regionId, region } = form.value;
+  const submit = {
     regionId,
     region,
     nickName,
     sex,
-    birthday,
+    birthday: formatBirthdayValue(form.value.birthday),
     face,
     id,
   };
   if (newPassword) {
     submit.password = md5(newPassword);
   }
-  API_Member.updateMember(submit).then((res) => {
-    if (res.result) {
-      ElMessage.success("修改成功！");
-      descFlag.value = false;
-      getData();
-    }
-  });
+  editMemberLoading.value = true;
+  API_Member.updateMember(submit)
+    .then((res) => {
+      if (res && res.result) {
+        ElMessage.success("修改成功！");
+        editInitialSnapshot.value = getEditFormSnapshot(form.value);
+        descFlag.value = false;
+        getData();
+      }
+    })
+    .finally(() => {
+      editMemberLoading.value = false;
+    });
 }
 
 onMounted(() => {
@@ -826,15 +1006,42 @@ defineExpose({ getSelection });
   width: 60px;
   height: 60px;
   border-radius: 50%;
+  object-fit: cover;
+}
+.tabular-num {
+  font-variant-numeric: tabular-nums;
 }
 .link-text {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
   color: #2d8cf0;
+  font: inherit;
+  line-height: 1.4;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    color: #57a3f3;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
 }
 .op-split {
   margin: 0 8px;
   color: #dcdee2;
+}
+
+.member-dialog {
+  :deep(.el-dialog__body) {
+    overscroll-behavior: contain;
+  }
 }
 
 .add-member-dialog {
@@ -843,7 +1050,7 @@ defineExpose({ getSelection });
     box-shadow: 0 0 0 1px var(--el-border-color) inset !important;
 
     &.is-focus {
-      box-shadow: 0 0 0 1px var(--el-border-color) inset !important;
+      box-shadow: 0 0 0 1px var(--el-color-primary, #409eff) inset !important;
     }
   }
 
