@@ -1,7 +1,7 @@
 <template>
   <div class="panel-category-nav">
     <!-- 1. 内容设置 -->
-    <div class="panel-section">
+    <div class="panel-section" v-if="!topNavigation">
       <div class="section-title">内容设置</div>
 
       <!-- 显示全部分类开关 -->
@@ -62,6 +62,7 @@
           <div class="card-body">
             <div class="left-col">
               <el-button
+                v-if="!topNavigation"
                 size="small"
                 class="reselect-btn"
                 @click="handleSelectCategory(item)"
@@ -71,13 +72,15 @@
               <el-input
                 v-model="item.title"
                 size="small"
-                placeholder="分类名称"
+                :placeholder="topNavigation ? '导航名称' : '分类名称'"
+                :aria-label="topNavigation ? '导航名称' : '分类名称'"
                 class="title-input"
               />
             </div>
 
             <!-- 右侧图标上传框 -->
             <div
+              v-if="!topNavigation"
               class="right-thumb-col"
               @click="handleSelectIcon(item)"
               :title="item.img ? '点击更换分类图标' : '点击上传分类图标'"
@@ -94,6 +97,23 @@
               </template>
             </div>
           </div>
+
+          <template v-if="topNavigation">
+            <div class="form-row">
+              <span class="row-label">跳转链接</span>
+              <el-input :model-value="item.url || ''" size="small" readonly placeholder="请选择链接" aria-label="跳转链接" />
+              <el-button v-if="item.url" link type="danger" size="small" class="clear-nav-link" @click="item.url = ''">清除链接</el-button>
+              <p class="nav-item-hint" :class="{ 'is-invalid': item.url && !navigationTarget(item.url) }">{{ navigationIssue(item) }}</p>
+            </div>
+            <div class="form-row flex-between mt-12">
+              <span class="row-label">显示导航项</span>
+              <el-switch :model-value="item.visible !== false" @update:model-value="item.visible = $event" aria-label="显示导航项" />
+            </div>
+            <div class="form-row flex-between mt-12">
+              <span class="row-label">新窗口打开</span>
+              <el-switch v-model="item.newWindow" aria-label="新窗口打开" />
+            </div>
+          </template>
 
           <!-- 卡片底栏：操作按钮组 (链接、上移、下移、删除) -->
           <div class="card-actions">
@@ -160,6 +180,20 @@
         <span class="row-label">悬浮/选中高亮色</span>
         <el-color-picker v-model="options.activeColor" size="small" />
       </div>
+      <template v-if="topNavigation">
+        <div class="form-row mt-12">
+          <span class="row-label">字号（px）</span>
+          <el-input-number v-model="options.fontSize" :min="12" :max="24" :controls="false" size="small" aria-label="字号" />
+        </div>
+        <div class="form-row mt-12">
+          <span class="row-label">导航项间距（px）</span>
+          <el-input-number v-model="options.gap" :min="8" :max="80" :controls="false" size="small" aria-label="导航项间距" />
+        </div>
+        <div class="form-row mt-12">
+          <span class="row-label">导航高度（px）</span>
+          <el-input-number v-model="options.height" :min="40" :max="96" :controls="false" size="small" aria-label="导航高度" />
+        </div>
+      </template>
     </div>
   </div>
 </template>
@@ -168,8 +202,12 @@
 import { inject } from 'vue';
 import { Plus, Delete, Close, Link, Top, Bottom } from '@element-plus/icons-vue';
 import { ElMessageBox } from 'element-plus';
+import { formatLinkType } from '@/utils/filters';
+import { navigationTarget } from '../../../../../../shared/top-navigation';
 
 const props = defineProps({
+  // 顶部导航仅使用文字与链接；默认关闭，保持原类目导航的配置行为。
+  topNavigation: { type: Boolean, default: false },
   component: {
     type: Object,
     required: true
@@ -183,6 +221,15 @@ const props = defineProps({
 // 注入全局选择器
 const openLinkPicker = inject('openLinkPicker', null);
 const openImagePicker = inject('openImagePicker', null);
+
+/** 在当前导航项旁说明未展示或不可跳转的原因，不影响其他类目配置。 */
+function navigationIssue(item) {
+  if (!item.title?.trim()) return '请输入导航名称，空名称不会展示。';
+  if (item.visible === false) return '此导航项已隐藏，买家端不会展示。';
+  if (!item.url) return '未配置链接，仅展示文字。';
+  if (!navigationTarget(item.url)) return '链接无效，请选择站内路径或 HTTP(S) 地址。';
+  return '';
+}
 
 // 1. 重新选择分类
 function handleSelectCategory(item) {
@@ -251,11 +298,13 @@ function handleSelectAllCategoryIcon() {
   }
 }
 
-// 4. 设置链接
+/** 复用公共选择器与 PC 链接格式；顶部导航按买家端查询参数跳转，旧类目行为保持不变。 */
 function handleSetLink(item) {
   if (openLinkPicker) {
-    openLinkPicker(({ url, title }) => {
-      item.url = url;
+    openLinkPicker(({ url, title, raw }) => {
+      const usePcLink = props.topNavigation && ['goods', 'category', 'shops', 'pages', 'special'].includes(raw?.___type);
+      item.url = usePcLink ? formatLinkType(raw) : url;
+      if (props.topNavigation && raw?.___type === 'other' && raw.originalType === 'point') item.url = '/PointMall';
       if (!item.title && title) item.title = title;
     });
   } else {
@@ -272,7 +321,7 @@ function handleSetLink(item) {
   }
 }
 
-// 5. 上移/下移
+/** 按指定方向调整导航顺序，首尾越界不修改数据。 */
 function moveItem(idx, direction) {
   const target = idx + direction;
   if (!Array.isArray(props.options.navItems)) return;
@@ -281,10 +330,14 @@ function moveItem(idx, direction) {
   props.options.navItems.splice(target, 0, moved);
 }
 
-// 6. 添加导航项
+/** 新顶部导航留空链接等待选择，旧类目导航保留原有默认值。 */
 function handleAddItem() {
   if (!Array.isArray(props.options.navItems)) props.options.navItems = [];
   const count = props.options.navItems.length + 1;
+  if (props.topNavigation) {
+    props.options.navItems.push({ title: `新导航${count}`, url: '', visible: true, newWindow: false });
+    return;
+  }
   props.options.navItems.push({
     title: `新分类${count}`,
     img: '',
@@ -298,6 +351,11 @@ function handleAddItem() {
 .panel-category-nav {
   padding: 12px;
   box-sizing: border-box;
+
+  .clear-nav-link { align-self: flex-start; }
+  .nav-item-hint { margin: 0; font-size: 12px; line-height: 1.5; color: #475569; }
+  .nav-item-hint:empty { display: none; }
+  .nav-item-hint.is-invalid { color: #b91c1c; }
 
   .panel-section {
     margin-bottom: 20px;

@@ -242,6 +242,7 @@ import PanelSearchHeader from './PanelSearchHeader.vue';
 import PanelFooterNav from './PanelFooterNav.vue';
 
 import PanelCategoryNav from './PanelCategoryNav.vue';
+import PanelTopNav from './PanelTopNav.vue';
 
 import PanelChannelGrid from './PanelChannelGrid.vue';
 
@@ -400,9 +401,10 @@ const panelMap = {
 
   footerNav: PanelFooterNav,
 
-  // 导航 (3)
+  // 导航 (4)
 
   categoryNav: PanelCategoryNav,
+  topNav: PanelTopNav,
 
   channelGrid: PanelChannelGrid,
 

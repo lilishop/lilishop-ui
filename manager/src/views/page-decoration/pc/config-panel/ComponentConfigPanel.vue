@@ -130,7 +130,7 @@ const expandSize = ref(true);
 const expandBg = ref(true);
 
 const layoutOptions = computed(() => {
-  if (['topBar', 'searchHeader', 'footerNav', 'categoryNav'].includes(props.component?.type)) {
+  if (['topBar', 'searchHeader', 'footerNav', 'categoryNav', 'topNav'].includes(props.component?.type)) {
     return [
       { value: '100%', label: '整行' }
     ];
@@ -186,7 +186,7 @@ const compStyle = computed(() => {
   if (!Array.isArray(s.margin)) s.margin = [0, 0, 0, 0];
   if (!Array.isArray(s.padding)) s.padding = [0, 0, 0, 0];
   if (!Array.isArray(s.radius)) s.radius = [0, 0, 0, 0];
-  if (['topBar', 'searchHeader', 'footerNav', 'categoryNav'].includes(props.component?.type)) {
+  if (['topBar', 'searchHeader', 'footerNav', 'categoryNav', 'topNav'].includes(props.component?.type)) {
     s.widthRatio = '100%';
   } else if (!s.widthRatio) {
     s.widthRatio = props.component?.type === 'carousel' ? '66.67%' : (['categoryMegaMenu', 'userBenefits'].includes(props.component?.type) ? '16.67%' : '100%');

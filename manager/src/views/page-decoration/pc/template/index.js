@@ -3,6 +3,7 @@ import TplTopBar from './TplTopBar.vue';
 import TplSearchHeader from './TplSearchHeader.vue';
 import TplFooterNav from './TplFooterNav.vue';
 import TplCategoryNav from './TplCategoryNav.vue';
+import TplTopNav from './TplTopNav.vue';
 import TplChannelGrid from './TplChannelGrid.vue';
 import TplCategoryMegaMenu from './TplCategoryMegaMenu.vue';
 import TplCarousel from './TplCarousel.vue';
@@ -27,7 +28,8 @@ export const CANVAS_TEMPLATE_MAP = {
   searchHeader: TplSearchHeader,
   footerNav: TplFooterNav,
 
-  // 导航 (3)
+  // 导航 (4)
+  topNav: TplTopNav,
   categoryNav: TplCategoryNav,
   channelGrid: TplChannelGrid,
   categoryMegaMenu: TplCategoryMegaMenu,

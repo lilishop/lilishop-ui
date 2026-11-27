@@ -2,7 +2,7 @@
 
  * PC 端楼层装修组件配置清单（对齐万米魔方建站标准，包含用户权益）
 
- * 共 6 大分类，25 个组件
+ * 共 6 大分类，包含独立顶部导航
 
  */
 
@@ -258,7 +258,35 @@ export const COMPONENT_DEFINITIONS = [
 
 
 
-  // 2. 导航 (3个)
+  // 2. 导航（顶部导航与原类目导航分别保存，旧页面无需迁移）
+
+  {
+    type: 'topNav',
+    defaultRowHeight: '',
+    name: '顶部导航',
+    group: 'navigation',
+    icon: 'Compass',
+    description: '搜索头部下方的横向主导航，支持自定义链接与当前页面高亮',
+    defaultOptions: {
+      textColor: '#334155',
+      activeColor: '#2563eb',
+      fontSize: 16,
+      gap: 32,
+      height: 48,
+      navItems: [
+        { title: '首页', url: '/', visible: true, newWindow: false },
+        { title: '商品分类', url: '/goodsList', visible: true, newWindow: false },
+        { title: '秒杀', url: '/seckill', visible: true, newWindow: false },
+        { title: '领券中心', url: '/coupon', visible: true, newWindow: false }
+      ]
+    },
+    defaultComponentStyle: {
+      widthRatio: '100%',
+      backgroundColor: '#ffffff',
+      radius: [0, 0, 0, 0],
+      padding: [0, 0, 0, 0]
+    }
+  },
 
   {
 

@@ -1,11 +1,12 @@
 /**
  * PC 前台装修楼层组件注册表
- * 映射 6 大分类、24 个组件
+ * 映射 PC 装修组件（包含独立顶部导航，保留旧类目导航）
  */
 import TopBar from './components/TopBar.vue';
 import SearchHeader from './components/SearchHeader.vue';
 import FooterNav from './components/FooterNav.vue';
 import CategoryNav from './components/CategoryNav.vue';
+import TopNav from './components/TopNav.vue';
 import ChannelGrid from './components/ChannelGrid.vue';
 import CategoryMegaMenu from './components/CategoryMegaMenu.vue';
 import Carousel from './components/Carousel.vue';
@@ -31,7 +32,8 @@ export const COMPONENT_MAP = {
   searchHeader: SearchHeader,
   footerNav: FooterNav,
 
-  // 2. 导航 (3)
+  // 2. 导航 (4)
+  topNav: TopNav,
   categoryNav: CategoryNav,
   channelGrid: ChannelGrid,
   categoryMegaMenu: CategoryMegaMenu,
