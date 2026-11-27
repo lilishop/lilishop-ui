@@ -2,13 +2,20 @@
   <div class="member-detail-page">
     <el-card shadow="never" class="base-info-card">
       <div class="base-info-header">
-        <div class="head-title">基本信息</div>
+        <h2 class="head-title">基本信息</h2>
         <el-button size="small" @click="back">返回</el-button>
       </div>
       <div class="detail-body">
         <div class="member-banner-col">
           <div class="head-info">
-            <el-avatar :size="60" :src="memberInfo.face" class="banner-avatar" />
+            <el-avatar
+              :size="60"
+              :src="memberInfo.face"
+              :alt="memberInfo.nickName || memberInfo.username || '会员头像'"
+              class="banner-avatar"
+            >
+              {{ avatarText }}
+            </el-avatar>
             <div class="banner-text">
               <div class="name" :title="memberInfo.username">
                 {{ memberInfo.username || "—" }}
@@ -19,15 +26,19 @@
             </div>
           </div>
           <div class="bottom-info">
-            <span class="login-time mgmt-tabular">上次登录 {{ memberInfo.lastLoginDate || "—" }}</span>
+            <span class="login-time mgmt-tabular" :title="`上次登录 ${memberInfo.lastLoginDate || '—'}`">
+              上次登录 {{ memberInfo.lastLoginDate || "—" }}
+            </span>
             <el-switch
               v-model="memberInfo.disabled"
               :active-value="true"
               :inactive-value="false"
+              :loading="statusSwitchLoading"
+              :before-change="beforeMemberStatusChange"
+              aria-label="切换会员启用状态"
               inline-prompt
               active-text="启用"
               inactive-text="禁用"
-              @change="memberStatusChange"
             />
           </div>
         </div>
@@ -73,7 +84,7 @@
           <el-tab-pane label="余额流水" name="wallet" />
           <el-tab-pane label="发票记录" name="receipt" />
         </el-tabs>
-        <span class="mgmt-total-count">
+        <span class="mgmt-total-count" aria-live="polite">
           共 <span class="mgmt-total-num">{{ formatInteger(currentTabTotal) }}</span> {{ currentTabUnit }}
         </span>
       </div>
@@ -146,19 +157,27 @@
       <!-- 订单记录 -->
       <div v-show="activeTab === 'order'" class="tab-content">
         <div class="tab-filter-box">
-          <el-form ref="orderSearchFormRef" :model="orderSearchForm" label-width="70px">
+          <el-form
+            ref="orderSearchFormRef"
+            :model="orderSearchForm"
+            label-width="70px"
+            @submit.prevent="handleOrderSearch"
+          >
             <el-row :gutter="12">
-              <el-col :span="8">
+              <el-col :xs="24" :sm="12" :lg="8">
                 <el-form-item label="订单号" prop="orderSn">
                   <el-input
                     v-model="orderSearchForm.orderSn"
+                    name="member-order-sn"
+                    autocomplete="off"
+                    :spellcheck="false"
                     placeholder="请输入订单号"
                     clearable
                     @keyup.enter="handleOrderSearch"
                   />
                 </el-form-item>
               </el-col>
-              <el-col :span="8">
+              <el-col :xs="24" :sm="12" :lg="8">
                 <el-form-item label="订单状态" prop="orderStatus">
                   <el-select v-model="orderSearchForm.orderStatus" placeholder="全部状态" clearable>
                     <el-option label="未付款" value="UNPAID" />
@@ -171,7 +190,7 @@
                   </el-select>
                 </el-form-item>
               </el-col>
-              <el-col :span="8">
+              <el-col :xs="24" :sm="12" :lg="8">
                 <el-form-item label="支付状态" prop="payStatus">
                   <el-select v-model="orderSearchForm.payStatus" placeholder="全部支付状态" clearable>
                     <el-option label="未付款" value="UNPAID" />
@@ -181,7 +200,7 @@
               </el-col>
             </el-row>
             <el-row :gutter="12" class="mt_10">
-              <el-col :span="5">
+              <el-col :xs="24" :sm="12" :lg="5">
                 <el-form-item label="订单类型" prop="orderType">
                   <el-select v-model="orderSearchForm.orderType" placeholder="全部类型" clearable>
                     <el-option label="普通订单" value="NORMAL" />
@@ -191,7 +210,7 @@
                   </el-select>
                 </el-form-item>
               </el-col>
-              <el-col :span="5">
+              <el-col :xs="24" :sm="12" :lg="5">
                 <el-form-item label="订单来源" prop="clientType">
                   <el-select v-model="orderSearchForm.clientType" placeholder="全部来源" clearable>
                     <el-option label="移动端" value="H5" />
@@ -202,7 +221,7 @@
                   </el-select>
                 </el-form-item>
               </el-col>
-              <el-col :span="9">
+              <el-col :xs="24" :sm="16" :lg="9">
                 <el-form-item label="下单时间">
                   <el-date-picker
                     v-model="selectDate"
@@ -216,8 +235,8 @@
                   />
                 </el-form-item>
               </el-col>
-              <el-col :span="5" class="mgmt-filter-actions">
-                <el-button type="primary" @click="handleOrderSearch">搜索</el-button>
+              <el-col :xs="24" :sm="8" :lg="5" class="mgmt-filter-actions">
+                <el-button type="primary" :loading="orderLoading" @click="handleOrderSearch">搜索</el-button>
                 <el-button @click="handleOrderReset">重置</el-button>
               </el-col>
             </el-row>
@@ -235,14 +254,12 @@
           <el-table-column label="订单信息" min-width="220">
             <template #default="{ row }">
               <div v-if="row" class="order-info-cell">
-                <el-button
-                  link
-                  type="primary"
-                  class="mgmt-action-link mgmt-tabular order-sn-link"
-                  @click="orderDetail(row.sn)"
+                <router-link
+                  class="detail-router-link mgmt-tabular order-sn-link"
+                  :to="{ name: 'order-detail', query: { sn: row.sn } }"
                 >
                   {{ row.sn }}
-                </el-button>
+                </router-link>
                 <div class="order-meta-row">
                   <span v-if="row.storeName" class="mgmt-cell-sub store-name" :title="row.storeName">
                     {{ row.storeName }}
@@ -306,9 +323,12 @@
           <el-table-column label="操作" width="76" align="right" fixed="right">
             <template #default="{ row }">
               <div v-if="row" class="mgmt-row-actions">
-                <el-button link type="primary" class="mgmt-action-link" @click="orderDetail(row.sn)">
+                <router-link
+                  class="detail-router-link"
+                  :to="{ name: 'order-detail', query: { sn: row.sn } }"
+                >
                   查看
-                </el-button>
+                </router-link>
               </div>
             </template>
           </el-table-column>
@@ -456,20 +476,28 @@
       <!-- 发票记录 -->
       <div v-show="activeTab === 'receipt'" class="tab-content">
         <div class="tab-filter-box">
-          <el-form ref="receiptSearchFormRef" :model="receiptRecordSearchForm" label-width="70px">
+          <el-form
+            ref="receiptSearchFormRef"
+            :model="receiptRecordSearchForm"
+            label-width="70px"
+            @submit.prevent="handleReceiptSearch"
+          >
             <el-row :gutter="12">
-              <el-col :span="8">
+              <el-col :xs="24" :sm="12" :lg="8">
                 <el-form-item label="订单号" prop="orderSn">
                   <el-input
                     v-model="receiptRecordSearchForm.orderSn"
+                    name="member-receipt-order-sn"
+                    autocomplete="off"
+                    :spellcheck="false"
                     placeholder="请输入订单号"
                     clearable
                     @keyup.enter="handleReceiptSearch"
                   />
                 </el-form-item>
               </el-col>
-              <el-col :span="16" class="mgmt-filter-actions">
-                <el-button type="primary" @click="handleReceiptSearch">搜索</el-button>
+              <el-col :xs="24" :sm="12" :lg="16" class="mgmt-filter-actions">
+                <el-button type="primary" :loading="receiptLoading" @click="handleReceiptSearch">搜索</el-button>
                 <el-button @click="handleReceiptReset">重置</el-button>
               </el-col>
             </el-row>
@@ -486,15 +514,13 @@
         >
           <el-table-column label="订单编号" width="210">
             <template #default="{ row }">
-              <el-button
+              <router-link
                 v-if="row"
-                link
-                type="primary"
-                class="mgmt-action-link mgmt-tabular"
-                @click="orderDetail(row.orderSn)"
+                class="detail-router-link mgmt-tabular"
+                :to="{ name: 'order-detail', query: { sn: row.orderSn } }"
               >
                 {{ row.orderSn }}
-              </el-button>
+              </router-link>
             </template>
           </el-table-column>
           <el-table-column prop="receiptTitle" label="发票抬头" min-width="160" show-overflow-tooltip>
@@ -539,27 +565,44 @@
     <el-dialog
       v-model="addressModalVisible"
       :title="addressModalTitle"
-      width="500px"
+      width="min(500px, 95vw)"
       append-to-body
       align-center
       :close-on-click-modal="false"
+      :before-close="handleAddressDialogBeforeClose"
+      class="member-detail-dialog"
     >
-      <el-form ref="addressFormRef" :model="addressForm" label-width="100px" :rules="addressFormValidate">
+      <el-form
+        ref="addressFormRef"
+        :model="addressForm"
+        label-width="100px"
+        :rules="addressFormValidate"
+        scroll-to-error
+        @submit.prevent="addressSubmit"
+      >
         <el-form-item label="收货人姓名" prop="name">
-          <el-input v-model="addressForm.name" maxlength="8" clearable />
+          <el-input v-model="addressForm.name" name="address-name" autocomplete="name" maxlength="8" clearable />
         </el-form-item>
         <el-form-item label="收货人手机" prop="mobile">
-          <el-input v-model="addressForm.mobile" clearable maxlength="11" />
+          <el-input
+            v-model="addressForm.mobile"
+            name="address-mobile"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            clearable
+            maxlength="11"
+          />
         </el-form-item>
         <el-form-item label="收货人地址" prop="consigneeAddressPath">
           <span>{{ addressForm.consigneeAddressPath || "暂无地址" }}</span>
-          <el-button style="margin-left: 10px" @click="map.open()">选择</el-button>
+          <el-button style="margin-left: 10px" @click="map.open()">选择地区</el-button>
         </el-form-item>
         <el-form-item label="详细地址" prop="detail">
-          <el-input v-model="addressForm.detail" maxlength="35" clearable />
+          <el-input v-model="addressForm.detail" name="address-detail" autocomplete="street-address" maxlength="35" clearable />
         </el-form-item>
         <el-form-item label="地址别名" prop="alias">
-          <el-input v-model="addressForm.alias" clearable maxlength="8" />
+          <el-input v-model="addressForm.alias" name="address-alias" autocomplete="off" clearable maxlength="8" />
         </el-form-item>
         <el-form-item label="默认" prop="isDefault">
           <el-radio-group v-model="addressForm.isDefault">
@@ -569,7 +612,7 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="addressModalVisible = false">取消</el-button>
+        <el-button :disabled="submitLoading" @click="requestCloseAddressDialog">取消</el-button>
         <el-button type="primary" :loading="submitLoading" @click="addressSubmit">保存</el-button>
       </template>
     </el-dialog>
@@ -604,6 +647,7 @@ const map = ref(null);
 const id = ref("");
 const activeTab = ref("point");
 const infoLoading = ref(false);
+const statusSwitchLoading = ref(false);
 const pointLoading = ref(false);
 const orderLoading = ref(false);
 const addressLoading = ref(false);
@@ -831,15 +875,57 @@ function getMemberInfo() {
     });
 }
 
-function memberStatusChange(v) {
-  const params = {
-    memberIds: [id.value],
-    disabled: v,
-  };
-  API_Member.updateMemberStatus(params).then((res) => {
-    if (res && res.success) {
-      ElMessage.success(v ? "已启用会员账号" : "已禁用会员账号");
-    }
+/** 切换会员启用/禁用状态前先二次确认，确认且接口成功后才变更开关状态。 */
+function beforeMemberStatusChange() {
+  const nextStatus = !memberInfo.value.disabled;
+  const action = nextStatus ? "启用" : "禁用";
+  return ElMessageBox.confirm(`确认${action}此会员账号？`, "提示", {
+    type: "warning",
+    confirmButtonText: `确定${action}`,
+    cancelButtonText: "取消",
+  })
+    .then(() => {
+      statusSwitchLoading.value = true;
+      return API_Member.updateMemberStatus({
+        memberIds: [id.value],
+        disabled: nextStatus,
+      })
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success(nextStatus ? "已启用会员账号" : "已禁用会员账号");
+            return true;
+          }
+          return false;
+        })
+        .catch(() => false)
+        .finally(() => {
+          statusSwitchLoading.value = false;
+        });
+    })
+    .catch(() => false);
+}
+
+function handleAddressDialogBeforeClose(done) {
+  if (submitLoading.value) return;
+  const hasContent = Boolean(
+    addressForm.name || addressForm.mobile || addressForm.consigneeAddressPath || addressForm.detail || addressForm.alias
+  );
+  if (!hasContent) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前表单有未保存的内容，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+
+function requestCloseAddressDialog() {
+  handleAddressDialogBeforeClose(() => {
+    addressModalVisible.value = false;
   });
 }
 
@@ -1114,20 +1200,23 @@ onMounted(() => {
   }
 
   .head-title {
+    margin: 0;
     font-size: 16px;
     font-weight: 500;
     color: rgba(0, 0, 0, 0.85);
+    text-wrap: balance;
   }
 
   .detail-body {
     margin-top: 14px;
     display: flex;
+    flex-wrap: wrap;
     align-items: stretch;
     gap: 28px;
   }
 
   .member-banner-col {
-    width: 340px;
+    width: min(340px, 100%);
     flex-shrink: 0;
   }
 
@@ -1181,6 +1270,9 @@ onMounted(() => {
   }
 
   .login-time {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 12px;
     color: var(--el-text-color-regular);
     white-space: nowrap;
@@ -1243,6 +1335,7 @@ onMounted(() => {
 
 .member-tabs {
   flex: 1;
+  min-width: 0;
 
   :deep(.el-tabs__header) {
     margin-bottom: 0;
@@ -1255,14 +1348,12 @@ onMounted(() => {
   :deep(.el-tabs__item) {
     height: 44px;
     font-size: 14px;
-    outline: none !important;
-    box-shadow: none !important;
   }
 
-  :deep(.el-tabs__item:focus),
   :deep(.el-tabs__item:focus-visible) {
-    outline: none !important;
-    box-shadow: none !important;
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: -2px;
+    border-radius: 4px;
   }
 }
 
@@ -1294,7 +1385,25 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  min-width: 0;
   gap: 4px;
+}
+
+.detail-router-link {
+  color: var(--el-color-primary, #409eff);
+  text-decoration: none;
+  line-height: 1.4;
+
+  &:hover {
+    color: var(--el-color-primary-light-3, #79bbff);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
 }
 
 .order-sn-link {
@@ -1326,12 +1435,20 @@ onMounted(() => {
 .receiver-cell {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: 4px;
 }
 
 .receiver-top {
   display: flex;
   align-items: center;
+  min-width: 0;
   gap: 6px;
+}
+</style>
+
+<style lang="scss">
+.member-detail-dialog .el-dialog__body {
+  overscroll-behavior: contain;
 }
 </style>

@@ -10,7 +10,7 @@
 
 .head-info {
   display: flex;
-  height: 100px;
+  min-height: 100px;
   background: #f56c1d;
   padding: 12px;
   border-radius: 4px;
@@ -25,7 +25,7 @@
   background-color: #fff;
   padding: 20px;
   margin-bottom: 12px;
-  height: 250px;
+  min-height: 250px;
 }
 
 .ant-col-md-6 {
@@ -53,7 +53,7 @@
   align-items: center;
   padding: 0 12px;
   margin-top: 6px;
-  height: 36px;
+  min-height: 36px;
   background: #f5f5f5;
   border-radius: 4px;
 }
@@ -65,11 +65,19 @@
   margin-left: 10px;
   color: #fff;
   font-size: 18px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .phone{
   margin-left: 20px;
   font-size: 14px;
   color: #fff;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .item {
   display: flex;
@@ -81,7 +89,7 @@
 .label {
   flex-basis: 130px;
   text-align: right;
-  color: rgba(0, 0, 0, 0.4);
+  color: rgba(0, 0, 0, 0.62);
   flex-shrink: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -92,6 +100,8 @@
   padding-left: 0;
   margin-bottom: 0;
   width: 100%;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .pointsTitle {
@@ -108,7 +118,7 @@
   .points-top-title{
     font-size: 14px;
     font-weight: 400;
-    color: rgba(0, 0, 0, 0.4);
+    color: rgba(0, 0, 0, 0.62);
     line-height: 14px;
     margin-bottom: 8px;
   }
@@ -117,6 +127,7 @@
     font-weight: 500;
     color: #F56C1D;
     line-height: 16px;
+    font-variant-numeric: tabular-nums;
   }
 }
 

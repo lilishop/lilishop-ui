@@ -13,19 +13,24 @@
               <el-checkbox
                 v-if="row"
                 :model-value="!!form.items[$index].enabled"
+                :aria-label="`开启${row.ruleName || ''}经验值规则`"
                 @change="(checked) => updateRuleEnabled($index, checked)"
               />
             </template>
           </el-table-column>
           <el-table-column prop="ruleName" label="类型" width="160" />
-          <el-table-column label="经验值(1-100)" min-width="700">
+          <el-table-column label="经验值(1-100)" min-width="460">
             <template #default="{ row, $index }">
               <template v-if="row">
                 <div v-if="row.ruleKey === 'REGISTER'" class="rule-cell">
                   <div class="rule-row">
-                    <span class="rule-label">获得经验值:</span>
+                    <span class="rule-label">获得经验值：</span>
                     <el-input
                       :model-value="formatInputValue(form.items[$index].value)"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      aria-label="注册获得经验值"
+                      class="exp-num-input"
                       style="width: 120px"
                       @input="(val) => updateRuleValue($index, val)"
                       @blur="() => commitRuleValue($index)"
@@ -92,7 +97,7 @@
                       />
                     </div>
                   </div>
-                  <div class="rule-tip">关注店铺可获得经验值，每个客户D相同店铺仅第一次关注可进行获得</div>
+                  <div class="rule-tip">关注店铺可获得经验值，每个客户对相同店铺仅第一次关注可进行获得</div>
                 </div>
 
                 <div v-else-if="row.ruleKey === 'PROFILE'" class="rule-cell">
@@ -192,7 +197,7 @@
                       @blur="() => commitRuleValue($index)"
                     />
                   </div>
-                  <div class="rule-tip">客户每日签到后可获的经验值</div>
+                  <div class="rule-tip">客户每日签到后可获得的经验值</div>
                 </div>
 
                 <div v-else-if="row.ruleKey === 'CONSUME'" class="rule-cell">
@@ -211,6 +216,10 @@
                 <el-input
                   v-else
                   :model-value="formatInputValue(form.items[$index].value)"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  :aria-label="`${row.ruleName || '规则'}经验值`"
+                  class="exp-num-input"
                   style="width: 120px"
                   @input="(val) => updateRuleValue($index, val)"
                   @blur="() => commitRuleValue($index)"
@@ -222,6 +231,8 @@
         <el-form-item label="经验值说明" style="margin-top: 16px" class="desc-item">
           <el-input
             v-model="form.description"
+            name="experience-description"
+            autocomplete="off"
             type="textarea"
             :rows="4"
             maxlength="500"
@@ -230,7 +241,9 @@
           />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="submitLoading" @click="submit">保存</el-button>
+          <el-button type="primary" :disabled="loading" :loading="submitLoading" @click="submit">
+            保存配置
+          </el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -238,9 +251,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onBeforeUnmount } from "vue";
+import { onBeforeRouteLeave } from "vue-router";
 import { getSetting, setSetting } from "@/api/index";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 
 defineOptions({ name: "memberGradeExperienceSetting" });
 
@@ -274,6 +288,31 @@ const defaultForm = () => ({
 const loading = ref(false);
 const submitLoading = ref(false);
 const form = ref(defaultForm());
+const savedSnapshot = ref("");
+
+function isFormDirty() {
+  return Boolean(savedSnapshot.value && JSON.stringify(form.value) !== savedSnapshot.value);
+}
+
+function handleBeforeUnload(event) {
+  if (!isFormDirty()) return;
+  event.preventDefault();
+  event.returnValue = "";
+}
+
+onBeforeRouteLeave((to, from, next) => {
+  if (!isFormDirty()) {
+    next();
+    return;
+  }
+  ElMessageBox.confirm("当前经验值配置有未保存的修改，确定离开吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定离开",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => next())
+    .catch(() => next(false));
+});
 
 function formatInputValue(v) {
   return v == null ? "" : String(v);
@@ -386,6 +425,7 @@ function loadData() {
       } else {
         form.value = defaultForm();
       }
+      savedSnapshot.value = JSON.stringify(form.value);
     })
     .finally(() => {
       loading.value = false;
@@ -424,6 +464,7 @@ function submit() {
     .then((res) => {
       if (res && res.success) {
         ElMessage.success("保存成功");
+        savedSnapshot.value = JSON.stringify(form.value);
       }
     })
     .finally(() => {
@@ -432,7 +473,12 @@ function submit() {
 }
 
 onMounted(() => {
+  window.addEventListener("beforeunload", handleBeforeUnload);
   loadData();
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("beforeunload", handleBeforeUnload);
 });
 </script>
 
@@ -445,11 +491,14 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  min-width: 0;
 }
 
 .rule-row {
   display: flex;
   align-items: center;
+  min-width: 0;
+  gap: 8px 0;
 }
 
 .rule-row-wrap {
@@ -459,7 +508,12 @@ onMounted(() => {
 .rule-inline {
   display: flex;
   align-items: center;
+  min-width: 0;
   margin-right: 16px;
+}
+
+.exp-num-input :deep(.el-input__inner) {
+  font-variant-numeric: tabular-nums;
 }
 
 .rule-label {

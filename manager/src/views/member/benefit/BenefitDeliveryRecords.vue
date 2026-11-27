@@ -12,7 +12,14 @@
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :md="9" :lg="7" :xl="6">
             <el-form-item label="会员ID" prop="memberId">
-              <el-input v-model="query.memberId" placeholder="请输入会员ID" clearable />
+              <el-input
+                v-model="query.memberId"
+                name="delivery-member-id"
+                autocomplete="off"
+                :spellcheck="false"
+                placeholder="请输入会员ID"
+                clearable
+              />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="9" :lg="7" :xl="6">
@@ -26,7 +33,7 @@
           </el-col>
           <el-col :xs="24" :sm="24" :md="6" :lg="10" :xl="12">
             <el-form-item class="form-actions">
-              <el-button type="primary" class="search-btn" @click="search">搜索</el-button>
+              <el-button type="primary" :loading="loading" class="search-btn" @click="search">搜索</el-button>
               <el-button @click="reset">重置</el-button>
             </el-form-item>
           </el-col>
@@ -37,9 +44,11 @@
     <!-- 发放记录表格 -->
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
-        <el-button @click="router.push({ name: 'member-benefit' })">返回客户权益</el-button>
+        <router-link v-slot="{ href, navigate }" :to="{ name: 'member-benefit' }" custom>
+          <a :href="href" class="el-button delivery-nav-link" @click="navigate">返回客户权益</a>
+        </router-link>
         <template #right>
-          <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 条发放记录</span>
+          <span class="mgmt-total-count" aria-live="polite">共 <strong class="mgmt-total-num">{{ total }}</strong> 条发放记录</span>
         </template>
       </list-action-bar>
 
@@ -118,7 +127,7 @@
                 :loading="retrying === row.id"
                 @click="retry(row)"
               >
-                重试
+                {{ retrying === row.id ? "重试中…" : "重试" }}
               </el-button>
               <span v-else class="mgmt-empty-dash">-</span>
             </template>
@@ -224,5 +233,8 @@ onMounted(load);
 <style lang="scss" scoped>
 .error-reason {
   color: #c93b3b;
+}
+.delivery-nav-link {
+  text-decoration: none;
 }
 </style>

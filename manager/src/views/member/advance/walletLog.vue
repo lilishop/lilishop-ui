@@ -13,12 +13,25 @@
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :md="12" :lg="5" :xl="5">
             <el-form-item label="客户ID" prop="memberId">
-              <el-input v-model="searchForm.memberId" placeholder="请输入客户ID" clearable />
+              <el-input
+                v-model="searchForm.memberId"
+                name="wallet-member-id"
+                autocomplete="off"
+                :spellcheck="false"
+                placeholder="请输入客户ID"
+                clearable
+              />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="12" :lg="5" :xl="5">
             <el-form-item label="客户名称" prop="memberName">
-              <el-input v-model="searchForm.memberName" placeholder="请输入客户名称" clearable />
+              <el-input
+                v-model="searchForm.memberName"
+                name="wallet-member-name"
+                autocomplete="off"
+                placeholder="请输入客户名称"
+                clearable
+              />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="24" :md="16" :lg="9" :xl="9">
@@ -31,13 +44,14 @@
                 range-separator="至"
                 start-placeholder="开始时间"
                 end-placeholder="结束时间"
+                aria-label="变动时间范围"
                 @change="selectDateRange"
               />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="24" :md="8" :lg="5" :xl="5">
             <el-form-item class="form-actions">
-              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button type="primary" :loading="loading" class="search-btn" @click="handleSearch">搜索</el-button>
               <el-button @click="handleReset">重置</el-button>
             </el-form-item>
           </el-col>
@@ -48,7 +62,7 @@
     <!-- 变动记录表格 -->
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
-        <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 条明细</span>
+        <span class="mgmt-total-count" aria-live="polite">共 <strong class="mgmt-total-num">{{ total }}</strong> 条明细</span>
       </list-action-bar>
 
       <el-table
@@ -142,16 +156,17 @@
         <el-table-column label="操作" width="108" align="center" fixed="right">
           <template #default="{ row }">
             <template v-if="row">
-              <el-button
+              <router-link
                 v-if="row.memberId"
-                link
-                type="primary"
-                class="mgmt-action-link"
-                @click="viewMemberDetail(row)"
+                v-slot="{ href }"
+                :to="{ name: 'member-detail', query: { id: row.memberId } }"
+                custom
               >
-                客户详情
-              </el-button>
-              <span v-else class="mgmt-empty-dash">-</span>
+                <a :href="href" class="advance-router-link" @click="handleDetailClick($event, row)">
+                  客户详情
+                </a>
+              </router-link>
+              <span v-else class="mgmt-empty-dash">—</span>
             </template>
           </template>
         </el-table-column>
@@ -236,6 +251,15 @@ function viewMemberDetail(row) {
   customRouterPush({ name: "member-detail", query: { id: row.memberId } });
 }
 
+/** 保留中键及组合键新标签页打开，普通左键沿用系统路由策略。 */
+function handleDetailClick(event, row) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  viewMemberDetail(row);
+}
+
 function handleReset() {
   selectDate.value = null;
   searchForm.memberId = "";
@@ -295,6 +319,27 @@ onMounted(() => {
     outline: 2px solid #409eff;
     outline-offset: 2px;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.advance-router-link {
+  color: var(--el-color-primary, #409eff);
+  text-decoration: none;
+  font-size: 13px;
+
+  &:hover {
+    color: var(--el-color-primary-light-3, #79bbff);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
 }
 
 .detail-text {
@@ -314,5 +359,6 @@ onMounted(() => {
   overflow-wrap: anywhere;
   max-height: 50vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 </style>

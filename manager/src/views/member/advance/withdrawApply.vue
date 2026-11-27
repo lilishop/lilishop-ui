@@ -13,17 +13,37 @@
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
             <el-form-item label="客户ID" prop="memberId">
-              <el-input v-model="searchForm.memberId" placeholder="请输入客户ID" clearable />
+              <el-input
+                v-model="searchForm.memberId"
+                name="withdraw-member-id"
+                autocomplete="off"
+                :spellcheck="false"
+                placeholder="请输入客户ID"
+                clearable
+              />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
             <el-form-item label="客户名称" prop="memberName">
-              <el-input v-model="searchForm.memberName" placeholder="请输入客户名称" clearable />
+              <el-input
+                v-model="searchForm.memberName"
+                name="withdraw-member-name"
+                autocomplete="off"
+                placeholder="请输入客户名称"
+                clearable
+              />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
             <el-form-item label="申请编号" prop="sn">
-              <el-input v-model="searchForm.sn" placeholder="请输入申请编号" clearable />
+              <el-input
+                v-model="searchForm.sn"
+                name="withdraw-sn"
+                autocomplete="off"
+                :spellcheck="false"
+                placeholder="请输入申请编号"
+                clearable
+              />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -49,13 +69,14 @@
                 range-separator="至"
                 start-placeholder="开始时间"
                 end-placeholder="结束时间"
+                aria-label="申请时间范围"
                 @change="selectDateRange"
               />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="24" :md="8" :lg="12" :xl="12">
             <el-form-item class="form-actions">
-              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button type="primary" :loading="loading" class="search-btn" @click="handleSearch">搜索</el-button>
               <el-button @click="handleReset">重置</el-button>
             </el-form-item>
           </el-col>
@@ -66,7 +87,7 @@
     <!-- 提现申请数据表格 -->
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
-        <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 条提现申请</span>
+        <span class="mgmt-total-count" aria-live="polite">共 <strong class="mgmt-total-num">{{ total }}</strong> 条提现申请</span>
       </list-action-bar>
 
       <el-table
@@ -161,14 +182,15 @@
               </el-button>
               <template v-if="row.memberId">
                 <span class="mgmt-op-split" aria-hidden="true">|</span>
-                <el-button
-                  link
-                  type="primary"
-                  class="mgmt-action-link"
-                  @click="viewMemberDetail(row)"
+                <router-link
+                  v-slot="{ href }"
+                  :to="{ name: 'member-detail', query: { id: row.memberId } }"
+                  custom
                 >
-                  客户详情
-                </el-button>
+                  <a :href="href" class="advance-router-link" @click="handleDetailClick($event, row)">
+                    客户详情
+                  </a>
+                </router-link>
               </template>
             </div>
           </template>
@@ -194,20 +216,22 @@
     <el-dialog
       v-model="roleModalVisible"
       title="提现申请审核"
-      width="520px"
+      width="min(520px, 95vw)"
       :close-on-click-modal="false"
+      :before-close="handleAuditDialogBeforeClose"
+      class="withdraw-dialog"
       destroy-on-close
     >
       <div class="dialog-body">
         <el-descriptions :column="1" border size="small" class="custom-dialog-descriptions">
           <el-descriptions-item label="申请编号">
-            <span class="mgmt-tabular">{{ showList.sn || "-" }}</span>
+            <span class="mgmt-tabular">{{ showList.sn || "—" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="客户ID">
-            <span class="mgmt-tabular">{{ showList.memberId || "-" }}</span>
+            <span class="mgmt-tabular">{{ showList.memberId || "—" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="客户名称">
-            <span class="font-semibold">{{ showList.memberName || "-" }}</span>
+            <span class="font-semibold">{{ showList.memberName || "—" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="申请金额">
             <span class="money-text font-semibold mgmt-tabular">
@@ -215,28 +239,41 @@
             </span>
           </el-descriptions-item>
           <el-descriptions-item label="申请时间">
-            <span class="mgmt-tabular">{{ showList.createTime || "-" }}</span>
+            <span class="mgmt-tabular">{{ showList.createTime || "—" }}</span>
           </el-descriptions-item>
         </el-descriptions>
 
         <div class="remark-form-item">
-          <div class="remark-label">审核备注说明（拒绝时必填）：</div>
+          <label for="withdraw-audit-remark" class="remark-label">审核备注说明（拒绝时必填）：</label>
           <el-input
+            id="withdraw-audit-remark"
             v-model="audit"
+            name="withdraw-audit-remark"
+            autocomplete="off"
             type="textarea"
             :rows="3"
             maxlength="200"
             show-word-limit
-            placeholder="请输入审核备注说明..."
+            placeholder="请输入审核备注说明…"
           />
         </div>
       </div>
       <template #footer>
-        <el-button @click="roleModalVisible = false">取消</el-button>
-        <el-button type="danger" :loading="submitLoading" @click="submitRole(false)">
+        <el-button :disabled="submitLoading" @click="requestCloseAuditDialog">取消</el-button>
+        <el-button
+          type="danger"
+          :loading="submitLoading && submitAction === 'reject'"
+          :disabled="submitLoading && submitAction !== 'reject'"
+          @click="submitRole(false)"
+        >
           拒绝
         </el-button>
-        <el-button type="primary" :loading="submitLoading" @click="submitRole(true)">
+        <el-button
+          type="primary"
+          :loading="submitLoading && submitAction === 'approve'"
+          :disabled="submitLoading && submitAction !== 'approve'"
+          @click="submitRole(true)"
+        >
           通过
         </el-button>
       </template>
@@ -246,8 +283,9 @@
     <el-dialog
       v-model="queryModalVisible"
       title="提现申请详情"
-      width="520px"
+      width="min(520px, 95vw)"
       :close-on-click-modal="false"
+      class="withdraw-dialog"
       destroy-on-close
     >
       <div class="dialog-body">
@@ -297,7 +335,7 @@ import { useTable } from "@/utils/useTable";
 import { getUserWithdrawApply, withdrawApply } from "@/api/member";
 import { customRouterPush } from "@/utils/filters";
 import { formatMoney } from "@/utils/formatters";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 
 defineOptions({ name: "withdrawApply" });
 
@@ -310,6 +348,7 @@ const audit = ref("");
 const roleModalVisible = ref(false);
 const queryModalVisible = ref(false);
 const submitLoading = ref(false);
+const submitAction = ref("");
 const showList = ref({});
 
 const { loading, data, total, searchForm, getDataList, handleSearch, resetSearch } = useTable(
@@ -344,6 +383,36 @@ const { loading, data, total, searchForm, getDataList, handleSearch, resetSearch
 function viewMemberDetail(row) {
   if (!row || !row.memberId) return;
   customRouterPush({ name: "member-detail", query: { id: row.memberId } });
+}
+
+/** 保留中键及组合键新标签页打开，普通左键沿用系统路由策略。 */
+function handleDetailClick(event, row) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  viewMemberDetail(row);
+}
+
+function handleAuditDialogBeforeClose(done) {
+  if (submitLoading.value) return;
+  if (!audit.value || !audit.value.trim()) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前已填写审核备注，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+
+function requestCloseAuditDialog() {
+  handleAuditDialogBeforeClose(() => {
+    roleModalVisible.value = false;
+  });
 }
 
 function paramTypeFilter(val) {
@@ -387,6 +456,7 @@ function openQuery(row) {
 }
 
 function submitRole(res) {
+  if (submitLoading.value) return;
   const params = {
     applyId: showList.value.id,
     result: res,
@@ -396,22 +466,38 @@ function submitRole(res) {
     ElMessage.error("审核拒绝时备注说明不能为空");
     return;
   }
-  submitLoading.value = true;
-  withdrawApply(params)
-    .then((result) => {
-      const success = result === true || (result && result.success === true);
-      if (success) {
-        ElMessage.success("操作成功");
-        roleModalVisible.value = false;
-        queryModalVisible.value = false;
-        audit.value = "";
-        showList.value = {};
-        getDataList();
-      }
+  const actionText = res ? "通过" : "拒绝";
+  const amountText = formatMoney(showList.value.applyMoney);
+  ElMessageBox.confirm(
+    `确定${actionText}「${showList.value.memberName || showList.value.memberId || "该会员"}」的 ¥${amountText} 提现申请吗？该操作不可撤销。`,
+    "审核确认",
+    {
+      type: "warning",
+      confirmButtonText: `确定${actionText}`,
+      cancelButtonText: "取消",
+    }
+  )
+    .then(() => {
+      submitAction.value = res ? "approve" : "reject";
+      submitLoading.value = true;
+      return withdrawApply(params)
+        .then((result) => {
+          const success = result === true || (result && result.success === true);
+          if (success) {
+            ElMessage.success("操作成功");
+            roleModalVisible.value = false;
+            queryModalVisible.value = false;
+            audit.value = "";
+            showList.value = {};
+            getDataList();
+          }
+        })
+        .finally(() => {
+          submitLoading.value = false;
+          submitAction.value = "";
+        });
     })
-    .finally(() => {
-      submitLoading.value = false;
-    });
+    .catch(() => {});
 }
 
 function handleReset() {
@@ -480,8 +566,30 @@ onMounted(() => {
   margin-top: 16px;
 }
 .remark-label {
+  display: block;
   font-size: 13px;
   color: #606266;
   margin-bottom: 8px;
+}
+.advance-router-link {
+  color: var(--el-color-primary, #409eff);
+  text-decoration: none;
+  font-size: 13px;
+
+  &:hover {
+    color: var(--el-color-primary-light-3, #79bbff);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.withdraw-dialog {
+  :deep(.el-dialog__body) {
+    overscroll-behavior: contain;
+  }
 }
 </style>

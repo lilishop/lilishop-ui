@@ -15,13 +15,22 @@
             <el-row :gutter="24">
               <el-col :xs="24" :sm="12" :lg="8" :xl="6">
                 <el-form-item label="客户ID" prop="id">
-                  <el-input v-model="memberSearchForm.id" placeholder="请输入客户ID" clearable />
+                  <el-input
+                    v-model="memberSearchForm.id"
+                    name="point-member-id"
+                    autocomplete="off"
+                    :spellcheck="false"
+                    placeholder="请输入客户ID"
+                    clearable
+                  />
                 </el-form-item>
               </el-col>
               <el-col :xs="24" :sm="12" :lg="8" :xl="6">
                 <el-form-item label="客户名称" prop="nickName">
                   <el-input
                     v-model="memberSearchForm.nickName"
+                    name="point-member-nickname"
+                    autocomplete="off"
                     placeholder="请输入客户名称"
                     clearable
                   />
@@ -31,6 +40,9 @@
                 <el-form-item label="客户账号" prop="username">
                   <el-input
                     v-model="memberSearchForm.username"
+                    name="point-member-username"
+                    autocomplete="off"
+                    :spellcheck="false"
                     placeholder="请输入客户账号"
                     clearable
                   />
@@ -50,14 +62,16 @@
                   <div class="point-range">
                     <el-input-number
                       v-model="memberSearchForm.minPoint"
+                      aria-label="最小积分"
                       :min="0"
                       :precision="0"
                       placeholder="最小"
                       :controls="false"
                     />
-                    <span class="point-range-separator">-</span>
+                    <span class="point-range-separator" aria-hidden="true">-</span>
                     <el-input-number
                       v-model="memberSearchForm.maxPoint"
+                      aria-label="最大积分"
                       :min="0"
                       :precision="0"
                       placeholder="最大"
@@ -68,7 +82,7 @@
               </el-col>
               <el-col :xs="24" :sm="12" :lg="8" :xl="6">
                 <el-form-item class="form-actions">
-                  <el-button class="search-btn" type="primary" @click="handleMemberSearch">
+                  <el-button class="search-btn" type="primary" :loading="memberLoading" @click="handleMemberSearch">
                     搜索
                   </el-button>
                   <el-button @click="handleMemberReset">重置</el-button>
@@ -81,7 +95,7 @@
         <!-- 会员积分表格 -->
         <el-card shadow="never" class="point-content-card member-list-card mt_10">
           <list-action-bar>
-            <span class="total-count">共 {{ memberTotal }} 位会员</span>
+            <span class="total-count" aria-live="polite">共 {{ memberTotal }} 位会员</span>
           </list-action-bar>
 
           <el-table
@@ -89,6 +103,7 @@
             border
             stripe
             :data="memberData"
+            empty-text="暂无会员积分数据"
             class="custom-point-table"
             style="width: 100%"
           >
@@ -133,9 +148,17 @@
             <el-table-column label="操作" width="220" align="center" fixed="right">
               <template #default="{ row }">
                 <template v-if="row">
-                  <a class="link-text" @click="detail(row)">客户详情</a>
-                  <span class="op-split">|</span>
-                  <a class="link-text" @click="viewMemberHistory(row)">变动明细</a>
+                  <router-link
+                    v-slot="{ href }"
+                    :to="{ name: 'member-detail', query: { id: row.id } }"
+                    custom
+                  >
+                    <a :href="href" class="link-text" @click="handleDetailClick($event, row)">
+                      客户详情
+                    </a>
+                  </router-link>
+                  <span class="op-split" aria-hidden="true">|</span>
+                  <button type="button" class="link-text" @click="viewMemberHistory(row)">变动明细</button>
                 </template>
               </template>
             </el-table-column>
@@ -169,13 +192,22 @@
             <el-row :gutter="24">
               <el-col :xs="24" :sm="12" :lg="8" :xl="6">
                 <el-form-item label="客户ID" prop="memberId">
-                  <el-input v-model="searchForm.memberId" placeholder="请输入客户ID" clearable />
+                  <el-input
+                    v-model="searchForm.memberId"
+                    name="point-history-member-id"
+                    autocomplete="off"
+                    :spellcheck="false"
+                    placeholder="请输入客户ID"
+                    clearable
+                  />
                 </el-form-item>
               </el-col>
               <el-col :xs="24" :sm="12" :lg="8" :xl="6">
                 <el-form-item label="会员名称" prop="memberName">
                   <el-input
                     v-model="searchForm.memberName"
+                    name="point-history-member-name"
+                    autocomplete="off"
                     placeholder="请输入会员名称"
                     clearable
                   />
@@ -183,7 +215,7 @@
               </el-col>
               <el-col :xs="24" :sm="12" :lg="8" :xl="6">
                 <el-form-item class="form-actions">
-                  <el-button class="search-btn" type="primary" @click="handleSearch">
+                  <el-button class="search-btn" type="primary" :loading="loading" @click="handleSearch">
                     搜索
                   </el-button>
                   <el-button @click="handleHistoryReset">重置</el-button>
@@ -196,7 +228,7 @@
         <!-- 积分记录表格 -->
         <el-card shadow="never" class="point-content-card mt_10">
           <list-action-bar>
-            <span class="total-count">共 {{ total }} 条明细</span>
+            <span class="total-count" aria-live="polite">共 {{ total }} 条明细</span>
           </list-action-bar>
 
           <el-table
@@ -204,6 +236,7 @@
             border
             stripe
             :data="data"
+            empty-text="暂无积分变动记录"
             ref="table"
             class="custom-point-table"
             style="width: 100%"
@@ -232,7 +265,7 @@
             <!-- 变动前积分 -->
             <el-table-column label="变动前积分" width="130" align="right">
               <template #default="{ row }">
-                <span v-if="row">{{ formatNumber(row.beforePoint) }}</span>
+                <span v-if="row" class="point-before-num">{{ formatNumber(row.beforePoint) }}</span>
               </template>
             </el-table-column>
 
@@ -268,7 +301,7 @@
             <!-- 操作时间 -->
             <el-table-column prop="createTime" label="操作时间" width="170" align="center">
               <template #default="{ row }">
-                <span v-if="row" class="time-text">{{ row.createTime }}</span>
+                <span v-if="row" class="time-text">{{ row.createTime || "—" }}</span>
               </template>
             </el-table-column>
           </el-table>
@@ -376,6 +409,15 @@ function copyText(text, label = "客户ID") {
 
 function detail(row) {
   customRouterPush({ name: "member-detail", query: { id: row.id } });
+}
+
+/** 保留中键及组合键新标签页打开，普通左键沿用系统路由策略。 */
+function handleDetailClick(event, row) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  detail(row);
 }
 
 function viewMemberHistory(row) {
@@ -595,6 +637,7 @@ onMounted(() => {
 .total-count {
   color: #606266;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 .member-info {
   display: flex;
@@ -612,6 +655,7 @@ onMounted(() => {
 .member-id {
   color: #606266;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -622,6 +666,9 @@ onMounted(() => {
 .custom-point-table {
   :deep(.el-table__cell) {
     padding: 12px 0;
+  }
+  .point-before-num {
+    font-variant-numeric: tabular-nums;
   }
   .point-num-text {
     color: #303133;
@@ -640,14 +687,25 @@ onMounted(() => {
 }
 /* 操作链接沿用会员分组页的字号、颜色及分隔线。 */
 .link-text {
+  display: inline-block;
+  padding: 0;
+  border: none;
+  background: transparent;
   color: #2d8cf0;
   cursor: pointer;
   text-decoration: none;
+  font: inherit;
   font-size: 14px;
   line-height: 1;
-  display: inline-block;
+
   &:hover {
     color: #57a3f3;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 }
 .op-split {

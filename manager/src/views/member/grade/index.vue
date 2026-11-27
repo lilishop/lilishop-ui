@@ -43,6 +43,7 @@
               :src="row.gradeImage"
               :preview-src-list="[row.gradeImage]"
               preview-teleported
+              lazy
               fit="contain"
               alt="等级图标"
               class="grade-icon-thumb"
@@ -58,6 +59,7 @@
               :src="row.gradeBackground"
               :preview-src-list="[row.gradeBackground]"
               preview-teleported
+              lazy
               fit="cover"
               alt="等级背景图"
               class="grade-bg-thumb"
@@ -83,6 +85,7 @@
             <el-switch
               v-if="row"
               :model-value="row.gradeState === 'OPEN'"
+              :aria-label="`切换等级 ${row.gradeName || row.id} 状态`"
               inline-prompt
               active-text="开启"
               inactive-text="关闭"
@@ -115,12 +118,27 @@
       direction="rtl"
       append-to-body
       :close-on-click-modal="false"
+      :before-close="handleAddDrawerBeforeClose"
       destroy-on-close
-      class="mgmt-form-drawer"
+      class="mgmt-form-drawer grade-form-drawer"
     >
-      <el-form ref="addForm" :model="formAdd" :rules="rules" label-width="104px" class="grade-form">
+      <el-form
+        ref="addForm"
+        :model="formAdd"
+        :rules="rules"
+        label-width="104px"
+        class="grade-form"
+        scroll-to-error
+        @submit.prevent="submitAdd"
+      >
         <el-form-item label="等级名称" prop="gradeName">
-          <el-input v-model="formAdd.gradeName" maxlength="50" placeholder="请输入等级名称" />
+          <el-input
+            v-model="formAdd.gradeName"
+            name="grade-add-name"
+            autocomplete="off"
+            maxlength="50"
+            placeholder="请输入等级名称"
+          />
         </el-form-item>
 
         <el-row :gutter="20">
@@ -178,8 +196,16 @@
 
         <el-form-item label="字体颜色" prop="gradeFontColor">
           <div class="color-field">
-            <el-input v-model="formAdd.gradeFontColor" maxlength="20" placeholder="如：#333333" clearable />
-            <el-color-picker v-model="formAdd.gradeFontColor" />
+            <el-input
+              v-model="formAdd.gradeFontColor"
+              name="grade-add-font-color"
+              autocomplete="off"
+              :spellcheck="false"
+              maxlength="20"
+              placeholder="如：#333333"
+              clearable
+            />
+            <el-color-picker v-model="formAdd.gradeFontColor" aria-label="选择字体颜色" />
           </div>
         </el-form-item>
 
@@ -204,8 +230,8 @@
       </el-form>
       <template #footer>
         <div class="mgmt-drawer-footer">
-          <el-button @click="addFlag = false">取消</el-button>
-          <el-button type="primary" :loading="submitAddLoading" @click="submitAdd">确定</el-button>
+          <el-button :disabled="submitAddLoading" @click="requestCloseAddDrawer">取消</el-button>
+          <el-button type="primary" :loading="submitAddLoading" @click="submitAdd">保存等级</el-button>
         </div>
       </template>
     </el-drawer>
@@ -217,8 +243,9 @@
       direction="rtl"
       append-to-body
       :close-on-click-modal="false"
+      :before-close="handleEditDrawerBeforeClose"
       destroy-on-close
-      class="mgmt-form-drawer"
+      class="mgmt-form-drawer grade-form-drawer"
     >
       <el-form
         ref="editForm"
@@ -227,9 +254,17 @@
         :rules="rules"
         label-width="104px"
         class="grade-form"
+        scroll-to-error
+        @submit.prevent="submitEdit"
       >
         <el-form-item label="等级名称" prop="gradeName">
-          <el-input v-model="formEdit.gradeName" maxlength="50" placeholder="请输入等级名称" />
+          <el-input
+            v-model="formEdit.gradeName"
+            name="grade-edit-name"
+            autocomplete="off"
+            maxlength="50"
+            placeholder="请输入等级名称"
+          />
         </el-form-item>
 
         <el-row :gutter="20">
@@ -287,8 +322,16 @@
 
         <el-form-item label="字体颜色" prop="gradeFontColor">
           <div class="color-field">
-            <el-input v-model="formEdit.gradeFontColor" maxlength="20" placeholder="如：#333333" clearable />
-            <el-color-picker v-model="formEdit.gradeFontColor" />
+            <el-input
+              v-model="formEdit.gradeFontColor"
+              name="grade-edit-font-color"
+              autocomplete="off"
+              :spellcheck="false"
+              maxlength="20"
+              placeholder="如：#333333"
+              clearable
+            />
+            <el-color-picker v-model="formEdit.gradeFontColor" aria-label="选择字体颜色" />
           </div>
         </el-form-item>
 
@@ -313,8 +356,15 @@
       </el-form>
       <template #footer>
         <div class="mgmt-drawer-footer">
-          <el-button @click="editFlag = false">取消</el-button>
-          <el-button type="primary" :loading="submitEditLoading" @click="submitEdit">确定</el-button>
+          <el-button :disabled="submitEditLoading" @click="requestCloseEditDrawer">取消</el-button>
+          <el-button
+            type="primary"
+            :disabled="editDetailLoading"
+            :loading="submitEditLoading"
+            @click="submitEdit"
+          >
+            保存修改
+          </el-button>
         </div>
       </template>
     </el-drawer>
@@ -375,6 +425,8 @@ const benefitOptions = ref([]);
 const benefitTypeOptions = ref([]);
 const benefitOptionsLoading = ref(false);
 const editDetailLoading = ref(false);
+const addInitialSnapshot = ref("");
+const editInitialSnapshot = ref("");
 const rules = ref({
   gradeName: [{ required: true, message: "请输入等级名称", trigger: "blur" }],
   gradeImage: [{ required: true, message: "请上传等级图标", trigger: "change" }],
@@ -449,6 +501,55 @@ function parseBenefitIdsFromString(str) {
     .map((s) => s.trim())
     .filter(Boolean);
 }
+/** 生成等级表单与关联权益顺序快照，用于抽屉关闭前判断未保存变更。 */
+function getGradeSnapshot(formObj, benefitOrder) {
+  return JSON.stringify({
+    ...(formObj || {}),
+    benefitOrder: Array.isArray(benefitOrder) ? benefitOrder : [],
+  });
+}
+function handleAddDrawerBeforeClose(done) {
+  if (submitAddLoading.value) return;
+  if (!addInitialSnapshot.value || getGradeSnapshot(formAdd.value, addBenefitOrder.value) === addInitialSnapshot.value) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前表单有未保存的内容，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+function requestCloseAddDrawer() {
+  handleAddDrawerBeforeClose(() => {
+    addFlag.value = false;
+  });
+}
+function handleEditDrawerBeforeClose(done) {
+  if (submitEditLoading.value) return;
+  if (
+    editDetailLoading.value ||
+    !editInitialSnapshot.value ||
+    getGradeSnapshot(formEdit.value, editBenefitOrder.value) === editInitialSnapshot.value
+  ) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前修改尚未保存，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+function requestCloseEditDrawer() {
+  handleEditDrawerBeforeClose(() => {
+    editFlag.value = false;
+  });
+}
 function fillEditFormFromGrade(grade, benefitsOrderedIds) {
   formEdit.value = {
     id: grade.id || "",
@@ -463,6 +564,7 @@ function fillEditFormFromGrade(grade, benefitsOrderedIds) {
     benefitIds: grade.benefitIds || "",
   };
   editBenefitOrder.value = (benefitsOrderedIds || []).map((id) => String(id));
+  editInitialSnapshot.value = getGradeSnapshot(formEdit.value, editBenefitOrder.value);
 }
 function init() {
   getData();
@@ -491,6 +593,7 @@ function openAdd() {
     if (addForm.value) addForm.value.resetFields();
     formAdd.value = buildDefaultForm();
     addBenefitOrder.value = [];
+    addInitialSnapshot.value = getGradeSnapshot(formAdd.value, addBenefitOrder.value);
   });
 }
 function submitAdd() {
@@ -506,6 +609,7 @@ function submitAdd() {
       .then((res) => {
         if (res && res.success) {
           ElMessage.success("添加成功");
+          addInitialSnapshot.value = getGradeSnapshot(formAdd.value, addBenefitOrder.value);
           addFlag.value = false;
           getData();
         }
@@ -519,6 +623,7 @@ function openEdit(row) {
   editFlag.value = true;
   submitEditLoading.value = false;
   editDetailLoading.value = true;
+  editInitialSnapshot.value = "";
   if (!benefitOptions.value.length && !benefitOptionsLoading.value) {
     loadBenefitOptions();
   }
@@ -561,6 +666,7 @@ function submitEdit() {
       .then((res) => {
         if (res && res.success) {
           ElMessage.success("修改成功");
+          editInitialSnapshot.value = getGradeSnapshot(formEdit.value, editBenefitOrder.value);
           editFlag.value = false;
           getData();
         }
@@ -649,5 +755,11 @@ onMounted(() => {
   color: var(--el-text-color-secondary);
   font-size: 12px;
   line-height: 20px;
+}
+</style>
+
+<style lang="scss">
+.grade-form-drawer .el-drawer__body {
+  overscroll-behavior: contain;
 }
 </style>

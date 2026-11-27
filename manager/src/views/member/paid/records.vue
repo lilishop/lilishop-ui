@@ -12,17 +12,30 @@
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="5">
             <el-form-item label="客户名称" prop="keyword">
-              <el-input v-model="query.keyword" placeholder="请输入客户昵称" clearable />
+              <el-input
+                v-model="query.keyword"
+                name="paid-records-keyword"
+                autocomplete="off"
+                placeholder="请输入客户昵称"
+                clearable
+              />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="5">
             <el-form-item label="会员ID" prop="memberId">
-              <el-input v-model="query.memberId" placeholder="请输入会员ID" clearable />
+              <el-input
+                v-model="query.memberId"
+                name="paid-records-member-id"
+                autocomplete="off"
+                :spellcheck="false"
+                placeholder="请输入会员ID"
+                clearable
+              />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="5">
             <el-form-item label="支付状态" prop="status">
-              <el-select v-model="query.status" clearable placeholder="全部状态">
+              <el-select v-model="query.status" name="paid-records-status" clearable placeholder="全部状态">
                 <el-option label="未支付" value="UNPAID" />
                 <el-option label="已支付" value="PAID" />
                 <el-option label="已取消" value="CANCELLED" />
@@ -31,7 +44,7 @@
           </el-col>
           <el-col :xs="24" :sm="12" :md="24" :lg="6" :xl="9">
             <el-form-item class="form-actions">
-              <el-button type="primary" class="search-btn" @click="search">搜索</el-button>
+              <el-button type="primary" :loading="loading" class="search-btn" @click="search">搜索</el-button>
               <el-button @click="reset">重置</el-button>
             </el-form-item>
           </el-col>
@@ -43,9 +56,11 @@
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
         <el-button type="primary" :loading="exporting" @click="exportRecords">导出记录</el-button>
-        <el-button @click="router.push({ name: 'paid-member-settings' })">付费会员</el-button>
+        <router-link v-slot="{ href, navigate }" :to="{ name: 'paid-member-settings' }" custom>
+          <a :href="href" class="el-button paid-nav-link" @click="navigate">付费会员</a>
+        </router-link>
         <template #right>
-          <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 条付费记录</span>
+          <span class="mgmt-total-count" aria-live="polite">共 <strong class="mgmt-total-num">{{ total }}</strong> 条付费记录</span>
         </template>
       </list-action-bar>
 
@@ -347,5 +362,8 @@ onMounted(load);
   color: #606266;
   font-size: 12px;
   line-height: 1.4;
+}
+.paid-nav-link {
+  text-decoration: none;
 }
 </style>

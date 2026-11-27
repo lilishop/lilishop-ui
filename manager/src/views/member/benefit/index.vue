@@ -14,6 +14,8 @@
             <el-form-item label="权益名称" prop="keyword">
               <el-input
                 v-model="searchForm.keyword"
+                name="benefit-search-keyword"
+                autocomplete="off"
                 placeholder="请输入权益名称"
                 clearable
               />
@@ -29,7 +31,7 @@
           </el-col>
           <el-col :xs="24" :sm="24" :md="6" :lg="10" :xl="12">
             <el-form-item class="form-actions">
-              <el-button type="primary" class="search-btn" @click="searchBenefits">搜索</el-button>
+              <el-button type="primary" :loading="loading" class="search-btn" @click="searchBenefits">搜索</el-button>
               <el-button @click="resetBenefits">重置</el-button>
             </el-form-item>
           </el-col>
@@ -41,9 +43,11 @@
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
         <el-button type="primary" @click="openAdd">添加权益设置</el-button>
-        <el-button @click="router.push({ name: 'member-benefit-deliveries' })">发放明细</el-button>
+        <router-link v-slot="{ href, navigate }" :to="{ name: 'member-benefit-deliveries' }" custom>
+          <a :href="href" class="el-button benefit-nav-link" @click="navigate">发放明细</a>
+        </router-link>
         <template #right>
-          <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ data.length }}</strong> 条权益</span>
+          <span class="mgmt-total-count" aria-live="polite">共 <strong class="mgmt-total-num">{{ data.length }}</strong> 条权益</span>
         </template>
       </list-action-bar>
 
@@ -71,6 +75,8 @@
               <div v-if="row && row.benefitLogo" class="logo-thumb-wrapper">
                 <el-image
                   :src="row.benefitLogo"
+                  alt="权益图标"
+                  lazy
                   fit="contain"
                   preview-teleported
                   :preview-src-list="[row.benefitLogo]"
@@ -115,6 +121,7 @@
               <el-switch
                 v-if="row"
                 :model-value="row.benefitState === 'OPEN'"
+                :aria-label="`切换权益 ${row.benefitName || row.id} 状态`"
                 inline-prompt
                 active-text="开启"
                 inactive-text="关闭"
@@ -193,8 +200,8 @@
 
 
     <el-drawer
-      v-model="addFlag" title="添加权益设置" size="1040px" direction="rtl"
-      :z-index="950" :close-on-click-modal="false" append-to-body destroy-on-close class="benefit-form-drawer"
+      v-model="addFlag" title="添加权益设置" size="min(1040px, 100vw)" direction="rtl"
+      :z-index="950" :close-on-click-modal="false" :before-close="handleAddDrawerBeforeClose" append-to-body destroy-on-close class="benefit-form-drawer"
     >
       <template #header="{ titleId, titleClass }">
         <div class="benefit-drawer-heading">
@@ -202,7 +209,7 @@
           <p>配置权益规则、展示内容及发布状态</p>
         </div>
       </template>
-      <el-form ref="addForm" :model="formAdd" :rules="rulesAdd" label-position="top" class="benefit-editor-form" @submit.prevent>
+      <el-form ref="addForm" :model="formAdd" :rules="rulesAdd" label-position="top" class="benefit-editor-form" scroll-to-error @submit.prevent>
         <BenefitFormFields
           :form="formAdd" :type-options="benefitTypeOptions" which="add"
           @type-change="onAddBenefitTypeChange" @select-coupons="openCouponPicker"
@@ -211,15 +218,17 @@
       </el-form>
       <template #footer>
         <div class="benefit-drawer-footer-btns">
-          <el-button @click="addFlag = false">取消</el-button>
-          <el-button type="primary" :loading="submitAddLoading" @click="submitAdd">保存权益</el-button>
+          <el-button :disabled="submitAddLoading" @click="requestCloseAddDrawer">取消</el-button>
+          <el-button type="primary" :loading="submitAddLoading" @click="submitAdd">
+            {{ submitAddLoading ? "保存中…" : "保存权益" }}
+          </el-button>
         </div>
       </template>
     </el-drawer>
 
     <el-drawer
-      v-model="editFlag" title="编辑权益设置" size="1040px" direction="rtl"
-      :z-index="950" :close-on-click-modal="false" append-to-body destroy-on-close class="benefit-form-drawer"
+      v-model="editFlag" title="编辑权益设置" size="min(1040px, 100vw)" direction="rtl"
+      :z-index="950" :close-on-click-modal="false" :before-close="handleEditDrawerBeforeClose" append-to-body destroy-on-close class="benefit-form-drawer"
     >
       <template #header="{ titleId, titleClass }">
         <div class="benefit-drawer-heading">
@@ -227,7 +236,16 @@
           <p>配置权益规则、展示内容及发布状态</p>
         </div>
       </template>
-      <el-form ref="editForm" :model="formEdit" :rules="rulesEdit" label-position="top" class="benefit-editor-form" @submit.prevent>
+      <el-form
+        ref="editForm"
+        v-loading="editDetailLoading"
+        :model="formEdit"
+        :rules="rulesEdit"
+        label-position="top"
+        class="benefit-editor-form"
+        scroll-to-error
+        @submit.prevent
+      >
         <BenefitFormFields
           :form="formEdit" :type-options="benefitTypeOptions" which="edit" editing
           @type-change="onEditBenefitTypeChange" @select-coupons="openCouponPicker"
@@ -236,8 +254,10 @@
       </el-form>
       <template #footer>
         <div class="benefit-drawer-footer-btns">
-          <el-button @click="editFlag = false">取消</el-button>
-          <el-button type="primary" :loading="submitEditLoading" @click="submitEdit">保存修改</el-button>
+          <el-button :disabled="submitEditLoading" @click="requestCloseEditDrawer">取消</el-button>
+          <el-button type="primary" :disabled="editDetailLoading" :loading="submitEditLoading" @click="submitEdit">
+            {{ submitEditLoading ? "保存中…" : "保存修改" }}
+          </el-button>
         </div>
       </template>
     </el-drawer>
@@ -345,6 +365,9 @@ const editFlag = ref(false);
 const submitAddLoading = ref(false);
 
 const submitEditLoading = ref(false);
+const editDetailLoading = ref(false);
+const addInitialSnapshot = ref("");
+const editInitialSnapshot = ref("");
 
 const formAdd = ref(buildDefaultForm());
 
@@ -939,6 +962,52 @@ function resetBenefits() {
   getData();
 }
 
+function handleAddDrawerBeforeClose(done) {
+  if (submitAddLoading.value) return;
+  if (!addInitialSnapshot.value || JSON.stringify(formAdd.value) === addInitialSnapshot.value) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前表单有未保存的内容，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+
+function requestCloseAddDrawer() {
+  handleAddDrawerBeforeClose(() => {
+    addFlag.value = false;
+  });
+}
+
+function handleEditDrawerBeforeClose(done) {
+  if (submitEditLoading.value) return;
+  if (
+    editDetailLoading.value ||
+    !editInitialSnapshot.value ||
+    JSON.stringify(formEdit.value) === editInitialSnapshot.value
+  ) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前修改尚未保存，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+
+function requestCloseEditDrawer() {
+  handleEditDrawerBeforeClose(() => {
+    editFlag.value = false;
+  });
+}
+
 function openAdd() {
 
   addFlag.value = true;
@@ -950,6 +1019,7 @@ function openAdd() {
     if (addForm.value) addForm.value.resetFields();
 
     formAdd.value = buildDefaultForm();
+    addInitialSnapshot.value = JSON.stringify(formAdd.value);
 
   });
 
@@ -1020,6 +1090,8 @@ function openEdit(row) {
   editFlag.value = true;
 
   submitEditLoading.value = false;
+  editDetailLoading.value = true;
+  editInitialSnapshot.value = "";
 
   nextTick(() => {
 
@@ -1027,77 +1099,81 @@ function openEdit(row) {
 
   });
 
-  API_Member.getMemberBenefit(row.id).then((res) => {
+  API_Member.getMemberBenefit(row.id)
+    .then((res) => {
 
-    if (res && res.success && res.result) {
+      if (res && res.success && res.result) {
 
-      const raw = res.result;
+        const raw = res.result;
 
-      const detail = raw.benefit != null ? raw.benefit : raw;
+        const detail = raw.benefit != null ? raw.benefit : raw;
 
-      const couponItems = raw.couponItems;
+        const couponItems = raw.couponItems;
 
-      const bt = detail.benefitType || "";
+        const bt = detail.benefitType || "";
 
-      let extension = {};
-      try { extension = JSON.parse(detail.benefitConfig || '{}'); } catch { /* 旧数据按默认配置回显 */ }
-      const parsed = parseGiftPointFromConfig(bt, detail.benefitConfig || "");
+        let extension = {};
+        try { extension = JSON.parse(detail.benefitConfig || '{}'); } catch { /* 旧数据按默认配置回显 */ }
+        const parsed = parseGiftPointFromConfig(bt, detail.benefitConfig || "");
 
-      const couponSnippets = parseCouponsFromConfig(detail.benefitConfig || "");
+        const couponSnippets = parseCouponsFromConfig(detail.benefitConfig || "");
 
+        let couponRows = [];
 
+        if (bt === COUPON_PACKAGE && Array.isArray(couponItems) && couponItems.length) {
 
-      let couponRows = [];
+          couponRows = mapCouponItemsToPackageRows(couponItems);
 
-      if (bt === COUPON_PACKAGE && Array.isArray(couponItems) && couponItems.length) {
+        }
 
-        couponRows = mapCouponItemsToPackageRows(couponItems);
+        formEdit.value = {
 
+          id: detail.id || row.id || "",
+
+          benefitName: detail.benefitName || "",
+
+          benefitCode: detail.benefitCode || "",
+
+          benefitType: bt,
+          multiplier: extension.multiplier ?? 1,
+          grantRule: extension.grantRule || "ONCE",
+          grantDay: extension.grantDay || 1,
+          periodMonths: extension.periodMonths || 1,
+
+          benefitLogo: detail.benefitLogo || "",
+
+          benefitDesc: detail.benefitDesc || "",
+
+          benefitSort: Number(detail.benefitSort) > 0 ? Number(detail.benefitSort) : 1,
+
+          benefitState: detail.benefitState || "OPEN",
+
+          benefitConfig: detail.benefitConfig || "",
+
+          giftPoint: bt === GIFT_POINT ? (parsed !== null ? parsed : null) : null,
+
+          couponPackageRows: couponRows,
+
+        };
+        editInitialSnapshot.value = JSON.stringify(formEdit.value);
+
+        if (bt === COUPON_PACKAGE && couponRows.length === 0 && couponSnippets.length) {
+
+          hydrateCouponRowsForEdit(couponSnippets);
+
+        }
+
+      } else {
+        ElMessage.error((res && res.message) || "加载权益详情失败");
       }
 
-
-
-      formEdit.value = {
-
-        id: detail.id || row.id || "",
-
-        benefitName: detail.benefitName || "",
-
-        benefitCode: detail.benefitCode || "",
-
-        benefitType: bt,
-        multiplier: extension.multiplier ?? 1,
-        grantRule: extension.grantRule || "ONCE",
-        grantDay: extension.grantDay || 1,
-        periodMonths: extension.periodMonths || 1,
-
-        benefitLogo: detail.benefitLogo || "",
-
-        benefitDesc: detail.benefitDesc || "",
-
-        benefitSort: Number(detail.benefitSort) > 0 ? Number(detail.benefitSort) : 1,
-
-        benefitState: detail.benefitState || "OPEN",
-
-        benefitConfig: detail.benefitConfig || "",
-
-        giftPoint: bt === GIFT_POINT ? (parsed !== null ? parsed : null) : null,
-
-        couponPackageRows: couponRows,
-
-      };
-
-
-
-      if (bt === COUPON_PACKAGE && couponRows.length === 0 && couponSnippets.length) {
-
-        hydrateCouponRowsForEdit(couponSnippets);
-
-      }
-
-    }
-
-  });
+    })
+    .catch(() => {
+      ElMessage.error("加载权益详情失败，请稍后重试");
+    })
+    .finally(() => {
+      editDetailLoading.value = false;
+    });
 
 }
 
@@ -1276,11 +1352,18 @@ onMounted(() => {
 .benefit-drawer-footer-btns .el-button + .el-button {
   margin-left: 0;
 }
+
+.benefit-nav-link {
+  text-decoration: none;
+}
 </style>
 
 
 
 <style lang="scss">
+.member-benefit-coupon-picker-modal .el-dialog__body {
+  overscroll-behavior: contain;
+}
 .benefit-form-drawer {
   max-width: 100vw;
   .el-drawer__header {
@@ -1288,14 +1371,14 @@ onMounted(() => {
     padding: 22px 28px;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
-  .el-drawer__body { padding: 20px 24px; background: #f5f7fa; }
+  .el-drawer__body { padding: 20px 24px; background: #f5f7fa; overscroll-behavior: contain; }
   .el-drawer__footer {
     padding: 16px 28px;
     background: #fff;
     border-top: 1px solid var(--el-border-color-lighter);
   }
   .el-form-item__content { min-width: 0; }
-  .benefit-drawer-heading h2 { margin: 0; color: var(--el-text-color-primary); font-size: 18px; font-weight: 600; line-height: 26px; }
+  .benefit-drawer-heading h2 { margin: 0; color: var(--el-text-color-primary); font-size: 18px; font-weight: 600; line-height: 26px; text-wrap: balance; }
   .benefit-drawer-heading p { margin: 6px 0 0; color: var(--el-text-color-secondary); font-size: 12px; line-height: 20px; }
   .benefit-drawer-footer-btns .el-button { min-width: 92px; }
   .benefit-editor-form .tinymce-container { width: 100%; }
