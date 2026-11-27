@@ -1,17 +1,23 @@
 <template>
-  <div class="coupon-activity-info-page">
+  <div v-loading="loading" class="coupon-activity-info-page">
     <!-- 顶部活动标题 -->
     <el-card shadow="never" class="header-card">
       <div class="page-header-row">
         <div class="header-left">
           <div class="header-title">
-            <span>优惠券活动详情</span>
-            <span>
+            <span class="header-title-text">优惠券活动详情</span>
+            <el-tag
+              v-if="couponActivity.promotionStatus"
+              size="small"
+              effect="light"
+              :type="statusTagType(couponActivity.promotionStatus)"
+            >
               {{ statusText(couponActivity.promotionStatus) }}
-            </span>
-            <span v-if="id">ID: {{ id }}</span>
+            </el-tag>
+            <span v-if="id" class="header-id mgmt-tabular">ID: {{ id }}</span>
           </div>
         </div>
+        <el-button @click="back">返回</el-button>
       </div>
     </el-card>
 
@@ -24,13 +30,14 @@
 
       <el-descriptions :column="2" border class="custom-descriptions">
         <el-descriptions-item label="活动名称">
-          <span>{{ couponActivity.promotionName || "-" }}</span>
+          <span class="mgmt-cell-primary">{{ couponActivity.promotionName || "—" }}</span>
         </el-descriptions-item>
 
         <el-descriptions-item label="活动类型">
-          <span>
+          <el-tag v-if="couponActivity.couponActivityType" size="small" effect="plain">
             {{ activityTypeText(couponActivity.couponActivityType) }}
-          </span>
+          </el-tag>
+          <span v-else class="mgmt-empty-dash">—</span>
         </el-descriptions-item>
 
         <el-descriptions-item
@@ -50,25 +57,35 @@
         </el-descriptions-item>
 
         <el-descriptions-item label="活动时间" :span="2">
-          <span>
-            {{ couponActivity.startTime || "-" }} 至 {{ couponActivity.endTime || "-" }}
+          <span class="mgmt-tabular">
+            {{ couponActivity.startTime || "—" }} 至 {{ couponActivity.endTime || "—" }}
           </span>
         </el-descriptions-item>
 
         <el-descriptions-item label="活动状态" :span="2">
-          <span>
+          <el-tag
+            v-if="couponActivity.promotionStatus"
+            size="small"
+            effect="light"
+            :type="statusTagType(couponActivity.promotionStatus)"
+          >
             {{ statusText(couponActivity.promotionStatus) }}
-          </span>
+          </el-tag>
+          <span v-else class="mgmt-empty-dash">—</span>
         </el-descriptions-item>
       </el-descriptions>
     </el-card>
 
     <!-- 关联优惠券列表卡片 -->
     <el-card shadow="never" class="info-card mt_10">
-      <div class="section-header">
-        <span class="section-indicator"></span>
-        <span class="section-title">赠送优惠券列表</span>
-        <span class="section-badge">共 {{ couponData.length }} 张优惠券</span>
+      <div class="section-header-row">
+        <div class="section-header">
+          <span class="section-indicator"></span>
+          <span class="section-title">赠送优惠券列表</span>
+        </div>
+        <span class="mgmt-total-count">
+          共 <span class="mgmt-total-num">{{ formatInteger(couponData.length) }}</span> 张优惠券
+        </span>
       </div>
 
       <el-table
@@ -79,37 +96,37 @@
         empty-text="暂无关联优惠券"
         class="custom-table"
       >
-        <el-table-column prop="couponName" label="优惠券名称" min-width="320" show-overflow-tooltip>
+        <el-table-column prop="couponName" label="优惠券名称" min-width="260" show-overflow-tooltip>
           <template #default="{ row }">
-            <span>{{ row.couponName || "-" }}</span>
+            <span class="mgmt-cell-primary">{{ row.couponName || "—" }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="优惠券类型" min-width="180" align="center">
+        <el-table-column label="优惠券类型" width="140" align="center">
           <template #default="{ row }">
-            <span v-if="row">
+            <el-tag v-if="row" size="small" effect="plain" type="info">
               {{ couponTypeText(row) }}
-            </span>
+            </el-tag>
           </template>
         </el-table-column>
 
-        <el-table-column label="面额 / 折扣" min-width="180" align="right">
+        <el-table-column label="面额 / 折扣" width="150" align="right">
           <template #default="{ row }">
             <template v-if="row">
-              <span v-if="row.couponType === 'DISCOUNT'">
+              <span v-if="row.couponType === 'DISCOUNT'" class="mgmt-amount-strong mgmt-tabular">
                 {{ row.couponDiscount }} 折
               </span>
-              <span v-else-if="row.couponType === 'PRICE'">
-                ¥ {{ Number(row.price || 0).toFixed(2) }}
+              <span v-else-if="row.couponType === 'PRICE'" class="mgmt-amount-strong mgmt-tabular">
+                ¥{{ formatMoney(row.price) }}
               </span>
-              <span v-else>-</span>
+              <span v-else class="mgmt-empty-dash">—</span>
             </template>
           </template>
         </el-table-column>
 
-        <el-table-column prop="num" label="赠送数量" min-width="140" align="right">
+        <el-table-column prop="num" label="赠送数量" width="120" align="right">
           <template #default="{ row }">
-            <span>{{ row.num ?? "-" }}</span>
+            <span class="mgmt-tabular">{{ formatInteger(row.num) }}</span>
           </template>
         </el-table-column>
       </el-table>
@@ -121,10 +138,14 @@
       shadow="never"
       class="info-card mt_10"
     >
-      <div class="section-header">
-        <span class="section-indicator"></span>
-        <span class="section-title">指定参与会员列表</span>
-        <span class="section-badge">共 {{ memberData.length }} 位会员</span>
+      <div class="section-header-row">
+        <div class="section-header">
+          <span class="section-indicator"></span>
+          <span class="section-title">指定参与会员列表</span>
+        </div>
+        <span class="mgmt-total-count">
+          共 <span class="mgmt-total-num">{{ formatInteger(memberData.length) }}</span> 位会员
+        </span>
       </div>
 
       <el-table
@@ -136,23 +157,16 @@
       >
         <el-table-column prop="id" label="会员ID" min-width="220">
           <template #default="{ row }">
-            <span>{{ row.id || "-" }}</span>
+            <span class="mgmt-tabular">{{ row.id || "—" }}</span>
           </template>
         </el-table-column>
 
         <el-table-column prop="nickName" label="会员昵称" min-width="200" show-overflow-tooltip>
           <template #default="{ row }">
-            <span>{{ row.nickName || row.username || "-" }}</span>
+            <span class="mgmt-cell-primary">{{ row.nickName || row.username || "—" }}</span>
           </template>
         </el-table-column>
       </el-table>
-    </el-card>
-
-    <!-- 底部操作栏 -->
-    <el-card shadow="never" class="footer-card mt_10">
-      <div class="footer-actions">
-        <el-button type="primary" @click="back">返回活动列表</el-button>
-      </div>
     </el-card>
   </div>
 </template>
@@ -162,6 +176,7 @@ import { ref, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getCouponActivity as apiGetCouponActivity } from "@/api/promotion";
 import { useAppStore } from "@/stores/app";
+import { formatInteger, formatMoney } from "@/utils/formatters";
 
 defineOptions({ name: "coupon-activity-info" });
 
@@ -170,6 +185,7 @@ const router = useRouter();
 const appStore = useAppStore();
 
 const id = route.query.id;
+const loading = ref(false);
 const couponActivity = ref({});
 const couponData = ref([]);
 const memberData = ref([]);
@@ -191,14 +207,14 @@ function activityTypeText(t) {
   if (t === "AUTO_COUPON") return "自动发券";
   if (t === "SPECIFY") return "精准发券";
   if (t === "COUPON_PACKAGE") return "优惠券礼包";
-  return t || "-";
+  return t || "—";
 }
 
 function frequencyText(f) {
   if (f === "DAY") return "每日一次";
   if (f === "WEEK") return "每周一次";
   if (f === "MONTH") return "每月一次";
-  return f || "-";
+  return f || "—";
 }
 
 function statusText(s) {
@@ -206,29 +222,42 @@ function statusText(s) {
   if (s === "START") return "已开始";
   if (s === "END") return "已结束";
   if (s === "CLOSE") return "已关闭";
-  return s || "-";
+  return s || "—";
+}
+
+function statusTagType(s) {
+  if (s === "NEW") return "primary";
+  if (s === "START") return "success";
+  if (s === "END") return "info";
+  if (s === "CLOSE") return "danger";
+  return "info";
 }
 
 function getCouponActivity() {
   if (!id) return;
-  apiGetCouponActivity(id).then((res) => {
-    if (res && res.success && res.result) {
-      couponActivity.value = res.result;
-      couponData.value = Array.isArray(res.result.couponActivityItems)
-        ? res.result.couponActivityItems
-        : [];
-      if (res.result.activityScopeInfo) {
-        try {
-          const parsed = JSON.parse(res.result.activityScopeInfo);
-          memberData.value = Array.isArray(parsed) ? parsed : [];
-        } catch {
+  loading.value = true;
+  apiGetCouponActivity(id)
+    .then((res) => {
+      if (res && res.success && res.result) {
+        couponActivity.value = res.result;
+        couponData.value = Array.isArray(res.result.couponActivityItems)
+          ? res.result.couponActivityItems
+          : [];
+        if (res.result.activityScopeInfo) {
+          try {
+            const parsed = JSON.parse(res.result.activityScopeInfo);
+            memberData.value = Array.isArray(parsed) ? parsed : [];
+          } catch {
+            memberData.value = [];
+          }
+        } else {
           memberData.value = [];
         }
-      } else {
-        memberData.value = [];
       }
-    }
-  });
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 function back() {
@@ -247,6 +276,7 @@ function back() {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
 
       .header-left {
         .header-title {
@@ -254,27 +284,50 @@ function back() {
           align-items: center;
           gap: 10px;
 
+          .header-title-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--el-text-color-primary);
+          }
+
+          .header-id {
+            font-size: 12px;
+            color: var(--el-text-color-secondary);
+          }
         }
       }
     }
   }
 
   .info-card {
+    .section-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+
+      .section-header {
+        margin-bottom: 0;
+      }
+    }
+
     .section-header {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
 
       .section-indicator {
         width: 4px;
         height: 16px;
         border-radius: 2px;
-        background-color: #409eff;
+        background-color: var(--el-color-primary);
       }
 
-      .section-badge {
-        margin-left: 6px;
+      .section-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--el-text-color-primary);
       }
     }
 
@@ -283,18 +336,7 @@ function back() {
         width: 140px;
         background-color: #fafafa;
       }
-
-    }
-
-  }
-
-  .footer-card {
-    .footer-actions {
-      display: flex;
-      justify-content: center;
-      align-items: center;
     }
   }
-
 }
 </style>

@@ -1,6 +1,6 @@
 <template>
   <div class="search">
-    <el-card class="mall-tab-card">
+    <el-card shadow="never" class="mall-tab-card">
       <el-tabs v-model="mallTab" class="mall-tabs">
         <el-tab-pane label="积分商品列表" name="goods" />
         <el-tab-pane label="积分商品分类" name="category" />
@@ -10,164 +10,230 @@
     <PointsGoodsCategory v-if="mallTab === 'category'" class="mt_10" />
     <PointsCouponManage v-if="mallTab === 'coupons'" class="mt_10" />
     <div v-show="mallTab === 'goods'" class="goods-pane mt_10">
-    <el-card>
-      <el-form
-        ref="searchFormRef"
-        :model="searchForm"
-        inline
-        label-width="70px"
-        class="search-form"
-        @keyup.enter="handleSearch"
-      >
-        <el-form-item label="商品名称">
-          <el-input
-            v-model="searchForm.goodsName"
-            placeholder="请输入商品名称"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="积分区间">
-          <el-input
-            v-model="searchForm.pointsS"
-            placeholder="开始"
-            clearable
-            style="width: 110px"
-          />
-          <span style="margin: 0 6px">-</span>
-          <el-input
-            v-model="searchForm.pointsE"
-            placeholder="结束"
-            clearable
-            style="width: 110px"
-          />
-        </el-form-item>
-        <el-form-item label="状态">
-          <el-select v-model="searchForm.promotionStatus" clearable style="width: 240px">
-            <el-option
-              v-for="item in statusList"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="SKU编码">
-          <el-input
-            v-model="searchForm.skuId"
-            placeholder="请输入SKU编码"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-        </el-form-item>
-      </el-form>
-    </el-card>
+      <el-card shadow="never" class="mgmt-filter-card">
+        <el-form
+          ref="searchFormRef"
+          :model="searchForm"
+          label-width="72px"
+          class="search-form"
+          @submit.prevent
+          @keyup.enter="handleSearch"
+        >
+          <el-row :gutter="16">
+            <el-col :xs="24" :sm="12" :md="8" :lg="8">
+              <el-form-item label="商品名称">
+                <el-input
+                  v-model="searchForm.goodsName"
+                  placeholder="请输入商品名称"
+                  clearable
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="8" :lg="8">
+              <el-form-item label="SKU编码">
+                <el-input
+                  v-model="searchForm.skuId"
+                  placeholder="请输入SKU编码"
+                  clearable
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="8" :lg="8">
+              <el-form-item label="状态">
+                <el-select
+                  v-model="searchForm.promotionStatus"
+                  placeholder="全部状态"
+                  clearable
+                  style="width: 100%"
+                >
+                  <el-option
+                    v-for="item in statusList"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="12" :lg="12">
+              <el-form-item label="积分区间">
+                <div class="points-range-row">
+                  <el-input
+                    v-model="searchForm.pointsS"
+                    placeholder="最低积分"
+                    clearable
+                  />
+                  <span class="range-sep">至</span>
+                  <el-input
+                    v-model="searchForm.pointsE"
+                    placeholder="最高积分"
+                    clearable
+                  />
+                </div>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="24" :md="12" :lg="12" class="mgmt-filter-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-col>
+          </el-row>
+        </el-form>
+      </el-card>
 
-    <el-card>
-      <div class="operation padding-row">
-        <el-button type="primary" @click="addPointsGoods">添加积分商品</el-button>
-      </div>
+      <el-card shadow="never" class="mt_10">
+        <list-action-bar>
+          <el-button type="primary" @click="addPointsGoods">添加积分商品</el-button>
+          <template #right>
+            <span class="mgmt-total-count">
+              共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 件积分商品
+            </span>
+          </template>
+        </list-action-bar>
 
-      <el-table
-        ref="tableRef"
-        v-loading="loading"
-        border
-        :data="data"
-        class="mt_10"
-        style="width: 100%"
-      >
-        <el-table-column prop="goodsId" label="商品编号" width="180" show-overflow-tooltip />
-        <el-table-column label="商品图片" width="100" align="center">
-          <template #default="{ row }">
-            <img alt="商品图片"
-              v-if="row && row.thumbnail"
-              :src="row.thumbnail"
-              style="height: 50px; width: 50px; object-fit: cover"
-            />
-          </template>
-        </el-table-column>
-        <el-table-column label="商品名称" min-width="200" show-overflow-tooltip>
-          <template #default="{ row }">
-            <a v-if="row" class="link-text" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName }}</a>
-          </template>
-        </el-table-column>
-        <el-table-column label="市场价" width="110">
-          <template #default="{ row }">
-            <span v-if="row" :style="{ color: $mainColor }">
-              {{ $filters.unitPrice(row.originalPrice, "￥") }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="结算价" width="110">
-          <template #default="{ row }">
-            <span v-if="row" :style="{ color: $mainColor }">
-              {{ $filters.unitPrice(row.settlementPrice, "￥") }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="库存数量" width="100">
-          <template #default="{ row }">
-            <span v-if="row">{{ row.activeStock }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="activeStock" label="活动剩余库存" width="130" />
-        <el-table-column prop="points" label="兑换积分" width="100" />
-        <el-table-column prop="storeName" label="所属店铺" width="120" show-overflow-tooltip />
-        <el-table-column label="活动开始时间" min-width="160">
-          <template #default="{ row }">
-            <template v-if="row">
-              <div>{{ row.startTime }}</div>
-              <div>{{ row.endTime }}</div>
+        <el-table
+          ref="tableRef"
+          v-loading="loading"
+          border
+          stripe
+          row-key="id"
+          empty-text="暂无积分商品"
+          :data="data"
+          style="width: 100%"
+        >
+          <el-table-column label="商品信息" min-width="220">
+            <template #default="{ row }">
+              <div v-if="row" class="goods-info-cell">
+                <div class="goods-thumb-box">
+                  <el-image
+                    v-if="row.thumbnail"
+                    :src="row.thumbnail"
+                    fit="cover"
+                    preview-teleported
+                    :preview-src-list="[row.thumbnail]"
+                    class="goods-thumbnail"
+                  >
+                    <template #error>
+                      <div class="thumb-slot">无图</div>
+                    </template>
+                  </el-image>
+                  <div v-else class="thumb-slot">无图</div>
+                </div>
+                <div class="goods-meta">
+                  <a class="goods-name-link" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName || "—" }}</a>
+                  <div class="goods-sub-row">
+                    <span class="mgmt-cell-secondary mgmt-tabular" :title="`SPU：${row.goodsId || ''}`">
+                      SPU：{{ row.goodsId || "—" }}
+                    </span>
+                    <el-tag
+                      v-if="row.pointsGoodsCategoryName"
+                      size="small"
+                      effect="plain"
+                      type="info"
+                    >
+                      {{ row.pointsGoodsCategoryName }}
+                    </el-tag>
+                  </div>
+                </div>
+              </div>
             </template>
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="100">
-          <template #default="{ row }">
-            <el-tag v-if="row" :type="promotionStatusTagType(row.promotionStatus)">
-              {{ promotionStatusText(row.promotionStatus) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="pointsGoodsCategoryName" label="分类" width="100" show-overflow-tooltip />
-        <el-table-column label="操作" width="150" align="center" fixed="right">
-          <template #default="{ row }">
-            <template v-if="row">
-              <a
-                v-if="row.promotionStatus === 'CLOSE' || row.promotionStatus === 'NEW'"
-                class="link-text"
-                @click="edit(row.id)"
-              >
-                编辑
-              </a>
-              <template v-if="row.promotionStatus === 'START' || row.promotionStatus === 'NEW'">
-                <span class="op-split">|</span>
-                <a class="link-text" @click="statusChanged(row.id, 'CLOSE')">关闭</a>
-              </template>
+          </el-table-column>
+          <el-table-column label="积分 / 价格" width="144" align="right">
+            <template #default="{ row }">
+              <div v-if="row" class="mgmt-cell-stack price-points-cell">
+                <span class="points-val mgmt-tabular" :style="{ color: $mainColor }">
+                  {{ formatInteger(row.points ?? 0) }} 积分
+                </span>
+                <span class="mgmt-cell-secondary mgmt-tabular">
+                  市 ¥{{ formatMoney(row.originalPrice) }} / 结 ¥{{ formatMoney(row.settlementPrice) }}
+                </span>
+              </div>
             </template>
-          </template>
-        </el-table-column>
-      </el-table>
+          </el-table-column>
+          <el-table-column label="剩余库存" width="84" align="right">
+            <template #default="{ row }">
+              <span v-if="row" class="mgmt-num-text">{{ formatInteger(row.activeStock ?? 0) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="storeName" label="所属店铺" width="112" show-overflow-tooltip>
+            <template #default="{ row }">
+              <span v-if="row && row.storeName">{{ row.storeName }}</span>
+              <span v-else class="mgmt-empty-dash">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="活动时间" width="194">
+            <template #default="{ row }">
+              <div v-if="row" class="mgmt-time-stack">
+                <span class="mgmt-time-line mgmt-tabular">
+                  <span class="mgmt-time-label">起</span>{{ row.startTime || "—" }}
+                </span>
+                <span class="mgmt-time-line is-sub mgmt-tabular">
+                  <span class="mgmt-time-label">止</span>{{ row.endTime || "—" }}
+                </span>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="80" align="center">
+            <template #default="{ row }">
+              <el-tag v-if="row" size="small" effect="light" :type="promotionStatusTagType(row.promotionStatus)">
+                {{ promotionStatusText(row.promotionStatus) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="106" align="right" fixed="right">
+            <template #default="{ row }">
+              <div v-if="row" class="mgmt-row-actions">
+                <el-button
+                  v-if="row.promotionStatus === 'CLOSE' || row.promotionStatus === 'NEW'"
+                  link
+                  type="primary"
+                  class="mgmt-action-link"
+                  @click="edit(row.id)"
+                >
+                  编辑
+                </el-button>
+                <span
+                  v-if="row.promotionStatus === 'NEW'"
+                  class="mgmt-op-split"
+                  aria-hidden="true"
+                >|</span>
+                <el-button
+                  v-if="row.promotionStatus === 'START' || row.promotionStatus === 'NEW'"
+                  link
+                  type="warning"
+                  class="mgmt-action-link"
+                  @click="statusChanged(row.id, 'CLOSE')"
+                >
+                  关闭
+                </el-button>
+                <span
+                  v-if="row.promotionStatus === 'END'"
+                  class="mgmt-empty-dash"
+                >—</span>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
-        <el-pagination
-          v-model:current-page="searchForm.pageNumber"
-          v-model:page-size="searchForm.pageSize"
-          :page-sizes="[20, 50, 100]"
-          :total="total"
-          layout="total, sizes, prev, pager, next, jumper"
-          size="small"
-          @current-change="changePage"
-          @size-change="changePageSize"
-        />
-      </div>
-    </el-card>
+        <div class="mgmt-pagination-wrap mt_10">
+          <el-pagination
+            v-model:current-page="searchForm.pageNumber"
+            v-model:page-size="searchForm.pageSize"
+            :page-sizes="[20, 50, 100]"
+            :total="total"
+            layout="total, sizes, prev, pager, next, jumper"
+            size="small"
+            @current-change="changePage"
+            @size-change="changePageSize"
+          />
+        </div>
+      </el-card>
     </div>
   </div>
 </template>
 
 <script setup>
 import { onMounted, ref } from "vue";
+import ListActionBar from "@/components/list-action-bar.vue";
 import PointsGoodsCategory from '../points-goods-category/points-goods-category.vue';
 import PointsCouponManage from './PointsCouponManage.vue';
 const mallTab = ref('goods');
@@ -178,6 +244,7 @@ import {
   editPointsGoodsStatus,
   deletePointsGoodsStatus,
 } from "@/api/promotion";
+import { formatInteger, formatMoney } from "@/utils/formatters";
 import { Message, Modal } from "@/utils/message";
 
 defineOptions({ name: "pointsGoods" });
@@ -242,11 +309,22 @@ function changePageSize(v) {
 }
 function handleSearch() {
   searchForm.pageNumber = 1;
-  searchForm.pageSize = 20;
-  if (searchForm.pointsS) {
+  if (searchForm.pointsS || searchForm.pointsE) {
     searchForm.points =
-      searchForm.pointsS + "_" + (searchForm.pointsE ? searchForm.pointsE : "");
+      (searchForm.pointsS || "") + "_" + (searchForm.pointsE || "");
+  } else {
+    searchForm.points = "";
   }
+  getDataList();
+}
+function handleReset() {
+  searchForm.goodsName = "";
+  searchForm.skuId = "";
+  searchForm.promotionStatus = "";
+  searchForm.pointsS = "";
+  searchForm.pointsE = "";
+  searchForm.points = "";
+  searchForm.pageNumber = 1;
   getDataList();
 }
 function edit(id) {
@@ -294,7 +372,7 @@ function close(id) {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .mall-tab-card :deep(.el-card__body) {
   padding-top: 8px;
   padding-bottom: 0;
@@ -302,22 +380,80 @@ function close(id) {
 .mall-tabs :deep(.el-tabs__header) {
   margin-bottom: 0;
 }
-.goods-pane > .el-card + .el-card {
-  margin-top: 10px;
+.points-range-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
 }
-.link-text {
-  color: #409eff;
+.range-sep {
+  color: var(--el-text-color-secondary);
+  flex-shrink: 0;
+}
+.goods-info-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+}
+.goods-thumb-box {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--el-border-color-lighter);
+  background-color: var(--el-fill-color-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.goods-thumbnail {
+  width: 48px;
+  height: 48px;
+  display: block;
+}
+.thumb-slot {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  background-color: var(--el-fill-color-light);
+}
+.goods-meta {
+  min-width: 0;
+  flex: 1;
+}
+.goods-name-link {
+  display: block;
+  color: var(--el-color-primary);
   cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  font-weight: 500;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
-.op-split {
-  margin: 0 8px;
-  color: #dcdee2;
+.goods-sub-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
 }
-.padding-row {
-  margin-bottom: 10px;
+.price-points-cell {
+  align-items: flex-end;
 }
-.mt_10 {
-  margin-top: 10px;
+.points-val {
+  font-weight: 600;
+  font-size: 13px;
 }
 </style>

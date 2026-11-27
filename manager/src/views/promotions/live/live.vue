@@ -1,29 +1,53 @@
 <template>
-  <div>
-    <el-card>
-      <el-tabs v-model="searchForm.status">
-        <el-tab-pane
-          v-for="(item, index) in tabs"
-          :key="index"
-          :name="item.status"
-          :label="item.title"
-        />
-      </el-tabs>
+  <div class="search">
+    <el-card shadow="never">
+      <div class="live-tab-bar">
+        <el-tabs v-model="searchForm.status">
+          <el-tab-pane
+            v-for="(item, index) in tabs"
+            :key="index"
+            :name="item.status"
+            :label="item.title"
+          />
+        </el-tabs>
+        <span class="mgmt-total-count">
+          共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 场直播
+        </span>
+      </div>
 
-      <el-table :data="liveData" style="width: 100%">
-        <el-table-column prop="name" label="直播标题" />
-        <el-table-column prop="anchorName" label="主播昵称" />
-        <el-table-column label="直播开始时间">
+      <el-table
+        v-loading="loading"
+        :data="liveData"
+        row-key="id"
+        border
+        stripe
+        empty-text="暂无直播间数据"
+        style="width: 100%"
+      >
+        <el-table-column prop="name" label="直播标题" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row">{{ $filters.unixToDate(row.startTime) }}</span>
+            <span v-if="row" class="mgmt-cell-primary">{{ row.name || "—" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="直播结束时间">
+        <el-table-column prop="anchorName" label="主播昵称" min-width="120" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row">{{ $filters.unixToDate(row.endTime) }}</span>
+            <span v-if="row && row.anchorName">{{ row.anchorName }}</span>
+            <span v-else class="mgmt-empty-dash">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="是否推荐" align="center">
+        <el-table-column label="直播时间" width="206">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-time-stack">
+              <span class="mgmt-time-line mgmt-tabular">
+                <span class="mgmt-time-label">起</span>{{ $filters.unixToDate(row.startTime) || "—" }}
+              </span>
+              <span class="mgmt-time-line is-sub mgmt-tabular">
+                <span class="mgmt-time-label">止</span>{{ $filters.unixToDate(row.endTime) || "—" }}
+              </span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="是否推荐" width="100" align="center">
           <template #default="{ row, $index }">
             <el-switch
               v-if="row"
@@ -35,23 +59,25 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="直播状态">
+        <el-table-column label="直播状态" width="94" align="center">
           <template #default="{ row }">
             <template v-if="row">
-              <el-tag v-if="row.status == 'NEW'" type="primary">未开始</el-tag>
-              <el-tag v-else-if="row.status == 'START'" type="success">直播中</el-tag>
-              <el-tag v-else type="warning">已结束</el-tag>
+              <el-tag v-if="row.status == 'NEW'" size="small" effect="light" type="primary">未开始</el-tag>
+              <el-tag v-else-if="row.status == 'START'" size="small" effect="light" type="success">直播中</el-tag>
+              <el-tag v-else size="small" effect="light" type="info">已结束</el-tag>
             </template>
           </template>
         </el-table-column>
-        <el-table-column label="操作">
+        <el-table-column label="操作" width="84" align="right" fixed="right">
           <template #default="{ row }">
-            <a v-if="row" class="link-text" @click="getLiveDetail(row)">查看</a>
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="getLiveDetail(row)">查看</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10 page" style="display: flex; justify-content: flex-end; margin: 20px 0">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -71,9 +97,11 @@
 import { onMounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { getLiveList, whetherStar } from "@/api/promotion.js";
+import { formatInteger } from "@/utils/formatters";
 
 const router = useRouter();
 
+const loading = ref(false);
 const total = ref(0);
 const searchForm = reactive({
   pageSize: 20,
@@ -90,10 +118,10 @@ const liveData = ref([]);
 watch(
   () => searchForm.status,
   () => {
+    searchForm.pageNumber = 1;
     liveData.value = [];
     getStoreLives();
-  },
-  { deep: true }
+  }
 );
 
 onMounted(() => {
@@ -106,16 +134,22 @@ async function star(val, index) {
   getStoreLives();
 }
 function changePageSize() {
+  searchForm.pageNumber = 1;
   getStoreLives();
 }
 function changePageNumber() {
   getStoreLives();
 }
 async function getStoreLives() {
-  let result = await getLiveList(searchForm);
-  if (result.success) {
-    liveData.value = result.result.records;
-    total.value = result.result.total;
+  loading.value = true;
+  try {
+    let result = await getLiveList(searchForm);
+    if (result && result.success) {
+      liveData.value = result.result.records || [];
+      total.value = result.result.total || 0;
+    }
+  } finally {
+    loading.value = false;
   }
 }
 function getLiveDetail(val) {
@@ -127,11 +161,20 @@ function getLiveDetail(val) {
 </script>
 
 <style lang="scss" scoped>
-.btns {
-  margin-bottom: 10px;
-  margin-top: 10px;
-}
-.page {
-  margin-top: 20px;
+.live-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+
+  :deep(.el-tabs__header) {
+    margin-bottom: 0;
+  }
+
+  :deep(.el-tabs__nav-wrap::after) {
+    display: none;
+  }
 }
 </style>

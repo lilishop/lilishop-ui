@@ -1,69 +1,91 @@
 <template>
   <div class="search">
-    <el-card>
-      <div class="operation padding-row">
+    <el-card shadow="never">
+      <list-action-bar>
         <el-button type="primary" plain @click="addRegistered">注册赠券</el-button>
         <el-button type="primary" plain @click="addSpecify">精准发券</el-button>
         <el-button type="primary" plain @click="addAutoCoupon">自动赠券</el-button>
         <el-button type="success" plain @click="addCouponPackage">创建券礼包</el-button>
-      </div>
+        <template #right>
+          <span class="mgmt-total-count">
+            共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 个券活动
+          </span>
+        </template>
+      </list-action-bar>
 
       <el-table
         ref="table"
         v-loading="loading"
         border
+        stripe
+        row-key="id"
+        empty-text="暂无券活动数据"
         :data="data"
-        class="mt_10"
         style="width: 100%"
       >
-        <el-table-column prop="promotionName" label="活动名称" min-width="140" show-overflow-tooltip />
-        <el-table-column label="活动类型" min-width="120">
+        <el-table-column prop="promotionName" label="活动名称" min-width="170" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row">{{ activityTypeText(row.couponActivityType) }}</span>
+            <span v-if="row" class="mgmt-cell-primary">{{ row.promotionName || "—" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="活动范围" min-width="120">
+        <el-table-column label="活动类型" width="114" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row" size="small" effect="plain" :type="activityTypeTagType(row.couponActivityType)">
+              {{ activityTypeText(row.couponActivityType) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="活动范围" width="104" align="center">
           <template #default="{ row }">
             <span v-if="row">{{ activityScopeText(row.activityScope) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="领取频率" min-width="120">
+        <el-table-column label="领取频率" width="90" align="center">
           <template #default="{ row }">
-            <span v-if="row">{{ couponFrequencyText(row.couponFrequencyEnum) }}</span>
+            <span v-if="row && couponFrequencyText(row.couponFrequencyEnum) !== '—'">
+              {{ couponFrequencyText(row.couponFrequencyEnum) }}
+            </span>
+            <span v-else class="mgmt-empty-dash">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="活动时间" min-width="160">
+        <el-table-column label="活动时间" width="196">
           <template #default="{ row }">
-            <div v-if="row" class="activity-time" v-html="formatActivityTime(row)"></div>
+            <div v-if="row && row.startTime && row.endTime" class="mgmt-time-stack">
+              <span class="mgmt-time-line mgmt-tabular">
+                <span class="mgmt-time-label">起</span>{{ row.startTime }}
+              </span>
+              <span class="mgmt-time-line is-sub mgmt-tabular">
+                <span class="mgmt-time-label">止</span>{{ row.endTime }}
+              </span>
+            </div>
+            <span v-else class="mgmt-empty-dash">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" min-width="100" fixed="right" align="center">
+        <el-table-column label="状态" width="88" align="center">
           <template #default="{ row }">
-            <el-tag v-if="row" :type="promotionStatusTagType(row.promotionStatus)">
+            <el-tag v-if="row" size="small" effect="light" :type="promotionStatusTagType(row.promotionStatus)">
               {{ promotionStatusText(row.promotionStatus) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" min-width="120" align="center" fixed="right">
+        <el-table-column label="操作" width="164" align="right" fixed="right">
           <template #default="{ row }">
-            <template v-if="row">
-              <a class="link-text" @click="info(row)">查看</a>
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="info(row)">查看</el-button>
               <template v-if="row.couponActivityType === 'COUPON_PACKAGE'">
-                <span class="op-split">|</span>
-                <a class="link-text" @click="openQrCode(row)">推广码</a>
+                <span class="mgmt-op-split" aria-hidden="true">|</span>
+                <el-button link type="primary" class="mgmt-action-link" @click="openQrCode(row)">推广码</el-button>
               </template>
-              <template
-                v-if="(!checked && row.promotionStatus === 'START') || row.promotionStatus === 'NEW'"
-              >
-                <span class="op-split">|</span>
-                <a class="link-text" @click="remove(row)">关闭</a>
+              <template v-if="(!checked && row.promotionStatus === 'START') || row.promotionStatus === 'NEW'">
+                <span class="mgmt-op-split" aria-hidden="true">|</span>
+                <el-button link type="warning" class="mgmt-action-link" @click="remove(row)">关闭</el-button>
               </template>
-            </template>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -75,12 +97,18 @@
           @size-change="changePageSize"
         />
       </div>
-          <!-- 推广二维码弹窗 -->
-      <el-dialog v-model="qrCodeDialogVisible" title="券礼包推广码" width="min(600px, 95vw)" align-center>
-        <div style="text-align: center; padding: 10px 0;">
-          <div v-if="qrCodeLoading" style="padding: 30px 0;">
-            <div style="color: #999;">正在生成推广二维码...</div>
-          </div>
+
+      <!-- 推广二维码弹窗 -->
+      <el-dialog
+        v-model="qrCodeDialogVisible"
+        title="券礼包推广码"
+        width="min(600px, 95vw)"
+        append-to-body
+        align-center
+        destroy-on-close
+      >
+        <div class="qr-dialog-body">
+          <div v-if="qrCodeLoading" class="qr-loading-text">正在生成推广二维码...</div>
           <div v-else-if="qrCodeInfo.qrCodeBase64">
             <div class="promotion-code-grid">
               <div>
@@ -89,18 +117,23 @@
               </div>
               <div>
                 <div class="promotion-code-title">微信小程序葵花码</div>
-                <img v-if="qrCodeInfo.miniProgramCodeBase64" :src="qrCodeInfo.miniProgramCodeBase64" alt="微信小程序葵花码" class="promotion-code-image" />
+                <img
+                  v-if="qrCodeInfo.miniProgramCodeBase64"
+                  :src="qrCodeInfo.miniProgramCodeBase64"
+                  alt="微信小程序葵花码"
+                  class="promotion-code-image"
+                />
                 <div v-else class="promotion-code-error">
-                  <p>{{ qrCodeInfo.miniProgramCodeError || '暂未生成葵花码，请更新后端服务后重试' }}</p>
+                  <p>{{ qrCodeInfo.miniProgramCodeError || "暂未生成葵花码，请更新后端服务后重试" }}</p>
                   <el-button @click="openQrCode({ id: qrCodeInfo.activityId })">重新生成</el-button>
                 </div>
               </div>
             </div>
-            <div style="margin-top: 15px; font-size: 13px; color: #555; word-break: break-all; text-align: left; background: #f8f9fa; padding: 10px; border-radius: 6px;">
-              <div style="font-weight: bold; margin-bottom: 4px;">H5 访问链接：</div>
-              <div style="color: #409eff;">{{ qrCodeInfo.h5Url }}</div>
+            <div class="h5-link-box">
+              <div class="h5-link-title">H5 访问链接：</div>
+              <div class="h5-link-url">{{ qrCodeInfo.h5Url }}</div>
             </div>
-            <el-button type="primary" style="margin-top: 15px; width: 100%;" @click="copyH5Url">复制 H5 访问链接</el-button>
+            <el-button type="primary" class="copy-h5-btn" @click="copyH5Url">复制 H5 访问链接</el-button>
           </div>
         </div>
       </el-dialog>
@@ -111,7 +144,9 @@
 <script setup>
 import { onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
+import ListActionBar from "@/components/list-action-bar.vue";
 import { getCouponActivityList, closeActivity, getCouponPackageQrCode } from "@/api/promotion";
+import { formatInteger } from "@/utils/formatters";
 import { Message, Modal } from "@/utils/message";
 
 defineOptions({ name: "coupon-activity" });
@@ -144,6 +179,14 @@ function activityTypeText(type) {
   };
   return map[type] || "精准发券";
 }
+function activityTypeTagType(type) {
+  const map = {
+    REGISTERED: "primary",
+    COUPON_PACKAGE: "success",
+    AUTO_COUPON: "warning",
+  };
+  return map[type] || "info";
+}
 function activityScopeText(scope) {
   return scope === "DESIGNATED" ? "指定会员" : "全部会员";
 }
@@ -153,13 +196,7 @@ function couponFrequencyText(freq) {
     WEEK: "每周",
     MONTH: "每月",
   };
-  return map[freq] || "/";
-}
-function formatActivityTime(row) {
-  if (row.startTime && row.endTime) {
-    return `${row.startTime}<br/>${row.endTime}`;
-  }
-  return "/";
+  return map[freq] || "—";
 }
 function promotionStatusText(status) {
   const map = {
@@ -274,11 +311,6 @@ function changePageSize(v) {
   searchForm.pageSize = v;
   getDataList();
 }
-function handleSearch() {
-  searchForm.pageNumber = 1;
-  searchForm.pageSize = 20;
-  getDataList();
-}
 function getDataList() {
   loading.value = true;
   if (selectDate.value && selectDate.value[0] && selectDate.value[1]) {
@@ -298,9 +330,6 @@ function getDataList() {
     .finally(() => {
       loading.value = false;
     });
-}
-function edit(v) {
-  router.push({ name: "edit-platform-coupon", query: { id: v.id } });
 }
 function remove(v) {
   Modal.confirm({
@@ -328,7 +357,15 @@ onMounted(() => {
 });
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+.qr-dialog-body {
+  text-align: center;
+  padding: 10px 0;
+}
+.qr-loading-text {
+  padding: 30px 0;
+  color: var(--el-text-color-secondary);
+}
 .promotion-code-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -336,6 +373,7 @@ onMounted(() => {
 }
 .promotion-code-title {
   margin-bottom: 12px;
+  font-weight: 500;
 }
 .promotion-code-image {
   width: 220px;
@@ -346,22 +384,25 @@ onMounted(() => {
   margin: 0 auto;
   line-height: 1.6;
 }
-.link-text {
-  color: #409eff;
-  cursor: pointer;
-  text-decoration: none;
+.h5-link-box {
+  margin-top: 15px;
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+  word-break: break-all;
+  text-align: left;
+  background: var(--el-fill-color-lighter);
+  padding: 10px 12px;
+  border-radius: 6px;
 }
-.op-split {
-  margin: 0 8px;
-  color: #dcdee2;
+.h5-link-title {
+  font-weight: 600;
+  margin-bottom: 4px;
 }
-.activity-time {
-  line-height: 1.5;
+.h5-link-url {
+  color: var(--el-color-primary);
 }
-.padding-row {
-  margin-bottom: 10px;
-}
-.mt_10 {
-  margin-top: 10px;
+.copy-h5-btn {
+  margin-top: 14px;
+  width: 100%;
 }
 </style>

@@ -1,33 +1,48 @@
 <template>
-  <div>
-    <el-card>
-      <div class="operation mb_10">
+  <div class="search">
+    <el-card shadow="never">
+      <list-action-bar>
         <el-button type="primary" @click="addParent">添加积分商品分类</el-button>
-      </div>
+        <template #right>
+          <span class="mgmt-total-count">
+            共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 个分类
+          </span>
+        </template>
+      </list-action-bar>
 
       <el-table
         v-loading="loading"
         :data="tableData"
         row-key="id"
         border
+        stripe
         default-expand-all
+        empty-text="暂无积分商品分类"
         :tree-props="{ children: 'children' }"
         style="width: 100%"
       >
-        <el-table-column prop="name" label="分类名称" min-width="200" />
-        <el-table-column prop="sortOrder" label="排序值" min-width="120" />
-        <el-table-column label="操作" width="200" align="center">
+        <el-table-column prop="name" label="分类名称" min-width="240" show-overflow-tooltip>
           <template #default="{ row }">
-            <template v-if="row">
-              <a class="link-text" @click="edit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
-            </template>
+            <span v-if="row" class="mgmt-cell-primary">{{ row.name || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="排序值" width="120" align="right">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-num-text">{{ formatInteger(row.sortOrder ?? 0) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="144" align="right" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -44,16 +59,31 @@
     <el-dialog
       v-model="modalVisible"
       :title="modalTitle"
-      width="500px"
+      width="440px"
+      append-to-body
+      align-center
       :close-on-click-modal="false"
       destroy-on-close
     >
-      <el-form ref="formRef" :model="formAdd" label-width="100px" :rules="formValidate">
+      <el-form
+        ref="formRef"
+        :model="formAdd"
+        label-width="92px"
+        :rules="formValidate"
+        @submit.prevent="Submit"
+      >
         <el-form-item label="分类名称" prop="name">
-          <el-input v-model="formAdd.name" clearable />
+          <el-input
+            v-model="formAdd.name"
+            placeholder="请输入分类名称"
+            maxlength="20"
+            show-word-limit
+            clearable
+            @keyup.enter="Submit"
+          />
         </el-form-item>
         <el-form-item label="排序值" prop="sortOrder">
-          <el-input-number v-model="formAdd.sortOrder" :min="0" style="width: 100%" />
+          <el-input-number v-model="formAdd.sortOrder" :min="0" style="width: 180px" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -66,12 +96,14 @@
 
 <script setup>
 import { nextTick, onMounted, reactive, ref } from "vue";
+import ListActionBar from "@/components/list-action-bar.vue";
 import {
   getPointsGoodsCategoryList,
   addPointsGoodsCategory,
   updatePointsGoodsCategory,
   deletePointsGoodsCategoryById,
 } from "@/api/promotion";
+import { formatInteger } from "@/utils/formatters";
 import { Message, Modal } from "@/utils/message";
 
 defineOptions({ name: "pointsGoodsCategory" });
@@ -98,8 +130,15 @@ const searchForm = reactive({
   order: "asc",
 });
 const formAdd = ref(buildDefaultFormAdd());
+const validateCategoryName = (_rule, value, callback) => {
+  if (!value || !String(value).trim()) {
+    callback(new Error("商品分类名称不能为空"));
+    return;
+  }
+  callback();
+};
 const formValidate = reactive({
-  name: [{ required: true, message: "商品分类名称不能为空", trigger: "blur" }],
+  name: [{ required: true, validator: validateCategoryName, trigger: "blur" }],
 });
 const tableData = ref([]);
 const total = ref(0);
@@ -109,7 +148,7 @@ function init() {
 }
 function edit(v) {
   modalType.value = 1;
-  modalTitle.value = "编辑";
+  modalTitle.value = "编辑积分商品分类";
   formAdd.value = {
     ...buildDefaultFormAdd(),
     id: v.id,
@@ -117,6 +156,9 @@ function edit(v) {
     sortOrder: v.sortOrder,
   };
   modalVisible.value = true;
+  nextTick(() => {
+    formRef.value?.clearValidate?.();
+  });
 }
 function addParent() {
   modalType.value = 0;
@@ -124,35 +166,33 @@ function addParent() {
   formAdd.value = buildDefaultFormAdd();
   modalVisible.value = true;
   nextTick(() => {
-    formRef.value?.clearValidate();
+    formRef.value?.clearValidate?.();
   });
 }
 function Submit() {
-  formRef.value.validate((valid) => {
+  formRef.value?.validate((valid) => {
     if (!valid) return;
+    formAdd.value.name = String(formAdd.value.name || "").trim();
     submitLoading.value = true;
-    if (modalType.value === 0) {
+    const isAdd = modalType.value === 0;
+    if (isAdd) {
       delete formAdd.value.id;
-      addPointsGoodsCategory(formAdd.value).then((res) => {
-        submitLoading.value = false;
-        if (res.success) {
-          Message.success("添加成功");
-          getAllList();
-          modalVisible.value = false;
-          formAdd.value = buildDefaultFormAdd();
-        }
-      });
-    } else {
-      updatePointsGoodsCategory(formAdd.value).then((res) => {
-        submitLoading.value = false;
-        if (res.success) {
-          Message.success("修改成功");
-          getAllList();
-          modalVisible.value = false;
-          formAdd.value = buildDefaultFormAdd();
-        }
-      });
     }
+    const req = isAdd
+      ? addPointsGoodsCategory(formAdd.value)
+      : updatePointsGoodsCategory(formAdd.value);
+    req
+      .then((res) => {
+        if (res && res.success) {
+          Message.success(isAdd ? "添加成功" : "修改成功");
+          getAllList();
+          modalVisible.value = false;
+          formAdd.value = buildDefaultFormAdd();
+        }
+      })
+      .finally(() => {
+        submitLoading.value = false;
+      });
   });
 }
 function remove(v) {

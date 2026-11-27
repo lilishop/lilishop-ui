@@ -11,23 +11,14 @@
         @keyup.enter="handleSearch"
       >
         <el-row :gutter="16">
-          <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="5">
+          <el-col :xs="24" :sm="12" :md="8" :lg="8">
             <el-form-item label="订单号" prop="sn">
               <el-input v-model="searchForm.sn" placeholder="请输入订单/交易号" clearable />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="5">
-            <el-form-item label="付款状态" prop="payStatus">
-              <el-select v-model="searchForm.payStatus" placeholder="全部状态" clearable>
-                <el-option label="未付款" value="UNPAID" />
-                <el-option label="已付款" value="PAID" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="5">
+          <el-col :xs="24" :sm="12" :md="8" :lg="8">
             <el-form-item label="支付方式" prop="paymentMethod">
-              <el-select v-model="searchForm.paymentMethod" placeholder="全部方式" clearable>
-                <el-option label="全部" value="" />
+              <el-select v-model="searchForm.paymentMethod" placeholder="全部方式" clearable style="width: 100%">
                 <el-option label="微信" value="WECHAT" />
                 <el-option label="支付宝" value="ALIPAY" />
                 <el-option label="余额" value="WALLET" />
@@ -35,11 +26,9 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="24" :lg="6" :xl="9">
-            <el-form-item class="form-actions">
-              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-              <el-button @click="handleReset">重置</el-button>
-            </el-form-item>
+          <el-col :xs="24" :sm="24" :md="8" :lg="8" class="mgmt-filter-actions">
+            <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+            <el-button @click="handleReset">重置</el-button>
           </el-col>
         </el-row>
       </el-form>
@@ -47,9 +36,16 @@
 
     <!-- 收款记录表格 -->
     <el-card shadow="never" class="table-card mt_10">
-      <list-action-bar>
-        <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 条收款记录</span>
-      </list-action-bar>
+      <div class="payment-tab-bar">
+        <el-tabs v-model="activePayTab" @tab-change="handlePayTabChange">
+          <el-tab-pane label="全部" name="ALL" />
+          <el-tab-pane label="已收款" name="PAID" />
+          <el-tab-pane label="未收款" name="UNPAID" />
+        </el-tabs>
+        <span class="mgmt-total-count">
+          共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 条收款记录
+        </span>
+      </div>
 
       <el-table
         ref="table"
@@ -115,7 +111,7 @@
         </el-table-column>
 
         <!-- 支付状态 -->
-        <el-table-column label="支付状态" width="96" align="center">
+        <el-table-column label="收款状态" width="96" align="center">
           <template #default="{ row }">
             <el-tag
               v-if="row"
@@ -123,7 +119,7 @@
               size="small"
               effect="light"
             >
-              {{ row.payStatus === "PAID" ? "已付款" : "未付款" }}
+              {{ row.payStatus === "PAID" ? "已收款" : "未收款" }}
             </el-tag>
           </template>
         </el-table-column>
@@ -156,15 +152,15 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
-import ListActionBar from "@/components/list-action-bar.vue";
 import { useTable } from "@/utils/useTable";
 import * as API_Order from "@/api/order";
-import { formatMoney } from "@/utils/formatters";
+import { formatInteger, formatMoney } from "@/utils/formatters";
 
 defineOptions({ name: "paymentLog" });
 
 const searchFormRef = ref(null);
 const table = ref(null);
+const activePayTab = ref("ALL");
 
 const { loading, data, total, searchForm, getDataList, resetSearch } = useTable(
   API_Order.paymentLog,
@@ -227,12 +223,19 @@ function changePageSize() {
   getDataList();
 }
 
+function handlePayTabChange(tabName) {
+  searchForm.payStatus = tabName === "ALL" ? "" : tabName;
+  searchForm.pageNumber = 1;
+  getDataList();
+}
+
 function handleSearch() {
   searchForm.pageNumber = 1;
   getDataList();
 }
 
 function handleReset() {
+  activePayTab.value = "ALL";
   searchForm.sn = "";
   searchForm.payStatus = "";
   searchForm.paymentMethod = "";
@@ -246,3 +249,22 @@ onMounted(() => {
   init();
 });
 </script>
+
+<style lang="scss" scoped>
+.payment-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+
+  :deep(.el-tabs__header) {
+    margin-bottom: 0;
+  }
+
+  :deep(.el-tabs__nav-wrap::after) {
+    display: none;
+  }
+}
+</style>

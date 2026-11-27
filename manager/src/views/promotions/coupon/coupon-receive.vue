@@ -1,139 +1,179 @@
 <template>
   <div class="search">
-    <el-button style="margin-bottom: 10px" @click="back()">返回</el-button>
+    <el-card shadow="never" class="subpage-header-card">
+      <div class="subpage-header-row">
+        <div class="subpage-header-left">
+          <span class="subpage-header-title">优惠券领取记录</span>
+          <span v-if="searchForm.couponId" class="subpage-header-id mgmt-tabular">
+            优惠券ID: {{ searchForm.couponId }}
+          </span>
+        </div>
+        <el-button @click="back()">返回</el-button>
+      </div>
+    </el-card>
 
-    <el-card>
-      <el-form ref="searchFormRef" :model="searchForm" inline label-width="90px" class="search-form mb_10">
-        <el-form-item label="优惠券名称" prop="couponName">
-          <el-input
-            v-model="searchForm.couponName"
-            placeholder="请输入优惠券名称"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="会员名称" prop="memberName">
-          <el-input
-            v-model="searchForm.memberName"
-            placeholder="请输入会员名称"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="获取方式" prop="getType">
-          <el-select v-model="searchForm.getType" placeholder="请选择" clearable style="width: 240px">
-            <el-option label="免费获取" value="FREE" />
-            <el-option label="活动获取" value="ACTIVITY" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="优惠券状态" prop="memberCouponStatus">
-          <el-select v-model="searchForm.memberCouponStatus" placeholder="请选择" clearable style="width: 240px">
-            <el-option label="已领取" value="NEW" />
-            <el-option label="已使用" value="USED" />
-            <el-option label="已过期" value="EXPIRE" />
-            <el-option label="已作废" value="CLOSED" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="活动时间">
-          <el-date-picker
-            v-model="selectDate"
-            type="daterange"
-            clearable
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            placeholder="选择起始时间"
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-        </el-form-item>
+    <el-card shadow="never" class="mgmt-filter-card mt_10">
+      <el-form ref="searchFormRef" :model="searchForm" label-width="84px">
+        <el-row :gutter="12">
+          <el-col :span="8">
+            <el-form-item label="优惠券名称" prop="couponName">
+              <el-input
+                v-model="searchForm.couponName"
+                placeholder="请输入优惠券名称"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="会员名称" prop="memberName">
+              <el-input
+                v-model="searchForm.memberName"
+                placeholder="请输入会员名称"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="获取方式" prop="getType">
+              <el-select v-model="searchForm.getType" placeholder="全部方式" clearable>
+                <el-option label="免费获取" value="FREE" />
+                <el-option label="活动获取" value="ACTIVITY" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="12" class="mt_10">
+          <el-col :span="8">
+            <el-form-item label="优惠券状态" prop="memberCouponStatus">
+              <el-select v-model="searchForm.memberCouponStatus" placeholder="全部状态" clearable>
+                <el-option label="已领取" value="NEW" />
+                <el-option label="已使用" value="USED" />
+                <el-option label="已过期" value="EXPIRE" />
+                <el-option label="已作废" value="CLOSED" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="10">
+            <el-form-item label="活动时间">
+              <el-date-picker
+                v-model="selectDate"
+                type="daterange"
+                clearable
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6" class="mgmt-filter-actions">
+            <el-button type="primary" @click="handleSearch">搜索</el-button>
+            <el-button @click="handleReset">重置</el-button>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card>
+    <el-card shadow="never" class="mt_10">
+      <div class="receive-table-bar">
+        <span class="mgmt-total-count">
+          共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 条领取记录
+        </span>
+      </div>
+
       <el-table
         v-if="refreshTable"
         ref="tableRef"
         v-loading="loading"
         border
+        stripe
+        row-key="id"
         :data="data"
-        class="mt_10"
+        empty-text="暂无领取记录"
         style="width: 100%"
         @selection-change="changeSelect"
       >
-        <el-table-column prop="memberName" label="会员名称" min-width="130" fixed="left" />
-        <el-table-column prop="couponName" label="优惠券名称" min-width="100" show-overflow-tooltip />
-        <el-table-column label="发布店铺" min-width="100">
+        <el-table-column prop="memberName" label="会员名称" min-width="130" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row">{{ (row.storeName === "platform" && "平台") || row.storeName }}</span>
+            <span v-if="row" class="mgmt-cell-primary">{{ row.memberName || "—" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="面额/折扣" width="100">
+
+        <el-table-column label="优惠券信息" min-width="210">
           <template #default="{ row }">
-            <priceColorScheme
-              v-if="row && row.couponType === 'PRICE'"
-              :value="row.price"
-              :color="$mainColor"
-            />
-            <span v-else-if="row">{{ row.discount }}折</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="consumeThreshold" label="使用门槛" width="130" />
-        <el-table-column label="获取方式" width="120">
-          <template #default="{ row }">
-            <template v-if="row">
-              <el-tag v-if="row.getType === 'FREE'" type="danger">免费获取</el-tag>
-              <el-tag v-else-if="row.getType === 'ACTIVITY'" type="warning">活动获取</el-tag>
-              <el-tag v-else-if="row.getType === 'INSIDE'" type="success">内购</el-tag>
-              <el-tag v-else>未知</el-tag>
-            </template>
-          </template>
-        </el-table-column>
-        <el-table-column label="会员优惠券状态" width="130">
-          <template #default="{ row }">
-            <template v-if="row">
-              <el-tag v-if="row.memberCouponStatus == 'NEW'" type="primary">已领取</el-tag>
-              <el-tag v-else-if="row.memberCouponStatus == 'USED'" type="success">已使用</el-tag>
-              <el-tag v-else-if="row.memberCouponStatus == 'EXPIRE'" type="danger">已过期</el-tag>
-              <el-tag v-else-if="row.memberCouponStatus == 'CLOSED'" type="info">已作废</el-tag>
-              <el-tag v-else type="danger">未知</el-tag>
-            </template>
-          </template>
-        </el-table-column>
-        <el-table-column label="优惠券类型" width="120">
-          <template #default="{ row }">
-            <template v-if="row">
-              <el-tag v-if="row.couponType === 'DISCOUNT'" type="warning">打折</el-tag>
-              <el-tag v-else-if="row.couponType === 'PRICE'" type="danger">减免现金</el-tag>
-              <el-tag v-else>未知</el-tag>
-            </template>
-          </template>
-        </el-table-column>
-        <el-table-column label="品类描述" width="120">
-          <template #default="{ row }">
-            <template v-if="row">
-              <el-tag v-if="row.scopeType == 'ALL'">全品类</el-tag>
-              <el-tag v-else-if="row.scopeType == 'PORTION_GOODS_CATEGORY'" type="warning">商品分类</el-tag>
-              <el-tag v-else-if="row.scopeType == 'PORTION_SHOP_CATEGORY'" type="danger">店铺分类</el-tag>
-              <el-tag v-else-if="row.scopeType == 'PORTION_GOODS'" type="danger">指定商品</el-tag>
-              <el-tag v-else type="danger">未知</el-tag>
-            </template>
-          </template>
-        </el-table-column>
-        <el-table-column label="有效时间" width="200">
-          <template #default="{ row }">
-            <template v-if="row">
-              <span v-if="row.getType === 'ACTIVITY' && row.rangeDayType === 'DYNAMICTIME'">长期有效</span>
-              <div v-else-if="row.startTime && row.endTime">
-                {{ row.startTime }}<br />{{ row.endTime }}
+            <div v-if="row" class="coupon-info-cell">
+              <div class="mgmt-cell-primary coupon-info-name" :title="row.couponName">
+                {{ row.couponName || "—" }}
               </div>
+              <div class="coupon-info-tags">
+                <el-tag size="small" effect="plain" type="info">
+                  {{ row.storeName === "platform" ? "平台" : row.storeName || "—" }}
+                </el-tag>
+                <el-tag size="small" effect="plain" :type="getTypeTag(row.getType)">
+                  {{ getTypeLabel(row.getType) }}
+                </el-tag>
+                <el-tag size="small" effect="plain" type="info">
+                  {{ scopeTypeLabel(row.scopeType) }}
+                </el-tag>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="面额 / 门槛" width="180" align="right">
+          <template #default="{ row }">
+            <div v-if="row" class="coupon-amount-cell">
+              <div class="mgmt-amount-strong mgmt-tabular">
+                <template v-if="row.couponType === 'PRICE'">¥{{ formatMoney(row.price) }}</template>
+                <template v-else-if="row.couponType === 'DISCOUNT'">{{ row.discount }} 折</template>
+                <template v-else>—</template>
+              </div>
+              <div class="mgmt-cell-sub mgmt-tabular">
+                {{ Number(row.consumeThreshold) > 0 ? `满 ¥${formatMoney(row.consumeThreshold)}` : "无门槛" }}
+                · {{ couponTypeLabel(row.couponType) }}
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="有效时间" width="206">
+          <template #default="{ row }">
+            <template v-if="row">
+              <span
+                v-if="row.getType === 'ACTIVITY' && row.rangeDayType === 'DYNAMICTIME'"
+                class="mgmt-cell-sub"
+              >
+                长期有效
+              </span>
+              <div v-else-if="row.startTime || row.endTime" class="mgmt-time-stack">
+                <span class="mgmt-time-line mgmt-tabular">
+                  <span class="mgmt-time-label">起</span>{{ row.startTime || "—" }}
+                </span>
+                <span class="mgmt-time-line is-sub mgmt-tabular">
+                  <span class="mgmt-time-label">止</span>{{ row.endTime || "—" }}
+                </span>
+              </div>
+              <span v-else class="mgmt-empty-dash">—</span>
             </template>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="状态" width="94" align="center">
+          <template #default="{ row }">
+            <el-tag
+              v-if="row"
+              size="small"
+              effect="light"
+              :type="memberStatusTag(row.memberCouponStatus)"
+            >
+              {{ memberStatusLabel(row.memberCouponStatus) }}
+            </el-tag>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -154,6 +194,7 @@ import { onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getCouponReceiveList } from "@/api/promotion";
 import { useAppStore } from "@/stores/app";
+import { formatInteger, formatMoney } from "@/utils/formatters";
 
 defineOptions({ name: "coupon-recevie" });
 
@@ -175,7 +216,10 @@ const searchForm = reactive({
   pageSize: 20,
   sort: "create_time",
   order: "desc",
+  couponName: "",
+  memberName: "",
   getType: "",
+  memberCouponStatus: "",
   couponId: route.query.couponId,
 });
 const selectList = ref([]);
@@ -205,6 +249,50 @@ watch(
   }
 );
 
+function getTypeLabel(type) {
+  if (type === "FREE") return "免费获取";
+  if (type === "ACTIVITY") return "活动获取";
+  if (type === "INSIDE") return "内购";
+  return "未知";
+}
+
+function getTypeTag(type) {
+  if (type === "FREE") return "primary";
+  if (type === "ACTIVITY") return "warning";
+  if (type === "INSIDE") return "success";
+  return "info";
+}
+
+function couponTypeLabel(type) {
+  if (type === "DISCOUNT") return "打折";
+  if (type === "PRICE") return "减免现金";
+  return "未知";
+}
+
+function scopeTypeLabel(scope) {
+  if (scope === "ALL") return "全品类";
+  if (scope === "PORTION_GOODS_CATEGORY") return "商品分类";
+  if (scope === "PORTION_SHOP_CATEGORY") return "店铺分类";
+  if (scope === "PORTION_GOODS") return "指定商品";
+  return "未知";
+}
+
+function memberStatusLabel(status) {
+  if (status === "NEW") return "已领取";
+  if (status === "USED") return "已使用";
+  if (status === "EXPIRE") return "已过期";
+  if (status === "CLOSED") return "已作废";
+  return "未知";
+}
+
+function memberStatusTag(status) {
+  if (status === "NEW") return "primary";
+  if (status === "USED") return "success";
+  if (status === "EXPIRE") return "warning";
+  if (status === "CLOSED") return "info";
+  return "danger";
+}
+
 function back() {
   appStore.removeTag("coupon-receive");
   router.go(-1);
@@ -229,7 +317,20 @@ function changePageSize() {
 
 function handleSearch() {
   searchForm.pageNumber = 1;
-  searchForm.pageSize = 20;
+  getDataList();
+}
+
+/** 重置筛选条件并重新查询（保留当前优惠券 ID 上下文）。 */
+function handleReset() {
+  searchForm.couponName = "";
+  searchForm.memberName = "";
+  searchForm.getType = "";
+  searchForm.memberCouponStatus = "";
+  searchForm.startTime = null;
+  searchForm.endTime = null;
+  searchForm.pageNumber = 1;
+  searchForm.couponId = route.query.couponId;
+  selectDate.value = [];
   getDataList();
 }
 
@@ -248,16 +349,77 @@ function getDataList() {
     searchForm.startTime = null;
     searchForm.endTime = null;
   }
-  getCouponReceiveList(searchForm).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      data.value = res.result.records;
-      total.value = res.result.total;
-    }
-  });
+  getCouponReceiveList(searchForm)
+    .then((res) => {
+      if (res && res.success) {
+        data.value = res.result.records || [];
+        total.value = res.result.total || 0;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 onMounted(() => {
   init();
 });
 </script>
+
+<style lang="scss" scoped>
+.subpage-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.subpage-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.subpage-header-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.subpage-header-id {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.receive-table-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.coupon-info-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coupon-info-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coupon-info-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.coupon-amount-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+</style>

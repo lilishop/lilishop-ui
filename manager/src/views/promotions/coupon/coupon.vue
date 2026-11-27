@@ -1,148 +1,189 @@
 <template>
-  <div class="search">
-    <el-card>
+  <div class="search coupon-list-page">
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="90px"
-        class="search-form mb_10"
+        label-width="84px"
+        class="search-form"
+        @submit.prevent
         @keyup.enter="handleSearch"
       >
-        <el-form-item label="优惠券名称" prop="couponName">
-          <el-input
-            v-model="searchForm.couponName"
-            placeholder="请输入优惠券名称"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="获取方式" prop="getType">
-          <el-select
-            v-model="searchForm.getType"
-            placeholder="请选择"
-            :clearable="!isGetTypeFilterLocked"
-            :disabled="isGetTypeFilterLocked"
-            teleported
-            popper-class="coupon-filter-popper"
-            style="width: 240px"
-          >
-            <el-option
-              v-for="item in getTypeFilterOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="活动状态" prop="promotionStatus">
-          <el-select
-            v-model="searchForm.promotionStatus"
-            placeholder="请选择"
-            :clearable="!isPromotionStatusFilterLocked"
-            :disabled="isPromotionStatusFilterLocked"
-            teleported
-            popper-class="coupon-filter-popper"
-            style="width: 240px"
-          >
-            <el-option
-              v-for="item in promotionStatusFilterOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="活动时间">
-          <el-date-picker
-            v-model="selectDate"
-            type="daterange"
-            clearable
-            teleported
-            popper-class="coupon-filter-popper"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="8">
+            <el-form-item label="优惠券名称" prop="couponName">
+              <el-input
+                v-model="searchForm.couponName"
+                placeholder="请输入优惠券名称"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="8">
+            <el-form-item label="获取方式" prop="getType">
+              <el-select
+                v-model="searchForm.getType"
+                placeholder="全部方式"
+                :clearable="!isGetTypeFilterLocked"
+                :disabled="isGetTypeFilterLocked"
+                teleported
+                popper-class="coupon-filter-popper"
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="item in getTypeFilterOptions"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="8">
+            <el-form-item label="活动状态" prop="promotionStatus">
+              <el-select
+                v-model="searchForm.promotionStatus"
+                placeholder="全部状态"
+                :clearable="!isPromotionStatusFilterLocked"
+                :disabled="isPromotionStatusFilterLocked"
+                teleported
+                popper-class="coupon-filter-popper"
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="item in promotionStatusFilterOptions"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="12" :lg="12">
+            <el-form-item label="活动时间">
+              <el-date-picker
+                v-model="selectDate"
+                type="daterange"
+                clearable
+                teleported
+                popper-class="coupon-filter-popper"
+                range-separator="至"
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="12" :lg="12" class="mgmt-filter-actions">
+            <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+            <el-button @click="handleReset">重置</el-button>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card>
+    <el-card shadow="never" class="mt_10">
       <list-action-bar v-if="getType !== 'ACTIVITY'">
         <el-button type="primary" @click="add">添加优惠券</el-button>
-        <el-button class="activity-coupon-button" @click="addActivityCoupon">添加活动优惠券</el-button>
-        <el-button @click="delAll">批量关闭</el-button>
-        <el-button type="warning" @click="receivePage()">优惠券领取记录</el-button>
+        <el-button plain @click="addActivityCoupon">添加活动优惠券</el-button>
+        <el-button plain :disabled="selectCount === 0" @click="delAll">批量关闭</el-button>
+        <el-button plain @click="receivePage()">优惠券领取记录</el-button>
+        <template #right>
+          <span class="mgmt-total-count">
+            <template v-if="selectCount > 0">
+              已选 <span class="mgmt-total-num">{{ selectCount }}</span> 张 ·
+            </template>
+            共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 张优惠券
+          </span>
+        </template>
       </list-action-bar>
+      <div v-else class="coupon-picker-summary">
+        <span class="mgmt-total-count">
+          <template v-if="selectCount > 0">
+            已选 <span class="mgmt-total-num">{{ selectCount }}</span> 张 ·
+          </template>
+          共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 张优惠券
+        </span>
+      </div>
 
       <el-table
         ref="table"
         v-loading="loading"
         border
+        stripe
         :data="data"
+        empty-text="暂无优惠券数据"
         style="width: 100%"
         row-key="id"
         @selection-change="changeSelect"
       >
-        <el-table-column type="selection" width="52" align="center" />
-        <el-table-column prop="couponName" label="优惠券名称" min-width="180" show-overflow-tooltip />
-        <el-table-column label="面额/折扣" width="150">
+        <el-table-column type="selection" width="46" align="center" />
+        <el-table-column label="优惠券信息" min-width="200">
           <template #default="{ row }">
-            <span v-if="row">
-              <span v-if="row.couponType === 'PRICE'" :style="{ color: $mainColor }">
-                {{ $filters.unitPrice(row.price, "￥") }}</span>
-              <span v-else>{{ row.couponDiscount }}折</span>
-            </span>
+            <div v-if="row" class="mgmt-cell-stack">
+              <span class="mgmt-cell-primary coupon-name-text" :title="row.couponName">
+                {{ row.couponName || "—" }}
+              </span>
+              <div class="coupon-meta-tags">
+                <el-tag size="small" effect="plain" :type="getTypeTagType(row.getType)">
+                  {{ getTypeText(row.getType) }}
+                </el-tag>
+                <el-tag size="small" effect="plain" :type="scopeTypeTagType(row.scopeType)">
+                  {{ scopeTypeText(row.scopeType) }}
+                </el-tag>
+              </div>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="已领取数量/总数量" width="180">
+        <el-table-column label="面额 / 类型" width="116" align="right">
           <template #default="{ row }">
-            <span v-if="row">
-              {{ row.receivedNum }}/{{ row.publishNum === 0 ? "不限制" : row.publishNum }}</span>
+            <div v-if="row" class="mgmt-cell-stack coupon-value-cell">
+              <span
+                v-if="row.couponType === 'PRICE'"
+                class="coupon-amount mgmt-tabular"
+                :style="{ color: $mainColor }"
+              >
+                ¥{{ formatMoney(row.price) }}
+              </span>
+              <span v-else class="coupon-amount mgmt-tabular" :style="{ color: $mainColor }">
+                {{ row.couponDiscount }}折
+              </span>
+              <span class="mgmt-cell-secondary">{{ couponTypeText(row) }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="已被使用的数量/已领取数量" width="200">
+        <el-table-column label="领用数据" width="142">
           <template #default="{ row }">
-            <span v-if="row">{{ row.usedNum }}/{{ row.receivedNum }}</span>
+            <div v-if="row" class="mgmt-time-stack">
+              <span class="mgmt-time-line mgmt-tabular">
+                <span class="mgmt-time-label">领取</span>
+                {{ formatInteger(row.receivedNum ?? 0) }} / {{ row.publishNum === 0 ? "不限" : formatInteger(row.publishNum) }}
+              </span>
+              <span class="mgmt-time-line is-sub mgmt-tabular">
+                <span class="mgmt-time-label">使用</span>
+                {{ formatInteger(row.usedNum ?? 0) }} / {{ formatInteger(row.receivedNum ?? 0) }}
+              </span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="获取方式" width="120">
+        <el-table-column label="活动时间" width="176">
           <template #default="{ row }">
-            <el-tag v-if="row" :type="getTypeTagType(row.getType)">{{ getTypeText(row.getType) }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="优惠券类型" width="120">
-          <template #default="{ row }">
-            <el-tag v-if="row" :type="couponTypeTagType(row.couponType)">
-              {{ couponTypeText(row) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="品类描述" width="120">
-          <template #default="{ row }">
-            <el-tag v-if="row" :type="scopeTypeTagType(row.scopeType)">
-              {{ scopeTypeText(row.scopeType) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="活动时间" width="200">
-          <template #default="{ row }">
-            <div v-if="row" class="activity-time" v-html="formatActivityTime(row)"></div>
+            <div v-if="row" class="activity-time mgmt-tabular" v-html="formatActivityTime(row)"></div>
           </template>
         </el-table-column>
         <el-table-column
           v-if="showStatusColumn"
           label="状态"
-          width="100"
+          width="84"
           align="center"
-          fixed="right"
         >
           <template #default="{ row }">
-            <el-tag v-if="row" :type="promotionStatusTagType(row.promotionStatus)">
+            <el-tag
+              v-if="row"
+              size="small"
+              effect="light"
+              :type="promotionStatusTagType(row.promotionStatus)"
+            >
               {{ promotionStatusText(row.promotionStatus) }}
             </el-tag>
           </template>
@@ -150,41 +191,46 @@
         <el-table-column
           v-if="showActionColumn"
           label="操作"
-          width="250"
-          align="center"
+          width="174"
+          align="right"
           fixed="right"
         >
           <template #default="{ row }">
-            <template v-if="row">
-              <a
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button
                 v-if="row.promotionStatus === 'CLOSE' || row.promotionStatus === 'NEW'"
-                class="link-text"
+                link
+                type="primary"
+                class="mgmt-action-link"
                 @click="see(row)"
               >
                 编辑
-              </a>
-              <a v-else class="link-text" @click="see(row, 'onlyView')">查看</a>
-              <span
-                v-if="row.promotionStatus === 'START' || row.promotionStatus === 'NEW'"
-                class="op-split"
+              </el-button>
+              <el-button
+                v-else
+                link
+                type="primary"
+                class="mgmt-action-link"
+                @click="see(row, 'onlyView')"
               >
-                |
-              </span>
-              <a
-                v-if="row.promotionStatus === 'START' || row.promotionStatus === 'NEW'"
-                class="link-text"
-                @click="close(row)"
-              >
-                关闭
-              </a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="receivePage(row.id)">领取记录</a>
-            </template>
+                查看
+              </el-button>
+              <template v-if="row.promotionStatus === 'START' || row.promotionStatus === 'NEW'">
+                <span class="mgmt-op-split" aria-hidden="true">|</span>
+                <el-button link type="warning" class="mgmt-action-link" @click="close(row)">
+                  关闭
+                </el-button>
+              </template>
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
+              <el-button link type="primary" class="mgmt-action-link" @click="receivePage(row.id)">
+                领取记录
+              </el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -210,6 +256,7 @@ import {
   deletePlatformCoupon,
 } from "@/api/promotion";
 import { formatPromotionCouponValidityHtml } from "@/utils/promotions";
+import { formatInteger, formatMoney } from "@/utils/formatters";
 import { Message, Modal } from "@/utils/message";
 
 defineOptions({ name: "coupon" });
@@ -360,19 +407,12 @@ function getTypeTagType(type) {
     INSIDE: "success",
     IGAME: "success",
   };
-  return map[type] || "";
+  return map[type] || "info";
 }
 function couponTypeText(row) {
   if (row.couponType === "DISCOUNT") return "满折优惠券";
   if (row.couponType === "PRICE") return Number(row.consumeThreshold) === 0 ? "立减优惠券" : "满减优惠券";
   return "未知";
-}
-function couponTypeTagType(type) {
-  const map = {
-    DISCOUNT: "primary",
-    PRICE: "info",
-  };
-  return map[type] || "";
 }
 function isSameSelection(next, current) {
   const a = next || [];
@@ -422,7 +462,6 @@ function init() {
 function add() {
   router.push({ name: "add-platform-coupon" });
 }
-
 function addActivityCoupon() {
   router.push({ name: "add-platform-coupon", query: { getType: "ACTIVITY" } });
 }
@@ -437,7 +476,14 @@ function changePageSize(v) {
 }
 function handleSearch() {
   searchForm.value.pageNumber = 1;
-  searchForm.value.pageSize = 20;
+  getDataList();
+}
+function handleReset() {
+  searchForm.value.couponName = "";
+  searchForm.value.getType = props.getType || "";
+  searchForm.value.promotionStatus = props.promotionStatus || "";
+  selectDate.value = [];
+  searchForm.value.pageNumber = 1;
   getDataList();
 }
 function clearSelectAll() {
@@ -563,38 +609,39 @@ onMounted(() => {
 defineExpose({ check, getSelection, clearSelectAll });
 </script>
 
-<style scoped>
-.activity-coupon-button {
-  --el-button-text-color: #b35c12;
-  --el-button-bg-color: #fff7ed;
-  --el-button-border-color: #fed7aa;
-  --el-button-hover-text-color: #9a4b0b;
-  --el-button-hover-bg-color: #ffedd5;
-  --el-button-hover-border-color: #fdba74;
-  --el-button-active-text-color: #9a4b0b;
-  --el-button-active-bg-color: #fed7aa;
-  --el-button-active-border-color: #fb923c;
-  font-weight: 500;
-}
-
-.link-text {
-  color: #409eff;
-  cursor: pointer;
-  text-decoration: none;
-}
-.op-split {
-  margin: 0 8px;
-  color: #dcdee2;
-}
-.activity-time {
-  line-height: 1.5;
-  word-break: break-all;
-}
-.mb_10 {
+<style lang="scss" scoped>
+.coupon-picker-summary {
+  display: flex;
+  justify-content: flex-end;
   margin-bottom: 10px;
 }
-.mt_10 {
-  margin-top: 10px;
+
+.coupon-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coupon-meta-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.coupon-value-cell {
+  align-items: flex-end;
+}
+
+.coupon-amount {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.activity-time {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--el-text-color-regular);
+  word-break: break-all;
 }
 </style>
 

@@ -1,118 +1,145 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="100px"
-        class="search-form mb_10"
+        label-width="84px"
+        @submit.prevent
         @keyup.enter="handleSearch"
       >
-        <el-form-item label="礼品卡名称" prop="giftCardName">
-          <el-input
-            v-model="searchForm.giftCardName"
-            placeholder="模糊搜索礼品卡名称"
-            clearable
-            style="width: 260px"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="10" :lg="8">
+            <el-form-item label="礼品卡名称" prop="giftCardName">
+              <el-input
+                v-model="searchForm.giftCardName"
+                placeholder="模糊搜索礼品卡名称"
+                clearable
+                @clear="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="14" :lg="16" class="mgmt-filter-actions">
+            <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+            <el-button @click="handleReset">重置</el-button>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card>
-      <div class="operation padding-row">
+    <el-card shadow="never" class="mt_10">
+      <list-action-bar>
         <el-button type="primary" @click="addActivity('PICKUP')">添加提货卡</el-button>
-        <el-button type="primary" @click="addActivity('CASH')">添加现金卡</el-button>
-      </div>
+        <el-button type="primary" plain @click="addActivity('CASH')">添加现金卡</el-button>
+        <template #right>
+          <span class="mgmt-total-count">
+            共 <span class="mgmt-total-num">{{ fmtInt(total) }}</span> 种礼品卡
+          </span>
+        </template>
+      </list-action-bar>
 
       <el-table
         ref="table"
         v-loading="loading"
         border
+        stripe
+        row-key="id"
+        empty-text="暂无礼品卡"
         :data="data"
         style="width: 100%"
       >
-        <el-table-column prop="giftCardName" label="礼品卡名称" min-width="100" show-overflow-tooltip />
-        <el-table-column label="礼品卡类型" width="120">
+        <el-table-column label="礼品卡信息" min-width="200">
           <template #default="{ row }">
-            <span v-if="row">{{ cardTypeText(row.cardType) }}</span>
+            <div v-if="row" class="mgmt-cell-stack">
+              <span class="mgmt-cell-primary card-name-text" :title="row.giftCardName">
+                {{ row.giftCardName || "—" }}
+              </span>
+              <div>
+                <el-tag size="small" effect="plain" :type="row.cardType === 'PICKUP' ? 'warning' : 'primary'">
+                  {{ cardTypeText(row.cardType) }}
+                </el-tag>
+              </div>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="面值" width="120" align="right">
+        <el-table-column label="面值 / 兑换" width="110" align="right">
           <template #default="{ row }">
             <span v-if="row">
               <span
                 v-if="row.cardType !== 'PICKUP' && row.faceValue != null && row.faceValue !== ''"
+                class="mgmt-tabular card-face-val"
                 :style="{ color: $mainColor }"
               >
-                {{ $filters.unitPrice(row.faceValue, "￥") }}</span>
-              <span v-else-if="row.cardType === 'PICKUP'">兑换 {{ row.pickupCount }} 种</span>
-              <span v-else>-</span>
+                {{ $filters.unitPrice(row.faceValue, "¥") }}
+              </span>
+              <span v-else-if="row.cardType === 'PICKUP'" class="mgmt-tabular">
+                兑换 {{ row.pickupCount }} 种
+              </span>
+              <span v-else class="mgmt-empty-dash">—</span>
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="有效期" width="180">
+        <el-table-column label="库存统计" width="146">
           <template #default="{ row }">
-            <span v-if="row">{{ formatValidity(row) }}</span>
+            <div v-if="row" class="mgmt-time-stack">
+              <span class="mgmt-time-line mgmt-tabular">
+                <span class="mgmt-time-label">余/总</span>
+                {{ fmtInt(row.remainingStock) }} / {{ fmtInt(row.stockTotal) }}
+              </span>
+              <span class="mgmt-time-line is-sub mgmt-tabular">
+                <span class="mgmt-time-label">制/发</span>
+                {{ fmtInt(row.producedQuantity) }} / {{ fmtInt(row.issuedCardQuantity) }}
+              </span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="总库存" width="100" align="center">
+        <el-table-column label="有效期 / 创建" width="184">
           <template #default="{ row }">
-            <span v-if="row">{{ fmtInt(row.stockTotal) }}</span>
+            <div v-if="row" class="mgmt-time-stack">
+              <span class="mgmt-time-line mgmt-tabular" :title="formatValidity(row)">
+                {{ formatValidity(row) }}
+              </span>
+              <span class="mgmt-time-line is-sub mgmt-tabular">
+                {{ row.createTime || "—" }}
+              </span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="批量制卡数" width="110" align="center">
-          <template #default="{ row }">
-            <span v-if="row">{{ fmtInt(row.producedQuantity) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="批量发卡数" width="110" align="center">
-          <template #default="{ row }">
-            <span v-if="row">{{ fmtInt(row.issuedCardQuantity) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="剩余库存" width="100" align="center">
-          <template #default="{ row }">
-            <span v-if="row">{{ fmtInt(row.remainingStock) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column label="状态" width="76" align="center">
           <template #default="{ row }">
             <template v-if="row">
-              <el-tag v-if="isFixedValidityExpired(row)" type="danger">已过期</el-tag>
-              <el-tag v-else type="success">正常</el-tag>
+              <el-tag v-if="isFixedValidityExpired(row)" size="small" effect="light" type="danger">已过期</el-tag>
+              <el-tag v-else size="small" effect="light" type="success">正常</el-tag>
             </template>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="170" />
-        <el-table-column label="操作" align="right" width="380" fixed="right">
+        <el-table-column label="操作" align="right" width="176" fixed="right">
           <template #default="{ row }">
-            <template v-if="row">
-              <template v-if="canEdit(row)">
-                <a class="link-text" @click.prevent="goEdit(row)">编辑</a>
-                <span class="op-split">|</span>
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="goView(row)">查看</el-button>
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
+              <el-button link type="primary" class="mgmt-action-link" @click="goRecords(row)">记录</el-button>
+              <template v-if="hasMoreActions(row)">
+                <span class="mgmt-op-split" aria-hidden="true">|</span>
+                <el-dropdown trigger="click" @command="(cmd) => handleMoreCommand(cmd, row)">
+                  <el-button link type="primary" class="mgmt-action-link more-dropdown-btn">
+                    更多<el-icon class="more-dropdown-icon"><ArrowDown /></el-icon>
+                  </el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item v-if="canEdit(row)" command="edit">编辑</el-dropdown-item>
+                      <el-dropdown-item v-if="canBatchCreate(row)" command="batchCreate">批量制卡</el-dropdown-item>
+                      <el-dropdown-item v-if="canBatchIssue(row)" command="batchIssue">批量发卡</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </template>
-              <a class="link-text" @click.prevent="goView(row)">查看</a>
-              <template v-if="canBatchCreate(row)">
-                <span class="op-split">|</span>
-                <a class="link-text" @click.prevent="openBatchCreate(row)">批量制卡</a>
-              </template>
-              <template v-if="canBatchIssue(row)">
-                <span class="op-split">|</span>
-                <a class="link-text" @click.prevent="openBatchIssue(row)">批量发卡</a>
-              </template>
-              <span class="op-split">|</span>
-              <a class="link-text" @click.prevent="goRecords(row)">查看记录</a>
-            </template>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -130,6 +157,8 @@
       v-model="batchCreateVisible"
       title="批量制卡"
       width="520px"
+      append-to-body
+      align-center
       :close-on-click-modal="false"
       destroy-on-close
       @closed="onBatchCreateClosed"
@@ -182,6 +211,8 @@
       v-model="batchIssueVisible"
       title="批量发卡"
       width="560px"
+      append-to-body
+      align-center
       :close-on-click-modal="false"
       destroy-on-close
       @closed="onBatchIssueClosed"
@@ -230,6 +261,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
+import ListActionBar from "@/components/list-action-bar.vue";
 import {
   getGiftCardCashActivityPage,
   giftCardCashBatchCreate,
@@ -237,6 +269,7 @@ import {
   giftCardCashIssueImportByActivity,
 } from "@/api/promotion";
 import { Message } from "@/utils/message";
+import { ArrowDown } from "@element-plus/icons-vue";
 
 defineOptions({ name: "GiftCardCashActivity" });
 
@@ -605,7 +638,20 @@ function changePageSize() {
   searchForm.pageNumber = 1;
   getDataList();
 }
+function hasMoreActions(row) {
+  return canEdit(row) || canBatchCreate(row) || canBatchIssue(row);
+}
+function handleMoreCommand(command, row) {
+  if (command === "edit") goEdit(row);
+  else if (command === "batchCreate") openBatchCreate(row);
+  else if (command === "batchIssue") openBatchIssue(row);
+}
 function handleSearch() {
+  searchForm.pageNumber = 1;
+  getDataList();
+}
+function handleReset() {
+  searchForm.giftCardName = "";
   searchForm.pageNumber = 1;
   getDataList();
 }
