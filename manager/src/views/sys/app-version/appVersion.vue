@@ -1,57 +1,79 @@
 <template>
-  <div class="search">
-    <el-card>
+  <div class="mgmt-page">
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
         inline
         label-width="70px"
-        class="search-form"
+        class="mgmt-filter-form"
         @keyup.enter="handleSearch"
       >
-        <el-form-item label="系统类型" prop="orderSn">
-          <el-select v-model="searchForm.type" placeholder="请选择系统类型" clearable style="width: 240px">
+        <el-form-item label="系统类型" prop="type">
+          <el-select v-model="searchForm.type" placeholder="请选择系统类型" clearable style="width: 220px">
             <el-option label="苹果" value="IOS" />
             <el-option label="安卓" value="ANDROID" />
           </el-select>
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="mgmt-filter-actions">
           <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
-    <el-card>
-      <el-button class="mt_10 mb_10" type="primary" @click="addAppVersion">添加</el-button>
+    <el-card shadow="never" class="mgmt-table-card mt_10">
+      <ListActionBar>
+        <el-button type="primary" @click="addAppVersion">添加版本</el-button>
+        <template #right>
+          <span class="mgmt-total-count">共 {{ formatInteger(total) }} 个版本</span>
+        </template>
+      </ListActionBar>
 
-      <el-table ref="table" v-loading="loading" border :data="data" style="width: 100%">
-        <el-table-column prop="versionName" label="版本名称" min-width="100" />
-        <el-table-column prop="version" label="版本号" min-width="120" />
-        <el-table-column label="强制更新" width="100">
+      <el-table ref="table" v-loading="loading" border stripe empty-text="暂无版本数据" :data="data" style="width: 100%">
+        <el-table-column prop="versionName" label="版本名称" min-width="140" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row">{{ row.forceUpdate == 0 ? "非强制" : "强制" }}</span>
+            <span v-if="row" class="mgmt-cell-title">{{ row.versionName || "—" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="类型" min-width="80">
+        <el-table-column prop="version" label="版本号" min-width="120">
           <template #default="{ row }">
-            <span v-if="row">{{ row.type == "IOS" ? "苹果" : "安卓" }}</span>
+            <span v-if="row" class="mgmt-tabular">{{ row.version || "—" }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="versionUpdateDate" label="更新时间" min-width="120" sortable />
-        <el-table-column label="操作" width="230" align="center" fixed="right">
+        <el-table-column label="强制更新" width="100" align="center">
           <template #default="{ row }">
-            <div v-if="row" class="ops">
-              <a class="link-text" @click="detail(row)">查看</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="editAppVersion(row)">修改</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
+            <el-tag v-if="row" size="small" effect="light" :type="row.forceUpdate == 0 ? 'info' : 'warning'">
+              {{ row.forceUpdate == 0 ? "非强制" : "强制" }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="类型" width="90" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row" size="small" effect="light" :type="row.type == 'IOS' ? 'primary' : 'success'">
+              {{ row.type == "IOS" ? "苹果" : "安卓" }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="versionUpdateDate" label="更新时间" width="170" align="center" sortable>
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.versionUpdateDate || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="170" align="right" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="detail(row)">查看</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="primary" class="mgmt-action-link" @click="editAppVersion(row)">修改</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
             </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -133,7 +155,7 @@
       </template>
     </el-drawer>
 
-    <el-dialog v-model="queryModalVisible" :title="queryModalTitle" width="700px">
+    <el-dialog v-model="queryModalVisible" :title="queryModalTitle" width="700px" append-to-body align-center destroy-on-close>
       <el-form label-width="100px">
         <div class="div-version">
           <el-form-item label="版本名称:">{{ form.versionName }}</el-form-item>
@@ -169,6 +191,8 @@ import { ref, reactive, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { unixToDate } from "@/utils/filters";
 import * as API_Setting from "@/api/setting";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger } from "@/utils/formatters";
 
 defineOptions({ name: "appVersion" });
 
@@ -221,6 +245,12 @@ function changePageSize() {
 }
 
 function handleSearch() {
+  searchForm.pageNumber = 1;
+  getData();
+}
+
+function handleReset() {
+  searchForm.type = "";
   searchForm.pageNumber = 1;
   getData();
 }

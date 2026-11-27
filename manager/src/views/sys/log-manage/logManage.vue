@@ -1,12 +1,19 @@
 <template>
-  <div class="search">
-    <el-card>
-      <el-form ref="searchFormRef" :model="searchForm" inline label-width="70px" class="search-form" @keyup.enter="handleSearch">
+  <div class="mgmt-page">
+    <el-card shadow="never" class="mgmt-filter-card">
+      <el-form
+        ref="searchFormRef"
+        :model="searchForm"
+        inline
+        label-width="70px"
+        class="mgmt-filter-form"
+        @keyup.enter="handleSearch"
+      >
         <el-form-item label="搜索日志" prop="searchKey">
-          <el-input v-model="searchForm.searchKey" placeholder="请输入搜索日志内容" clearable style="width: 240px" />
+          <el-input v-model="searchForm.searchKey" placeholder="请输入搜索日志内容" clearable style="width: 210px" />
         </el-form-item>
         <el-form-item label="操作人" prop="operatorName">
-          <el-input v-model="searchForm.operatorName" placeholder="请输入操作人" clearable style="width: 240px" />
+          <el-input v-model="searchForm.operatorName" placeholder="请输入操作人" clearable style="width: 180px" />
         </el-form-item>
         <el-form-item label="创建时间">
           <el-date-picker
@@ -20,37 +27,83 @@
             @change="selectDateRange"
           />
         </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+        <el-form-item class="mgmt-filter-actions">
+          <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
-    <el-card>
+    <el-card shadow="never" class="mgmt-table-card mt_10">
+      <div class="log-table-header">
+        <span class="mgmt-total-count">共 {{ formatInteger(total) }} 条操作日志</span>
+      </div>
+
       <el-table
         v-loading="loading"
         border
+        stripe
+        empty-text="暂无操作日志"
         :data="data"
         ref="tableRef"
         style="width: 100%"
       >
-        <el-table-column prop="name" label="操作名称" min-width="100" fixed="left" show-overflow-tooltip />
-        <el-table-column prop="customerLog" label="日志内容" min-width="120" fixed="left" show-overflow-tooltip />
-        <el-table-column prop="username" label="操作用户" width="115" />
-        <el-table-column prop="ip" label="IP" width="150" />
-        <el-table-column prop="ipInfo" label="IP信息" width="150" show-overflow-tooltip />
-        <el-table-column prop="requestUrl" label="请求路径" width="150" show-overflow-tooltip />
-        <el-table-column prop="requestType" label="请求类型" width="130" align="center" />
-        <el-table-column prop="requestParam" label="请求参数" min-width="100" show-overflow-tooltip />
-        <el-table-column prop="costTime" label="耗时-毫秒" width="140" align="center" />
-        <el-table-column label="操作时间" width="170" align="center">
+        <el-table-column prop="name" label="操作名称" width="112" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row">{{ unixToDate(row.createTime / 1000) }}</span>
+            <span v-if="row" class="mgmt-cell-title">{{ row.name || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="customerLog" label="日志内容" min-width="145" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.customerLog || "—" }}</template>
+        </el-table-column>
+        <el-table-column prop="username" label="操作用户" width="80" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.username || "—" }}</template>
+        </el-table-column>
+        <el-table-column label="IP / 归属地" width="130">
+          <template #default="{ row }">
+            <div v-if="row" class="log-stack">
+              <span class="mgmt-tabular">{{ row.ip || "—" }}</span>
+              <span
+                v-if="row.ipInfo && String(row.ipInfo).trim()"
+                class="mgmt-cell-sub text-ellipsis"
+                :title="row.ipInfo"
+              >
+                {{ row.ipInfo }}
+              </span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="请求接口" min-width="220">
+          <template #default="{ row }">
+            <div v-if="row" class="log-req-cell">
+              <el-tag v-if="row.requestType" size="small" effect="light" :type="methodTagType(row.requestType)">
+                {{ row.requestType }}
+              </el-tag>
+              <span class="mgmt-tabular text-ellipsis" :title="row.requestUrl">{{ row.requestUrl || "—" }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="requestParam" label="请求参数" min-width="115" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.requestParam || "—" }}</template>
+        </el-table-column>
+        <el-table-column prop="costTime" label="耗时 (ms)" width="92" align="right">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular">{{ row.costTime ?? 0 }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作时间" width="164" align="center">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ unixToDate(row.createTime / 1000) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="64" align="right">
+          <template #default="{ row }">
+            <el-button type="primary" link size="small" @click="openDetail(row)">详情</el-button>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -63,19 +116,81 @@
         />
       </div>
     </el-card>
+
+    <el-drawer
+      v-model="detailVisible"
+      title="操作日志详情"
+      direction="rtl"
+      size="560px"
+      append-to-body
+      destroy-on-close
+    >
+      <template v-if="currentLog">
+        <el-descriptions :column="2" border size="small" class="log-detail-desc">
+          <el-descriptions-item label="操作名称">{{ currentLog.name || "—" }}</el-descriptions-item>
+          <el-descriptions-item label="操作用户">{{ currentLog.username || "—" }}</el-descriptions-item>
+          <el-descriptions-item label="操作时间">
+            <span class="mgmt-tabular">{{ unixToDate(currentLog.createTime / 1000) }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="请求耗时">
+            <span class="mgmt-tabular">{{ currentLog.costTime ?? 0 }} ms</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="IP / 归属地">
+            <span class="mgmt-tabular">{{ currentLog.ip || "—" }}</span>
+            <span v-if="currentLog.ipInfo && String(currentLog.ipInfo).trim()" class="mgmt-cell-sub ml_6">
+              {{ currentLog.ipInfo }}
+            </span>
+          </el-descriptions-item>
+          <el-descriptions-item label="请求方式">
+            <el-tag v-if="currentLog.requestType" size="small" effect="light" :type="methodTagType(currentLog.requestType)">
+              {{ currentLog.requestType }}
+            </el-tag>
+            <span v-else>—</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="请求接口" :span="2">
+            <span class="mgmt-tabular log-break-all">{{ currentLog.requestUrl || "—" }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="日志内容" :span="2">
+            <span class="log-break-all">{{ currentLog.customerLog || "—" }}</span>
+          </el-descriptions-item>
+        </el-descriptions>
+
+        <div class="log-param-section">
+          <div class="log-param-header">
+            <span class="log-param-title">请求参数</span>
+            <el-button
+              v-if="currentLog.requestParam"
+              type="primary"
+              link
+              size="small"
+              @click="copyRequestParam"
+            >
+              复制参数
+            </el-button>
+          </div>
+          <pre class="log-param-pre">{{ formattedRequestParam }}</pre>
+        </div>
+      </template>
+      <template #footer>
+        <el-button @click="detailVisible = false">关闭</el-button>
+      </template>
+    </el-drawer>
   </div>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { unixToDate } from "@/utils/filters";
 import { getLogListData } from "@/api/index";
+import { formatInteger } from "@/utils/formatters";
 
 defineOptions({ name: "log-manage" });
 
 const loading = ref(true);
 const selectDate = ref(null);
+const detailVisible = ref(false);
+const currentLog = ref(null);
 const searchForm = reactive({
   type: 1,
   searchKey: "",
@@ -93,6 +208,53 @@ const total = ref(0);
 // 模板 ref：searchForm 与 reactive 数据同名，改名避免互相覆盖；table 未被 script 使用，仅为保留模板 ref 声明
 const searchFormRef = ref(null);
 const tableRef = ref(null);
+
+const formattedRequestParam = computed(() => {
+  const raw = currentLog.value?.requestParam;
+  if (!raw) return "—";
+  if (typeof raw === "object") {
+    return JSON.stringify(raw, null, 2);
+  }
+  try {
+    return JSON.stringify(JSON.parse(raw), null, 2);
+  } catch {
+    return String(raw);
+  }
+});
+
+function openDetail(row) {
+  currentLog.value = row;
+  detailVisible.value = true;
+}
+
+async function copyRequestParam() {
+  const text = formattedRequestParam.value;
+  if (!text || text === "—") return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+    }
+    ElMessage.success("已复制请求参数");
+  } catch {
+    ElMessage.warning("复制失败，请手动复制");
+  }
+}
+
+function methodTagType(method) {
+  if (method === "POST") return "primary";
+  if (method === "PUT") return "warning";
+  if (method === "DELETE") return "danger";
+  return "info";
+}
 
 function init() {
   getLogList();
@@ -123,22 +285,105 @@ function handleSearch() {
   }
   getLogList();
 }
+function handleReset() {
+  searchForm.searchKey = "";
+  searchForm.operatorName = "";
+  searchForm.startDate = "";
+  searchForm.endDate = "";
+  selectDate.value = null;
+  searchForm.pageNumber = 1;
+  getLogList();
+}
 function getLogList() {
   loading.value = true;
-  getLogListData(searchForm).then((res) => {
-    loading.value = false;
-    if (res && res.success) {
-      data.value = res.result.records;
-      total.value = res.result.total;
-    } else {
-      data.value = [];
-      total.value = 0;
-      ElMessage.error((res && res.message) || "日志查询失败");
-    }
-  });
+  getLogListData(searchForm)
+    .then((res) => {
+      if (res && res.success) {
+        data.value = res.result.records || [];
+        total.value = res.result.total || 0;
+      } else {
+        data.value = [];
+        total.value = 0;
+        ElMessage.error((res && res.message) || "日志查询失败");
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 onMounted(() => {
   init();
 });
 </script>
+
+<style scoped lang="scss">
+.log-table-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.log-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.log-req-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml_6 {
+  margin-left: 6px;
+}
+
+.log-break-all {
+  word-break: break-all;
+}
+
+.log-param-section {
+  margin-top: 14px;
+}
+
+.log-param-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.log-param-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.log-param-pre {
+  margin: 0;
+  padding: 10px 12px;
+  min-height: 120px;
+  max-height: calc(100vh - 380px);
+  overflow: auto;
+  border-radius: 4px;
+  border: 1px solid var(--el-border-color-lighter);
+  background-color: var(--el-fill-color-light);
+  color: var(--el-text-color-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+</style>

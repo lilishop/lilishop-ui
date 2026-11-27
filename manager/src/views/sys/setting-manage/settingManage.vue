@@ -1,22 +1,24 @@
 
 <template>
-  <el-card v-if="show">
-    <el-tabs v-model="selected" @tab-change="clickTab">
-      <el-tab-pane
-        v-for="(tabItem, tabIndex) in tabWay"
-        :key="tabIndex"
-        :label="tabItem.name"
-        :name="tabItem.type"
-      >
-        <component
-          v-if="settingData && selected === tabItem.type"
-          :is="templateSetting[tabItem.type]"
-          :res="settingData"
-          :type="tabItem.type"
-        />
-      </el-tab-pane>
-    </el-tabs>
-  </el-card>
+  <div class="mgmt-page setting-manage-page">
+    <el-card v-if="show" shadow="never" v-loading="loading">
+      <el-tabs v-model="selected" class="setting-tabs" @tab-change="clickTab">
+        <el-tab-pane
+          v-for="(tabItem, tabIndex) in tabWay"
+          :key="tabIndex"
+          :label="tabItem.name"
+          :name="tabItem.type"
+        >
+          <component
+            v-if="settingData && selected === tabItem.type"
+            :is="templateSetting[tabItem.type]"
+            :res="settingData"
+            :type="tabItem.type"
+          />
+        </el-tab-pane>
+      </el-tabs>
+    </el-card>
+  </div>
 </template>
 <script setup>
 import { ref, watch, nextTick, onMounted } from "vue";
@@ -29,6 +31,7 @@ const route = useRoute();
 const selected = ref(""); // 已选
 const settingData = ref(""); // 模板数据
 const show = ref(true); // 是否显示
+const loading = ref(false);
 const setting = ref([
   //基础配置
   {
@@ -165,6 +168,7 @@ function getSettingData(name) {
   }
 
   const requestId = ++settingRequestSeq.value;
+  loading.value = true;
   getSetting(name)
     .then((res) => {
       if (requestId !== settingRequestSeq.value) {
@@ -177,6 +181,21 @@ function getSettingData(name) {
         return;
       }
       settingData.value = "{}";
+    })
+    .finally(() => {
+      if (requestId === settingRequestSeq.value) {
+        loading.value = false;
+      }
     });
 }
 </script>
+
+<style scoped lang="scss">
+.setting-tabs {
+  :deep(.el-tabs__item:focus),
+  :deep(.el-tabs__item:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
+</style>

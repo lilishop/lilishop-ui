@@ -1,41 +1,68 @@
 <template>
-  <div class="search">
-    <el-card>
-      <div class="operation padding-row">
+  <div class="mgmt-page">
+    <el-card shadow="never" class="mgmt-table-card">
+      <ListActionBar>
         <el-button type="primary" @click="addRole">添加角色</el-button>
-        <el-button @click="delAll">批量删除</el-button>
-      </div>
+        <el-button type="danger" plain :disabled="selectCount === 0" @click="delAll">
+          批量删除{{ selectCount > 0 ? ` (${selectCount})` : "" }}
+        </el-button>
+        <template #right>
+          <span class="mgmt-total-count">共 {{ formatInteger(total) }} 个角色</span>
+        </template>
+      </ListActionBar>
 
       <el-table
         ref="tableRef"
         v-loading="loading"
         border
+        stripe
+        empty-text="暂无角色数据"
         :data="data"
         style="width: 100%"
         row-key="id"
         @selection-change="changeSelect"
         @sort-change="changeSort"
       >
-        <el-table-column type="selection" width="60" align="center" />
-        <el-table-column prop="name" label="角色名称" min-width="150" />
-        <el-table-column prop="description" label="备注" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="创建时间" width="170" sortable="custom" />
-        <el-table-column prop="updateTime" label="更新时间" width="170" sortable="custom" />
-        <el-table-column prop="createBy" label="最后操作人" width="150" />
-        <el-table-column label="操作" width="230" align="center" fixed="right">
+        <el-table-column type="selection" width="48" align="center" />
+        <el-table-column prop="name" label="角色名称" min-width="130" show-overflow-tooltip>
           <template #default="{ row }">
-            <div v-if="row" class="ops">
-              <a class="link-text" @click="editPerm(row)">菜单权限</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="edit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
+            <span v-if="row" class="mgmt-cell-title">{{ row.name || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="description" label="备注" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row">{{ row.description || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createTime" label="创建时间" width="160" align="center" sortable="custom">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.createTime || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="updateTime" label="更新时间" width="160" align="center" sortable="custom">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.updateTime || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createBy" label="操作人" width="100" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row">{{ row.createBy || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="190" align="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="editPerm(row)">菜单权限</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
             </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="pageNumber"
           v-model:page-size="pageSize"
@@ -163,6 +190,8 @@ import {
 } from "@/api/index";
 import util from "@/libs/util.js";
 import { useAppStore } from "@/stores/app";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger } from "@/utils/formatters";
 
 defineOptions({ name: "role-manage" });
 

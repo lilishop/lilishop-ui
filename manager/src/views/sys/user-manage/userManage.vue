@@ -1,13 +1,20 @@
 <template>
-  <div class="search">
-    <el-card>
-      <el-form ref="searchFormRef" :model="searchForm" inline label-width="70px" class="search-form">
+  <div class="mgmt-page">
+    <el-card shadow="never" class="mgmt-filter-card">
+      <el-form
+        ref="searchFormRef"
+        :model="searchForm"
+        inline
+        label-width="70px"
+        class="mgmt-filter-form"
+        @keyup.enter="handleSearch"
+      >
         <el-form-item label="用户名">
           <el-input
             v-model="searchForm.username"
             placeholder="请输入用户名"
             clearable
-            style="width: 240px"
+            style="width: 210px"
           />
         </el-form-item>
         <el-form-item label="联系方式">
@@ -15,68 +22,92 @@
             v-model="searchForm.mobile"
             placeholder="请输入联系方式"
             clearable
-            style="width: 240px"
+            style="width: 210px"
           />
         </el-form-item>
         <el-form-item label="部门">
-          <department-choose @on-change="handleSelectDep" style="width: 240px" ref="depRef" />
+          <department-choose @on-change="handleSelectDep" style="width: 210px" ref="depRef" />
         </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+        <el-form-item class="mgmt-filter-actions">
+          <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
-    <el-card>
-      <div class="operation padding-row">
-        <el-button type="primary" @click="add">添加</el-button>
-        <el-button @click="delAll">批量删除</el-button>
-        <el-button @click="resetPass">重置密码</el-button>
-      </div>
+    <el-card shadow="never" class="mgmt-table-card mt_10">
+      <ListActionBar>
+        <el-button type="primary" @click="add">添加用户</el-button>
+        <el-button type="danger" plain :disabled="selectCount === 0" @click="delAll">
+          批量删除{{ selectCount > 0 ? ` (${selectCount})` : "" }}
+        </el-button>
+        <el-button :disabled="selectCount === 0" @click="resetPass">重置密码</el-button>
+        <template #right>
+          <span class="mgmt-total-count">共 {{ formatInteger(total) }} 位用户</span>
+        </template>
+      </ListActionBar>
 
       <el-table
         ref="tableRef"
         v-loading="loading"
         border
+        stripe
+        empty-text="暂无用户数据"
         :data="data"
         style="width: 100%"
         row-key="id"
         @sort-change="changeSort"
         @selection-change="showSelect"
       >
-        <el-table-column type="selection" width="60" align="center" fixed="left" />
-        <el-table-column prop="username" label="用户名" min-width="120" sortable="custom" fixed="left" />
-        <el-table-column label="头像" width="80" align="center">
+        <el-table-column type="selection" width="48" align="center" />
+        <el-table-column prop="username" label="用户名" min-width="120" sortable="custom" show-overflow-tooltip>
           <template #default="{ row }">
-            <el-avatar v-if="row" :src="row.avatar" />
+            <span v-if="row" class="mgmt-cell-title">{{ row.username || "—" }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="mobile" label="手机" width="125" />
-        <el-table-column prop="email" label="邮箱" min-width="180" sortable="custom" />
-        <el-table-column label="状态" width="110" align="center">
+        <el-table-column label="头像" width="66" align="center">
+          <template #default="{ row }">
+            <el-avatar v-if="row" :size="32" :src="row.avatar" />
+          </template>
+        </el-table-column>
+        <el-table-column prop="mobile" label="手机" width="120">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular">{{ row.mobile || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="email" label="邮箱" min-width="150" sortable="custom" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row">{{ row.email || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="80" align="center">
           <template #default="{ row }">
             <template v-if="row">
-              <el-tag v-if="row.status == true" type="success">启用</el-tag>
-              <el-tag v-else-if="row.status == false" type="danger">禁用</el-tag>
+              <el-tag v-if="row.status == true" size="small" effect="light" type="success">启用</el-tag>
+              <el-tag v-else-if="row.status == false" size="small" effect="light" type="danger">禁用</el-tag>
             </template>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" sortable="custom" width="180" />
-        <el-table-column label="操作" width="200" align="center" fixed="right">
+        <el-table-column prop="createTime" label="创建时间" sortable="custom" width="160" align="center">
           <template #default="{ row }">
-            <div v-if="row" class="ops">
-              <a class="link-text" @click="edit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" v-if="row.status == true" @click="disable(row)">禁用</a>
-              <a class="link-text" v-else @click="enable(row)">启用</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.createTime || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="160" align="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button v-if="row.status == true" link type="warning" class="mgmt-action-link" @click="disable(row)">禁用</el-button>
+              <el-button v-else link type="success" class="mgmt-action-link" @click="enable(row)">启用</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
             </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -152,6 +183,8 @@ import { md5 } from "@/utils/md5.js";
 import departmentChoose from "@/components/lili/department-choose";
 import departmentTreeChoose from "@/components/lili/department-tree-choose";
 import uploadPicInput from "@/components/lili/upload-pic-input";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger } from "@/utils/formatters";
 
 defineOptions({ name: "user-manage" });
 
@@ -224,6 +257,15 @@ function handleSelectDepTree(v) {
 
 function handleSelectDep(v) {
   searchForm.departmentId = v;
+}
+
+function handleReset() {
+  searchForm.username = "";
+  searchForm.mobile = "";
+  searchForm.departmentId = "";
+  searchForm.pageNumber = 1;
+  depRef.value?.clearSelect?.();
+  getUserList();
 }
 
 function changePage() {

@@ -42,50 +42,50 @@
         class="menu-table"
         @selection-change="onSelectionChange"
       >
-        <el-table-column type="selection" width="50" align="center" />
+        <el-table-column type="selection" width="46" align="center" />
 
-        <el-table-column prop="title" label="菜单名称" min-width="220" />
+        <el-table-column prop="title" label="菜单名称" min-width="170" show-overflow-tooltip />
 
-        <el-table-column prop="level" label="类型" width="100" align="center">
+        <el-table-column prop="level" label="类型" width="84" align="center">
           <template #default="{ row }">
             <span v-if="row">{{ row.level === 0 ? "顶级菜单" : row.level === 1 ? "一级页面" : "二级页面" }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column prop="path" label="路由地址" min-width="160">
+        <el-table-column prop="path" label="路由地址" min-width="115" show-overflow-tooltip>
           <template #default="{ row }">
-            <span>{{ row.path || "-" }}</span>
+            <span>{{ row.path || "—" }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column prop="name" label="路由名称" min-width="150">
+        <el-table-column prop="name" label="路由名称" min-width="110" show-overflow-tooltip>
           <template #default="{ row }">
-            <span>{{ row.name || "-" }}</span>
+            <span>{{ row.name || "—" }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column prop="frontRoute" label="前端组件" min-width="180" show-overflow-tooltip>
+        <el-table-column prop="frontRoute" label="前端组件" min-width="125" show-overflow-tooltip>
           <template #default="{ row }">
-            <span>{{ row.frontRoute || "-" }}</span>
+            <span>{{ row.frontRoute || "—" }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column prop="sortOrder" label="排序值" width="90" align="center">
+        <el-table-column prop="sortOrder" label="排序" width="68" align="center">
           <template #default="{ row }">
-            <span>{{ row.sortOrder ?? 0 }}</span>
+            <span class="mgmt-tabular">{{ row.sortOrder ?? 0 }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="210" fixed="right" align="right">
+        <el-table-column label="操作" width="210" align="right">
           <template #default="{ row }">
-            <div class="ops-row">
+            <div v-if="row" class="mgmt-row-actions">
               <template v-if="row.level < 2">
-                <a class="link-text" @click="addChildMenu(row)">添加子菜单</a>
-                <span class="op-split">|</span>
+                <el-button link type="primary" class="mgmt-action-link" @click="addChildMenu(row)">添加子菜单</el-button>
+                <span class="mgmt-action-divider">|</span>
               </template>
-              <a class="link-text" @click="editRow(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text error-text" @click="deleteRow(row)">删除</a>
+              <el-button link type="primary" class="mgmt-action-link" @click="editRow(row)">编辑</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="deleteRow(row)">删除</el-button>
             </div>
           </template>
         </el-table-column>

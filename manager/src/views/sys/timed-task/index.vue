@@ -22,7 +22,7 @@
       </div>
 
       <!-- 分组 Tabs -->
-      <el-tabs v-model="activeGroup" style="margin-top: 12px">
+      <el-tabs v-model="activeGroup" class="timed-task-tabs" style="margin-top: 12px">
         <el-tab-pane label="全部" name="ALL" />
         <el-tab-pane
           v-for="g in groupList"
@@ -38,26 +38,27 @@
         :data="filteredTasks"
         border
         stripe
+        empty-text="暂无定时任务"
         style="width: 100%; margin-top: 8px"
       >
-        <el-table-column label="任务名称 / 标识" min-width="220">
+        <el-table-column label="任务名称 / 标识" min-width="176">
           <template #default="{ row }">
             <div class="task-title-cell">
-              <span class="task-name">{{ row.name }}</span>
-              <span class="task-id">{{ row.id }}</span>
+              <span class="task-name text-ellipsis" :title="row.name">{{ row.name }}</span>
+              <span class="task-id text-ellipsis" :title="row.id">{{ row.id }}</span>
             </div>
           </template>
         </el-table-column>
 
-        <el-table-column prop="group" label="分组" width="110" align="center">
+        <el-table-column prop="group" label="分组" width="84" align="center">
           <template #default="{ row }">
             <el-tag size="small" effect="plain">{{ row.group || '其他' }}</el-tag>
           </template>
         </el-table-column>
 
-        <el-table-column prop="description" label="任务说明" min-width="240" show-overflow-tooltip />
+        <el-table-column prop="description" label="任务说明" min-width="146" show-overflow-tooltip />
 
-        <el-table-column label="Cron 表达式" width="180">
+        <el-table-column label="Cron 表达式" width="150">
           <template #default="{ row }">
             <div class="cron-cell">
               <code class="cron-tag">{{ row.cron }}</code>
@@ -73,7 +74,7 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="状态" width="100" align="center">
+        <el-table-column label="状态" width="72" align="center">
           <template #default="{ row }">
             <el-switch
               v-model="row.status"
@@ -85,57 +86,49 @@
           </template>
         </el-table-column>
 
-        <el-table-column prop="lastExecTime" label="上次执行时间" width="170" align="center">
+        <el-table-column label="上次执行" width="166" align="center">
           <template #default="{ row }">
-            <span>{{ row.lastExecTime || '-' }}</span>
-          </template>
-        </el-table-column>
-
-        <el-table-column label="上次执行结果" width="150" align="center">
-          <template #default="{ row }">
-            <template v-if="row.lastExecStatus === 1">
-              <el-tag type="success" size="small">
-                成功
-                <span v-if="row.lastExecCost != null">({{ row.lastExecCost }}ms)</span>
-              </el-tag>
-            </template>
-            <template v-else-if="row.lastExecStatus === 0">
-              <el-tooltip
-                class="box-item"
-                effect="dark"
-                :content="row.lastExecError || '未知错误'"
-                placement="top"
-              >
-                <el-tag type="danger" size="small" style="cursor: pointer">
-                  失败 ℹ
+            <div class="exec-stack">
+              <span class="mgmt-tabular mgmt-cell-sub">{{ row.lastExecTime || "—" }}</span>
+              <template v-if="row.lastExecStatus === 1">
+                <el-tag type="success" size="small" effect="light">
+                  成功<span v-if="row.lastExecCost != null" class="mgmt-tabular"> ({{ row.lastExecCost }}ms)</span>
                 </el-tag>
-              </el-tooltip>
-            </template>
-            <template v-else>
-              <el-tag type="info" size="small">未执行</el-tag>
-            </template>
+              </template>
+              <template v-else-if="row.lastExecStatus === 0">
+                <el-tooltip effect="dark" :content="row.lastExecError || '未知错误'" placement="top">
+                  <el-tag type="danger" size="small" effect="light" style="cursor: pointer">失败 ℹ</el-tag>
+                </el-tooltip>
+              </template>
+              <template v-else>
+                <el-tag type="info" size="small" effect="light">未执行</el-tag>
+              </template>
+            </div>
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="160" align="center" fixed="right">
+        <el-table-column label="操作" width="146" align="right">
           <template #default="{ row }">
-            <el-button
-              type="primary"
-              link
-              size="small"
-              @click="openEditDialog(row)"
-            >
-              配置
-            </el-button>
-            <el-button
-              type="warning"
-              link
-              size="small"
-              :loading="row.triggering"
-              @click="handleTrigger(row)"
-            >
-              立即执行
-            </el-button>
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button
+                type="primary"
+                link
+                class="mgmt-action-link"
+                @click="openEditDialog(row)"
+              >
+                配置
+              </el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button
+                type="warning"
+                link
+                class="mgmt-action-link"
+                :loading="row.triggering"
+                @click="handleTrigger(row)"
+              >
+                立即执行
+              </el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -412,6 +405,20 @@ onMounted(() => {
 .task-title-cell {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+}
+
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exec-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
 
 .task-name {
@@ -449,5 +456,11 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.timed-task-tabs :deep(.el-tabs__item:focus),
+.timed-task-tabs :deep(.el-tabs__item:focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
 }
 </style>

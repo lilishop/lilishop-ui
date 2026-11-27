@@ -36,6 +36,7 @@
         :data="filteredData"
         row-key="id"
         default-expand-all
+        empty-text="暂无部门数据"
         :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
         border
         stripe
@@ -44,30 +45,34 @@
       >
         <el-table-column type="selection" width="50" align="center" />
 
-        <el-table-column prop="title" label="部门名称" min-width="260" />
+        <el-table-column prop="title" label="部门名称" min-width="260">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-cell-title">{{ row.title }}</span>
+          </template>
+        </el-table-column>
 
         <el-table-column prop="sortOrder" label="排序值" width="100" align="center">
           <template #default="{ row }">
-            <span v-if="row">{{ row.sortOrder ?? 0 }}</span>
+            <span v-if="row" class="mgmt-tabular">{{ row.sortOrder ?? 0 }}</span>
           </template>
         </el-table-column>
 
         <el-table-column prop="createTime" label="创建时间" width="180" align="center">
           <template #default="{ row }">
-            <span>{{ row.createTime || "-" }}</span>
+            <span class="mgmt-tabular mgmt-cell-sub">{{ row.createTime || "—" }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="210" fixed="right" align="center">
+        <el-table-column label="操作" width="210" fixed="right" align="right">
           <template #default="{ row }">
-            <div class="ops-row">
+            <div v-if="row" class="mgmt-row-actions">
               <template v-if="row.parentId === 0 || row.parentId === '0'">
-                <a class="link-text" @click="addChild(row)">添加子部门</a>
-                <span class="op-split">|</span>
+                <el-button link type="primary" class="mgmt-action-link" @click="addChild(row)">添加子部门</el-button>
+                <span class="mgmt-action-divider">|</span>
               </template>
-              <a class="link-text" @click="editRow(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text error-text" @click="deleteRow(row)">删除</a>
+              <el-button link type="primary" class="mgmt-action-link" @click="editRow(row)">编辑</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="deleteRow(row)">删除</el-button>
             </div>
           </template>
         </el-table-column>

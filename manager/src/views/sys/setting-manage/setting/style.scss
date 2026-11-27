@@ -1,45 +1,40 @@
-:deep(.el-input){
-  width: 200px !important;
+:deep(.el-input) {
+  width: 240px !important;
 }
 
-.label-btns{
+.label-btns {
   margin-left: 150px;
+  margin-top: 8px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 10px;
 }
 
-.es-buttons{
+.es-buttons {
   display: flex;
   flex-wrap: wrap;
+  gap: 10px;
   margin-left: 10px;
 }
 
-:deep(.label-btns > .el-button){
-  margin-right: 10px;
+.el-form-item {
+  padding: 6px 0;
 }
 
-:deep(.es-buttons .el-button){
-  margin-right: 10px;
-  margin-bottom: 10px;
-}
-
-.el-form-item{
-  padding: 10px 0;
-}
-
-.desc{
+.desc {
   margin-left: 10px;
-  color: #999;
+  color: var(--el-text-color-secondary);
   font-size: 12px;
 }
 
 .el-input {
-  width: 150px;
+  width: 200px;
   margin-right: 10px;
 }
 
-:deep(.el-form-item__content){
+:deep(.el-form-item__content) {
   margin-left: 0 !important;
   display: flex;
+  align-items: center;
 }

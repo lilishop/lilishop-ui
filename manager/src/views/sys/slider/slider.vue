@@ -1,57 +1,76 @@
 <template>
-  <div class="search">
-    <el-card>
-      <el-tabs v-model="searchForm.type" @tab-click="handleClickType">
-        <el-tab-pane label="图片源" name="RESOURCE">
-          <div class="operation" style="margin-bottom: 10px">
-            <el-button type="primary" @click="add">添加</el-button>
-          </div>
-        </el-tab-pane>
-        <el-tab-pane label="滑块源" name="SLIDER">
-          <div class="operation" style="margin-bottom: 10px">
-            <el-button type="primary" @click="add">添加</el-button>
-          </div>
-        </el-tab-pane>
-      </el-tabs>
+  <div class="mgmt-page slider-page">
+    <el-card shadow="never" class="mgmt-table-card">
+      <div class="slider-tab-bar">
+        <el-tabs v-model="searchForm.type" class="slider-tabs" @tab-click="handleClickType">
+          <el-tab-pane label="图片源" name="RESOURCE" />
+          <el-tab-pane label="滑块源" name="SLIDER" />
+        </el-tabs>
+        <span class="mgmt-total-count">共 {{ formatInteger(total) }} 条记录</span>
+      </div>
+
+      <ListActionBar>
+        <el-button type="primary" @click="add">
+          {{ searchForm.type === "RESOURCE" ? "添加图片源" : "添加滑块源" }}
+        </el-button>
+      </ListActionBar>
 
       <el-table
         ref="table"
         v-loading="loading"
         border
+        stripe
+        empty-text="暂无验证码素材"
         :data="data"
         style="width: 100%"
       >
-        <el-table-column prop="name" label="名称" min-width="80" />
-        <el-table-column label="图片" width="150" align="center">
+        <el-table-column prop="name" label="名称" min-width="140" show-overflow-tooltip>
           <template #default="{ row }">
-            <img
-              v-if="row && row.resource"
-              :src="row.resource"
-              :style="{
-                height: '60px',
-                marginTop: '1px',
-                width: searchForm.type === 'RESOURCE' ? '90px' : '60px',
-              }"
-              alt=""
-            />
+            <span v-if="row" class="mgmt-cell-title">{{ row.name || "—" }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="createBy" label="创建人" min-width="80" />
-        <el-table-column prop="createTime" label="创建时间" min-width="120" />
-        <el-table-column prop="updateBy" label="最后修改人" min-width="80" />
-        <el-table-column prop="updateTime" label="更新时间" min-width="120" />
-        <el-table-column label="操作" width="200" align="center">
+        <el-table-column label="图片" width="130" align="center">
           <template #default="{ row }">
-            <template v-if="row">
-              <a class="link-text" @click="edit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
-            </template>
+            <el-image
+              v-if="row && row.resource"
+              :src="row.resource"
+              :preview-src-list="[row.resource]"
+              preview-teleported
+              fit="cover"
+              class="slider-thumb"
+              :style="{ width: searchForm.type === 'RESOURCE' ? '90px' : '56px' }"
+            />
+            <span v-else class="mgmt-cell-sub">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createBy" label="创建人" min-width="100">
+          <template #default="{ row }">{{ row.createBy || "—" }}</template>
+        </el-table-column>
+        <el-table-column prop="createTime" label="创建时间" width="170" align="center">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.createTime || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="updateBy" label="最后修改人" min-width="100">
+          <template #default="{ row }">{{ row.updateBy || "—" }}</template>
+        </el-table-column>
+        <el-table-column prop="updateTime" label="更新时间" width="170" align="center">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.updateTime || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="130" align="right" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -107,6 +126,8 @@ import { nextTick, onMounted, reactive, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import * as API_Setting from "@/api/setting";
 import uploadPicInput from "@/components/lili/upload-pic-input";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger } from "@/utils/formatters";
 
 const defaultForm = () => ({
   name: "",
@@ -243,13 +264,38 @@ onMounted(() => {
 });
 </script>
 
-<style scoped>
-.link-text {
-  color: #409eff;
-  cursor: pointer;
-  text-decoration: none;
+<style scoped lang="scss">
+.slider-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  margin-bottom: 12px;
 }
-.mt_10 {
-  margin-top: 10px;
+
+.slider-tabs {
+  flex: 1;
+  min-width: 0;
+
+  :deep(.el-tabs__header) {
+    margin-bottom: 0;
+  }
+
+  :deep(.el-tabs__nav-wrap::after) {
+    display: none;
+  }
+
+  :deep(.el-tabs__item:focus),
+  :deep(.el-tabs__item:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
+
+.slider-thumb {
+  height: 56px;
+  border-radius: 4px;
+  border: 1px solid var(--el-border-color-lighter);
+  cursor: pointer;
 }
 </style>
