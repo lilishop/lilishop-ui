@@ -1,96 +1,137 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="70px"
-        class="search-form"
+        label-width="72px"
         @keyup.enter="handleSearch"
       >
-        <el-form-item label="账单号">
-          <el-input
-            v-model="searchForm.sn"
-            placeholder="请输入账单号"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="店铺名称">
-          <el-input
-            v-model="searchForm.storeName"
-            placeholder="请输入店铺名称"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="生成时间">
-          <el-date-picker
-            v-model="selectDate"
-            type="daterange"
-            clearable
-            value-format="yyyy-MM-dd HH:mm:ss"
-            :default-time="defaultTime"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            style="width: 260px"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
+        <el-row :gutter="12">
+          <el-col :span="5">
+            <el-form-item label="账单号">
+              <el-input
+                v-model="searchForm.sn"
+                placeholder="请输入账单号"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="5">
+            <el-form-item label="店铺名称">
+              <el-input
+                v-model="searchForm.storeName"
+                placeholder="请输入店铺名称"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="9">
+            <el-form-item label="生成时间">
+              <el-date-picker
+                v-model="selectDate"
+                type="daterange"
+                clearable
+                value-format="YYYY-MM-DD HH:mm:ss"
+                :default-time="defaultTime"
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="5" class="mgmt-filter-actions">
+            <el-button type="primary" @click="handleSearch">搜索</el-button>
+            <el-button @click="handleReset">重置</el-button>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card>
-      <el-tabs v-model="activeStatus" @tab-change="handleStatusChange">
-        <el-tab-pane label="全部" name="" />
-        <el-tab-pane label="已出账" name="OUT" />
-        <el-tab-pane label="已对账" name="CHECK" />
-        <el-tab-pane label="已付款" name="COMPLETE" />
-      </el-tabs>
-      <div class="mb_10">
-        <el-button type="primary" @click="handleExportList">导出列表</el-button>
-        <el-button :disabled="selectCount === 0" @click="handleBatchDownload">批量下载</el-button>
+    <el-card shadow="never" class="mt_10">
+      <div class="bill-tab-bar">
+        <el-tabs v-model="activeStatus" class="bill-tabs" @tab-change="handleStatusChange">
+          <el-tab-pane label="全部" name="" />
+          <el-tab-pane label="已出账" name="OUT" />
+          <el-tab-pane label="已对账" name="CHECK" />
+          <el-tab-pane label="已付款" name="COMPLETE" />
+        </el-tabs>
+        <span class="mgmt-total-count">
+          共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 张结算单
+        </span>
       </div>
+
+      <ListActionBar>
+        <el-button type="primary" @click="handleExportList">导出列表</el-button>
+        <el-button :disabled="selectCount === 0" @click="handleBatchDownload">
+          批量下载{{ selectCount > 0 ? ` (${selectCount})` : "" }}
+        </el-button>
+      </ListActionBar>
+
       <el-table
         ref="tableRef"
         v-loading="loading"
         border
+        stripe
+        row-key="id"
         :data="data"
-        class="mt_10"
+        empty-text="暂无结算单数据"
         style="width: 100%"
         @selection-change="changeSelect"
       >
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column prop="sn" label="账单号" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="生成时间" width="120" />
-        <el-table-column label="结算时间段" width="200">
+        <el-table-column type="selection" width="48" align="center" />
+        <el-table-column prop="sn" label="账单号" min-width="170" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row">{{ row.startTime }}~{{ row.endTime }}</span>
+            <span v-if="row" class="mgmt-cell-primary mgmt-tabular">{{ row.sn || "—" }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="storeName" label="店铺名称" min-width="120" show-overflow-tooltip />
-        <el-table-column label="结算金额" width="130">
+        <el-table-column prop="storeName" label="店铺名称" min-width="120" show-overflow-tooltip>
           <template #default="{ row }">
-            <priceColorScheme v-if="row" :value="row.billPrice" :color="$mainColor" />
+            <span v-if="row">{{ row.storeName || "—" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column label="结算时间段" width="196">
           <template #default="{ row }">
-            <el-tag v-if="row" :type="billStatusTagType(row.billStatus)">{{ billStatusText(row.billStatus) }}</el-tag>
+            <div v-if="row && (row.startTime || row.endTime)" class="mgmt-time-stack">
+              <span class="mgmt-time-line mgmt-tabular">
+                <span class="mgmt-time-label">起</span>{{ row.startTime || "—" }}
+              </span>
+              <span class="mgmt-time-line is-sub mgmt-tabular">
+                <span class="mgmt-time-label">止</span>{{ row.endTime || "—" }}
+              </span>
+            </div>
+            <span v-else class="mgmt-empty-dash">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="120" align="center" fixed="right">
+        <el-table-column prop="createTime" label="生成时间" width="160">
           <template #default="{ row }">
-            <a v-if="row" class="link-text" @click="detail(row)">详细</a>
+            <span v-if="row" class="mgmt-tabular">{{ row.createTime || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="结算金额" width="116" align="right">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-amount-strong mgmt-tabular">
+              ¥{{ formatMoney(row.billPrice) }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="86" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row" size="small" effect="light" :type="billStatusTagType(row.billStatus)">
+              {{ billStatusText(row.billStatus) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="74" align="right" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="detail(row)">详细</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -114,6 +155,8 @@ import { downloadBlob } from "@/utils/downloadBlob";
 import { customRouterPush } from "@/utils/filters";
 import { Message, Modal } from "@/utils/message";
 import { deleteRequest } from "@/libs/axios";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger, formatMoney } from "@/utils/formatters";
 
 defineOptions({ name: "bill" });
 
@@ -161,6 +204,7 @@ function changePage(v) {
 }
 
 function changePageSize(v) {
+  searchForm.pageNumber = 1;
   searchForm.pageSize = v;
   getDataList();
 }
@@ -199,13 +243,16 @@ function handleReset() {
 
 function getDataList() {
   loading.value = true;
-  API_Shop.getBuyBillPage(searchForm).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      data.value = res.result.records;
-      total.value = res.result.total;
-    }
-  });
+  API_Shop.getBuyBillPage(searchForm)
+    .then((res) => {
+      if (res && res.success) {
+        data.value = res.result.records || [];
+        total.value = res.result.total || 0;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 function detail(v) {
@@ -279,3 +326,31 @@ onMounted(() => {
   init();
 });
 </script>
+
+<style lang="scss" scoped>
+.bill-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  margin-bottom: 12px;
+}
+
+.bill-tabs {
+  flex: 1;
+
+  :deep(.el-tabs__header) {
+    margin-bottom: 0;
+  }
+
+  :deep(.el-tabs__nav-wrap::after) {
+    display: none;
+  }
+
+  :deep(.el-tabs__item:focus),
+  :deep(.el-tabs__item:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
+</style>

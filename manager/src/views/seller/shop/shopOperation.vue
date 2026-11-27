@@ -1,209 +1,220 @@
 <template>
-  <div>
-    <el-card>
-      <el-button
-        class="mb_10"
-        v-if="shopForm.storeDisable === 'APPLYING'"
-        type="primary"
-        @click="auditHandler"
-        >审核</el-button
-      >
+  <div class="shop-operation-page">
+    <el-card shadow="never" class="header-card">
+      <div class="page-header-row">
+        <div class="header-left">
+          <span class="page-header-title">{{ shopId ? "编辑店铺" : "添加店铺" }}</span>
+          <el-tag
+            v-if="shopForm.storeDisable === 'APPLYING'"
+            size="small"
+            effect="light"
+            type="warning"
+          >
+            待审核
+          </el-tag>
+          <span v-if="shopId" class="header-id mgmt-tabular">ID: {{ shopId }}</span>
+        </div>
+        <div class="header-actions">
+          <el-button v-if="shopForm.storeDisable === 'APPLYING'" type="primary" @click="auditHandler">
+            审核店铺
+          </el-button>
+          <el-button @click="back">返回</el-button>
+        </div>
+      </div>
+    </el-card>
+
+    <el-card shadow="never" class="mt_10">
       <el-form
         ref="shopFormRef"
         :model="shopForm"
         label-width="130px"
         label-position="right"
         :rules="shopValidate"
+        class="shop-form"
       >
-        <el-tabs v-model="tabName" style="overflow: visible">
+        <el-tabs v-model="tabName" class="operation-tabs" style="overflow: visible">
           <el-tab-pane label="基本信息" class="tab" name="base">
-            <el-divider content-position="left">基本信息</el-divider>
-            <!-- 遮罩层  -->
             <div v-if="isRead" class="mask">只读不可修改</div>
-            <div>
-              <el-form-item label="会员名称" prop="memberName">
-                <div class="item">
-                  <el-input disabled v-model="shopForm.memberName" />
-                  <el-button type="default" @click="selectMember()" v-if="!$route.query.shopId"
-                    >选择会员</el-button
-                  >
-                </div>
-              </el-form-item>
-              <el-form-item label="店铺名称" prop="storeName">
-                <el-input v-model="shopForm.storeName" clearable style="width: 350px" />
-              </el-form-item>
-
-              <el-form-item label="是否自营" prop="selfOperated">
-                <el-radio-group v-model="shopForm.selfOperated">
-                  <el-radio-button value="true">自营</el-radio-button>
-                  <el-radio-button value="false">非自营</el-radio-button>
-                </el-radio-group>
-              </el-form-item>
-
-              <el-form-item label="店铺所在地" prop="storeAddressPath">
-                <span>{{ shopForm.storeAddressPath || "暂无地址" }}</span>
-                <el-button
-                  style="margin-left: 10px"
-                  type="default"
-                  @click="handleClickAddress('storeAddressPath')"
-                  >选择</el-button
-                >
-              </el-form-item>
-
-              <el-form-item label="店铺详细地址" prop="storeAddressDetail">
-                <el-input
-                  v-model="shopForm.storeAddressDetail"
-                  clearable
-                  style="width: 350px"
-                />
-              </el-form-item>
-
-              <el-form-item label="店铺logo" class="storeLogo">
-                <div class="store-logo-block">
-                  <el-avatar
-                    shape="square"
-                    :size="100"
-                    :src="shopForm.storeLogo"
-                  />
-                  <el-button @click="handleCLickImg('storeLogo')" type="primary"
-                    >选择图片</el-button
-                  >
-                </div>
-              </el-form-item>
-
-              <el-form-item label="店铺简介" prop="storeDesc" style="width: 350px">
-                <el-input
-                  v-model="shopForm.storeDesc"
-                  type="textarea"
-                  :rows="4"
-                  maxlength="200"
-                  show-word-limit
-                  clearable
-                  style="width: 400px"
-                />
-              </el-form-item>
-              <br />
-              <el-divider content-position="left">退货收件地址</el-divider>
-              <el-form-item label="收件人姓名">
-                <el-input
-                  v-model="shopForm.salesConsigneeName"
-                  clearable
-                  style="width: 350px"
-                />
-              </el-form-item>
-              <el-form-item label="收件人手机">
-                <el-input
-                  v-model="shopForm.salesConsigneeMobile"
-                  clearable
-                  maxlength="11"
-                  style="width: 350px"
-                />
-              </el-form-item>
-              <el-form-item label="地址信息">
-                {{ shopForm.salesConsigneeAddressPath || "暂无地址" }}
-                <el-button
-                  style="margin-left: 10px"
-                  type="default"
-                  @click="handleClickAddress('salesConsigneeAddressPath')"
-                  >选择</el-button
-                >
-              </el-form-item>
-              <el-form-item label="详细地址">
-                <el-input
-                  v-model="shopForm.salesConsigneeDetail"
-                  clearable
-                  style="width: 350px"
-                />
-              </el-form-item>
+            <div class="section-header">
+              <span class="section-indicator"></span>
+              <span class="section-title">基本信息</span>
             </div>
+
+            <el-form-item label="会员名称" prop="memberName">
+              <div class="item">
+                <el-input v-model="shopForm.memberName" disabled placeholder="请选择开店会员" />
+                <el-button v-if="!$route.query.shopId" @click="selectMember()">选择会员</el-button>
+              </div>
+            </el-form-item>
+
+            <el-form-item label="店铺名称" prop="storeName">
+              <el-input v-model="shopForm.storeName" placeholder="请输入店铺名称" clearable style="width: 360px" />
+            </el-form-item>
+
+            <el-form-item label="是否自营" prop="selfOperated">
+              <el-radio-group v-model="shopForm.selfOperated">
+                <el-radio-button value="true">自营</el-radio-button>
+                <el-radio-button value="false">非自营</el-radio-button>
+              </el-radio-group>
+            </el-form-item>
+
+            <el-form-item label="店铺所在地" prop="storeAddressPath">
+              <div class="address-inline">
+                <span class="address-text">{{ shopForm.storeAddressPath || "暂无地址" }}</span>
+                <el-button @click="handleClickAddress('storeAddressPath')">选择</el-button>
+              </div>
+            </el-form-item>
+
+            <el-form-item label="店铺详细地址" prop="storeAddressDetail">
+              <el-input
+                v-model="shopForm.storeAddressDetail"
+                placeholder="请输入店铺详细地址"
+                clearable
+                style="width: 360px"
+              />
+            </el-form-item>
+
+            <el-form-item label="店铺logo" class="storeLogo">
+              <div class="store-logo-block">
+                <el-avatar shape="square" :size="96" :src="shopForm.storeLogo" />
+                <el-button type="primary" plain size="small" @click="handleCLickImg('storeLogo')">
+                  选择图片
+                </el-button>
+              </div>
+            </el-form-item>
+
+            <el-form-item label="店铺简介" prop="storeDesc">
+              <el-input
+                v-model="shopForm.storeDesc"
+                type="textarea"
+                :rows="4"
+                maxlength="200"
+                show-word-limit
+                placeholder="请输入店铺简介"
+                clearable
+                style="width: 480px"
+              />
+            </el-form-item>
+
+            <div class="section-header section-header-spaced">
+              <span class="section-indicator"></span>
+              <span class="section-title">退货收件地址</span>
+            </div>
+
+            <el-form-item label="收件人姓名">
+              <el-input
+                v-model="shopForm.salesConsigneeName"
+                placeholder="请输入收件人姓名"
+                clearable
+                style="width: 360px"
+              />
+            </el-form-item>
+            <el-form-item label="收件人手机">
+              <el-input
+                v-model="shopForm.salesConsigneeMobile"
+                placeholder="请输入收件人手机号"
+                clearable
+                maxlength="11"
+                style="width: 360px"
+              />
+            </el-form-item>
+            <el-form-item label="地址信息">
+              <div class="address-inline">
+                <span class="address-text">{{ shopForm.salesConsigneeAddressPath || "暂无地址" }}</span>
+                <el-button @click="handleClickAddress('salesConsigneeAddressPath')">选择</el-button>
+              </div>
+            </el-form-item>
+            <el-form-item label="详细地址">
+              <el-input
+                v-model="shopForm.salesConsigneeDetail"
+                placeholder="请输入退货详细地址"
+                clearable
+                style="width: 360px"
+              />
+            </el-form-item>
           </el-tab-pane>
 
           <!-- 入驻信息 -->
           <el-tab-pane label="入驻信息" class="tab" name="entry">
-            <!-- 遮罩层  -->
             <div v-if="isRead" class="mask">只读不可修改</div>
-            <el-divider content-position="left">公司信息</el-divider>
             <div v-loading="loading">
-              <el-form-item label="公司名称" prop="companyName">
-                <el-input v-model="shopForm.companyName" clearable style="width: 350px" />
-              </el-form-item>
+              <div class="section-header">
+                <span class="section-indicator"></span>
+                <span class="section-title">公司信息</span>
+              </div>
 
+              <el-form-item label="公司名称" prop="companyName">
+                <el-input v-model="shopForm.companyName" clearable style="width: 360px" />
+              </el-form-item>
               <el-form-item label="公司电话" prop="companyPhone">
-                <el-input v-model="shopForm.companyPhone" clearable style="width: 350px" />
+                <el-input v-model="shopForm.companyPhone" clearable style="width: 360px" />
               </el-form-item>
               <el-form-item label="公司所在地" prop="companyAddressIdPath">
-                <span>{{ shopForm.companyAddressPath }}</span>
-                <el-button
-                  style="margin-left: 10px"
-                  type="default"
-                  @click="handleClickAddress('companyAddressPath')"
-                  >选择</el-button
-                >
+                <div class="address-inline">
+                  <span class="address-text">{{ shopForm.companyAddressPath || "暂无地址" }}</span>
+                  <el-button @click="handleClickAddress('companyAddressPath')">选择</el-button>
+                </div>
               </el-form-item>
               <el-form-item label="公司详细地址" prop="companyAddress">
-                <el-input v-model="shopForm.companyAddress" clearable style="width: 350px" />
+                <el-input v-model="shopForm.companyAddress" clearable style="width: 360px" />
               </el-form-item>
               <el-form-item label="员工总数" prop="employeeNum">
                 <el-input-number
-                  style="width: 150px"
+                  v-model="shopForm.employeeNum"
+                  style="width: 180px"
                   :min="1"
                   :max="9999999"
-                  v-model="shopForm.employeeNum"
                 />
               </el-form-item>
               <el-form-item label="注册资金" prop="registeredCapital">
                 <el-input-number
-                  style="width: 150px"
+                  v-model="shopForm.registeredCapital"
+                  style="width: 180px"
                   :min="1"
                   :max="9999999"
-                  v-model="shopForm.registeredCapital"
                 />
-                <span style="margin-left: 10px">万</span>
+                <span class="unit-label">万</span>
               </el-form-item>
               <el-form-item label="联系人姓名" prop="linkName">
-                <el-input v-model="shopForm.linkName" clearable style="width: 200px" />
+                <el-input v-model="shopForm.linkName" clearable style="width: 360px" />
               </el-form-item>
               <el-form-item label="联系人手机" prop="linkPhone">
-                <el-input
-                  v-model="shopForm.linkPhone"
-                  maxlength="11"
-                  clearable
-                  style="width: 200px"
-                />
+                <el-input v-model="shopForm.linkPhone" maxlength="11" clearable style="width: 360px" />
               </el-form-item>
               <el-form-item label="电子邮箱" prop="companyEmail">
-                <el-input v-model="shopForm.companyEmail" clearable style="width: 200px" />
+                <el-input v-model="shopForm.companyEmail" clearable style="width: 360px" />
               </el-form-item>
 
-              <el-divider content-position="left">营业执照信息</el-divider>
+              <div class="section-header section-header-spaced">
+                <span class="section-indicator"></span>
+                <span class="section-title">营业执照信息</span>
+              </div>
 
               <el-form-item label="营业执照号" prop="licenseNum">
-                <el-input v-model="shopForm.licenseNum" clearable style="width: 200px" />
+                <el-input v-model="shopForm.licenseNum" clearable style="width: 360px" />
               </el-form-item>
-
               <el-form-item label="法定经营范围" prop="scope">
-                <el-input v-model="shopForm.scope" clearable style="width: 200px" />
+                <el-input v-model="shopForm.scope" clearable style="width: 360px" />
               </el-form-item>
-
               <el-form-item label="营业执照电子版" prop="licencePhoto">
                 <div class="store-logo-block">
-                  <el-avatar
-                    shape="square"
-                    :size="100"
-                    :src="shopForm.licencePhoto"
-                  />
-                  <el-button @click="handleCLickImg('licencePhoto')" type="primary"
-                    >选择图片</el-button
-                  >
+                  <el-avatar shape="square" :size="96" :src="shopForm.licencePhoto" />
+                  <el-button type="primary" plain size="small" @click="handleCLickImg('licencePhoto')">
+                    选择图片
+                  </el-button>
                 </div>
               </el-form-item>
-              <el-divider content-position="left">法人信息</el-divider>
+
+              <div class="section-header section-header-spaced">
+                <span class="section-indicator"></span>
+                <span class="section-title">法人信息</span>
+              </div>
 
               <el-form-item label="法人姓名" prop="legalName">
-                <el-input v-model="shopForm.legalName" clearable style="width: 200px" />
+                <el-input v-model="shopForm.legalName" clearable style="width: 360px" />
               </el-form-item>
               <el-form-item label="法人证件号" prop="legalId">
-                <el-input v-model="shopForm.legalId" clearable style="width: 200px" />
+                <el-input v-model="shopForm.legalId" clearable style="width: 360px" />
               </el-form-item>
               <el-form-item label="法人身份证照片" prop="legalPhoto">
                 <div class="legal-photo-block">
@@ -211,55 +222,43 @@
                     <el-avatar
                       class="legal-photo"
                       shape="square"
-                      :size="100"
-                      @click="handleCLickImg('legalPhoto', 0)"
+                      :size="96"
                       :src="shopForm.legalPhoto[0]"
+                      @click="handleCLickImg('legalPhoto', 0)"
                     />
                     <el-avatar
                       class="legal-photo"
                       shape="square"
-                      :size="100"
-                      @click="handleCLickImg('legalPhoto', 1)"
+                      :size="96"
                       :src="shopForm.legalPhoto[1]"
+                      @click="handleCLickImg('legalPhoto', 1)"
                     />
                   </div>
                   <div class="form-tip">点击图片上传身份证正反面，要求身份证清晰，四角无缺漏</div>
                 </div>
               </el-form-item>
 
-              <el-divider content-position="left">结算银行信息</el-divider>
+              <div class="section-header section-header-spaced">
+                <span class="section-indicator"></span>
+                <span class="section-title">结算银行信息</span>
+              </div>
+
               <el-form-item label="银行开户名" prop="settlementBankAccountName">
-                <el-input
-                  v-model="shopForm.settlementBankAccountName"
-                  clearable
-                  style="width: 200px"
-                />
+                <el-input v-model="shopForm.settlementBankAccountName" clearable style="width: 360px" />
               </el-form-item>
               <el-form-item label="银行账号" prop="settlementBankAccountNum">
-                <el-input
-                  v-model="shopForm.settlementBankAccountNum"
-                  clearable
-                  style="width: 200px"
-                />
+                <el-input v-model="shopForm.settlementBankAccountNum" clearable style="width: 360px" />
               </el-form-item>
               <el-form-item label="银行支行名称" prop="settlementBankBranchName">
-                <el-input
-                  v-model="shopForm.settlementBankBranchName"
-                  clearable
-                  style="width: 200px"
-                />
+                <el-input v-model="shopForm.settlementBankBranchName" clearable style="width: 360px" />
               </el-form-item>
               <el-form-item label="支行联行号" prop="settlementBankJointName">
-                <el-input
-                  v-model="shopForm.settlementBankJointName"
-                  clearable
-                  style="width: 200px"
-                />
+                <el-input v-model="shopForm.settlementBankJointName" clearable style="width: 360px" />
               </el-form-item>
             </div>
           </el-tab-pane>
+
           <el-tab-pane label="经营范围" class="tab" name="category">
-            <!-- 遮罩层  -->
             <div v-if="isRead" class="mask">只读不可修改</div>
             <el-form-item label="经营类目" prop="goodsManagementCategory">
               <div class="category-panel">
@@ -268,11 +267,12 @@
                     v-model="checkAll"
                     :indeterminate="indeterminate"
                     @change="handleCheckAll"
-                    >全选
-                  </el-checkbox>
-                  <span class="category-count"
-                    >已选 {{ checkAllGroup.length }} / {{ categories.length }} 项</span
                   >
+                    全选
+                  </el-checkbox>
+                  <span class="category-count mgmt-tabular">
+                    已选 {{ checkAllGroup.length }} / {{ categories.length }} 项
+                  </span>
                 </div>
                 <el-checkbox-group
                   v-model="checkAllGroup"
@@ -283,7 +283,8 @@
                     v-for="(item, i) in categories"
                     :key="i + 1"
                     :value="String(item.id)"
-                    >{{ item.name }}
+                  >
+                    {{ item.name }}
                   </el-checkbox>
                 </el-checkbox-group>
               </div>
@@ -292,8 +293,8 @@
 
           <el-tab-pane label="结算信息" class="tab" name="settlement">
             <el-alert type="info" :closable="false" show-icon class="settlement-alert">
-              已添加<span class="theme_color">{{ settlementCycle.length }}</span
-              >个结算日，最多可添加5个结算日，当月不包含所设日期时，将会顺延到下一个结算日
+              已添加 <span class="theme_color mgmt-tabular">{{ settlementCycle.length }}</span>
+              个结算日，最多可添加 5 个结算日，当月不包含所设日期时，将会顺延到下一个结算日
             </el-alert>
             <el-form-item label="结算日期">
               <div class="settlement-panel">
@@ -302,40 +303,35 @@
                     v-for="item in settlementCycle"
                     :key="item"
                     closable
-                    class="settlement-tag"
+                    effect="light"
+                    class="settlement-tag mgmt-tabular"
                     @close="removesettlementCycle(item)"
-                    >每月 {{ item }} 日
-                  </el-tag>
-                  <span v-if="!settlementCycle.length" class="settlement-empty"
-                    >暂未添加结算日</span
                   >
+                    每月 {{ item }} 日
+                  </el-tag>
+                  <span v-if="!settlementCycle.length" class="settlement-empty">暂未添加结算日</span>
                 </div>
                 <div class="settlement-actions">
                   <template v-if="settlementShow">
-                    <el-input-number
-                      size="small"
-                      :max="31"
-                      :min="1"
-                      v-model="day"
-                    />
+                    <el-input-number v-model="day" size="small" :max="31" :min="1" />
                     <el-button
                       v-if="addSettlementConfirmBtn"
                       type="primary"
-                      @click="addsettlementCycleConfirm"
                       size="small"
-                      >确认
+                      @click="addsettlementCycleConfirm"
+                    >
+                      确认
                     </el-button>
-                    <el-button type="default" @click="cancelSettlementCycle" size="small"
-                      >取消
-                    </el-button>
+                    <el-button size="small" @click="cancelSettlementCycle">取消</el-button>
                   </template>
                   <el-button
+                    v-if="addSettlementBtn && settlementCycle.length < 5"
                     type="primary"
                     plain
-                    @click="addsettlementCycle"
                     size="small"
-                    v-if="addSettlementBtn && settlementCycle.length < 5"
-                    >+ 添加结算日期
+                    @click="addsettlementCycle"
+                  >
+                    + 添加结算日期
                   </el-button>
                 </div>
               </div>
@@ -343,75 +339,76 @@
           </el-tab-pane>
         </el-tabs>
       </el-form>
-      <div style="text-align: center">
+
+      <div class="step-footer-actions">
+        <el-button v-show="tabNameList.indexOf(tabName) > 0" @click="prev">上一步</el-button>
         <el-button
-          type="default"
-          v-show="tabNameList.indexOf(tabName) > 0"
-          class="mr_10"
-          @click="prev"
-          >上一步</el-button
-        >
-        <el-button
-          type="primary"
           v-show="tabNameList.indexOf(tabName) < tabNameList.length - 1"
-          @click="next"
-          >下一步</el-button
-        >
-        <el-button
           type="primary"
-          v-show="tabNameList.indexOf(tabName) === tabNameList.length - 1"
-          @click="save"
-          v-if="!isRead"
+          @click="next"
         >
-          {{ shopId ? "修改" : "保存" }}
+          下一步
+        </el-button>
+        <el-button
+          v-if="!isRead"
+          v-show="tabNameList.indexOf(tabName) === tabNameList.length - 1"
+          type="primary"
+          :loading="submitLoading"
+          @click="save"
+        >
+          {{ shopId ? "保存修改" : "确认添加" }}
         </el-button>
       </div>
     </el-card>
 
     <el-dialog
       v-model="picModelFlag"
+      title="选择图片"
       width="1200px"
       append-to-body
+      align-center
       destroy-on-close
       :show-close="true"
     >
       <ossManage
-        @callback="callbackSelected"
+        ref="ossManageRef"
         :isComponent="true"
         :initialize="picModelFlag"
-        ref="ossManageRef"
+        @callback="callbackSelected"
       />
     </el-dialog>
 
     <el-dialog
       v-model="memberModalFlag"
+      title="选择会员"
       width="1200px"
       append-to-body
+      align-center
       destroy-on-close
       :show-close="true"
     >
       <memberLayout
         v-if="memberModalFlag"
+        ref="memberLayoutRef"
         :selectedMember="true"
         @callback="callbackMember"
-        ref="memberLayoutRef"
       />
     </el-dialog>
 
-    <el-dialog v-model="auditModel" width="360px" append-to-body :show-close="true">
-      <template #header>
-        <span style="color: #f60; text-align: center; display: block">审核店铺</span>
-      </template>
-      <div style="text-align: center">
-        <p>您确认要审核通过该店铺</p>
+    <el-dialog
+      v-model="auditModel"
+      title="审核店铺"
+      width="380px"
+      append-to-body
+      align-center
+      :show-close="true"
+    >
+      <div class="audit-dialog-body">
+        <p>您确认要审核通过该店铺吗？</p>
       </div>
       <template #footer>
-        <el-button type="danger" :loading="auditModalLoading" @click="audit('REFUSED')"
-          >驳回</el-button
-        >
-        <el-button type="primary" :loading="auditModalLoading" @click="audit('PASS')"
-          >通过</el-button
-        >
+        <el-button type="danger" :loading="auditModalLoading" @click="audit('REFUSED')">驳回</el-button>
+        <el-button type="primary" :loading="auditModalLoading" @click="audit('PASS')">通过</el-button>
       </template>
     </el-dialog>
 
@@ -426,14 +423,15 @@ import memberLayout from "@/views/member/list/index";
 import ossManage from "@/views/sys/oss-manage/ossManage";
 import { getCategoryTree } from "@/api/goods";
 import { shopDetail, shopAdd, shopEdit, getShopByMemberId, shopAudit } from "@/api/shops";
-import uploadPicInput from "@/components/lili/upload-pic-input";
 import multipleMap from "@/components/map/multiple-map";
 import { Message } from "@/utils/message";
+import { useAppStore } from "@/stores/app";
 
 defineOptions({ name: "shop-operation" });
 
 const route = useRoute();
 const router = useRouter();
+const appStore = useAppStore();
 
 const shopFormRef = ref(null);
 const ossManageRef = ref(null);
@@ -453,7 +451,7 @@ const memberModalFlag = ref(false); // 商家账号
 const settlementShow = ref(false); // 是否展示结算日输入框
 const addSettlementConfirmBtn = ref(false); // 添加结算日确认按钮
 const addSettlementBtn = ref(true); // 添加结算日按钮
-const day = ref(1); //结算日
+const day = ref(1); // 结算日
 const tabName = ref("base"); // tab栏name值
 const tabNameList = ref(["base", "entry", "category", "settlement"]); // tab栏name值数组
 const shopValidate = reactive({
@@ -507,7 +505,6 @@ const shopValidate = reactive({
   settlementBankAccountNum: [{ required: true, message: "银行账号不能为空" }],
   settlementBankBranchName: [{ required: true, message: "银行支行名称不能为空" }],
   settlementBankJointName: [{ required: true, message: "支行联行号不能为空" }],
-
   salesConsigneeMobile: [
     {
       type: "string",
@@ -523,9 +520,7 @@ const checkAllGroup = ref([]); // 全选数组
 const submitLoading = ref(false); // 添加或编辑提交状态
 const settlementCycle = ref([]); // 结算日
 const shopForm = ref({
-  // 店铺数据
   storeAddressPath: "",
-
   settlementCycle: "",
   selfOperated: "false",
   memberName: "",
@@ -558,24 +553,24 @@ const shopForm = ref({
   ddCode: "",
 });
 const categories = ref([]); // 分类
-
 const infoResult = ref({}); // 店铺详情
 const picIndex = ref(""); // 存储身份证图片下标，方便赋值
-const currentAddress = ref(""); //当前选中的地址
+const currentAddress = ref(""); // 当前选中的地址
 
-// 历史遗留：regionClick 中未在 data 声明、直接挂到 this 上的字段
-let showRegion = false;
-let regionId = "";
+function back() {
+  appStore.removeTag("shop-operation");
+  router.go(-1);
+}
 
 // 选择地址
 function handleClickAddress(val) {
   currentAddress.value = val;
   map.value.open();
 }
+
 // 选择会员的回调
 function callbackMember(val) {
   if (val) {
-    //选择会员后需要检验此会员是否开过店铺
     getShopByMemberId(val.id).then((res) => {
       if (res.success) {
         if (res.result != null) {
@@ -590,33 +585,30 @@ function callbackMember(val) {
   }
 }
 
-//选择会员
+// 选择会员
 function selectMember() {
   memberModalFlag.value = true;
 }
 
-//修改地址
-function regionClick() {
-  showRegion = true;
-  regionId = "";
-}
-//删除所选择的结算日
+// 删除所选择的结算日
 function removesettlementCycle(name) {
   settlementCycle.value = settlementCycle.value.filter((i) => i !== name);
 }
-//确认添加方法
+
+// 确认添加方法
 function addsettlementCycle() {
   settlementShow.value = true;
   addSettlementConfirmBtn.value = true;
   addSettlementBtn.value = false;
 }
-//添加结算日
+
+// 添加结算日
 function addsettlementCycleConfirm() {
   if (!day.value) {
     Message.warning("请输入正确的结算日，1-31的整数");
     return;
   }
-  if (settlementCycle.value.includes(day.value)) {
+  if (settlementCycle.value.map(String).includes(String(day.value))) {
     Message.warning("已有该结算日，不能重复输入");
     return;
   }
@@ -626,23 +618,15 @@ function addsettlementCycleConfirm() {
   settlementShow.value = false;
   day.value = 1;
 }
-//取消添加结算日
+
+// 取消添加结算日
 function cancelSettlementCycle() {
   addSettlementConfirmBtn.value = false;
   addSettlementBtn.value = true;
   settlementShow.value = false;
   day.value = 1;
 }
-// 选择公司地址
-function selectedRegion(val) {
-  shopForm.value.companyAddressIdPath = val[0].toString();
-  shopForm.value.companyAddressPath = val[1].toString().replace(/\s/g, "");
-}
-// 选择退货收件地址
-function selectedConsigneeRegion(val) {
-  shopForm.value.salesConsigneeAddressId = val[0].toString();
-  shopForm.value.salesConsigneeAddressPath = val[1].toString().replace(/\s/g, "");
-}
+
 // 选择图片modal
 function handleCLickImg(val, index) {
   picModelFlag.value = true;
@@ -654,6 +638,7 @@ function handleCLickImg(val, index) {
     }
   });
 }
+
 // 图片回显
 function callbackSelected(val) {
   picModelFlag.value = false;
@@ -664,6 +649,7 @@ function callbackSelected(val) {
   }
   picIndex.value = "";
 }
+
 // 初始化数据
 function init() {
   getCategories();
@@ -671,46 +657,53 @@ function init() {
     getShopDetail();
   }
 }
+
 function next() {
-  // 下一步
-  let index = tabNameList.value.indexOf(tabName.value) + 1;
+  const index = tabNameList.value.indexOf(tabName.value) + 1;
   tabName.value = tabNameList.value[index];
 }
+
 function prev() {
-  // 上一步
-  let index = tabNameList.value.indexOf(tabName.value) - 1;
+  const index = tabNameList.value.indexOf(tabName.value) - 1;
   tabName.value = tabNameList.value[index];
 }
+
 // 获取店铺详情
 function getShopDetail() {
-  shopDetail(shopId.value).then((res) => {
-    if (res.success) {
-      infoResult.value = res.result;
-      shopForm.value = res.result;
-      shopForm.value.selfOperated
-        ? (shopForm.value.selfOperated = "true")
-        : (shopForm.value.selfOperated = "false");
+  loading.value = true;
+  shopDetail(shopId.value)
+    .then((res) => {
+      if (res && res.success) {
+        infoResult.value = res.result;
+        shopForm.value = res.result;
+        shopForm.value.selfOperated = shopForm.value.selfOperated ? "true" : "false";
 
-      checkAllGroup.value = shopForm.value.goodsManagementCategory.split(",");
-      if (shopForm.value.settlementCycle) {
-        settlementCycle.value = shopForm.value.settlementCycle.split(",");
+        checkAllGroup.value = shopForm.value.goodsManagementCategory
+          ? shopForm.value.goodsManagementCategory.split(",").filter(Boolean)
+          : [];
+        if (shopForm.value.settlementCycle) {
+          settlementCycle.value = shopForm.value.settlementCycle.split(",").filter(Boolean);
+        }
+        shopForm.value.legalPhoto = shopForm.value.legalPhoto
+          ? shopForm.value.legalPhoto.split(",")
+          : ["", ""];
+
+        address.value = shopForm.value.companyAddressIdPath;
+        returnAddress.value = shopForm.value.salesConsigneeAddressId;
       }
-      shopForm.value.legalPhoto = shopForm.value.legalPhoto.split(",");
-
-      address.value = shopForm.value.companyAddressIdPath;
-      returnAddress.value = shopForm.value.salesConsigneeAddressId;
-    }
-  });
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
+
 // 保存
 function save() {
   shopFormRef.value.validate((valid) => {
-    //校验结算日是否已经确认完成
     if (settlementShow.value) {
       Message.error("请确认当前所填结算日信息");
       return;
     }
-    //校验经营类目
     if (checkAllGroup.value == "") {
       Message.error("请选择店铺经营类目");
       tabName.value = "category";
@@ -718,34 +711,43 @@ function save() {
     }
     if (valid) {
       const params = JSON.parse(JSON.stringify(shopForm.value));
-      //处理经营类目，结算日
       params.goodsManagementCategory = checkAllGroup.value;
       params.settlementCycle = settlementCycle.value;
       if (shopId.value) {
         delete params.memberId;
-        shopEdit(shopId.value, filterFun(params)).then((res) => {
-          if (res.success) {
-            Message.success("编辑成功");
-            router.push({ name: "shopList" });
-          }
-        });
+        submitLoading.value = true;
+        shopEdit(shopId.value, filterFun(params))
+          .then((res) => {
+            if (res && res.success) {
+              Message.success("编辑成功");
+              router.push({ name: "shopList" });
+            }
+          })
+          .finally(() => {
+            submitLoading.value = false;
+          });
       } else {
-        //添加店铺单独需要检验的参数
         if (params.memberName == "") {
           Message.error("请选择开店的会员");
           return;
         }
-        shopAdd(filterFun(params)).then((resp) => {
-          if (resp.success) {
-            Message.success("添加成功");
-            shopForm.value = {};
-            router.push({ name: "shopList" });
-          }
-        });
+        submitLoading.value = true;
+        shopAdd(filterFun(params))
+          .then((resp) => {
+            if (resp && resp.success) {
+              Message.success("添加成功");
+              shopForm.value = {};
+              router.push({ name: "shopList" });
+            }
+          })
+          .finally(() => {
+            submitLoading.value = false;
+          });
       }
     }
   });
 }
+
 // 筛选值为空的参数
 function filterFun(params) {
   Object.entries(params).map((value) => {
@@ -755,17 +757,16 @@ function filterFun(params) {
   });
   return params;
 }
+
 // 点击定位获取店铺地址
 function getAddress(val) {
   if (val.type === "select") {
     const paths = val.data.map((item) => item.name).join(",");
-
     const ids = val.data.map((item) => item.id).join(",");
 
     if (currentAddress.value === "storeAddressPath") {
       shopForm.value.storeAddressPath = paths;
       shopForm.value.storeAddressIdPath = ids;
-
       shopForm.value.center = val.data[val.data.length - 1].center;
     } else if (currentAddress.value === "salesConsigneeAddressPath") {
       shopForm.value.salesConsigneeAddressPath = paths;
@@ -788,6 +789,7 @@ function getAddress(val) {
     }
   }
 }
+
 // 全部选中
 function handleCheckAll(checked) {
   indeterminate.value = false;
@@ -799,6 +801,7 @@ function handleCheckAll(checked) {
     checkAllGroup.value = [];
   }
 }
+
 // 经营类目的选择
 function checkAllGroupChange(data) {
   if (data.length === categories.value.length) {
@@ -812,44 +815,116 @@ function checkAllGroupChange(data) {
     checkAll.value = false;
   }
 }
+
 // 获取所有分类
 function getCategories() {
   getCategoryTree().then((res) => {
-    if (res.success) {
-      categories.value = res.result;
+    if (res && res.success) {
+      categories.value = res.result || [];
     }
   });
 }
+
 function auditHandler() {
   auditModel.value = true;
 }
+
 // 审核店铺
 function audit(operation) {
-  let id = route.query.shopId;
-  if (operation === "PASS") {
-    shopAudit(id, 0).then((res) => {
+  const id = route.query.shopId;
+  auditModalLoading.value = true;
+  shopAudit(id, operation === "PASS" ? 0 : 1)
+    .then((res) => {
       auditModel.value = false;
-      if (res.success) {
+      if (res && res.success) {
         Message.success("操作成功");
         router.push({ name: "shopAuth" });
       }
+    })
+    .finally(() => {
+      auditModalLoading.value = false;
     });
-  } else {
-    shopAudit(id, 1).then((res) => {
-      auditModel.value = false;
-      if (res.success) {
-        Message.success("操作成功");
-        router.push({ name: "shopAuth" });
-      }
-    });
-  }
 }
 
 init();
 </script>
+
 <style lang="scss" scoped>
-.selectedMember {
-  width: 100%;
+.shop-operation-page {
+  padding-bottom: 20px;
+}
+
+.page-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-header-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.header-id {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.operation-tabs {
+  :deep(.el-tabs__header) {
+    margin: 0;
+  }
+
+  :deep(.el-tabs__item:focus),
+  :deep(.el-tabs__item:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
+
+.tab {
+  padding: 20px 8px 8px;
+  position: relative;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+
+  .section-indicator {
+    width: 4px;
+    height: 16px;
+    border-radius: 2px;
+    background-color: var(--el-color-primary);
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+}
+
+.section-header-spaced {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--el-border-color-lighter);
 }
 
 .mask {
@@ -865,13 +940,26 @@ init();
   z-index: 9;
 }
 
-:deep(.el-tabs__header) {
-  margin: 0;
+.address-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.tab {
-  padding: 16px;
-  position: relative;
+.address-text {
+  color: var(--el-text-color-regular);
+}
+
+.unit-label {
+  margin-left: 10px;
+  color: var(--el-text-color-regular);
+}
+
+.item {
+  width: 360px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .category-panel {
@@ -971,45 +1059,44 @@ init();
   }
 }
 
-.img {
-  margin-right: 10px;
-  width: 100px;
-  height: 100px;
-}
-
-.item {
-  width: 350px !important;
-  display: flex;
-
-  > * {
-    margin: 0 4px;
-  }
-}
 .legal-photo {
-  width: 100px;
-  height: 100px;
+  width: 96px;
+  height: 96px;
   cursor: pointer;
 }
-.store-logo-block {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
+
+.store-logo-block,
 .legal-photo-block {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
 }
+
 .legal-photo-list {
   display: flex;
   align-items: center;
   gap: 10px;
 }
+
 .form-tip {
-  color: #999;
+  color: var(--el-text-color-secondary);
   font-size: 12px;
   line-height: 1.5;
+}
+
+.step-footer-actions {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--el-border-color-lighter);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.audit-dialog-body {
+  text-align: center;
+  padding: 8px 0;
 }
 </style>
