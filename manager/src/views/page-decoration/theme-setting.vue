@@ -1,17 +1,17 @@
 <template>
   <div class="theme-setting">
     <div class="config-panel">
-      <el-card shadow="never" class="config-card">
+      <el-card v-loading="loading" shadow="never" class="config-card">
         <template #header>
           <div class="card-header">
-            <span>主题色系</span>
+            <span class="card-title">主题色系</span>
             <span class="desc">配置买家端 PC 与移动端（小程序）的主题色，保存后前台自动生效</span>
           </div>
         </template>
 
         <!-- 系统预设色系（始终展示，选中即切为系统模式） -->
         <div class="mode-section">
-          <el-radio v-model="form.mode" label="system">系统</el-radio>
+          <el-radio v-model="form.mode" value="system">系统预设</el-radio>
           <div class="preset-list" @click="form.mode = 'system'">
             <div
               v-for="(item, index) in presetThemes"
@@ -29,20 +29,20 @@
 
         <!-- 自定义色系（始终展示，修改即切为自定义模式） -->
         <div class="mode-section">
-          <el-radio v-model="form.mode" label="custom">自定义</el-radio>
+          <el-radio v-model="form.mode" value="custom">自定义色系</el-radio>
           <div class="custom-form" @click="form.mode = 'custom'">
             <div class="color-row">
-              <span class="color-label">主题色:</span>
+              <span class="color-label">主题色</span>
               <div class="color-box">
                 <el-color-picker v-model="form.themeColor" @change="form.mode = 'custom'" />
-                <span class="color-value">{{ form.themeColor }}</span>
+                <span class="color-value mgmt-tabular">{{ form.themeColor }}</span>
               </div>
             </div>
             <div class="color-row">
-              <span class="color-label">辅助色:</span>
+              <span class="color-label">辅助色</span>
               <div class="color-box">
                 <el-color-picker v-model="form.aiderLightColor" @change="form.mode = 'custom'" />
-                <span class="color-value">{{ form.aiderLightColor }}</span>
+                <span class="color-value mgmt-tabular">{{ form.aiderLightColor }}</span>
               </div>
               <el-tooltip
                 content="辅助色和主题色组成渐变色，用于按钮、卡片、标签、进度条等元素背景"
@@ -51,13 +51,17 @@
                 <el-icon class="help-icon"><QuestionFilled /></el-icon>
               </el-tooltip>
             </div>
+            <div class="gradient-preview-row">
+              <span class="color-label">渐变效果</span>
+              <div class="gradient-bar" :style="{ background: gradient }"></div>
+            </div>
           </div>
         </div>
-      </el-card>
 
-      <div class="footer">
-        <el-button type="primary" :loading="saveLoading" @click="submit">保存</el-button>
-      </div>
+        <div class="config-footer">
+          <el-button type="primary" :loading="saveLoading" @click="submit">保存主题色</el-button>
+        </div>
+      </el-card>
     </div>
 
     <!-- 移动端真实页面预览（结构对齐 lilishop-uniapp） -->
@@ -348,11 +352,11 @@ function submit() {
 <style scoped lang="scss">
 .theme-setting {
   display: flex;
-  gap: 24px;
+  gap: 20px;
   align-items: flex-start;
 
   .config-panel {
-    width: 380px;
+    width: 332px;
     flex-shrink: 0;
   }
 
@@ -365,9 +369,15 @@ function submit() {
     flex-direction: column;
     gap: 4px;
 
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--el-text-color-primary);
+    }
+
     .desc {
       font-size: 12px;
-      color: #999;
+      color: var(--el-text-color-secondary);
       font-weight: normal;
     }
   }
@@ -457,32 +467,49 @@ function submit() {
       color: #bbb;
       cursor: pointer;
     }
+
+    .gradient-preview-row {
+      display: flex;
+      align-items: center;
+      margin-top: 16px;
+    }
+
+    .gradient-bar {
+      flex: 1;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+    }
   }
 
-  .footer {
-    margin-top: 16px;
+  .config-footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--el-border-color-lighter);
   }
 }
 
 /* 移动端真实页面预览 */
 .preview-panel {
   display: flex;
-  gap: 28px;
+  flex-wrap: wrap;
+  gap: 16px;
   flex: 1;
+  min-width: 0;
   justify-content: flex-start;
-  padding: 8px 0 24px;
+  padding: 0 0 24px;
 
   .phone {
-    width: 300px;
-    height: 640px;
+    width: 266px;
+    height: 620px;
     background: #f7f8fa;
-    border-radius: 24px;
+    border-radius: 22px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    font-size: 13px;
+    font-size: 12px;
     color: #303133;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.08);
     border: 1px solid #eee;
   }
 

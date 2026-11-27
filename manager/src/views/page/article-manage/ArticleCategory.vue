@@ -1,32 +1,45 @@
 <template>
-  <div>
-    <el-card>
-      <div class="operation mb_10">
+  <div class="mgmt-page">
+    <el-card shadow="never" class="mgmt-table-card">
+      <ListActionBar>
         <el-button type="primary" @click="addParent">添加一级分类</el-button>
-      </div>
+        <template #right>
+          <span class="mgmt-total-count">共 {{ tableData.length }} 个一级分类</span>
+        </template>
+      </ListActionBar>
 
       <el-table
         v-loading="loading"
         :data="tableData"
         row-key="id"
         border
+        stripe
         default-expand-all
+        empty-text="暂无文章分类"
         :tree-props="{ children: 'children' }"
         style="width: 100%"
       >
-        <el-table-column prop="articleCategoryName" label="分类名称" min-width="200" />
-        <el-table-column prop="sort" label="排序" width="120" />
-        <el-table-column label="操作" width="320" align="right">
+        <el-table-column prop="articleCategoryName" label="分类名称" min-width="220">
           <template #default="{ row }">
-            <template v-if="row">
-              <a class="link-text" @click="edit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
+            <span v-if="row" class="mgmt-cell-title">{{ row.articleCategoryName }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="sort" label="排序" width="100" align="center">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular">{{ row.sort }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="220" align="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
               <template v-if="row.level != 1">
-                <span class="op-split">|</span>
-                <a class="link-text" @click="addChildren(row)">添加子分类</a>
+                <span class="mgmt-action-divider">|</span>
+                <el-button link type="primary" class="mgmt-action-link" @click="addChildren(row)">添加子分类</el-button>
               </template>
-            </template>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -65,6 +78,7 @@ import { ref, onMounted } from "vue";
 import { saveArticleCategory, getArticleCategory, delArticleCategory, updateArticleCategory } from "@/api/pages";
 import { regular } from "@/utils";
 import { Message, Modal } from "@/utils/message";
+import ListActionBar from "@/components/list-action-bar.vue";
 
 defineOptions({ name: "lili-components" });
 
@@ -132,30 +146,36 @@ function Submit() {
     submitLoading.value = true;
     if (modalType.value === 0) {
       delete formAdd.value.id;
-      saveArticleCategory(formAdd.value).then((res) => {
-        submitLoading.value = false;
-        if (res.success) {
-          Message.success("添加成功");
-          formAdd.value = {
-            parentId: "",
-            sort: 1,
-            level: 0,
-            articleCategoryName: "",
-          };
-        }
-        getAllList();
-        modalVisible.value = false;
-      });
+      saveArticleCategory(formAdd.value)
+        .then((res) => {
+          if (res.success) {
+            Message.success("添加成功");
+            formAdd.value = {
+              parentId: "",
+              sort: 1,
+              level: 0,
+              articleCategoryName: "",
+            };
+          }
+          getAllList();
+          modalVisible.value = false;
+        })
+        .finally(() => {
+          submitLoading.value = false;
+        });
     } else {
-      updateArticleCategory(formAdd.value, formAdd.value.id).then((res) => {
-        submitLoading.value = false;
-        if (res.success) {
-          Message.success("修改成功");
-        }
-        getAllList();
-        modalVisible.value = false;
-        formRef.value.resetFields();
-      });
+      updateArticleCategory(formAdd.value, formAdd.value.id)
+        .then((res) => {
+          if (res.success) {
+            Message.success("修改成功");
+          }
+          getAllList();
+          modalVisible.value = false;
+          formRef.value.resetFields();
+        })
+        .finally(() => {
+          submitLoading.value = false;
+        });
     }
   });
 }

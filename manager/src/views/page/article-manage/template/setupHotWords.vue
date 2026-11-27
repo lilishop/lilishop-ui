@@ -26,15 +26,22 @@
             </div>
             <div class="item-actions">
               <el-button
-                type="primary"
+                type="danger"
+                plain
                 @click="formValidate.hotWordsSettingItems.splice(index, 1)"
               >
                 删除
               </el-button>
-              <el-button v-if="index === formValidate.hotWordsSettingItems.length - 1" @click="addSetItem">
-                添加配置
-              </el-button>
             </div>
+          </div>
+          <div class="add-item-bar">
+            <el-button
+              :disabled="formValidate.hotWordsSettingItems.length >= 5"
+              @click="addSetItem"
+            >
+              添加配置
+            </el-button>
+            <span class="add-item-tip">最多配置 5 个默认热词</span>
           </div>
         </div>
       </el-form-item>
@@ -42,9 +49,9 @@
         <el-input-number :min="0" v-model="formValidate.saveNum" />
       </el-form-item>
 
-      <div class="label-btns">
+      <el-form-item>
         <el-button type="primary" @click="submit('formValidate')">保存</el-button>
-      </div>
+      </el-form-item>
     </el-form>
   </div>
 </template>
@@ -141,5 +148,17 @@ async function init() {
 
 .item-keyword .el-input {
   width: 200px;
+}
+
+.add-item-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.add-item-tip {
+  font-size: 12px;
+  color: #909399;
 }
 </style>

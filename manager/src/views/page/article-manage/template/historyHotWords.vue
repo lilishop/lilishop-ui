@@ -1,24 +1,26 @@
 <template>
-  <div class="box">
-    <el-date-picker
-      v-model="params.date"
-      type="date"
-      placeholder="选择查看日期"
-      value-format="YYYY-MM-DD"
-      :disabled-date="disabledDate"
-      style="width: 200px"
-      @change="search"
-    />
+  <div v-loading="loading" class="box">
+    <div class="history-toolbar">
+      <el-date-picker
+        v-model="params.date"
+        type="date"
+        placeholder="选择查看日期"
+        value-format="YYYY-MM-DD"
+        :disabled-date="disabledDate"
+        style="width: 200px"
+        @change="search"
+      />
+    </div>
     <el-alert
       class="mt_10"
-      type="success"
+      type="info"
       :closable="false"
       show-icon
       title="这里展示历史某一天的热词数据统计，可根据需求配置每日持久化多少条数据。"
     />
 
     <div v-show="hasData" id="container"></div>
-    <el-empty v-if="!hasData" description="该日期暂无热词数据" :image-size="100" />
+    <el-empty v-if="!loading && !hasData" description="该日期暂无热词数据" :image-size="100" />
   </div>
 </template>
 
@@ -34,6 +36,7 @@ const params = reactive({
 const hotWordsChart = ref(null);
 const hotWordsData = ref([]);
 const hasData = ref(true);
+const loading = ref(false);
 const endMonth = ref(null);
 
 const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -54,14 +57,19 @@ async function search(val) {
   if (val) {
     params.date = val;
   }
-  const res = await getHotWordsHistory(params);
-  if (res.success) {
-    hotWordsData.value = res.result || [];
-    hasData.value = hotWordsData.value.length > 0;
-    if (hasData.value && hotWordsChart.value) {
-      hotWordsChart.value.changeData(hotWordsData.value);
-      hotWordsChart.value.render();
+  loading.value = true;
+  try {
+    const res = await getHotWordsHistory(params);
+    if (res.success) {
+      hotWordsData.value = res.result || [];
+      hasData.value = hotWordsData.value.length > 0;
+      if (hasData.value && hotWordsChart.value) {
+        hotWordsChart.value.changeData(hotWordsData.value);
+        hotWordsChart.value.render();
+      }
     }
+  } finally {
+    loading.value = false;
   }
 }
 function init() {
@@ -97,6 +105,11 @@ onMounted(() => {
 <style lang="scss" scoped>
 .box {
   min-height: 400px;
-  margin-left: 50px;
+}
+
+.history-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 </style>

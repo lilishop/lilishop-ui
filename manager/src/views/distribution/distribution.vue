@@ -1,155 +1,198 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="100px"
-        class="search-form"
+        label-width="88px"
         @keyup.enter="handleSearch"
       >
-        <el-form-item label="分销员ID" prop="id">
-          <el-input
-            v-model="searchForm.id"
-            placeholder="请输入分销员ID"
-            clearable
-            style="width: 200px"
-          />
-        </el-form-item>
-        <el-form-item label="分销员手机号" prop="mobile">
-          <el-input
-            v-model="searchForm.mobile"
-            placeholder="请输入分销员手机号"
-            clearable
-            style="width: 200px"
-          />
-        </el-form-item>
-        <el-form-item label="邀请人手机号" prop="inviterMobile">
-          <el-input
-            v-model="searchForm.inviterMobile"
-            placeholder="请输入邀请人手机号"
-            clearable
-            style="width: 200px"
-          />
-        </el-form-item>
-        <el-form-item label="分销等级" prop="gradeId">
-          <el-select
-            v-model="searchForm.gradeId"
-            placeholder="全部"
-            clearable
-            style="width: 200px"
-          >
-            <el-option
-              v-for="item in gradeOptions"
-              :key="item.id"
-              :label="item.gradeName"
-              :value="item.id"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="加入时间">
-          <el-date-picker
-            v-model="joinTimeRange"
-            type="daterange"
-            value-format="YYYY-MM-DD"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            placeholder="选择时间"
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="昵称" prop="nickname">
-          <el-input
-            v-model="searchForm.nickname"
-            placeholder="请输入昵称"
-            clearable
-            style="width: 200px"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-        </el-form-item>
+        <el-row :gutter="12">
+          <el-col :span="6">
+            <el-form-item label="分销员ID" prop="id">
+              <el-input v-model="searchForm.id" placeholder="请输入分销员ID" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="分销员手机" prop="mobile">
+              <el-input v-model="searchForm.mobile" placeholder="请输入分销员手机号" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="邀请人手机" prop="inviterMobile">
+              <el-input v-model="searchForm.inviterMobile" placeholder="请输入邀请人手机号" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="分销等级" prop="gradeId">
+              <el-select v-model="searchForm.gradeId" placeholder="全部等级" clearable>
+                <el-option
+                  v-for="item in gradeOptions"
+                  :key="item.id"
+                  :label="item.gradeName"
+                  :value="item.id"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="12" class="mt_10">
+          <el-col :span="6">
+            <el-form-item label="昵称" prop="nickname">
+              <el-input v-model="searchForm.nickname" placeholder="请输入昵称" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="10">
+            <el-form-item label="加入时间">
+              <el-date-picker
+                v-model="joinTimeRange"
+                type="daterange"
+                value-format="YYYY-MM-DD"
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8" class="mgmt-filter-actions filter-actions-right">
+            <el-button type="primary" @click="handleSearch">搜索</el-button>
+            <el-button @click="handleReset">重置</el-button>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card class="list-card">
-      <el-tabs v-model="currentDistributionStatus" class="status-tabs" @tab-change="onStatusTabChange">
-        <el-tab-pane label="全部" name="ALL" />
-        <el-tab-pane label="待审核" name="APPLY" />
-        <el-tab-pane label="审核通过" name="PASS" />
-        <el-tab-pane label="审核拒绝" name="REFUSE" />
-        <el-tab-pane label="已清退" name="RETREAT" />
-      </el-tabs>
-      <div class="operation padding-row">
-        <el-button type="primary" @click="openCreate">新增分销员</el-button>
-        <el-button type="primary" :disabled="!selectedRows.length" @click="openBatchGrade">批量设置等级</el-button>
-        <el-button type="primary" :loading="exportLoading" @click="handleExport">批量导出</el-button>
-        <el-button type="primary" @click="openImportDialog">批量导入</el-button>
-        <el-button @click="goImportRecord">导入记录</el-button>
+    <el-card shadow="never" class="mt_10">
+      <div class="dist-tab-bar">
+        <el-tabs v-model="currentDistributionStatus" class="status-tabs" @tab-change="onStatusTabChange">
+          <el-tab-pane label="全部" name="ALL" />
+          <el-tab-pane :label="applyTabLabel" name="APPLY" />
+          <el-tab-pane label="审核通过" name="PASS" />
+          <el-tab-pane label="审核拒绝" name="REFUSE" />
+          <el-tab-pane label="已清退" name="RETREAT" />
+        </el-tabs>
+        <span class="mgmt-total-count">
+          共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 位分销员
+        </span>
       </div>
+
+      <ListActionBar>
+        <el-button type="primary" @click="openCreate">新增分销员</el-button>
+        <el-button :disabled="!selectedRows.length" @click="openBatchGrade">
+          批量设置等级{{ selectedRows.length ? ` (${selectedRows.length})` : "" }}
+        </el-button>
+        <el-button :loading="exportLoading" @click="handleExport">批量导出</el-button>
+        <el-button @click="openImportDialog">批量导入</el-button>
+        <el-button @click="goImportRecord">导入记录</el-button>
+      </ListActionBar>
 
       <el-table
         ref="table"
         v-loading="loading"
         border
+        stripe
+        row-key="id"
         :data="data"
-        class="mt_10"
+        empty-text="暂无分销员数据"
         style="width: 100%"
         @selection-change="changeSelect"
       >
-        <el-table-column type="selection" width="55" align="center" fixed="left" />
-        <el-table-column prop="id" label="ID" min-width="200" class-name="id-column" />
-        <el-table-column prop="mobile" label="手机号" min-width="120" />
-        <el-table-column prop="nickname" label="昵称" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="gradeName" label="等级" min-width="100" />
-        <el-table-column prop="inviterNickname" label="邀请人" min-width="120" show-overflow-tooltip />
-        <el-table-column label="有效销售额(元)" min-width="130">
+        <el-table-column type="selection" width="48" align="center" />
+        <el-table-column label="分销员信息" min-width="210">
           <template #default="{ row }">
-            <priceColorScheme v-if="row" :value="row.validSalesAmount" :color="$mainColor" />
+            <div v-if="row" class="info-stack">
+              <div class="name-row">
+                <span class="mgmt-cell-primary text-ellipsis" :title="row.nickname">
+                  {{ row.nickname || "—" }}
+                </span>
+                <el-tag v-if="row.gradeName" size="small" effect="plain" type="info">
+                  {{ row.gradeName }}
+                </el-tag>
+              </div>
+              <div class="mgmt-cell-sub mgmt-tabular text-ellipsis" :title="`${row.mobile || ''} / ${row.id || ''}`">
+                {{ row.mobile || "—" }} · ID {{ row.id }}
+              </div>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="有效佣金(元)" min-width="130">
+
+        <el-table-column prop="inviterNickname" label="邀请人" min-width="110" show-overflow-tooltip>
           <template #default="{ row }">
-            <priceColorScheme v-if="row" :value="row.validCommissionAmount" :color="$mainColor" />
+            <span v-if="row">{{ row.inviterNickname || "—" }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="validCustomerCount" label="有效客户数" width="110" />
-        <el-table-column prop="inviteCount" label="邀请分销员数" width="110" />
-        <el-table-column label="审核状态" width="110">
+
+        <el-table-column label="销售额 / 佣金" width="144" align="right">
           <template #default="{ row }">
-            <template v-if="row">
-              <span v-if="row.distributionStatus == 'PASS'">审核通过</span>
-              <span v-else-if="row.distributionStatus == 'APPLY'">待审核</span>
-              <span v-else-if="row.distributionStatus == 'RETREAT'">已清退</span>
-              <span v-else-if="row.distributionStatus == 'REFUSE'">审核拒绝</span>
-            </template>
+            <div v-if="row" class="info-stack align-end mgmt-tabular">
+              <div>销售 <span class="mgmt-amount-strong">¥{{ formatMoney(row.validSalesAmount) }}</span></div>
+              <div class="mgmt-cell-sub">佣金 ¥{{ formatMoney(row.validCommissionAmount) }}</div>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="joinTime" label="加入时间" min-width="160" />
-        <el-table-column label="操作" width="270" align="right" fixed="right">
+
+        <el-table-column label="客户 / 邀请" width="110" align="right">
           <template #default="{ row }">
-            <div v-if="row" class="ops-row">
-              <a class="link-text" @click="openEdit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="openDetail(row)">详情</a>
+            <div v-if="row" class="info-stack align-end mgmt-tabular">
+              <div>客户 <span class="mgmt-cell-primary">{{ formatInteger(row.validCustomerCount ?? 0) }}</span></div>
+              <div class="mgmt-cell-sub">邀请 {{ formatInteger(row.inviteCount ?? 0) }}</div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="审核状态" width="96" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row" size="small" effect="light" :type="statusTagType(row.distributionStatus)">
+              {{ statusLabel(row.distributionStatus) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="joinTime" label="加入时间" width="160" align="center">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.joinTime || "—" }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="操作" width="210" align="right" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="openDetail(row)">详情</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="primary" class="mgmt-action-link" @click="openEdit(row)">编辑</el-button>
               <template v-if="row.distributionStatus == 'APPLY'">
-                <span class="op-split">|</span>
-                <a class="link-text" @click="audit(row, 'PASS')">通过</a>
-                <span class="op-split">|</span>
-                <a class="link-text" @click="audit(row, 'REFUSE')">拒绝</a>
+                <span class="mgmt-action-divider">|</span>
+                <el-button link type="success" class="mgmt-action-link" @click="audit(row, 'PASS')">通过</el-button>
+                <span class="mgmt-action-divider">|</span>
+                <el-button link type="danger" class="mgmt-action-link" @click="audit(row, 'REFUSE')">拒绝</el-button>
               </template>
               <template v-else>
-                <span class="op-split">|</span>
-                <a v-if="row.distributionStatus != 'RETREAT'" class="link-text" @click="retreat(row)">清退</a>
-                <a v-if="row.distributionStatus == 'RETREAT'" class="link-text" @click="resume(row)">恢复</a>
+                <span class="mgmt-action-divider">|</span>
+                <el-button
+                  v-if="row.distributionStatus != 'RETREAT'"
+                  link
+                  type="danger"
+                  class="mgmt-action-link"
+                  @click="retreat(row)"
+                >
+                  清退
+                </el-button>
+                <el-button
+                  v-else
+                  link
+                  type="success"
+                  class="mgmt-action-link"
+                  @click="resume(row)"
+                >
+                  恢复
+                </el-button>
               </template>
             </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -421,8 +464,10 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted } from "vue";
+import { ref, reactive, computed, watch, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger } from "@/utils/formatters";
 import {
   auditDistribution,
   batchUpdateDistributionGrade,
@@ -457,6 +502,8 @@ const batchGradeFormRef = ref(null);
 
 const loading = ref(true);
 const currentDistributionStatus = ref("ALL");
+const applyCount = ref(0);
+const applyTabLabel = computed(() => `待审核（${applyCount.value}）`);
 const joinTimeRange = ref([]);
 const gradeOptions = ref([]);
 const searchForm = reactive({
@@ -584,7 +631,25 @@ function changePageSize() {
   searchForm.pageNumber = 1;
   getDataList();
 }
+function statusTagType(status) {
+  if (status === "PASS") return "success";
+  if (status === "APPLY") return "warning";
+  if (status === "REFUSE") return "danger";
+  return "info";
+}
 function handleSearch() {
+  searchForm.pageNumber = 1;
+  clearSelectAll();
+  getDataList();
+}
+/** 重置筛选条件并回到第 1 页（保持当前状态 Tab）。 */
+function handleReset() {
+  searchForm.id = "";
+  searchForm.mobile = "";
+  searchForm.inviterMobile = "";
+  searchForm.gradeId = "";
+  searchForm.nickname = "";
+  joinTimeRange.value = [];
   searchForm.pageNumber = 1;
   clearSelectAll();
   getDataList();
@@ -706,6 +771,7 @@ function submitImport() {
         );
         importVisible.value = false;
         getDataList();
+        loadApplyCount();
       }
     })
     .catch(() => {
@@ -737,6 +803,20 @@ function buildParams() {
     params.joinTimeEnd = unixToDate(endTime / 1000);
   }
   return params;
+}
+/** 加载待审核分销员总数，用于状态 Tab 徽标展示。 */
+function loadApplyCount() {
+  getDistributionMemberPage({
+    distributionStatus: "APPLY",
+    pageNumber: 1,
+    pageSize: 1,
+  })
+    .then((res) => {
+      if (res && res.success) {
+        applyCount.value = res.result?.total || 0;
+      }
+    })
+    .catch(() => {});
 }
 function getDataList() {
   loading.value = true;
@@ -802,6 +882,7 @@ function submitCreate() {
           Message.success("新增成功");
           createVisible.value = false;
           getDataList();
+          loadApplyCount();
         }
       })
       .catch(() => {
@@ -871,6 +952,7 @@ function audit(row, status) {
         if (res.success) {
           Message.success("操作成功");
           getDataList();
+          loadApplyCount();
         }
       });
     },
@@ -909,10 +991,55 @@ onMounted(() => {
   loadGradeOptions();
   applyRouteQuery();
   getDataList();
+  loadApplyCount();
 });
 </script>
 
 <style scoped lang="scss">
+.filter-actions-right {
+  justify-content: flex-end;
+}
+.dist-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  margin-bottom: 12px;
+}
+.status-tabs {
+  flex: 1;
+  :deep(.el-tabs__header) {
+    margin-bottom: 0;
+  }
+  :deep(.el-tabs__nav-wrap::after) {
+    display: none;
+  }
+  :deep(.el-tabs__item:focus),
+  :deep(.el-tabs__item:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
+.info-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  &.align-end {
+    align-items: flex-end;
+  }
+}
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .link-text {
   color: #2d8cf0;
   cursor: pointer;

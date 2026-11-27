@@ -1,13 +1,17 @@
 <template>
-  <div class="distribution-recruit" style="background-color: #fff; padding: 10px">
-    <el-form
-      ref="planFormRef"
-      :model="planForm"
-      label-width="160px"
-      label-position="right"
-      label-suffix="："
-    >
-      <el-divider content-position="left">招募设置</el-divider>
+  <div class="distribution-recruit">
+    <el-card shadow="never">
+      <el-form
+        ref="planFormRef"
+        :model="planForm"
+        label-width="160px"
+        label-position="right"
+        label-suffix="："
+      >
+        <div class="section-header">
+          <span class="section-indicator"></span>
+          <span class="section-title">招募设置</span>
+        </div>
       <el-form-item label="分销员加入条件">
         <div class="join-condition-wrap">
           <el-radio-group v-model="planForm.joinConditionType">
@@ -22,11 +26,12 @@
                 注：请确保以下商品已上架。若配置前已购买任一指定商品的用户则已经满足条件，无需再次购买。
               </div>
               <div class="goods-toolbar">
-                <a class="link-btn" @click.prevent="openGoodsSelect">选择商品</a>
+                <el-button type="primary" plain size="small" @click="openGoodsSelect">选择商品</el-button>
               </div>
               <el-table
                 v-if="recruitGoodsList.length"
                 border
+                stripe
                 :data="recruitGoodsList"
                 class="recruit-goods-table"
               >
@@ -38,7 +43,7 @@
                       alt="商品图"
                       class="recruit-goods-thumb"
                     />
-                    <span v-else>-</span>
+                    <span v-else class="mgmt-empty-dash">—</span>
                   </template>
                 </el-table-column>
                 <el-table-column label="商品名称" min-width="200">
@@ -49,12 +54,16 @@
                 <el-table-column prop="sn" label="商品编码" min-width="120" show-overflow-tooltip />
                 <el-table-column label="SKU信息" min-width="140" show-overflow-tooltip>
                   <template #default="{ row }">
-                    {{ row.simpleSpecs ? row.simpleSpecs.trim() : "-" }}
+                    {{ row.simpleSpecs ? row.simpleSpecs.trim() : "—" }}
                   </template>
                 </el-table-column>
-                <el-table-column label="操作" width="90" align="center">
+                <el-table-column label="操作" width="84" align="right">
                   <template #default="{ $index }">
-                    <a class="link-btn delete-btn" @click.prevent="removeRecruitGoods($index)">删除</a>
+                    <div class="mgmt-row-actions">
+                      <el-button link type="danger" class="mgmt-action-link" @click="removeRecruitGoods($index)">
+                        删除
+                      </el-button>
+                    </div>
                   </template>
                 </el-table-column>
               </el-table>
@@ -176,7 +185,8 @@
       <el-form-item>
         <el-button type="primary" :loading="planSaveLoading" @click="savePlan">保存</el-button>
       </el-form-item>
-    </el-form>
+      </el-form>
+    </el-card>
     <sku-select ref="skuSelectRef" @selectedGoodsData="selectedGoodsData" />
   </div>
 </template>
@@ -605,6 +615,26 @@ function savePlan() {
 .recruit-poster-block {
   width: 100%;
   max-width: 520px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+
+  .section-indicator {
+    width: 4px;
+    height: 16px;
+    border-radius: 2px;
+    background-color: var(--el-color-primary);
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
 }
 
 .poster-preview-wrap {

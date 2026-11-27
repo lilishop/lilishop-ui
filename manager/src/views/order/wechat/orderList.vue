@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="mgmt-page">
     <el-alert
       title="小程序订单"
       type="info"
@@ -8,7 +8,7 @@
       class="wechat-order-notice"
       description="仅展示微信小程序下单且使用微信支付的订单。自动上报开关开启且微信侧已开通发货管理时，按现有履约流程上报。"
     />
-    <OrderList ref="orderListRef" fixed-client-type="WECHAT_MP" fixed-payment-method="WECHAT" :allow-export="false" wechat-sync :action-width="220">
+    <OrderList ref="orderListRef" fixed-client-type="WECHAT_MP" fixed-payment-method="WECHAT" :allow-export="false" wechat-sync :action-width="210">
       <template #extra-filters="{ form }">
         <el-form-item label="上报状态" prop="wechatSyncStatus">
           <el-select v-model="form.wechatSyncStatus" placeholder="全部上报状态" clearable>
@@ -17,15 +17,31 @@
         </el-form-item>
       </template>
       <template #extra-columns>
-        <el-table-column label="微信上报状态" width="130">
-          <template #default="{ row }"><el-tag :type="wechatSyncTag(row.wechatSyncStatus)">{{ wechatSyncLabel(row.wechatSyncStatus) }}</el-tag></template>
+        <el-table-column label="微信上报状态" width="120" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row" size="small" effect="light" :type="wechatSyncTag(row.wechatSyncStatus)">
+              {{ wechatSyncLabel(row.wechatSyncStatus) }}
+            </el-tag>
+          </template>
         </el-table-column>
-        <el-table-column prop="wechatSyncTime" label="最近上报时间" width="175" />
-        <el-table-column prop="wechatSyncError" label="上报处理原因" min-width="230" show-overflow-tooltip />
+        <el-table-column prop="wechatSyncTime" label="最近上报时间" width="170" align="center">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.wechatSyncTime || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="wechatSyncError" label="上报处理原因" min-width="200" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row" :class="row.wechatSyncError ? '' : 'mgmt-cell-sub'">
+              {{ row.wechatSyncError || "—" }}
+            </span>
+          </template>
+        </el-table-column>
       </template>
       <template #extra-actions="{ row }">
-        <el-button link type="primary" @click="showLogs(row)">同步日志</el-button>
-        <el-button link type="warning" :loading="retryingSn === row.sn" :disabled="!!retryingSn" @click="retry(row)">补报</el-button>
+        <span class="mgmt-action-divider">|</span>
+        <el-button link type="primary" class="mgmt-action-link" @click="showLogs(row)">同步日志</el-button>
+        <span class="mgmt-action-divider">|</span>
+        <el-button link type="warning" class="mgmt-action-link" :loading="retryingSn === row.sn" :disabled="!!retryingSn" @click="retry(row)">补报</el-button>
       </template>
     </OrderList>
     <SyncLogDrawer v-model="logVisible" :order-sn="logOrderSn" />
@@ -82,6 +98,6 @@ async function retry(row) {
 
 <style scoped>
 .wechat-order-notice {
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 </style>

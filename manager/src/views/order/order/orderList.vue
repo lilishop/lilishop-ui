@@ -1,6 +1,6 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
@@ -60,7 +60,7 @@
       </el-form>
     </el-card>
 
-    <el-card>
+    <el-card shadow="never" class="mt_10">
       <div class="order-tab">
         <el-tabs v-model="currentStatus" @tab-click="onStatusTabClick">
           <el-tab-pane
@@ -78,7 +78,7 @@
       <el-alert v-if="loadError" title="订单加载失败，请重试" type="error" :closable="false" show-icon>
         <el-button link type="primary" @click="init">重新加载</el-button>
       </el-alert>
-      <el-table v-loading="loading" :data="data" ref="tableRef" class="mt_10" style="width: 100%">
+      <el-table v-loading="loading" :data="data" ref="tableRef" border stripe empty-text="暂无订单数据" class="mt_10" style="width: 100%">
         <el-table-column prop="sn" label="订单号" min-width="200" show-overflow-tooltip />
         <el-table-column label="商品" min-width="280">
           <template #default="{ row }">
@@ -131,15 +131,17 @@
         </el-table-column>
         <el-table-column prop="createTime" label="下单时间" width="170" />
         <slot name="extra-columns" />
-        <el-table-column label="操作" :width="actionWidth" align="center" fixed="right">
+        <el-table-column label="操作" :width="actionWidth" align="right" fixed="right">
           <template #default="{ row }">
-            <a class="link-text" @click="detail(row)">查看</a>
-            <slot name="extra-actions" :row="row" />
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="detail(row)">查看</el-button>
+              <slot name="extra-actions" :row="row" />
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -558,6 +560,11 @@ onMounted(() => {
 .order-tab {
   :deep(.el-tabs__item) {
     font-size: 14px;
+  }
+  :deep(.el-tabs__item:focus),
+  :deep(.el-tabs__item:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
   }
 }
 .link-text {

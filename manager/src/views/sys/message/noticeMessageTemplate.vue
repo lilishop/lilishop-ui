@@ -1,126 +1,194 @@
 <template>
-  <div class="search">
-    <el-row>
-      <el-col :span="24">
-        <el-card>
-          <el-tabs v-model="activeTab" @tab-change="paneChange">
-            <el-tab-pane label="站内信列表" name="MESSAGE">
-              <el-form ref="searchFormRef" :model="searchMessageForm" inline label-width="70px" class="search-form">
-                <el-form-item label="消息标题" prop="title">
-                  <el-input
-                    v-model="searchMessageForm.title"
-                    placeholder="请输入消息标题"
-                    clearable
-                    style="width: 200px"
-                  />
-                </el-form-item>
-                <el-form-item label="消息内容" prop="content">
-                  <el-input
-                    v-model="searchMessageForm.content"
-                    placeholder="请输入消息内容"
-                    clearable
-                    style="width: 200px"
-                  />
-                </el-form-item>
-                <el-form-item>
-                  <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-                </el-form-item>
-              </el-form>
-              <div class="operation" style="margin-top: 20px">
-                <el-button type="primary" @click="sendMessage">发送消息</el-button>
-              </div>
-              <el-table v-loading="loading" border :data="messageData" class="mr_10" style="width: 100%">
-                <el-table-column prop="title" label="消息标题" min-width="150" />
-                <el-table-column prop="content" label="消息内容" min-width="350" show-overflow-tooltip />
-                <el-table-column label="发送对象" width="100">
-                  <template #default="{ row }">
-                    <span v-if="row">{{ row.messageClient === "member" ? "会员" : row.messageClient === "store" ? "商家" : "" }}</span>
-                  </template>
-                </el-table-column>
-                <el-table-column label="发送类型" width="100">
-                  <template #default="{ row }">
-                    <span v-if="row">
-                      {{
-                        row.messageRange === "ALL"
-                          ? "全站"
-                          : row.messageRange === "APPOINT"
-                            ? "指定商家"
-                            : row.messageRange === "MEMBER"
-                              ? "指定会员"
-                              : ""
-                      }}</span>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="createTime" label="发送时间" width="180" />
-                <el-table-column label="操作" align="center" fixed="right" width="140">
-                  <template #default="{ row }">
-                    <div v-if="row" class="ops">
-                      <a class="link-text" @click="detail(row)">详细</a>
-                      <span class="op-split">|</span>
-                      <a class="link-text" @click="removeMessage(row.id)">删除</a>
-                    </div>
-                  </template>
-                </el-table-column>
-              </el-table>
-              <div class="mt_10 mb_10 mr_10" style="display: flex; justify-content: flex-end">
-                <el-pagination
-                  v-model:current-page="searchMessageForm.pageNumber"
-                  v-model:page-size="searchMessageForm.pageSize"
-                  :total="messageDataTotal"
-                  :page-sizes="[20, 50, 100]"
-                  layout="total, sizes, prev, pager, next, jumper"
-                  size="small"
-                  @current-change="messageChangePage"
-                  @size-change="messageChangePageSize"
-                />
-              </div>
-            </el-tab-pane>
+  <div class="mgmt-page notice-template-page">
+    <el-card shadow="never" class="mgmt-table-card">
+      <el-tabs v-model="activeTab" class="notice-tabs" @tab-change="paneChange">
+        <el-tab-pane label="站内信列表" name="MESSAGE">
+          <el-form
+            ref="searchFormRef"
+            :model="searchMessageForm"
+            inline
+            label-width="70px"
+            class="mgmt-filter-form notice-filter-form"
+            @keyup.enter="handleSearch"
+          >
+            <el-form-item label="消息标题" prop="title">
+              <el-input
+                v-model="searchMessageForm.title"
+                placeholder="请输入消息标题"
+                clearable
+                style="width: 200px"
+              />
+            </el-form-item>
+            <el-form-item label="消息内容" prop="content">
+              <el-input
+                v-model="searchMessageForm.content"
+                placeholder="请输入消息内容"
+                clearable
+                style="width: 200px"
+              />
+            </el-form-item>
+            <el-form-item class="mgmt-filter-actions">
+              <el-button type="primary" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-form>
 
-            <el-tab-pane label="通知类站内信" name="SETTING">
-              <el-table v-loading="loading" border :data="noticeData" class="mr_10" style="width: 100%">
-                <el-table-column prop="noticeNode" label="通知节点" max-width="270" />
-                <el-table-column prop="noticeTitle" label="通知标题" min-width="200" />
-                <el-table-column prop="noticeContent" label="通知内容" min-width="300" />
-                <el-table-column label="状态" max-width="100">
-                  <template #default="{ row }">
-                    <el-tag v-if="row && row.noticeStatus === 'OPEN'" type="success">开启</el-tag>
-                    <el-tag v-else-if="row" type="info">关闭</el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column label="操作" align="center" fixed="right" width="140">
-                  <template #default="{ row }">
-                    <div v-if="row" class="ops">
-                      <a class="link-text" v-if="row.noticeStatus === 'OPEN'" @click="disable(row)">关闭</a>
-                      <a class="link-text" v-else @click="enable(row)">开启</a>
-                      <span class="op-split">|</span>
-                      <a class="link-text" @click="edit(row)">编辑</a>
-                    </div>
-                  </template>
-                </el-table-column>
-              </el-table>
-              <div class="mt_10 mr_10" style="display: flex; justify-content: flex-end">
-                <el-pagination
-                  v-model:current-page="searchForm.pageNumber"
-                  v-model:page-size="searchForm.pageSize"
-                  :total="noticeDataTotal"
-                  :page-sizes="[20, 50, 100]"
-                  layout="total, sizes, prev, pager, next, jumper"
-                  size="small"
-                  @current-change="changePage"
-                  @size-change="changePageSize"
-                />
-              </div>
-            </el-tab-pane>
-          </el-tabs>
-        </el-card>
-      </el-col>
-    </el-row>
+          <ListActionBar>
+            <el-button type="primary" @click="sendMessage">发送消息</el-button>
+            <template #right>
+              <span class="mgmt-total-count">共 {{ formatInteger(messageDataTotal) }} 条站内信</span>
+            </template>
+          </ListActionBar>
+
+          <el-table
+            v-loading="loading"
+            border
+            stripe
+            empty-text="暂无站内信"
+            :data="messageData"
+            style="width: 100%"
+          >
+            <el-table-column prop="title" label="消息标题" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span v-if="row" class="mgmt-cell-title">{{ row.title || "—" }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="content" label="消息内容" min-width="320" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span v-if="row">{{ row.content || "—" }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="发送对象" width="100" align="center">
+              <template #default="{ row }">
+                <span v-if="row">
+                  {{ row.messageClient === "member" ? "会员" : row.messageClient === "store" ? "商家" : "—" }}
+                </span>
+              </template>
+            </el-table-column>
+            <el-table-column label="发送类型" width="110" align="center">
+              <template #default="{ row }">
+                <span v-if="row">
+                  {{
+                    row.messageRange === "ALL"
+                      ? "全站"
+                      : row.messageRange === "APPOINT"
+                        ? "指定商家"
+                        : row.messageRange === "MEMBER"
+                          ? "指定会员"
+                          : "—"
+                  }}
+                </span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="createTime" label="发送时间" width="170" align="center">
+              <template #default="{ row }">
+                <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.createTime || "—" }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" align="right" fixed="right" width="130">
+              <template #default="{ row }">
+                <div v-if="row" class="mgmt-row-actions">
+                  <el-button link type="primary" class="mgmt-action-link" @click="detail(row)">详情</el-button>
+                  <span class="mgmt-action-divider">|</span>
+                  <el-button link type="danger" class="mgmt-action-link" @click="removeMessage(row.id)">删除</el-button>
+                </div>
+              </template>
+            </el-table-column>
+          </el-table>
+
+          <div class="mgmt-pagination-wrap mt_10">
+            <el-pagination
+              v-model:current-page="searchMessageForm.pageNumber"
+              v-model:page-size="searchMessageForm.pageSize"
+              :total="messageDataTotal"
+              :page-sizes="[20, 50, 100]"
+              layout="total, sizes, prev, pager, next, jumper"
+              size="small"
+              @current-change="messageChangePage"
+              @size-change="messageChangePageSize"
+            />
+          </div>
+        </el-tab-pane>
+
+        <el-tab-pane label="通知类站内信" name="SETTING">
+          <ListActionBar>
+            <template #right>
+              <span class="mgmt-total-count">共 {{ formatInteger(noticeDataTotal) }} 条通知模板</span>
+            </template>
+          </ListActionBar>
+
+          <el-table
+            v-loading="loading"
+            border
+            stripe
+            empty-text="暂无通知模板"
+            :data="noticeData"
+            style="width: 100%"
+          >
+            <el-table-column prop="noticeNode" label="通知节点" min-width="180" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span v-if="row" class="mgmt-cell-title">{{ row.noticeNode || "—" }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="noticeTitle" label="通知标题" min-width="180" show-overflow-tooltip />
+            <el-table-column prop="noticeContent" label="通知内容" min-width="300" show-overflow-tooltip />
+            <el-table-column label="状态" width="96" align="center">
+              <template #default="{ row }">
+                <el-tag v-if="row && row.noticeStatus === 'OPEN'" size="small" effect="light" type="success">开启</el-tag>
+                <el-tag v-else-if="row" size="small" effect="light" type="info">关闭</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" align="right" fixed="right" width="130">
+              <template #default="{ row }">
+                <div v-if="row" class="mgmt-row-actions">
+                  <el-button
+                    v-if="row.noticeStatus === 'OPEN'"
+                    link
+                    type="warning"
+                    class="mgmt-action-link"
+                    @click="disable(row)"
+                  >
+                    关闭
+                  </el-button>
+                  <el-button
+                    v-else
+                    link
+                    type="success"
+                    class="mgmt-action-link"
+                    @click="enable(row)"
+                  >
+                    开启
+                  </el-button>
+                  <span class="mgmt-action-divider">|</span>
+                  <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
+                </div>
+              </template>
+            </el-table-column>
+          </el-table>
+
+          <div class="mgmt-pagination-wrap mt_10">
+            <el-pagination
+              v-model:current-page="searchForm.pageNumber"
+              v-model:page-size="searchForm.pageSize"
+              :total="noticeDataTotal"
+              :page-sizes="[20, 50, 100]"
+              layout="total, sizes, prev, pager, next, jumper"
+              size="small"
+              @current-change="changePage"
+              @size-change="changePageSize"
+            />
+          </div>
+        </el-tab-pane>
+      </el-tabs>
+    </el-card>
 
     <el-dialog
       v-model="modalVisible"
       :title="modalTitle"
       width="800px"
       :close-on-click-modal="false"
+      append-to-body
+      align-center
       destroy-on-close
     >
       <div class="message-title">
@@ -167,6 +235,8 @@
       :title="messageModalTitle"
       width="800px"
       :close-on-click-modal="false"
+      append-to-body
+      align-center
       destroy-on-close
     >
       <el-form ref="messageSendFormRef" :model="messageSendForm" label-width="100px" :rules="messageFormValidate">
@@ -221,9 +291,9 @@
                   <span v-if="row">{{ row.mobile || "暂未填写" }}</span>
                 </template>
               </el-table-column>
-              <el-table-column label="操作" width="80" align="center">
+              <el-table-column label="操作" width="80" align="right">
                 <template #default="{ row, $index }">
-                  <a v-if="row" class="link-text" @click="delUser($index)">删除</a>
+                  <el-button v-if="row" link type="danger" class="mgmt-action-link" @click="delUser($index)">删除</el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -236,7 +306,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="checkUserList" width="1200px" title="选择会员" destroy-on-close>
+    <el-dialog v-model="checkUserList" width="1200px" title="选择会员" append-to-body align-center destroy-on-close>
       <userList
         v-if="checkUserList"
         ref="memberLayout"
@@ -255,11 +325,13 @@
       :title="modalTitle"
       width="800px"
       :close-on-click-modal="false"
+      append-to-body
+      align-center
       destroy-on-close
     >
       <el-form :model="messageSendForm" label-width="100px">
         <el-form-item label="消息标题" prop="title">
-          <el-input v-model="messageSendForm.title" maxlength="15" clearable style="width: 50%" disabled />
+          <el-input v-model="messageSendForm.title" maxlength="15" clearable style="width: 70%" disabled />
         </el-form-item>
         <el-form-item label="消息内容" prop="content">
           <el-input
@@ -267,7 +339,7 @@
             disabled
             :rows="4"
             type="textarea"
-            style="max-height: 60vh; overflow: auto; width: 50%"
+            style="max-height: 60vh; overflow: auto; width: 70%"
           />
         </el-form-item>
         <el-form-item label="发送对象">
@@ -287,21 +359,22 @@
           <el-table
             v-loading="loading"
             border
+            stripe
             :data="shopMessageData"
             style="width: 100%"
             @sort-change="shopMessageChangeSort"
           >
-            <el-table-column prop="storeId" label="店铺ID" max-width="300" />
-            <el-table-column prop="storeName" label="店铺名称" />
-            <el-table-column label="是否已读">
+            <el-table-column prop="storeId" label="店铺ID" min-width="180" />
+            <el-table-column prop="storeName" label="店铺名称" min-width="160" />
+            <el-table-column label="是否已读" width="100" align="center">
               <template #default="{ row }">
-                <el-tag v-if="row && row.status === 'ALREADY_READY'" type="success">已读</el-tag>
-                <el-tag v-else-if="row && row.status === 'UN_READY'" type="info">未读</el-tag>
-                <el-tag v-else-if="row" type="info">回收站</el-tag>
+                <el-tag v-if="row && row.status === 'ALREADY_READY'" size="small" effect="light" type="success">已读</el-tag>
+                <el-tag v-else-if="row && row.status === 'UN_READY'" size="small" effect="light" type="info">未读</el-tag>
+                <el-tag v-else-if="row" size="small" effect="light" type="info">回收站</el-tag>
               </template>
             </el-table-column>
           </el-table>
-          <div class="mt_10" style="display: flex; justify-content: flex-end">
+          <div class="mgmt-pagination-wrap mt_10" style="width: 100%">
             <el-pagination
               v-model:current-page="searchShopMessageForm.pageNumber"
               v-model:page-size="searchShopMessageForm.pageSize"
@@ -318,21 +391,22 @@
           <el-table
             v-loading="loading"
             border
+            stripe
             :data="memberMessageData"
             style="width: 100%"
             @sort-change="memberMessageChangeSort"
           >
-            <el-table-column prop="memberId" label="会员ID" max-width="300" />
-            <el-table-column prop="memberName" label="会员名称" />
-            <el-table-column label="是否已读" max-width="120">
+            <el-table-column prop="memberId" label="会员ID" min-width="180" />
+            <el-table-column prop="memberName" label="会员名称" min-width="160" />
+            <el-table-column label="是否已读" width="100" align="center">
               <template #default="{ row }">
-                <el-tag v-if="row && row.status === 'ALREADY_READY'" type="success">已读</el-tag>
-                <el-tag v-else-if="row && row.status === 'UN_READY'" type="info">未读</el-tag>
-                <el-tag v-else-if="row" type="info">回收站</el-tag>
+                <el-tag v-if="row && row.status === 'ALREADY_READY'" size="small" effect="light" type="success">已读</el-tag>
+                <el-tag v-else-if="row && row.status === 'UN_READY'" size="small" effect="light" type="info">未读</el-tag>
+                <el-tag v-else-if="row" size="small" effect="light" type="info">回收站</el-tag>
               </template>
             </el-table-column>
           </el-table>
-          <div class="mt_10" style="display: flex; justify-content: flex-end">
+          <div class="mgmt-pagination-wrap mt_10" style="width: 100%">
             <el-pagination
               v-model:current-page="searchMemberMessageForm.pageNumber"
               v-model:page-size="searchMemberMessageForm.pageSize"
@@ -347,7 +421,7 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="messageDetailModalVisible = false">取消</el-button>
+        <el-button @click="messageDetailModalVisible = false">关闭</el-button>
       </template>
     </el-dialog>
   </div>
@@ -361,6 +435,8 @@ import * as API_Other from "@/api/other.js";
 import * as API_Shop from "@/api/shops.js";
 import userList from "@/views/member/list/index";
 import { regular } from "@/utils";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger } from "@/utils/formatters";
 
 defineOptions({ name: "noticeMessageTemplate" });
 
@@ -390,6 +466,8 @@ const messageFormValidate = {
 const searchMessageForm = reactive({
   pageNumber: 1,
   pageSize: 20,
+  title: "",
+  content: "",
 });
 const searchShopMessageForm = reactive({
   pageNumber: 1,
@@ -456,14 +534,11 @@ function reSelectMember() {
   }));
 }
 function getShopList() {
-  loading.value = true;
   API_Shop.getShopList().then((res) => {
-    loading.value = false;
     if (res.success) {
-      shopList.value = res.result;
+      shopList.value = res.result || [];
     }
   });
-  loading.value = false;
 }
 function addVip() {
   memberSelectSnapshot.value = JSON.parse(JSON.stringify(selectedMember.value));
@@ -496,6 +571,12 @@ function changePageSize(v) {
   getNoticeMessage();
 }
 function handleSearch() {
+  searchMessageForm.pageNumber = 1;
+  getMessage();
+}
+function handleReset() {
+  searchMessageForm.title = "";
+  searchMessageForm.content = "";
   searchMessageForm.pageNumber = 1;
   getMessage();
 }
@@ -587,15 +668,18 @@ function sendMessageSubmit() {
   }
   messageSendFormRef.value.validate((valid) => {
     if (valid) {
-      API_Other.sendMessage(messageSendForm.value).then((res) => {
-        loading.value = false;
-        if (res.success) {
-          ElMessage.success("发送成功");
-          messageModalVisible.value = false;
-          getMessage();
-        }
-      });
-      loading.value = false;
+      submitLoading.value = true;
+      API_Other.sendMessage(messageSendForm.value)
+        .then((res) => {
+          if (res.success) {
+            ElMessage.success("发送成功");
+            messageModalVisible.value = false;
+            getMessage();
+          }
+        })
+        .finally(() => {
+          submitLoading.value = false;
+        });
     }
   });
 }
@@ -622,41 +706,49 @@ function selectShop(v) {
 }
 function getMessage() {
   loading.value = true;
-  API_Other.getMessagePage(searchMessageForm).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      messageData.value = res.result.records;
-      messageDataTotal.value = res.result.total;
-    }
-  });
-  loading.value = false;
+  API_Other.getMessagePage(searchMessageForm)
+    .then((res) => {
+      if (res.success) {
+        messageData.value = res.result.records || [];
+        messageDataTotal.value = res.result.total || 0;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 function getNoticeMessage() {
   loading.value = true;
-  API_Setting.getNoticeMessageData(searchForm).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      noticeData.value = res.result.records;
-      noticeDataTotal.value = res.result.total;
-    }
-  });
-  loading.value = false;
+  API_Setting.getNoticeMessageData(searchForm)
+    .then((res) => {
+      if (res.success) {
+        noticeData.value = res.result.records || [];
+        noticeDataTotal.value = res.result.total || 0;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 function handleSubmit() {
   formRef.value.validate((valid) => {
     if (valid) {
+      submitLoading.value = true;
       let params = {
         noticeContent: form.value.noticeContent,
         noticeTitle: form.value.noticeTitle,
       };
-      API_Setting.editNoticeMessage(form.value.id, params).then((res) => {
-        submitLoading.value = false;
-        if (res.success) {
-          ElMessage.success("修改成功");
-          modalVisible.value = false;
-          getNoticeMessage();
-        }
-      });
+      API_Setting.editNoticeMessage(form.value.id, params)
+        .then((res) => {
+          if (res.success) {
+            ElMessage.success("修改成功");
+            modalVisible.value = false;
+            getNoticeMessage();
+          }
+        })
+        .finally(() => {
+          submitLoading.value = false;
+        });
     }
   });
 }
@@ -723,15 +815,15 @@ onMounted(() => {
 @import "sms.scss";
 </style>
 <style lang="scss" scoped>
-.ops a {
-  color: #409eff;
-  cursor: pointer;
-  text-decoration: none;
+.notice-tabs {
+  :deep(.el-tabs__item:focus),
+  :deep(.el-tabs__item:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
 }
-.ops span {
-  display: inline-block;
-  margin: 0 8px;
-  color: #dcdfe6;
+.notice-filter-form {
+  margin-bottom: 12px;
 }
 .member-select-wrap {
   width: 100%;

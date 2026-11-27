@@ -1,16 +1,19 @@
 <template>
   <div>
-    <div class="operation mb_10">
+    <ListActionBar>
       <el-button type="primary" @click="add()">设置今日热词</el-button>
-    </div>
+      <template #right>
+        <span class="mgmt-total-count">共 {{ data.length }} 个热词</span>
+      </template>
+    </ListActionBar>
     <el-alert
-      type="success"
+      type="info"
       :closable="false"
       show-icon
       title="这里展示今日系统中搜索前一百的搜索热词，分数为热词在排序系统中的分数，分数越高，可以在用户获取热词时进行优先展示（首页商品搜索栏下方推荐位）（分数可以填写负数，会降低推荐度）"
     />
 
-    <div class="word-list">
+    <div v-loading="loading" class="word-list">
       <el-tag
         v-for="words in data"
         :key="words"
@@ -22,7 +25,7 @@
       >
         {{ words }}
       </el-tag>
-      <el-empty v-if="!data.length" description="暂无热词，点击上方按钮设置" :image-size="80" />
+      <el-empty v-if="!loading && !data.length" description="暂无热词，点击上方按钮设置" :image-size="80" />
     </div>
 
     <el-drawer
@@ -55,6 +58,7 @@ import { getHotWords, setHotWords, deleteHotWords } from "@/api/index";
 import { regular } from "@/utils";
 import { Message, Modal } from "@/utils/message";
 import { useAppStore } from "@/stores/app";
+import ListActionBar from "@/components/list-action-bar.vue";
 
 defineOptions({ name: "todayHotWords" });
 
@@ -82,27 +86,33 @@ function init() {
 
 function getDataList() {
   loading.value = true;
-  getHotWords().then((res) => {
-    loading.value = false;
-    if (res.success) {
-      data.value = res.result;
-      appStore.hotWords = data.value;
-    }
-  });
+  getHotWords()
+    .then((res) => {
+      if (res.success) {
+        data.value = res.result || [];
+        appStore.hotWords = data.value;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 function handleSubmit() {
   formRef.value.validate((valid) => {
     if (valid) {
       submitLoading.value = true;
-      setHotWords(form).then((res) => {
-        submitLoading.value = false;
-        if (res.success) {
-          Message.success("操作成功");
-          getDataList();
-          modalVisible.value = false;
-        }
-      });
+      setHotWords(form)
+        .then((res) => {
+          if (res.success) {
+            Message.success("操作成功");
+            getDataList();
+            modalVisible.value = false;
+          }
+        })
+        .finally(() => {
+          submitLoading.value = false;
+        });
     }
   });
 }

@@ -1,6 +1,6 @@
 <template>
   <div class="distribution-setting">
-    <el-card>
+    <el-card shadow="never">
       <el-tabs v-model="activeTab" class="setting-tabs">
         <el-tab-pane label="基础设置" name="base">
           <el-form
@@ -13,7 +13,7 @@
             class="setting-form"
           >
             <el-form-item label="是否开启分销" prop="isOpen">
-              <el-switch v-model="form.isOpen" active-text="开启" inactive-text="关闭" />
+              <el-switch v-model="form.isOpen" inline-prompt active-text="开启" inactive-text="关闭" />
             </el-form-item>
             <el-form-item label="分销员名称" prop="distributorName">
               <div class="option-with-desc">
@@ -318,11 +318,14 @@
                   请从已审核通过的分销商品中选择，最多可配置 {{ featuredGoodsLimit }} 个，按列表顺序展示。
                 </div>
                 <div class="goods-toolbar">
-                  <a class="link-btn" @click.prevent="openFeaturedGoodsPicker">选择分销商品</a>
+                  <el-button type="primary" plain size="small" @click="openFeaturedGoodsPicker">
+                    选择分销商品
+                  </el-button>
                 </div>
                 <el-table
                   v-if="featuredCustomGoods.length"
                   border
+                  stripe
                   :data="featuredCustomGoods"
                   class="featured-goods-table"
                 >
@@ -334,7 +337,7 @@
                         alt="商品图"
                         class="featured-goods-thumb"
                       />
-                      <span v-else>-</span>
+                      <span v-else class="mgmt-empty-dash">—</span>
                     </template>
                   </el-table-column>
                   <el-table-column label="商品名称" min-width="180">
@@ -343,16 +346,22 @@
                     </template>
                   </el-table-column>
                   <el-table-column label="规格" min-width="120" show-overflow-tooltip>
-                    <template #default="{ row }">{{ row.specs || "-" }}</template>
+                    <template #default="{ row }">{{ row.specs || "—" }}</template>
                   </el-table-column>
-                  <el-table-column label="佣金" width="100">
+                  <el-table-column label="佣金" width="110" align="right">
                     <template #default="{ row }">
-                      {{ $filters.unitPrice(row.commission, "￥") }}
+                      <span class="mgmt-tabular mgmt-amount-strong">
+                        {{ $filters.unitPrice(row.commission, "￥") }}
+                      </span>
                     </template>
                   </el-table-column>
-                  <el-table-column label="操作" width="90" align="center">
+                  <el-table-column label="操作" width="84" align="right">
                     <template #default="{ $index }">
-                      <a class="link-btn delete-btn" @click.prevent="removeFeaturedGoods($index)">删除</a>
+                      <div class="mgmt-row-actions">
+                        <el-button link type="danger" class="mgmt-action-link" @click="removeFeaturedGoods($index)">
+                          删除
+                        </el-button>
+                      </div>
                     </template>
                   </el-table-column>
                 </el-table>
@@ -372,6 +381,8 @@
       v-model="featuredPickerVisible"
       title="选择分销商品"
       width="960px"
+      append-to-body
+      align-center
       :close-on-click-modal="false"
       destroy-on-close
       @open="loadFeaturedPickerGoods"
@@ -1048,6 +1059,14 @@ function submitSettlement() {
     display: flex;
     justify-content: flex-end;
     margin-top: 12px;
+  }
+
+  .setting-tabs {
+    :deep(.el-tabs__item:focus),
+    :deep(.el-tabs__item:focus-visible) {
+      outline: none !important;
+      box-shadow: none !important;
+    }
   }
 }
 </style>

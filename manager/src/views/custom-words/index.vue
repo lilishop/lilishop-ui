@@ -1,37 +1,60 @@
 <template>
-  <div class="search">
-    <el-card>
-      <div class="operation">
-        <el-button type="primary" @click="add">添加</el-button>
-        <el-button v-if="selectCount > 0" type="danger" @click="delAll">批量删除</el-button>
-      </div>
+  <div class="mgmt-page">
+    <el-card shadow="never" class="mgmt-table-card">
+      <ListActionBar>
+        <el-button type="primary" @click="add">添加分词</el-button>
+        <el-button v-if="selectCount > 0" type="danger" plain @click="delAll">
+          批量删除 ({{ selectCount }})
+        </el-button>
+        <template #right>
+          <span class="mgmt-total-count">共 {{ formatInteger(total) }} 个分词</span>
+        </template>
+      </ListActionBar>
 
       <el-table
         ref="table"
         v-loading="loading"
         border
+        stripe
+        empty-text="暂无自定义分词"
         :data="data"
         style="width: 100%"
         row-key="id"
         @selection-change="changeSelect"
       >
-        <el-table-column type="selection" width="60" align="center" />
-        <el-table-column prop="name" label="自定义分词" min-width="120" />
-        <el-table-column prop="createTime" label="创建时间" width="200" />
-        <el-table-column prop="updateTime" label="更新时间" width="200" />
-        <el-table-column prop="createBy" label="操作人" min-width="150" />
-        <el-table-column label="操作" width="200" align="center" fixed="right">
+        <el-table-column type="selection" width="50" align="center" />
+        <el-table-column prop="name" label="自定义分词" min-width="180">
           <template #default="{ row }">
-            <template v-if="row">
-              <a class="link-text" @click="detail(row)">修改</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
-            </template>
+            <span v-if="row" class="mgmt-cell-title">{{ row.name }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createTime" label="创建时间" width="170" align="center">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.createTime || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="updateTime" label="更新时间" width="170" align="center">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.updateTime || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createBy" label="操作人" min-width="130">
+          <template #default="{ row }">
+            <span v-if="row">{{ row.createBy || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="130" align="right" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="detail(row)">修改</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -77,6 +100,8 @@ import {
 } from "@/api/index";
 import { regular } from "@/utils";
 import { Message, Modal } from "@/utils/message";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger } from "@/utils/formatters";
 
 defineOptions({ name: "custom-words" });
 

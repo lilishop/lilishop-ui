@@ -1,149 +1,161 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="70px"
-        class="search-form"
+        label-width="72px"
         @keyup.enter="handleSearch"
       >
-        <el-form-item label="订单编号" prop="orderSn">
-          <el-input
-            v-model="searchForm.orderSn"
-            placeholder="请输入订单编号"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="分销员" prop="distributionName">
-          <el-input
-            v-model="searchForm.distributionName"
-            placeholder="请输入分销员名称"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="店铺名称">
-          <el-select
-            v-model="searchForm.storeId"
-            placeholder="请选择"
-            filterable
-            remote
-            :remote-method="searchChange"
-            clearable
-            style="width: 240px"
-          >
-            <el-option
-              v-for="item in shopList"
-              :key="item.id"
-              :label="item.storeName"
-              :value="item.id"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="订单时间">
-          <el-date-picker
-            v-model="timeRange"
-            type="daterange"
-            value-format="YYYY-MM-DD"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            placeholder="选择时间"
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-        </el-form-item>
+        <el-row :gutter="12">
+          <el-col :span="6">
+            <el-form-item label="订单编号" prop="orderSn">
+              <el-input v-model="searchForm.orderSn" placeholder="请输入订单编号" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="分销员" prop="distributionName">
+              <el-input v-model="searchForm.distributionName" placeholder="请输入分销员名称" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="店铺名称">
+              <el-select
+                v-model="searchForm.storeId"
+                placeholder="全部店铺"
+                filterable
+                remote
+                :remote-method="searchChange"
+                clearable
+              >
+                <el-option
+                  v-for="item in shopList"
+                  :key="item.id"
+                  :label="item.storeName"
+                  :value="item.id"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="订单时间">
+              <el-date-picker
+                v-model="timeRange"
+                type="daterange"
+                value-format="YYYY-MM-DD"
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="12" class="mt_10">
+          <el-col :span="24" class="mgmt-filter-actions filter-actions-right">
+            <el-button type="primary" @click="handleSearch">搜索</el-button>
+            <el-button @click="handleReset">重置</el-button>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card class="list-card">
-      <el-tabs v-model="currentStatus" class="status-tabs" @tab-change="onStatusTabChange">
-        <el-tab-pane label="全部" name="ALL" />
-        <el-tab-pane label="未完成" name="NO_COMPLETED" />
-        <el-tab-pane label="完成" name="COMPLETE" />
-        <el-tab-pane label="退款" name="REFUND" />
-      </el-tabs>
+    <el-card shadow="never" class="mt_10">
+      <div class="order-tab-bar">
+        <el-tabs v-model="currentStatus" class="status-tabs" @tab-change="onStatusTabChange">
+          <el-tab-pane label="全部" name="ALL" />
+          <el-tab-pane label="未完成" name="NO_COMPLETED" />
+          <el-tab-pane label="完成" name="COMPLETE" />
+          <el-tab-pane label="退款" name="REFUND" />
+        </el-tabs>
+        <span class="mgmt-total-count">
+          共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 笔订单
+        </span>
+      </div>
+
       <el-table
         ref="table"
         v-loading="loading"
         border
+        stripe
+        row-key="id"
         :data="data"
-        class="mt_10"
+        empty-text="暂无分销订单"
         style="width: 100%"
       >
-        <el-table-column
-          prop="orderSn"
-          label="订单编号"
-          min-width="180"
-          fixed="left"
-          show-overflow-tooltip
-        />
-        <el-table-column label="客户信息" min-width="180">
+        <el-table-column label="订单与客户" min-width="210">
           <template #default="{ row }">
-            <div v-if="row" class="member-cell">
-              <div class="member-name">{{ row.memberName || "-" }}</div>
-              <div class="member-id">客户ID：{{ row.memberId || "-" }}</div>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="商品信息" min-width="200">
-          <template #default="{ row }">
-            <div v-if="row" class="goods-msg">
-              <img v-if="row.image" :src="row.image" class="goods-thumb" alt="" />
-              <span v-else class="goods-thumb-empty">无图</span>
-              <div class="goods-info">
-                <div class="goods-name">{{ row.goodsName }}</div>
-                <div class="goods-num">数量：x{{ row.num }}</div>
+            <div v-if="row" class="info-stack">
+              <div class="mgmt-cell-primary mgmt-tabular text-ellipsis" :title="row.orderSn">
+                {{ row.orderSn || "—" }}
+              </div>
+              <div class="mgmt-cell-sub text-ellipsis" :title="row.storeName">
+                店铺：{{ row.storeName || "—" }}
+              </div>
+              <div class="mgmt-cell-sub text-ellipsis" :title="`${row.memberName || ''} ${row.memberId || ''}`">
+                客户：{{ row.memberName || "—" }}
               </div>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="一级分销员" min-width="180">
+
+        <el-table-column label="商品信息" min-width="210">
           <template #default="{ row }">
-            <div v-if="row" class="member-cell">
-              <div class="member-name">{{ row.distributionName || "-" }}</div>
-              <div class="member-id">分销员ID：{{ row.distributionId || "-" }}</div>
+            <div v-if="row" class="goods-msg">
+              <el-image
+                v-if="row.image"
+                :src="row.image"
+                :preview-src-list="[row.image]"
+                fit="cover"
+                preview-teleported
+                class="goods-thumb"
+              />
+              <span v-else class="goods-thumb-empty">无图</span>
+              <div class="goods-info">
+                <div class="mgmt-cell-primary goods-name" :title="row.goodsName">{{ row.goodsName || "—" }}</div>
+                <div class="mgmt-cell-sub mgmt-tabular">数量：×{{ row.num ?? 0 }}</div>
+              </div>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="二级分销员" min-width="180">
+
+        <el-table-column label="分销员" min-width="150">
           <template #default="{ row }">
-            <div v-if="row" class="member-cell">
-              <div class="member-name">{{ row.inviteDistributionName || "-" }}</div>
-              <div class="member-id">分销员ID：{{ row.inviteDistributionId || "-" }}</div>
+            <div v-if="row" class="info-stack">
+              <div class="text-ellipsis" :title="`一级：${row.distributionName || '—'} (${row.distributionId || '—'})`">
+                <span class="level-tag">一级</span>{{ row.distributionName || "—" }}
+              </div>
+              <div class="mgmt-cell-sub text-ellipsis" :title="`二级：${row.inviteDistributionName || '—'} (${row.inviteDistributionId || '—'})`">
+                <span class="level-tag">二级</span>{{ row.inviteDistributionName || "—" }}
+              </div>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="storeName" label="店铺名称" min-width="100" show-overflow-tooltip />
-        <el-table-column label="状态" min-width="90">
+
+        <el-table-column label="佣金明细" width="144" align="right">
           <template #default="{ row }">
-            <el-tag v-if="row" :type="filterStatusTagType(row.distributionOrderStatus)">
+            <div v-if="row" class="commission-stack mgmt-tabular">
+              <div>一级 <span class="mgmt-amount-strong">{{ formatCommission(row.directCommission) }}</span></div>
+              <div class="mgmt-cell-sub">二级 {{ formatCommission(row.inviteCommission) }}</div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="状态" width="88" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row" size="small" effect="light" :type="filterStatusTagType(row.distributionOrderStatus)">
               {{ filterStatus(row.distributionOrderStatus) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="一级佣金" min-width="100">
+
+        <el-table-column prop="createTime" label="创建时间" width="166" align="center">
           <template #default="{ row }">
-            <span v-if="row" :style="{ color: $mainColor }">
-              {{ formatCommission(row.directCommission) }}
-            </span>
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.createTime || "—" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="二级佣金" min-width="100">
-          <template #default="{ row }">
-            <span v-if="row" :style="{ color: $mainColor }">
-              {{ formatCommission(row.inviteCommission) }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" min-width="160" fixed="right" />
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -163,15 +175,14 @@
 import { ref, reactive, watch, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { getDistributionOrder } from "@/api/distribution";
-import { orderStatusList } from "./dataJson";
 import { getShopListData } from "@/api/shops";
 import { unixToDate, unitPrice } from "@/utils/filters";
+import { formatInteger } from "@/utils/formatters";
 
 defineOptions({ name: "distributionOrder" });
 
 const route = useRoute();
 
-// 模板 el-form / el-table 的 ref（原 ref="searchForm" 与 data 同名会互相覆盖，改名为 searchFormRef）
 const searchFormRef = ref(null);
 const table = ref(null);
 
@@ -185,6 +196,9 @@ const searchForm = reactive({
   pageSize: 20,
   sort: "create_time",
   order: "desc",
+  orderSn: "",
+  distributionName: "",
+  storeId: "",
   distributionOrderStatus: "",
 });
 const data = ref([]);
@@ -217,7 +231,15 @@ function changePageSize() {
 }
 function handleSearch() {
   searchForm.pageNumber = 1;
-  searchForm.pageSize = 20;
+  getDataList();
+}
+/** 重置筛选条件并重新查询第 1 页（保持当前状态 Tab）。 */
+function handleReset() {
+  searchForm.orderSn = "";
+  searchForm.distributionName = "";
+  searchForm.storeId = "";
+  timeRange.value = [];
+  searchForm.pageNumber = 1;
   getDataList();
 }
 function getDataList() {
@@ -236,13 +258,16 @@ function getDataList() {
     searchForm.startTime = null;
     searchForm.endTime = null;
   }
-  getDistributionOrder(searchForm).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      data.value = res.result.records;
-      total.value = res.result.total;
-    }
-  });
+  getDistributionOrder(searchForm)
+    .then((res) => {
+      if (res && res.success) {
+        data.value = res.result.records || [];
+        total.value = res.result.total || 0;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 function getShopList(val) {
   const params = {
@@ -251,41 +276,27 @@ function getShopList(val) {
     storeName: val || "",
   };
   getShopListData(params).then((res) => {
-    shopList.value = res.result.records;
+    if (res && res.result) {
+      shopList.value = res.result.records || [];
+    }
   });
 }
 function searchChange(val) {
   getShopList(val);
 }
 function filterStatus(status) {
-  const arr = [
-    { status: "NO_COMPLETED", title: "未完成" },
-    { status: "COMPLETE", title: "完成" },
-    { status: "REFUND", title: "退款" },
-  ];
-  for (let i = 0; i < arr.length; i++) {
-    if (arr[i].status === status) {
-      return arr[i].title;
-    }
-  }
+  if (status === "COMPLETE") return "完成";
+  if (status === "REFUND") return "退款";
   return "未完成";
 }
 function filterStatusTagType(status) {
-  const arr = [
-    { status: "NO_COMPLETED", type: "warning" },
-    { status: "COMPLETE", type: "success" },
-    { status: "REFUND", type: "danger" },
-  ];
-  for (let i = 0; i < arr.length; i++) {
-    if (arr[i].status === status) {
-      return arr[i].type;
-    }
-  }
+  if (status === "COMPLETE") return "success";
+  if (status === "REFUND") return "danger";
   return "warning";
 }
 function formatCommission(amount) {
   if (amount === null || amount === undefined || amount === "") {
-    return "-";
+    return "—";
   }
   return unitPrice(amount, "￥");
 }
@@ -296,71 +307,89 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
-.member-cell {
-  line-height: 1.4;
+.filter-actions-right {
+  justify-content: flex-end;
 }
-.member-name {
-  color: #303133;
-}
-.member-id {
-  margin-top: 2px;
-  color: #909399;
-  font-size: 12px;
-  word-break: break-all;
-}
-.goods-msg {
+
+.order-tab-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 2px 0;
-}
-.goods-thumb {
-  width: 50px;
-  height: 50px;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-.goods-thumb-empty {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 50px;
-  height: 50px;
-  flex-shrink: 0;
-  background: #f5f7fa;
-  color: #909399;
-  font-size: 12px;
-}
-.goods-info {
-  min-width: 0;
-}
-.goods-name {
-  line-height: 1.4;
-  word-break: break-word;
-}
-.goods-num {
-  color: #999;
-  font-size: 12px;
-  margin-top: 2px;
-}
-
-.mt_10 {
-  margin-top: 10px;
-}
-
-.list-card {
-  margin-top: 16px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  margin-bottom: 12px;
 }
 
 .status-tabs {
-  margin-bottom: 4px;
-
-  :deep(.el-tabs__content) {
-    display: none;
-  }
+  flex: 1;
 
   :deep(.el-tabs__header) {
     margin-bottom: 0;
   }
+
+  :deep(.el-tabs__nav-wrap::after) {
+    display: none;
+  }
+
+  :deep(.el-tabs__item:focus),
+  :deep(.el-tabs__item:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
+
+.info-stack,
+.commission-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.level-tag {
+  display: inline-block;
+  margin-right: 4px;
+  color: var(--el-text-color-secondary);
+}
+
+.goods-msg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.goods-thumb,
+.goods-thumb-empty {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  border: 1px solid var(--el-border-color-lighter);
+}
+
+.goods-thumb-empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f7fa;
+  color: var(--el-text-color-placeholder);
+  font-size: 11px;
+}
+
+.goods-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.goods-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

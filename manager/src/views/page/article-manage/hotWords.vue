@@ -1,7 +1,7 @@
 <template>
-  <div class="search">
-    <el-card>
-      <el-tabs v-model="currentTemplate">
+  <div class="mgmt-page hotwords-page">
+    <el-card shadow="never">
+      <el-tabs v-model="currentTemplate" class="hotwords-tabs">
         <el-tab-pane
           v-for="(item, index) in templatesWay"
           :key="index"
@@ -38,4 +38,12 @@ const templatesWay = ref([
 const currentTemplate = ref("todayHotWords");
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.hotwords-tabs {
+  :deep(.el-tabs__item:focus),
+  :deep(.el-tabs__item:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
+</style>

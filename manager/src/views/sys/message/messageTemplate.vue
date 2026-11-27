@@ -1,6 +1,6 @@
 <template>
-  <div class="search">
-    <el-card>
+  <div class="mgmt-page message-template-page">
+    <el-card shadow="never" class="mgmt-table-card">
       <div class="toolbar">
         <div>
           <div class="toolbar-title">消息模板管理</div>
@@ -8,113 +8,131 @@
         </div>
       </div>
 
-      <el-tabs v-model="activeTab" @tab-change="handleTabChange">
+      <el-tabs v-model="activeTab" class="msg-tpl-tabs" @tab-change="handleTabChange">
         <el-tab-pane label="会员模板消息" name="MEMBER" />
         <el-tab-pane label="商户模板消息" name="STORE" />
         <el-tab-pane label="平台消息模板" name="PLATFORM" />
         <el-tab-pane label="渠道设置" name="SETTING" />
       </el-tabs>
 
-
       <template v-if="activeTab !== 'SETTING'">
-      <el-table v-loading="loading" border :data="tableRows" style="width: 100%">
-        <el-table-column prop="index" label="序号" width="70" align="center" />
-        <el-table-column prop="noticeNode" label="模板消息描述" min-width="190" show-overflow-tooltip />
+        <el-table
+          v-loading="loading"
+          border
+          stripe
+          empty-text="暂无消息模板"
+          :data="tableRows"
+          style="width: 100%"
+        >
+          <el-table-column prop="index" label="序号" width="64" align="center">
+            <template #default="{ row }">
+              <span v-if="row" class="mgmt-tabular">{{ row.index }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="noticeNode" label="模板消息描述" min-width="150" show-overflow-tooltip>
+            <template #default="{ row }">
+              <span v-if="row" class="mgmt-cell-title">{{ row.noticeNode || "—" }}</span>
+            </template>
+          </el-table-column>
 
-        <!-- 站内信开关（平台端不展示） -->
-        <el-table-column v-if="activeTab !== 'PLATFORM'" label="站内信" width="100" align="center">
-          <template #default="{ row }">
-            <el-switch
-              :model-value="isOpen(row.noticeStatus)"
-              :loading="row._switchLoading === 'NOTICE'"
-              @change="(v) => handleSwitchChange(row, 'NOTICE', v)"
-            />
-          </template>
-        </el-table-column>
+          <!-- 站内信开关（平台端不展示） -->
+          <el-table-column v-if="activeTab !== 'PLATFORM'" label="站内信" width="84" align="center">
+            <template #default="{ row }">
+              <el-switch
+                :model-value="isOpen(row.noticeStatus)"
+                :loading="row._switchLoading === 'NOTICE'"
+                @change="(v) => handleSwitchChange(row, 'NOTICE', v)"
+              />
+            </template>
+          </el-table-column>
 
-        <!-- 短信开关 -->
-        <el-table-column label="短信" width="100" align="center">
-          <template #default="{ row }">
-            <el-switch
-              v-if="!['STORE_GOODS_ARRIVAL_REGISTERED', 'GOODS_ARRIVAL'].includes(row.sceneCode)"
-              :model-value="isOpen(row.smsStatus)"
-              :loading="row._switchLoading === 'SMS'"
-              @change="(v) => handleSwitchChange(row, 'SMS', v)"
-            />
-            <span v-else>—</span>
-          </template>
-        </el-table-column>
+          <!-- 短信开关 -->
+          <el-table-column label="短信" width="84" align="center">
+            <template #default="{ row }">
+              <el-switch
+                v-if="!['STORE_GOODS_ARRIVAL_REGISTERED', 'GOODS_ARRIVAL'].includes(row.sceneCode)"
+                :model-value="isOpen(row.smsStatus)"
+                :loading="row._switchLoading === 'SMS'"
+                @change="(v) => handleSwitchChange(row, 'SMS', v)"
+              />
+              <span v-else class="mgmt-cell-sub">—</span>
+            </template>
+          </el-table-column>
 
-        <!-- 微信公众号开关（平台端不展示） -->
-        <el-table-column v-if="activeTab !== 'PLATFORM'" label="微信公众号" width="120" align="center">
-          <template #default="{ row }">
-            <el-switch
-              v-if="!['STORE_GOODS_ARRIVAL_REGISTERED', 'GOODS_ARRIVAL'].includes(row.sceneCode)"
-              :model-value="isOpen(row.oaStatus)"
-              :loading="row._switchLoading === 'WECHAT_OA'"
-              @change="(v) => handleSwitchChange(row, 'WECHAT_OA', v)"
-            />
-            <span v-else>—</span>
-          </template>
-        </el-table-column>
+          <!-- 微信公众号开关（平台端不展示） -->
+          <el-table-column v-if="activeTab !== 'PLATFORM'" label="微信公众号" width="104" align="center">
+            <template #default="{ row }">
+              <el-switch
+                v-if="!['STORE_GOODS_ARRIVAL_REGISTERED', 'GOODS_ARRIVAL'].includes(row.sceneCode)"
+                :model-value="isOpen(row.oaStatus)"
+                :loading="row._switchLoading === 'WECHAT_OA'"
+                @change="(v) => handleSwitchChange(row, 'WECHAT_OA', v)"
+              />
+              <span v-else class="mgmt-cell-sub">—</span>
+            </template>
+          </el-table-column>
 
-        <!-- 微信小程序订阅消息开关（仅会员端展示） -->
-        <el-table-column v-if="activeTab === 'MEMBER'" label="微信小程序" width="120" align="center">
-          <template #default="{ row }">
-            <el-switch
-              v-if="row.sceneCode !== 'GOODS_ARRIVAL'"
-              :model-value="isOpen(row.mpStatus)"
-              :loading="row._switchLoading === 'WECHAT_MP'"
-              @change="(v) => handleSwitchChange(row, 'WECHAT_MP', v)"
-            />
-            <span v-else>—</span>
-          </template>
-        </el-table-column>
+          <!-- 微信小程序订阅消息开关（仅会员端展示） -->
+          <el-table-column v-if="activeTab === 'MEMBER'" label="微信小程序" width="104" align="center">
+            <template #default="{ row }">
+              <el-switch
+                v-if="row.sceneCode !== 'GOODS_ARRIVAL'"
+                :model-value="isOpen(row.mpStatus)"
+                :loading="row._switchLoading === 'WECHAT_MP'"
+                @change="(v) => handleSwitchChange(row, 'WECHAT_MP', v)"
+              />
+              <span v-else class="mgmt-cell-sub">—</span>
+            </template>
+          </el-table-column>
 
-        <!-- 操作列 -->
-        <el-table-column label="操作" :width="activeTab === 'PLATFORM' ? 120 : (activeTab === 'STORE' ? 240 : 340)" align="right" fixed="right">
-          <template #default="{ row }">
-            <div class="ops" v-if="row.sceneCode === 'GOODS_ARRIVAL'">
-              <a class="link-text" @click="openNoticeModal(row)">站内信</a>
-            </div>
-            <div class="ops" v-else-if="activeTab === 'MEMBER'">
-              <a class="link-text" @click="openNoticeModal(row)">站内信</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="openSmsModal(row)">短信</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="openOaModal(row)">微信公众号</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="openMpModal(row)">微信小程序</a>
-            </div>
-            <div class="ops" v-else-if="activeTab === 'STORE' && row.sceneCode === 'STORE_GOODS_ARRIVAL_REGISTERED'">
-              <a class="link-text" @click="openNoticeModal(row)">站内信</a>
-            </div>
-            <div class="ops" v-else-if="activeTab === 'STORE'">
-              <a class="link-text" @click="openNoticeModal(row)">站内信</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="openSmsModal(row)">短信</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="openOaModal(row)">微信公众号</a>
-            </div>
-            <div class="ops" v-else>
-              <a class="link-text" @click="openSmsModal(row)">短信</a>
-            </div>
-          </template>
-        </el-table-column>
-      </el-table>
+          <!-- 操作列 -->
+          <el-table-column
+            label="操作"
+            :width="activeTab === 'PLATFORM' ? 100 : (activeTab === 'STORE' ? 230 : 290)"
+            align="right"
+          >
+            <template #default="{ row }">
+              <div class="mgmt-row-actions" v-if="row.sceneCode === 'GOODS_ARRIVAL'">
+                <el-button link type="primary" class="mgmt-action-link" @click="openNoticeModal(row)">站内信</el-button>
+              </div>
+              <div class="mgmt-row-actions" v-else-if="activeTab === 'MEMBER'">
+                <el-button link type="primary" class="mgmt-action-link" @click="openNoticeModal(row)">站内信</el-button>
+                <span class="mgmt-action-divider">|</span>
+                <el-button link type="primary" class="mgmt-action-link" @click="openSmsModal(row)">短信</el-button>
+                <span class="mgmt-action-divider">|</span>
+                <el-button link type="primary" class="mgmt-action-link" @click="openOaModal(row)">微信公众号</el-button>
+                <span class="mgmt-action-divider">|</span>
+                <el-button link type="primary" class="mgmt-action-link" @click="openMpModal(row)">微信小程序</el-button>
+              </div>
+              <div class="mgmt-row-actions" v-else-if="activeTab === 'STORE' && row.sceneCode === 'STORE_GOODS_ARRIVAL_REGISTERED'">
+                <el-button link type="primary" class="mgmt-action-link" @click="openNoticeModal(row)">站内信</el-button>
+              </div>
+              <div class="mgmt-row-actions" v-else-if="activeTab === 'STORE'">
+                <el-button link type="primary" class="mgmt-action-link" @click="openNoticeModal(row)">站内信</el-button>
+                <span class="mgmt-action-divider">|</span>
+                <el-button link type="primary" class="mgmt-action-link" @click="openSmsModal(row)">短信</el-button>
+                <span class="mgmt-action-divider">|</span>
+                <el-button link type="primary" class="mgmt-action-link" @click="openOaModal(row)">微信公众号</el-button>
+              </div>
+              <div class="mgmt-row-actions" v-else>
+                <el-button link type="primary" class="mgmt-action-link" @click="openSmsModal(row)">短信</el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
-        <el-pagination
-          v-model:current-page="searchForm.pageNumber"
-          v-model:page-size="searchForm.pageSize"
-          :total="total"
-          :page-sizes="[20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper"
-          size="small"
-          @current-change="loadPage"
-          @size-change="changePageSize"
-        />
-      </div>
+        <div class="mgmt-pagination-wrap mt_10">
+          <el-pagination
+            v-model:current-page="searchForm.pageNumber"
+            v-model:page-size="searchForm.pageSize"
+            :total="total"
+            :page-sizes="[20, 50, 100]"
+            layout="total, sizes, prev, pager, next, jumper"
+            size="small"
+            @current-change="loadPage"
+            @size-change="changePageSize"
+          />
+        </div>
       </template>
 
       <!-- 渠道设置 -->
@@ -124,7 +142,7 @@
           <el-form v-loading="oaSettingLoading" :model="oaSettingForm" label-width="140px" class="setting-form">
             <el-form-item label="开启公众号通知">
               <el-switch v-model="oaSettingForm.enabled" />
-              <span class="form-tip">关闭后小程序端不展示公众号通知入口</span>
+              <span class="form-tip form-tip--inline">关闭后小程序端不展示公众号通知入口</span>
             </el-form-item>
             <el-form-item label="公众号名称">
               <el-input v-model="oaSettingForm.accountName" maxlength="30" placeholder="如：Lilishop商城" />
@@ -179,7 +197,15 @@
     </el-card>
 
     <!-- 1. 站内信编辑弹窗（可编辑） -->
-    <el-dialog v-model="noticeModalVisible" title="站内信模板编辑" width="650px">
+    <el-dialog
+      v-model="noticeModalVisible"
+      title="站内信模板编辑"
+      width="650px"
+      :close-on-click-modal="false"
+      append-to-body
+      align-center
+      destroy-on-close
+    >
       <el-form label-width="110px">
         <el-form-item label="是否开启">
           <el-switch v-model="formNotice.status" active-value="OPEN" inactive-value="CLOSE" />
@@ -203,7 +229,15 @@
     </el-dialog>
 
     <!-- 2. 短信配置弹窗（内容严格只读） -->
-    <el-dialog v-model="smsModalVisible" title="短信模板配置" width="650px">
+    <el-dialog
+      v-model="smsModalVisible"
+      title="短信模板配置"
+      width="650px"
+      :close-on-click-modal="false"
+      append-to-body
+      align-center
+      destroy-on-close
+    >
       <el-form label-width="120px">
         <el-form-item label="是否开启">
           <el-switch v-model="formSms.status" active-value="OPEN" inactive-value="CLOSE" />
@@ -236,7 +270,15 @@
     </el-dialog>
 
     <!-- 3. 微信公众号服务号配置弹窗（内容严格只读） -->
-    <el-dialog v-model="oaModalVisible" title="微信公众号模板配置" width="650px">
+    <el-dialog
+      v-model="oaModalVisible"
+      title="微信公众号模板配置"
+      width="650px"
+      :close-on-click-modal="false"
+      append-to-body
+      align-center
+      destroy-on-close
+    >
       <el-form label-width="120px">
         <el-form-item label="是否开启">
           <el-switch v-model="formOa.enable" />
@@ -262,7 +304,15 @@
     </el-dialog>
 
     <!-- 4. 微信小程序订阅消息配置弹窗（内容严格只读） -->
-    <el-dialog v-model="mpModalVisible" title="微信小程序订阅消息配置" width="650px">
+    <el-dialog
+      v-model="mpModalVisible"
+      title="微信小程序订阅消息配置"
+      width="650px"
+      :close-on-click-modal="false"
+      append-to-body
+      align-center
+      destroy-on-close
+    >
       <el-form label-width="130px">
         <el-form-item label="是否开启">
           <el-switch v-model="formMp.enable" />
@@ -744,26 +794,11 @@ onMounted(() => {
   }
 }
 
-.ops {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-
-  .link-text {
-    color: #409eff;
-    cursor: pointer;
-    text-decoration: none;
-    font-size: 13px;
-
-    &:hover {
-      color: #66b1ff;
-      text-decoration: underline;
-    }
-  }
-
-  .op-split {
-    color: #dcdfe6;
+.msg-tpl-tabs {
+  :deep(.el-tabs__item:focus),
+  :deep(.el-tabs__item:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
   }
 }
 
@@ -771,6 +806,11 @@ onMounted(() => {
   font-size: 12px;
   color: #909399;
   margin-top: 4px;
+}
+
+.form-tip--inline {
+  margin-top: 0;
+  margin-left: 10px;
 }
 
 .channel-setting {

@@ -1,7 +1,7 @@
 <template>
   <div class="affix-time">
     <el-affix :offset="100">
-      <div class="flex affix-box">
+      <div class="affix-box">
         <affixTime :closeShop="true" @selected="clickBreadcrumb" />
         <el-input-number
           v-model="params.top"
@@ -9,14 +9,18 @@
           :max="200"
           :min="10"
         />
-        <el-button style="margin-left: 10px" @click="search">搜索</el-button>
+        <el-button type="primary" @click="search">搜索</el-button>
       </div>
     </el-affix>
 
     <div v-show="hasData" id="container"></div>
-    <el-table v-if="hasData" border :data="hotWordsData" style="width: 100%">
-      <el-table-column prop="keywords" label="热词名称" min-width="160" />
-      <el-table-column prop="score" label="搜索次数" min-width="120" />
+    <el-table v-if="hasData" border stripe :data="hotWordsData" style="width: 100%">
+      <el-table-column prop="keywords" label="热词名称" min-width="200" />
+      <el-table-column prop="score" label="搜索次数" width="160" align="right">
+        <template #default="{ row }">
+          <span v-if="row" class="mgmt-tabular">{{ row.score }}</span>
+        </template>
+      </el-table-column>
     </el-table>
     <el-empty v-else description="暂无热词统计数据" :image-size="100" />
   </div>
@@ -108,6 +112,15 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 .affix-time {
-  padding-left: 15px;
+  min-height: 400px;
+}
+
+.affix-box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 0 12px;
+  background: #ffffff;
 }
 </style>

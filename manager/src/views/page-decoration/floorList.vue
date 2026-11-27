@@ -1,37 +1,67 @@
 <template>
   <div class="search">
     <el-card shadow="never">
-      <el-tabs v-model="searchForm.pageType" class="page-type-tabs" @tab-change="handleTabChange">
-        <el-tab-pane
-          v-for="typeItem in pageTypes"
-          :key="typeItem.type"
-          :name="typeItem.type"
-          :label="typeItem.title"
-        />
-      </el-tabs>
-      <div class="operation mb_10">
-        <el-button type="primary" tag="a" :href="addHref" target="_blank" class="add-page-btn">添加页面</el-button>
+      <div class="floor-tab-bar">
+        <el-tabs v-model="searchForm.pageType" class="floor-tabs" @tab-change="handleTabChange">
+          <el-tab-pane
+            v-for="typeItem in pageTypes"
+            :key="typeItem.type"
+            :name="typeItem.type"
+            :label="typeItem.title"
+          />
+        </el-tabs>
+        <span class="mgmt-total-count">
+          共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 个页面
+        </span>
       </div>
-      <el-table v-loading="loading" :data="list" style="width: 100%">
-        <el-table-column prop="name" label="页面名称" min-width="200" show-overflow-tooltip>
+
+      <ListActionBar>
+        <el-button type="primary" tag="a" :href="addHref" target="_blank" class="add-page-btn">
+          添加页面
+        </el-button>
+      </ListActionBar>
+
+      <el-table
+        v-loading="loading"
+        border
+        stripe
+        row-key="id"
+        :data="list"
+        empty-text="暂无页面模板"
+        style="width: 100%"
+      >
+        <el-table-column prop="name" label="页面名称" min-width="240" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row">{{ row.name || "暂无模板昵称" }}</span>
+            <div v-if="row" class="page-name-cell">
+              <span class="mgmt-cell-primary page-name-text">{{ row.name || "暂无模板昵称" }}</span>
+              <el-tag
+                v-if="searchForm.pageType !== 'SPECIAL' && row.pageShow"
+                size="small"
+                effect="light"
+                type="success"
+              >
+                当前生效
+              </el-tag>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="180">
+
+        <el-table-column prop="createTime" label="创建时间" width="186" align="center">
           <template #default="{ row }">
-            {{ formatTime(row?.createTime) }}
+            <span class="mgmt-tabular mgmt-cell-sub">{{ formatTime(row?.createTime) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="updateTime" label="修改时间" width="180">
+
+        <el-table-column prop="updateTime" label="修改时间" width="186" align="center">
           <template #default="{ row }">
-            {{ formatTime(row?.updateTime) }}
+            <span class="mgmt-tabular mgmt-cell-sub">{{ formatTime(row?.updateTime) }}</span>
           </template>
         </el-table-column>
+
         <el-table-column
           v-if="searchForm.pageType !== 'SPECIAL'"
           label="状态"
-          width="120"
+          width="110"
           align="center"
         >
           <template #default="{ row }">
@@ -45,17 +75,30 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="160" align="center" fixed="right">
+
+        <el-table-column label="操作" width="140" align="right" fixed="right">
           <template #default="{ row }">
-            <template v-if="row">
-              <a class="link-text" :href="decorateHref(row)" target="_blank">装修</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="confirmDel(row.id)">删除</a>
-            </template>
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button
+                link
+                type="primary"
+                tag="a"
+                :href="decorateHref(row)"
+                target="_blank"
+                class="mgmt-action-link action-anchor"
+              >
+                装修
+              </el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="confirmDel(row.id)">
+                删除
+              </el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -63,7 +106,6 @@
           :page-sizes="[20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
           size="small"
-          background
           @current-change="changePageNum"
           @size-change="changePageSize"
         />
@@ -78,6 +120,8 @@ import { useRouter } from "vue-router";
 import * as API_floor from "@/api/other.js";
 import { Message, Modal } from "@/utils/message";
 import { unixToDate } from "@/utils/filters";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger } from "@/utils/formatters";
 
 defineOptions({ name: "floorList" });
 
@@ -153,29 +197,28 @@ function changePageNum(val) {
   searchForm.pageNumber = val;
   getTemplateList();
 }
+
 function changePageSize(val) {
   searchForm.pageNumber = 1;
   searchForm.pageSize = val;
   getTemplateList();
 }
+
 function getTemplateList() {
   loading.value = true;
-  API_floor.getHomeList(searchForm).then((res) => {
-    loading.value = false;
-    if (res.success && res.result) {
-      total.value = res.result.total || 0;
-      list.value = res.result.records || [];
-      list.value.forEach((e) => {
-        if (e.pageShow === "OPEN") {
-          e.pageShow = true;
-        } else {
-          e.pageShow = false;
-        }
-      });
-    }
-  }).catch(() => {
-    loading.value = false;
-  });
+  API_floor.getHomeList(searchForm)
+    .then((res) => {
+      if (res && res.success && res.result) {
+        total.value = res.result.total || 0;
+        list.value = res.result.records || [];
+        list.value.forEach((e) => {
+          e.pageShow = e.pageShow === "OPEN";
+        });
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 function beforeRelease(row) {
@@ -188,17 +231,19 @@ function beforeRelease(row) {
     return false;
   }
   return new Promise((resolve, reject) => {
-    API_floor.releasePageHome(row.id).then((res) => {
-      if (res && res.success) {
-        Message.success("发布模板成功");
-        resolve(true);
-        getTemplateList();
-      } else {
+    API_floor.releasePageHome(row.id)
+      .then((res) => {
+        if (res && res.success) {
+          Message.success("发布模板成功");
+          resolve(true);
+          getTemplateList();
+        } else {
+          reject(new Error("release failed"));
+        }
+      })
+      .catch(() => {
         reject(new Error("release failed"));
-      }
-    }).catch(() => {
-      reject(new Error("release failed"));
-    });
+      });
   });
 }
 
@@ -212,7 +257,7 @@ function confirmDel(id) {
 
 function delTemplate(id) {
   API_floor.removePageHome(id).then((res) => {
-    if (res.success) {
+    if (res && res.success) {
       Message.success("删除模板成功");
       getTemplateList();
     }
@@ -221,11 +266,47 @@ function delTemplate(id) {
 </script>
 
 <style lang="scss" scoped>
-.page-type-tabs {
-  margin-bottom: 16px;
+.floor-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  margin-bottom: 12px;
 }
 
-.add-page-btn {
+.floor-tabs {
+  flex: 1;
+
+  :deep(.el-tabs__header) {
+    margin-bottom: 0;
+  }
+
+  :deep(.el-tabs__nav-wrap::after) {
+    display: none;
+  }
+
+  :deep(.el-tabs__item:focus),
+  :deep(.el-tabs__item:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
+
+.add-page-btn,
+.action-anchor {
   text-decoration: none;
+}
+
+.page-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.page-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

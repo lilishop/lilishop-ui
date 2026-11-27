@@ -10,10 +10,10 @@
     </el-alert>
     <div v-else class="setting-layout">
       <el-card shadow="never" class="setting-card">
-        <el-tabs v-model="tab">
+        <el-tabs v-model="tab" class="setting-tabs">
           <el-tab-pane label="商品推荐" name="goods">
             <el-form label-width="120px" :model="form" @submit.prevent>
-              <h4>展示设置</h4>
+              <div class="section-header"><span class="section-indicator"></span><span class="section-title">展示设置</span></div>
               <el-form-item label="展示推荐商品"><el-switch v-model="form.goodsEnabled" /></el-form-item>
               <el-form-item label="区域标题" required><el-input v-model="form.goodsTitle" maxlength="20" show-word-limit /></el-form-item>
               <el-form-item label="商品来源"><el-radio-group v-model="form.goodsSource"><el-radio value="MANUAL">手动指定</el-radio><el-radio value="AUTO">自动选取</el-radio></el-radio-group></el-form-item>
@@ -25,27 +25,27 @@
               <el-form-item label="最多展示"><el-select v-model="form.goodsLimit"><el-option v-for="count in [4,6,8,12]" :key="count" :label="`${count}个商品`" :value="count" /></el-select></el-form-item>
               <el-form-item label="排除已购"><el-checkbox v-model="form.excludePurchased">排除本次支付已购买的商品</el-checkbox></el-form-item>
               <template v-if="form.goodsSource === 'MANUAL'">
-                <h4>推荐商品</h4>
+                <div class="section-header section-header-spaced"><span class="section-indicator"></span><span class="section-title">推荐商品</span></div>
                 <el-form-item label="手动选品"><el-button @click="openGoods">选择商品</el-button><span class="hint inline-hint">已选 {{ selectedGoods.length }} 个SKU，最多50个</span></el-form-item>
-                <el-table :data="selectedGoods" border empty-text="请选择推荐商品" max-height="520">
+                <el-table :data="selectedGoods" border stripe empty-text="请选择推荐商品" max-height="520">
                   <el-table-column label="商品" min-width="220"><template #default="{row}"><div class="goods-cell"><el-image :src="row.thumbnail || row.small" fit="contain"><template #error>暂无图片</template></el-image><span>{{ row.goodsName }}</span></div></template></el-table-column>
-                  <el-table-column label="售价" width="100" align="right"><template #default="{row}">{{ money(row.price) }}</template></el-table-column>
-                  <el-table-column label="状态" width="100"><template #default="{row}">{{ row.available === false ? '已失效/售罄' : '已选择' }}</template></el-table-column>
-                  <el-table-column label="操作" width="155" fixed="right"><template #default="{$index}"><el-button link type="primary" :disabled="$index === 0" @click="move($index,-1)">上移</el-button><el-button link type="primary" :disabled="$index === selectedGoods.length - 1" @click="move($index,1)">下移</el-button><el-button link type="danger" @click="remove($index)">移除</el-button></template></el-table-column>
+                  <el-table-column label="售价" width="106" align="right"><template #default="{row}"><span class="mgmt-tabular mgmt-amount-strong">¥{{ money(row.price) }}</span></template></el-table-column>
+                  <el-table-column label="状态" width="108" align="center"><template #default="{row}"><el-tag size="small" effect="light" :type="row.available === false ? 'info' : 'success'">{{ row.available === false ? '已失效/售罄' : '已选择' }}</el-tag></template></el-table-column>
+                  <el-table-column label="操作" width="160" align="right" fixed="right"><template #default="{$index}"><div class="mgmt-row-actions"><el-button link type="primary" class="mgmt-action-link" :disabled="$index === 0" @click="move($index,-1)">上移</el-button><span class="mgmt-action-divider">|</span><el-button link type="primary" class="mgmt-action-link" :disabled="$index === selectedGoods.length - 1" @click="move($index,1)">下移</el-button><span class="mgmt-action-divider">|</span><el-button link type="danger" class="mgmt-action-link" @click="remove($index)">移除</el-button></div></template></el-table-column>
                 </el-table>
               </template>
             </el-form>
           </el-tab-pane>
           <el-tab-pane label="推广卡片" name="promotion">
             <el-form label-width="120px" :model="form" @submit.prevent>
-              <h4>投放设置</h4>
+              <div class="section-header"><span class="section-indicator"></span><span class="section-title">投放设置</span></div>
               <el-form-item label="启用推广"><el-switch v-model="form.promotionEnabled" /></el-form-item>
               <el-form-item label="有效时间" class="activity-time-form-item" :required="form.promotionEnabled">
                 <div class="activity-time-field">
                   <el-date-picker v-model="range" type="datetimerange" :disabled-date="disablePastDate" format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" range-separator="至" start-placeholder="开始时间" end-placeholder="结束时间" />
                 </div>
               </el-form-item>
-              <h4>内容和跳转</h4>
+              <div class="section-header section-header-spaced"><span class="section-indicator"></span><span class="section-title">内容和跳转</span></div>
               <el-form-item label="推广图片" :required="form.promotionEnabled"><div class="image-field"><UploadPicInput v-model="form.image" /><div class="hint">展示在支付成功页结果下方，建议横图约3:1；请在右侧预览确认文字未被裁切。</div></div></el-form-item>
               <el-form-item label="选择目标" :required="form.promotionEnabled"><div class="field-row"><el-button @click="openTarget">选择目标</el-button><span>{{ targetName }}</span></div></el-form-item>
             </el-form>
@@ -186,5 +186,10 @@ onBeforeUnmount(()=>{request++;previewRequest++;clearTimeout(previewTimer);});
 .activity-time-field{width:380px;max-width:100%}
 .activity-time-form-item :deep(.el-date-editor){width:380px !important;max-width:100%;box-sizing:border-box;flex-grow:0}
 .activity-time-field .hint{margin:6px 0 0}
-.setting-layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;align-items:start}.setting-card,.preview-card{min-width:0}.el-form h4{margin:18px 0 24px;font-size:15px}.el-form :deep(.el-input),.el-form :deep(.el-select),.el-form :deep(.el-input-number),.el-form :deep(.el-tree-select){width:260px}.el-form :deep(.el-date-editor){max-width:100%;width:380px}.hint{font-size:12px;color:#909399;line-height:1.7;margin:10px 0}.inline-hint{margin-left:12px}.field-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.image-field{width:100%;max-width:530px}.goods-cell{display:flex;gap:10px;align-items:center}.goods-cell .el-image{width:44px;height:44px;flex-shrink:0}.form-footer{margin-top:24px;padding-top:20px;border-top:1px solid #ebeef5;padding-left:120px}.preview-heading{display:flex;align-items:center;justify-content:space-between}.phone-preview{background:#f7f8fa;border:1px solid #ebeef5;border-radius:16px;padding:16px}.phone-nav{text-align:center;font-weight:500;padding:4px 0 18px;border-bottom:1px solid #ebeef5}.payment-state{display:flex;align-items:center;flex-direction:column;gap:12px;padding:24px 0;color:#21a675}.payment-state strong{color:#303133;font-size:26px}.payment-state small{color:#909399}.payment-state>div{display:flex;margin-top:6px}.promotion-preview{padding:16px 0;border-block:1px solid #ebeef5}.promotion-preview>.el-image{display:block;width:100%}.image-placeholder{height:95px;display:grid;place-items:center;background:#e9edf3;color:#909399}.recommend-preview h4{text-align:center;margin:24px 0 18px}.preview-goods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.preview-goods>div{min-width:0}.preview-goods .el-image{width:100%;height:125px;background:#fff;border-radius:8px}.preview-name{font-size:12px;line-height:1.6;min-height:38px;margin-top:5px;overflow-wrap:anywhere}.preview-price{color:var(--el-color-primary);font-size:14px}@media(max-width:1250px){.setting-layout{grid-template-columns:minmax(0,1fr)}.preview-card{width:370px;max-width:100%}}@media(max-width:650px){.el-form :deep(.el-input),.el-form :deep(.el-select),.el-form :deep(.el-input-number),.el-form :deep(.el-tree-select){width:100%}.form-footer{padding-left:0}}
+.setting-tabs :deep(.el-tabs__item:focus),.setting-tabs :deep(.el-tabs__item:focus-visible){outline:none !important;box-shadow:none !important}
+.section-header{display:flex;align-items:center;gap:8px;margin:14px 0 18px}
+.section-header-spaced{margin-top:24px;padding-top:18px;border-top:1px solid var(--el-border-color-lighter)}
+.section-indicator{width:4px;height:16px;border-radius:2px;background-color:var(--el-color-primary)}
+.section-title{font-size:14px;font-weight:600;color:var(--el-text-color-primary)}
+.setting-layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;align-items:start}.setting-card,.preview-card{min-width:0}.el-form :deep(.el-input),.el-form :deep(.el-select),.el-form :deep(.el-input-number),.el-form :deep(.el-tree-select){width:320px}.el-form :deep(.el-date-editor){max-width:100%;width:380px}.hint{font-size:12px;color:#909399;line-height:1.7;margin:10px 0}.inline-hint{margin-left:12px}.field-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.image-field{width:100%;max-width:530px}.goods-cell{display:flex;gap:10px;align-items:center}.goods-cell .el-image{width:44px;height:44px;flex-shrink:0}.form-footer{margin-top:24px;padding-top:20px;border-top:1px solid #ebeef5;padding-left:120px}.preview-heading{display:flex;align-items:center;justify-content:space-between}.phone-preview{background:#f7f8fa;border:1px solid #ebeef5;border-radius:16px;padding:16px}.phone-nav{text-align:center;font-weight:500;padding:4px 0 18px;border-bottom:1px solid #ebeef5}.payment-state{display:flex;align-items:center;flex-direction:column;gap:12px;padding:24px 0;color:#21a675}.payment-state strong{color:#303133;font-size:26px}.payment-state small{color:#909399}.payment-state>div{display:flex;margin-top:6px}.promotion-preview{padding:16px 0;border-block:1px solid #ebeef5}.promotion-preview>.el-image{display:block;width:100%}.image-placeholder{height:95px;display:grid;place-items:center;background:#e9edf3;color:#909399}.recommend-preview h4{text-align:center;margin:24px 0 18px}.preview-goods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.preview-goods>div{min-width:0}.preview-goods .el-image{width:100%;height:125px;background:#fff;border-radius:8px}.preview-name{font-size:12px;line-height:1.6;min-height:38px;margin-top:5px;overflow-wrap:anywhere}.preview-price{color:var(--el-color-primary);font-size:14px}@media(max-width:1250px){.setting-layout{grid-template-columns:minmax(0,1fr)}.preview-card{width:370px;max-width:100%}}@media(max-width:650px){.el-form :deep(.el-input),.el-form :deep(.el-select),.el-form :deep(.el-input-number),.el-form :deep(.el-tree-select){width:100%}.form-footer{padding-left:0}}
 </style>

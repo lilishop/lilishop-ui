@@ -1,15 +1,22 @@
 <template>
   <div class="search">
-    <el-card>
-      <div class="operation padding-row">
+    <el-card shadow="never">
+      <ListActionBar>
         <el-button type="primary" :disabled="data.length >= 5" @click="addRow">添加分销等级</el-button>
-        <span v-if="data.length >= 5" class="limit-tip">最多添加5个等级</span>
-      </div>
+        <span v-if="data.length >= 5" class="limit-tip">最多添加 5 个等级</span>
+        <template #right>
+          <span class="mgmt-total-count">
+            已配置 <span class="mgmt-total-num">{{ data.length }}</span> / 5 个等级
+          </span>
+        </template>
+      </ListActionBar>
 
-      <el-table v-loading="loading" border :data="data" class="mt_10 grade-table" style="width: 100%">
+      <el-table v-loading="loading" border stripe :data="data" class="grade-table" empty-text="暂无分销等级" style="width: 100%">
         <el-table-column label="等级值" width="100" align="center">
           <template #default="{ row }">
-            <span>{{ row.sortOrder }}</span>
+            <el-tag size="small" effect="light" type="primary" class="mgmt-tabular">
+              Lv.{{ row.sortOrder }}
+            </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="等级名" min-width="140">
@@ -93,10 +100,14 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="80" align="center" fixed="right">
+        <el-table-column label="操作" width="84" align="right" fixed="right">
           <template #default="{ row, $index }">
-            <span v-if="isBaseGrade(row)" class="disabled-text">-</span>
-            <a v-else class="link-text" @click.prevent="remove(row, $index)">删除</a>
+            <div class="mgmt-row-actions">
+              <span v-if="isBaseGrade(row)" class="mgmt-empty-dash">—</span>
+              <el-button v-else link type="danger" class="mgmt-action-link" @click="remove(row, $index)">
+                删除
+              </el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -110,6 +121,7 @@
 
 <script setup>
 import { ref, onMounted } from "vue";
+import ListActionBar from "@/components/list-action-bar.vue";
 import {
   getDistributionGrades,
   saveAllDistributionGrades,

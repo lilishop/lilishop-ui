@@ -1,9 +1,9 @@
 <template>
   <div class="article-page">
     <div class="article-page__aside">
-      <el-card class="article-category">
+      <el-card shadow="never" class="article-category" v-loading="treeLoading">
         <template #header>
-          <span>文章分类</span>
+          <span class="category-header-title">文章分类</span>
         </template>
         <el-tree
           :data="treeData"
@@ -16,13 +16,13 @@
       </el-card>
     </div>
     <div class="article-page__main">
-      <el-card class="article-search">
+      <el-card shadow="never" class="mgmt-filter-card article-search">
         <el-form
           ref="searchFormRef"
           :model="searchForm"
           inline
           label-width="70px"
-          class="search-form"
+          class="mgmt-filter-form"
           @keyup.enter="handleSearch"
         >
           <el-form-item label="文章标题" prop="title">
@@ -30,26 +30,43 @@
               v-model="searchForm.title"
               placeholder="请输入文章标题"
               clearable
-              style="width: 200px"
+              style="width: 220px"
             />
           </el-form-item>
-          <el-form-item>
-            <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+          <el-form-item class="mgmt-filter-actions">
+            <el-button type="primary" @click="handleSearch">搜索</el-button>
+            <el-button @click="handleReset">重置</el-button>
           </el-form-item>
         </el-form>
       </el-card>
 
-      <el-card class="article-detail mt_10">
-          <div class="toolbar">
-            <el-button v-if="!selected" type="primary" @click="add">添加</el-button>
-          </div>
+      <el-card shadow="never" class="mgmt-table-card article-detail mt_10">
+        <ListActionBar>
+          <el-button v-if="!selected" type="primary" @click="add">添加文章</el-button>
+          <template #right>
+            <span class="mgmt-total-count">共 {{ formatInteger(total) }} 篇文章</span>
+          </template>
+        </ListActionBar>
 
-          <div class="article-table-wrap">
-            <el-table ref="table" v-loading="loading" border :data="data" style="width: 100%">
-            <el-table-column prop="articleCategoryName" label="分类名称" width="150" />
-            <el-table-column label="文章标题" min-width="200" show-overflow-tooltip>
+        <div class="article-table-wrap">
+          <el-table
+            ref="table"
+            v-loading="loading"
+            border
+            stripe
+            empty-text="暂无文章"
+            :data="data"
+            style="width: 100%"
+          >
+            <el-table-column prop="articleCategoryName" label="分类名称" width="140" show-overflow-tooltip>
               <template #default="{ row }">
-                {{ decodeEntities(row.title) }}
+                <span v-if="row && row.articleCategoryName">{{ row.articleCategoryName }}</span>
+                <span v-else class="mgmt-cell-sub">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="文章标题" min-width="240" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span v-if="row" class="mgmt-cell-title">{{ decodeEntities(row.title) }}</span>
               </template>
             </el-table-column>
             <el-table-column label="是否显示" width="100" align="center">
@@ -64,40 +81,47 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column prop="sort" label="排序" width="80" align="center" />
-            <el-table-column label="操作" width="160" align="right">
+            <el-table-column prop="sort" label="排序" width="80" align="center">
+              <template #default="{ row }">
+                <span v-if="row" class="mgmt-tabular">{{ row.sort }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" :width="selected ? 180 : 120" align="right">
               <template #default="{ row, $index }">
-                <div v-if="row" class="ops-row">
-                  <a
-                    v-if="selected"
-                    class="link-text"
-                    @click="selectRow(row, $index)"
-                  >
-                    {{ selectedIndex == $index ? "已选" : "选择" }}
-                  </a>
-                  <span v-if="selected" class="op-split">|</span>
-                  <a class="link-text" @click="edit(row)">编辑</a>
-                  <span class="op-split">|</span>
-                  <a class="link-text" @click="remove(row)">删除</a>
+                <div v-if="row" class="mgmt-row-actions">
+                  <template v-if="selected">
+                    <el-button
+                      link
+                      :type="selectedIndex == $index ? 'success' : 'primary'"
+                      class="mgmt-action-link"
+                      @click="selectRow(row, $index)"
+                    >
+                      {{ selectedIndex == $index ? "已选" : "选择" }}
+                    </el-button>
+                    <span class="mgmt-action-divider">|</span>
+                  </template>
+                  <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
+                  <span class="mgmt-action-divider">|</span>
+                  <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
                 </div>
               </template>
             </el-table-column>
-            </el-table>
-          </div>
+          </el-table>
+        </div>
 
-          <div class="mt_10" style="display: flex; justify-content: flex-end">
-            <el-pagination
-              v-model:current-page="searchForm.pageNumber"
-              v-model:page-size="searchForm.pageSize"
-              :page-sizes="[20, 50, 100]"
-              :total="total"
-              layout="total, sizes, prev, pager, next, jumper"
-              size="small"
-              @current-change="changePage"
-              @size-change="changePageSize"
-            />
-          </div>
-        </el-card>
+        <div class="mgmt-pagination-wrap mt_10">
+          <el-pagination
+            v-model:current-page="searchForm.pageNumber"
+            v-model:page-size="searchForm.pageSize"
+            :page-sizes="[20, 50, 100]"
+            :total="total"
+            layout="total, sizes, prev, pager, next, jumper"
+            size="small"
+            @current-change="changePage"
+            @size-change="changePageSize"
+          />
+        </div>
+      </el-card>
     </div>
   </div>
 </template>
@@ -112,6 +136,8 @@ import {
   updateArticleStatus,
 } from "@/api/pages";
 import { Message, Modal } from "@/utils/message";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger } from "@/utils/formatters";
 
 defineProps({
   selected: {
@@ -129,12 +155,14 @@ const table = ref(null);
 
 const selectedIndex = ref(99999);
 const loading = ref(true);
+const treeLoading = ref(false);
 const searchForm = ref({
   pageNumber: 1,
   pageSize: 20,
   sort: "createTime",
   order: "desc",
   categoryId: "",
+  title: "",
 });
 const searchTreeValue = ref("");
 const treeData = ref([]);
@@ -195,22 +223,31 @@ function handleSearch() {
   searchForm.value.pageSize = 20;
   getDataList();
 }
+function handleReset() {
+  searchForm.value.title = "";
+  searchForm.value.categoryId = "";
+  searchTreeValue.value = "";
+  handleSearch();
+}
 function getAllList(parent_id) {
-  loading.value = true;
-  getArticleCategory(parent_id).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      treeData.value = getTree(res.result);
-      treeData.value.unshift({
-        title: "全部",
-        level: 0,
-        children: [],
-        id: "0",
-        categoryId: 0,
-        value: "0",
-      });
-    }
-  });
+  treeLoading.value = true;
+  getArticleCategory(parent_id)
+    .then((res) => {
+      if (res.success) {
+        treeData.value = getTree(res.result);
+        treeData.value.unshift({
+          title: "全部",
+          level: 0,
+          children: [],
+          id: "0",
+          categoryId: 0,
+          value: "0",
+        });
+      }
+    })
+    .finally(() => {
+      treeLoading.value = false;
+    });
 }
 function getTree(tree = []) {
   const arr = [];

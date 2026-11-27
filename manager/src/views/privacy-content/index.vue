@@ -1,41 +1,66 @@
 <template>
   <div class="wrapper">
-    <el-row>
-      <el-col :span="24">
-        <el-card class="article-detail">
-          <el-alert
-            title="隐私协议在移动端中 设置->关于我们->对应的文章展示"
-            type="info"
-            :closable="false"
-            show-icon
-            style="margin-bottom: 16px"
-          />
-          <el-table ref="table" v-loading="loading" border :data="data" style="width: 100%">
-            <el-table-column prop="name" label="协议名称" width="150" />
-            <el-table-column prop="type" label="协议类型" width="150" />
-            <el-table-column label="操作" width="230" align="center">
-              <template #default="{ row }">
-                <a v-if="row" class="link-text ops" @click="edit(row)">编辑</a>
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-card>
-      </el-col>
-    </el-row>
+    <el-card shadow="never" class="article-detail">
+      <el-alert
+        title="隐私协议在移动端中「设置 → 关于我们 → 对应文章」展示"
+        type="info"
+        :closable="false"
+        show-icon
+        style="margin-bottom: 14px"
+      />
+
+      <div class="privacy-table-bar">
+        <span class="mgmt-total-count">
+          共 <span class="mgmt-total-num">{{ data.length }}</span> 份系统协议
+        </span>
+      </div>
+
+      <el-table
+        ref="table"
+        v-loading="loading"
+        border
+        stripe
+        :data="data"
+        empty-text="暂无协议数据"
+        style="width: 100%"
+      >
+        <el-table-column prop="name" label="协议名称" min-width="220">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-cell-primary">{{ row.name }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="type" label="协议类型编码" min-width="240" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular">{{ row.type || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="120" align="right" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">
+                编辑
+              </el-button>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
 
     <el-dialog
       v-if="!selected"
       v-model="modalVisible"
       :title="modalTitle"
       width="1100px"
+      append-to-body
+      align-center
       :close-on-click-modal="false"
       destroy-on-close
     >
       <el-row :gutter="16">
         <el-col :span="16">
-          <el-form ref="formRef" :model="form.article" label-width="100px">
+          <el-form ref="formRef" :model="form.article" label-width="90px">
             <el-form-item label="文章标题" prop="title">
-              <el-input v-model="form.article.title" clearable style="width: 40%" />
+              <el-input v-model="form.article.title" placeholder="请输入协议标题" clearable style="width: 360px" />
             </el-form-item>
             <el-form-item class="form-item-view-el" label="文章内容" prop="content">
               <editor
@@ -58,7 +83,7 @@
       </el-row>
       <template #footer>
         <el-button @click="modalVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">提交</el-button>
+        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">保存提交</el-button>
       </template>
     </el-dialog>
   </div>
@@ -83,11 +108,9 @@ const loading = ref(false);
 const modalVisible = ref(false);
 const treeDataDefault = ref([]);
 const list = ref([]);
-const treeValue = ref("");
 const treeData = ref([]);
 const submitLoading = ref(false);
 const modalTitle = ref("");
-const currindex = ref("");
 const form = reactive({
   type: "",
   article: {
@@ -108,7 +131,6 @@ const data = ref([
   { name: "隐私策略", type: "PRIVACY_POLICY" },
 ]);
 
-// 原代码未在 data 中声明，直接在 edit() 中挂载到 this 上
 let modalType = 0;
 
 const formRef = ref(null);
@@ -118,36 +140,25 @@ function init() {
   getAllList(0);
 }
 
-function handleCheckChange(data) {
-  let value = "";
-  let title = "";
-  list.value = [];
-  data.forEach((item) => {
-    value += `${item.value},`;
-    title += `${item.title},`;
-  });
-  value = value.substring(0, value.length - 1);
-  title = title.substring(0, title.length - 1);
-  list.value.push({ value, title });
-  form.article.categoryId = value;
-}
-
 function getAllList(parent_id) {
   loading.value = true;
-  getArticleCategory(parent_id).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      treeData.value = getTree(res.result);
-      treeDataDefault.value = getTree(res.result);
-      treeData.value.unshift({
-        title: "全部",
-        level: 0,
-        children: [],
-        id: "0",
-        categoryId: 0,
-      });
-    }
-  });
+  getArticleCategory(parent_id)
+    .then((res) => {
+      if (res && res.success) {
+        treeData.value = getTree(res.result);
+        treeDataDefault.value = getTree(res.result);
+        treeData.value.unshift({
+          title: "全部",
+          level: 0,
+          children: [],
+          id: "0",
+          categoryId: 0,
+        });
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 function getTree(tree = []) {
@@ -165,38 +176,45 @@ function getTree(tree = []) {
   return arr;
 }
 
-function edit(data) {
+function edit(row) {
   modalType = 1;
-  modalTitle.value = "编辑协议";
+  modalTitle.value = `编辑协议 - ${row.name}`;
   form.article = { content: "" };
   formRef.value?.resetFields();
   loading.value = true;
-  getPrivacy(data.type).then((res) => {
-    loading.value = false;
-    modalVisible.value = true;
-    form.article.categoryId = res.result.categoryId;
-    form.id = res.result.id;
-    form.article.content = res.result.content;
-    form.article.title = res.result.title;
-    form.article.sort = res.result.sort;
-    form.article.openStatus = res.result.openStatus;
-    form.article.type = res.result.type;
-    form.type = res.result.type;
-  });
-  loading.value = false;
+  getPrivacy(row.type)
+    .then((res) => {
+      if (res && res.result) {
+        modalVisible.value = true;
+        form.article.categoryId = res.result.categoryId;
+        form.id = res.result.id;
+        form.article.content = res.result.content;
+        form.article.title = res.result.title;
+        form.article.sort = res.result.sort;
+        form.article.openStatus = res.result.openStatus;
+        form.article.type = res.result.type;
+        form.type = res.result.type;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 function handleSubmit() {
   formRef.value.validate((valid) => {
     if (valid) {
       submitLoading.value = true;
-      updatePrivacy(form.id, form.type, form.article).then((res) => {
-        submitLoading.value = false;
-        if (res.success) {
-          Message.success("操作成功");
-          modalVisible.value = false;
-        }
-      });
+      updatePrivacy(form.id, form.type, form.article)
+        .then((res) => {
+          if (res && res.success) {
+            Message.success("操作成功");
+            modalVisible.value = false;
+          }
+        })
+        .finally(() => {
+          submitLoading.value = false;
+        });
     }
   });
 }
@@ -207,37 +225,39 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+.privacy-table-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
 .mobile-effect {
   box-sizing: border-box;
-  margin: 0 20px;
-  border: 2px solid #f1f2f3;
-  height: 610px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  overflow: hidden;
+  height: 580px;
+  display: flex;
+  flex-direction: column;
+
   .title {
     align-items: center;
-    background: #f9f9fa;
-    border-radius: 4px 4px 0 0;
-    color: #85878a;
+    background: #fafafa;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+    color: var(--el-text-color-secondary);
     display: flex;
     font-size: 12px;
-    height: 32px;
-    line-height: 20px;
+    height: 36px;
     padding: 0 12px;
+    flex-shrink: 0;
   }
+
   .content {
+    flex: 1;
     width: 100%;
-    height: 560px;
-    padding: 0 14px;
-    overflow-y: scroll;
+    padding: 12px 14px;
+    overflow-y: auto;
   }
-}
-.ops a {
-  color: #2d8cf0;
-  cursor: pointer;
-  text-decoration: none;
-}
-.ops span {
-  display: inline-block;
-  margin: 0 8px;
-  color: #dcdee2;
 }
 </style>

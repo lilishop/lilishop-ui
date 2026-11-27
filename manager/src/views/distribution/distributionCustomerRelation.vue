@@ -1,107 +1,159 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="110px"
-        class="search-form"
+        label-width="96px"
         @keyup.enter="handleSearch"
       >
-        <el-form-item label="客户手机号" prop="memberMobile">
-          <el-input v-model="searchForm.memberMobile" placeholder="请输入客户手机号" clearable style="width: 200px" />
-        </el-form-item>
-        <el-form-item label="分销员手机号" prop="distributionMobile">
-          <el-input v-model="searchForm.distributionMobile" placeholder="请输入分销员手机号" clearable style="width: 200px" />
-        </el-form-item>
-        <el-form-item label="绑定时间">
-          <el-date-picker
-            v-model="bindTimeRange"
-            type="daterange"
-            value-format="YYYY-MM-DD"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            placeholder="选择时间"
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="当前关系">
-          <el-select v-model="searchForm.relationEffective" clearable placeholder="全部" style="width: 200px">
-            <el-option
-              v-for="item in relationEffectiveList"
-              :key="item.value"
-              :value="item.value"
-              :label="item.label"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="是否有截止时间">
-          <el-select v-model="searchForm.hasDeadline" clearable placeholder="全部" style="width: 200px">
-            <el-option
-              v-for="item in hasDeadlineList"
-              :key="item.value"
-              :value="item.value"
-              :label="item.label"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-        </el-form-item>
+        <el-row :gutter="12">
+          <el-col :span="8">
+            <el-form-item label="客户手机号" prop="memberMobile">
+              <el-input v-model="searchForm.memberMobile" placeholder="请输入客户手机号" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="分销员手机" prop="distributionMobile">
+              <el-input v-model="searchForm.distributionMobile" placeholder="请输入分销员手机号" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="当前关系">
+              <el-select v-model="searchForm.relationEffective" clearable placeholder="全部关系">
+                <el-option
+                  v-for="item in relationEffectiveList"
+                  :key="item.value"
+                  :value="item.value"
+                  :label="item.label"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="12" class="mt_10">
+          <el-col :span="8">
+            <el-form-item label="有截止时间">
+              <el-select v-model="searchForm.hasDeadline" clearable placeholder="全部">
+                <el-option
+                  v-for="item in hasDeadlineList"
+                  :key="item.value"
+                  :value="item.value"
+                  :label="item.label"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="10">
+            <el-form-item label="绑定时间">
+              <el-date-picker
+                v-model="bindTimeRange"
+                type="daterange"
+                value-format="YYYY-MM-DD"
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6" class="mgmt-filter-actions filter-actions-right">
+            <el-button type="primary" @click="handleSearch">搜索</el-button>
+            <el-button @click="handleReset">重置</el-button>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card>
-      <el-table v-loading="loading" border :data="data" class="mt_10" style="width: 100%">
-        <el-table-column prop="memberId" label="客户ID" min-width="200" class-name="id-column" show-overflow-tooltip />
-        <el-table-column prop="memberNickname" label="客户昵称" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="memberMobile" label="客户手机号" min-width="120" />
-        <el-table-column prop="distributionNickname" label="分销员昵称" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="distributionMobile" label="分销员手机号" min-width="120" />
-        <el-table-column label="当前关系" width="120">
+    <el-card shadow="never" class="mt_10">
+      <div class="relation-table-bar">
+        <span class="mgmt-total-count">
+          共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 条客户关系
+        </span>
+      </div>
+
+      <el-table
+        v-loading="loading"
+        border
+        stripe
+        row-key="id"
+        :data="data"
+        empty-text="暂无客户关系记录"
+        style="width: 100%"
+      >
+        <el-table-column label="客户信息" min-width="200">
+          <template #default="{ row }">
+            <div v-if="row" class="info-stack">
+              <span class="mgmt-cell-primary text-ellipsis" :title="row.memberNickname">
+                {{ row.memberNickname || "—" }}
+              </span>
+              <span class="mgmt-cell-sub mgmt-tabular text-ellipsis" :title="`${row.memberMobile || ''} / ${row.memberId || ''}`">
+                {{ row.memberMobile || "—" }} · ID {{ row.memberId || "—" }}
+              </span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="绑定分销员" min-width="160">
+          <template #default="{ row }">
+            <div v-if="row" class="info-stack">
+              <span class="mgmt-cell-primary text-ellipsis" :title="row.distributionNickname">
+                {{ row.distributionNickname || "—" }}
+              </span>
+              <span class="mgmt-cell-sub mgmt-tabular">{{ row.distributionMobile || "—" }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="当前关系" width="104" align="center">
           <template #default="{ row }">
             <div v-if="row" class="relation-status-cell">
-              <span :class="isRelationEffective(row) ? 'relation-effective' : 'relation-invalid'">
+              <el-tag
+                size="small"
+                effect="light"
+                :type="isRelationEffective(row) ? 'success' : 'info'"
+              >
                 {{ isRelationEffective(row) ? "有效" : "失效" }}
-              </span>
+              </el-tag>
               <el-tooltip v-if="!isRelationEffective(row)" placement="top">
                 <template #content>
                   <div>失效时间：{{ formatInvalidTime(row) }}</div>
-                  <div>失效原因：{{ row.invalidReason || "-" }}</div>
+                  <div>失效原因：{{ row.invalidReason || "—" }}</div>
                 </template>
                 <el-icon class="relation-tip-icon"><QuestionFilled /></el-icon>
               </el-tooltip>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="bindTime" label="绑定时间" min-width="160" />
-        <el-table-column label="是否有截止日期" width="150" align="center">
+
+        <el-table-column label="绑定 / 截止时间" width="206">
           <template #default="{ row }">
-            <span v-if="row">{{ row.hasDeadline ? "是" : "否" }}</span>
+            <div v-if="row" class="mgmt-time-stack">
+              <span class="mgmt-time-line mgmt-tabular">
+                <span class="mgmt-time-label">绑</span>{{ row.bindTime || "—" }}
+              </span>
+              <span class="mgmt-time-line is-sub mgmt-tabular">
+                <span class="mgmt-time-label">止</span>{{ row.hasDeadline && row.expireAt ? row.expireAt : "长期有效" }}
+              </span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="有效截止日期" min-width="160">
+
+        <el-table-column label="操作" width="224" align="right" fixed="right">
           <template #default="{ row }">
-            <span v-if="row">{{ row.hasDeadline && row.expireAt ? row.expireAt : "-" }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="260" align="center" fixed="right">
-          <template #default="{ row }">
-            <div v-if="row" class="ops">
-              <a class="link-text" @click="openDetail(row)">详情</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="openLogs(row)">变更记录</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="openRebind(row)">换绑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="openUnbind(row)">解绑</a>
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="openDetail(row)">详情</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="primary" class="mgmt-action-link" @click="openLogs(row)">变更记录</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="primary" class="mgmt-action-link" @click="openRebind(row)">换绑</el-button>
+              <span class="mgmt-action-divider">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="openUnbind(row)">解绑</el-button>
             </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -309,6 +361,7 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import { formatInteger } from "@/utils/formatters";
 import {
   getCustomerRelationDetail,
   getCustomerRelationLogs,
@@ -429,6 +482,16 @@ function changePageSize() {
   getDataList();
 }
 function handleSearch() {
+  searchForm.pageNumber = 1;
+  getDataList();
+}
+/** 重置客户关系筛选条件并重新查询第 1 页。 */
+function handleReset() {
+  searchForm.memberMobile = "";
+  searchForm.distributionMobile = "";
+  searchForm.relationEffective = "";
+  searchForm.hasDeadline = "";
+  bindTimeRange.value = [];
   searchForm.pageNumber = 1;
   getDataList();
 }
@@ -576,6 +639,29 @@ function submitUnbind() {
 </script>
 
 <style scoped lang="scss">
+.filter-actions-right {
+  justify-content: flex-end;
+}
+
+.relation-table-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.info-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ops a {
   color: #2d8cf0;
   cursor: pointer;
