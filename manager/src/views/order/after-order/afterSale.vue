@@ -29,7 +29,7 @@
       >
         <el-table-column prop="reason" label="售后原因" min-width="320" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row" class="mgmt-cell-primary">{{ row.reason || "-" }}</span>
+            <span v-if="row">{{ row.reason || "-" }}</span>
           </template>
         </el-table-column>
 

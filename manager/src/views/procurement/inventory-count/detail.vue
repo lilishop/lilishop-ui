@@ -1,34 +1,65 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never">
       <template #header>
-        <div class="card-header">
-          <span>盘点单明细 - {{ sn }}</span>
-          <div>
+        <div class="detail-header">
+          <div class="detail-header-left">
+            <span class="detail-title">盘点单明细</span>
+            <span v-if="sn" class="detail-sn mgmt-tabular">{{ sn }}</span>
+            <span class="mgmt-total-count">
+              共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 条明细
+            </span>
+          </div>
+          <div class="detail-header-actions">
             <el-button type="primary" :loading="exporting" @click="handleExport">导出 Excel</el-button>
             <el-button @click="$router.back()">返回</el-button>
           </div>
         </div>
       </template>
-      <el-table v-loading="loading" :data="data" border class="item-table" style="width: 100%">
-        <el-table-column prop="goodsName" label="商品名称" class-name="goods-name-col" width="200">
-          <template #default="{ row }">{{ row.goodsName }}</template>
+
+      <el-table
+        v-loading="loading"
+        :data="data"
+        row-key="id"
+        border
+        stripe
+        empty-text="暂无盘点明细"
+        class="item-table"
+        style="width: 100%"
+      >
+        <el-table-column prop="goodsName" label="商品名称" class-name="goods-name-col" min-width="260">
+          <template #default="{ row }">
+            <span class="mgmt-cell-primary">{{ row.goodsName || "—" }}</span>
+          </template>
         </el-table-column>
-        <el-table-column prop="skuName" label="规格" width="120" show-overflow-tooltip />
-        <el-table-column prop="skuId" label="SKU ID" class-name="sku-id-col" width="200">
-          <template #default="{ row }">{{ row.skuId }}</template>
+        <el-table-column prop="skuName" label="规格" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row && row.skuName">{{ row.skuName }}</span>
+            <span v-else class="mgmt-empty-dash">—</span>
+          </template>
         </el-table-column>
-        <el-table-column prop="quantity" label="库存数量" width="100" align="center" />
+        <el-table-column prop="skuId" label="SKU ID" class-name="sku-id-col" min-width="200">
+          <template #default="{ row }">
+            <span class="mgmt-num-text is-muted">{{ row.skuId || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="库存数量" width="120" align="right">
+          <template #default="{ row }">
+            <span class="mgmt-num-text">{{ formatInteger(row.quantity ?? 0) }}</span>
+          </template>
+        </el-table-column>
       </el-table>
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+
+      <div class="mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
+          :page-sizes="[20, 50, 100]"
           :total="total"
-          layout="total, prev, pager, next"
+          layout="total, sizes, prev, pager, next, jumper"
           size="small"
           @current-change="getDataList"
-          @size-change="getDataList"
+          @size-change="() => { searchForm.pageNumber = 1; getDataList(); }"
         />
       </div>
     </el-card>
@@ -40,6 +71,7 @@ import { onMounted, reactive, ref } from "vue";
 import { useRoute } from "vue-router";
 import { getInventoryCountItemsPage, exportInventoryCountItems } from "@/api/procurement";
 import { downloadBlob } from "@/utils/downloadBlob";
+import { formatInteger } from "@/utils/formatters";
 
 defineOptions({ name: "manager-inventory-count-detail" });
 
@@ -86,20 +118,42 @@ function handleExport() {
 }
 </script>
 
-<style scoped>
-.card-header {
+<style lang="scss" scoped>
+.detail-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
-.item-table :deep(.sku-id-col .cell) {
-  white-space: normal;
-  word-break: break-all;
-  line-height: 1.4;
+
+.detail-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
+
+.detail-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.detail-sn {
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+}
+
+.detail-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.item-table :deep(.sku-id-col .cell),
 .item-table :deep(.goods-name-col .cell) {
   white-space: normal;
   word-break: break-all;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 </style>
