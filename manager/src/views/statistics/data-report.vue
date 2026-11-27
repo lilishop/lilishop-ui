@@ -1,7 +1,9 @@
 <template>
-  <div class="data-report">
-    <el-card>
-      <h4 class="page-title">数据报表</h4>
+  <div class="mgmt-page data-report">
+    <el-card shadow="never">
+      <div class="section-header">
+        <span class="section-title">数据报表</span>
+      </div>
       <p class="page-desc">选择报表模块查看销售数据统计与分析</p>
       <div class="module-grid">
         <div
@@ -11,7 +13,7 @@
           @click="goReport(item.name)"
         >
           <div class="module-icon">
-            <el-icon :size="32">
+            <el-icon :size="28">
               <component :is="item.icon" />
             </el-icon>
           </div>
@@ -77,22 +79,30 @@ function goReport(name) {
 
 <style scoped lang="scss">
 .data-report {
-  .page-title {
-    margin: 0 0 8px;
-    font-size: 18px;
+  .section-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .section-title {
+    font-size: 16px;
     font-weight: 600;
-    color: #303133;
+    color: var(--el-text-color-primary);
+    padding-left: 10px;
+    border-left: 3px solid var(--el-color-primary);
+    line-height: 1.2;
   }
 
   .page-desc {
     margin: 0 0 20px;
-    font-size: 14px;
-    color: #909399;
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
   }
 
   .module-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
 
@@ -100,17 +110,22 @@ function goReport(name) {
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: 20px;
-    border: 1px solid #ebeef5;
+    padding: 22px 20px;
+    border: 1px solid var(--el-border-color-lighter);
     border-radius: 8px;
-    background: #fafafa;
+    background: #f8fafc;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 
     &:hover {
       border-color: var(--el-color-primary-light-5);
       background: #fff;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+
+      .module-arrow {
+        color: var(--el-color-primary);
+        transform: translateX(3px);
+      }
     }
   }
 
@@ -118,9 +133,9 @@ function goReport(name) {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 56px;
-    height: 56px;
-    border-radius: 12px;
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
     color: var(--el-color-primary);
     background: var(--el-color-primary-light-9);
     flex-shrink: 0;
@@ -133,20 +148,27 @@ function goReport(name) {
 
   .module-title {
     margin-bottom: 6px;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
-    color: #303133;
+    color: var(--el-text-color-primary);
   }
 
   .module-desc {
     font-size: 13px;
     line-height: 1.5;
-    color: #909399;
+    color: var(--el-text-color-secondary);
   }
 
   .module-arrow {
-    color: #c0c4cc;
+    color: var(--el-text-color-placeholder);
     flex-shrink: 0;
+    transition: color 0.2s ease, transform 0.2s ease;
+  }
+
+  @media (max-width: 900px) {
+    .module-grid {
+      grid-template-columns: 1fr;
+    }
   }
 }
 </style>

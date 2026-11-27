@@ -1,37 +1,46 @@
 <template>
-  <div class="wrapper">
+  <div class="mgmt-page marketing-stat-page">
     <el-affix :offset="100">
-      <el-card class="card fixed-bottom">
+      <el-card shadow="never" class="card filter-affix-card">
         <affixTime @selected="clickBreadcrumb" />
       </el-card>
     </el-affix>
 
-    <el-card class="card">
-      <h4>营销活动</h4>
+    <el-card shadow="never" class="card" v-loading="loading">
+      <div class="section-header">
+        <span class="section-title">营销活动</span>
+      </div>
       <div class="metric-grid">
         <div class="metric-item" v-for="item in activityMetrics" :key="item.key">
           <div class="metric-label">{{ item.label }}</div>
-          <div class="metric-value">{{ formatNumber(overview[item.key]) }}</div>
+          <div class="metric-value mgmt-tabular">{{ formatInteger(formatNumber(overview[item.key])) }}</div>
         </div>
       </div>
     </el-card>
 
-    <el-card class="card">
-      <h4>优惠券与优惠</h4>
+    <el-card shadow="never" class="card" v-loading="loading">
+      <div class="section-header">
+        <span class="section-title">优惠券与优惠</span>
+      </div>
       <div class="metric-grid">
-        <div class="metric-item" v-for="item in couponMetrics" :key="item.key">
+        <div
+          class="metric-item"
+          :class="{ 'is-primary': item.isMoney }"
+          v-for="item in couponMetrics"
+          :key="item.key"
+        >
           <div class="metric-label">
             <span>{{ item.label }}</span>
             <el-tooltip v-if="item.tip" :content="item.tip" placement="top">
               <el-icon class="metric-tip"><QuestionFilled /></el-icon>
             </el-tooltip>
           </div>
-          <div class="metric-value">
+          <div class="metric-value mgmt-tabular">
             <template v-if="item.isMoney">
               {{ $filters.unitPrice(overview[item.key] || 0, "￥") }}
             </template>
             <template v-else>
-              {{ formatNumber(overview[item.key]) }}
+              {{ formatInteger(formatNumber(overview[item.key])) }}
             </template>
           </div>
         </div>
@@ -45,7 +54,9 @@ import { ref, watch } from "vue";
 import * as API_Statistics from "@/api/statistics";
 import affixTime from "@/components/affix-time";
 import { QuestionFilled } from "@element-plus/icons-vue";
+import { formatInteger } from "@/utils/formatters";
 
+const loading = ref(false);
 const params = ref({
   searchType: "LAST_SEVEN",
   year: "",
@@ -111,55 +122,94 @@ function formatNumber(val) {
   return Number.isNaN(num) ? 0 : Math.round(num);
 }
 async function loadData() {
-  const res = await API_Statistics.getMarketingOverview({ ...params.value });
-  if (res && res.success) {
-    overview.value = res.result || {};
+  loading.value = true;
+  try {
+    const res = await API_Statistics.getMarketingOverview({ ...params.value });
+    if (res && res.success) {
+      overview.value = res.result || {};
+    }
+  } finally {
+    loading.value = false;
   }
 }
 </script>
 
 <style scoped lang="scss">
-.wrapper {
-  padding-bottom: 200px;
+.marketing-stat-page {
+  padding-bottom: 24px;
 }
+
 .card {
   margin-bottom: 10px;
 }
-h4 {
-  margin: 0 0 20px 0;
+
+.section-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
 }
+
+.section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  padding-left: 10px;
+  border-left: 3px solid var(--el-color-primary);
+  line-height: 1.2;
+}
+
 .metric-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
 }
+
 .metric-item {
-  background: #f3f5f7;
+  background: #f8fafc;
+  border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;
-  padding: 20px 16px;
-  min-height: 90px;
+  padding: 18px 16px;
+  min-width: 0;
+  min-height: 92px;
+  transition: border-color 0.2s ease;
+
+  &:hover {
+    border-color: var(--el-border-color);
+  }
+
+  &.is-primary {
+    .metric-value {
+      color: $theme_color;
+    }
+  }
 }
+
 .metric-label {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 14px;
-  color: #666;
-  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+  margin-bottom: 10px;
 }
+
 .metric-tip {
   font-size: 14px;
-  color: #999;
+  color: var(--el-text-color-placeholder);
   cursor: pointer;
 }
+
 .metric-value {
   font-size: 22px;
   font-weight: 700;
-  color: $theme_color;
+  color: var(--el-text-color-primary);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
+
 @media (max-width: 1200px) {
   .metric-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

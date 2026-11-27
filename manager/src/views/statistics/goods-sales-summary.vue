@@ -1,15 +1,15 @@
 <template>
-  <div class="search">
-    <el-card>
-      <el-form inline>
+  <div class="mgmt-page">
+    <el-card shadow="never" class="mgmt-filter-card">
+      <el-form inline class="mgmt-filter-form" @keyup.enter="handleSearch">
         <el-form-item label="日期范围">
           <el-date-picker
             v-model="dateRange"
             type="daterange"
             value-format="YYYY-MM-DD HH:mm:ss"
             :default-time="defaultTime"
-            start-placeholder="开始"
-            end-placeholder="结束"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
           />
         </el-form-item>
         <el-form-item label="商品关键词">
@@ -22,60 +22,85 @@
           </el-select>
         </el-form-item>
         <el-form-item label="店铺">
-          <el-select v-model="params.storeId" clearable filterable placeholder="全部店铺" style="width: 200px">
+          <el-select v-model="params.storeId" clearable filterable placeholder="全部店铺" style="width: 190px">
             <el-option v-for="item in shops" :key="item.id" :label="item.storeName" :value="item.id" />
           </el-select>
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="mgmt-filter-actions">
           <el-button type="primary" @click="handleSearch">查询</el-button>
-          <el-button @click="handleExport">导出</el-button>
+          <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
-    <el-card class="mt_10">
-      <el-table v-loading="loading" border :data="data" style="width: 100%">
-        <el-table-column label="序号" width="60" align="center">
+
+    <el-card shadow="never" class="mgmt-table-card mt_10">
+      <ListActionBar>
+        <el-button :loading="exportLoading" @click="handleExport">导出报表</el-button>
+        <template #right>
+          <span class="mgmt-total-count">共 {{ formatInteger(total) }} 条记录</span>
+        </template>
+      </ListActionBar>
+
+      <el-table v-loading="loading" border stripe empty-text="暂无商品销售汇总数据" :data="data" style="width: 100%">
+        <el-table-column label="序号" width="60" align="center" fixed="left">
           <template #default="{ $index }">
-            {{ (params.pageNumber - 1) * params.pageSize + $index + 1 }}
+            <span class="mgmt-tabular">{{ (params.pageNumber - 1) * params.pageSize + $index + 1 }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="goodsName" label="销售商品" min-width="160" />
-        <el-table-column prop="goodsId" label="SPU编码" width="140" />
-        <el-table-column prop="salesNum" label="商品销售数量" width="110" />
-        <el-table-column prop="salesAmount" label="商品销售金额" width="120">
-          <template #default="{ row }">{{ formatMoney(row.salesAmount) }}</template>
+        <el-table-column prop="goodsName" label="销售商品" min-width="180" show-overflow-tooltip fixed="left">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-cell-title">{{ row.goodsName || "—" }}</span>
+          </template>
         </el-table-column>
-        <el-table-column prop="refundNum" label="商品退货数量" width="110" />
-        <el-table-column prop="refundAmount" label="商品退款金额" width="120">
-          <template #default="{ row }">{{ formatMoney(row.refundAmount) }}</template>
+        <el-table-column prop="goodsId" label="SPU编码" width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.goodsId || "—" }}</span>
+          </template>
         </el-table-column>
-        <el-table-column prop="netNum" label="商品净销售数量" width="140" />
-        <el-table-column prop="netAmount" label="商品净销售金额" width="145">
-          <template #default="{ row }">{{ formatMoney(row.netAmount) }}</template>
+        <el-table-column prop="salesNum" label="商品销售数量" width="116" align="right">
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatInteger(row.salesNum || 0) }}</span></template>
         </el-table-column>
-        <el-table-column prop="netAmountPercent" label="占净销售金额百分比" width="150">
-          <template #default="{ row }">{{ formatPercent(row.netAmountPercent) }}</template>
+        <el-table-column prop="salesAmount" label="商品销售金额" width="124" align="right">
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatMoney(row.salesAmount) }}</span></template>
         </el-table-column>
-        <el-table-column prop="avgPrice" label="商品平均单价" width="120">
-          <template #default="{ row }">{{ formatMoney(row.avgPrice) }}</template>
+        <el-table-column prop="refundNum" label="商品退货数量" width="116" align="right">
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatInteger(row.refundNum || 0) }}</span></template>
         </el-table-column>
-        <el-table-column prop="salePriceAmount" label="商品售价金额" width="120">
-          <template #default="{ row }">{{ formatMoney(row.salePriceAmount) }}</template>
+        <el-table-column prop="refundAmount" label="商品退款金额" width="124" align="right">
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatMoney(row.refundAmount) }}</span></template>
         </el-table-column>
-        <el-table-column prop="discountAmount" label="商品优惠金额" width="120">
-          <template #default="{ row }">{{ formatMoney(row.discountAmount) }}</template>
+        <el-table-column prop="netNum" label="商品净销售数量" width="130" align="right">
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatInteger(row.netNum || 0) }}</span></template>
+        </el-table-column>
+        <el-table-column prop="netAmount" label="商品净销售金额" width="136" align="right">
+          <template #default="{ row }"><span class="mgmt-amount-strong mgmt-tabular">{{ formatMoney(row.netAmount) }}</span></template>
+        </el-table-column>
+        <el-table-column prop="netAmountPercent" label="占净销售额比" width="120" align="right">
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatPercent(row.netAmountPercent) }}</span></template>
+        </el-table-column>
+        <el-table-column prop="avgPrice" label="商品平均单价" width="120" align="right">
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatMoney(row.avgPrice) }}</span></template>
+        </el-table-column>
+        <el-table-column prop="salePriceAmount" label="商品售价金额" width="124" align="right">
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatMoney(row.salePriceAmount) }}</span></template>
+        </el-table-column>
+        <el-table-column prop="discountAmount" label="商品优惠金额" width="124" align="right">
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatMoney(row.discountAmount) }}</span></template>
         </el-table-column>
       </el-table>
-      <el-pagination
-        v-model:current-page="params.pageNumber"
-        v-model:page-size="params.pageSize"
-        class="mt_10"
-        :total="total"
-        :page-sizes="[20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @current-change="loadData"
-        @size-change="loadData"
-      />
+
+      <div class="mgmt-pagination-wrap mt_10">
+        <el-pagination
+          v-model:current-page="params.pageNumber"
+          v-model:page-size="params.pageSize"
+          :total="total"
+          :page-sizes="[20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          size="small"
+          @current-change="loadData"
+          @size-change="loadData"
+        />
+      </div>
     </el-card>
   </div>
 </template>
@@ -87,9 +112,12 @@ import * as API_Statistics from "@/api/statistics";
 import { getShopListData } from "@/api/shops";
 import { downloadBlob } from "@/utils/downloadBlob";
 import * as filters from "@/utils/filters";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger } from "@/utils/formatters";
 
 defineOptions({ name: "goods-sales-summary-report" });
 
+const exportLoading = ref(false);
 const dateRange = ref([]);
 const defaultTime = ref([new Date(2000, 0, 1, 0, 0, 0), new Date(2000, 0, 1, 23, 59, 59)]);
 const { loading, data, total, searchForm: params, getDataList: loadData, handleSearch } = useTable(
@@ -140,10 +168,23 @@ function buildParams(base = params) {
 
 
 
+function handleReset() {
+  params.storeId = "";
+  params.keyword = "";
+  params.sortType = "PRICE";
+  initDefaultRange();
+  handleSearch();
+}
+
 function handleExport() {
-  API_Statistics.exportGoodsSalesSummaryReport(buildParams()).then((blob) => {
-    downloadBlob(blob, "商品销售汇总报表.xlsx");
-  });
+  exportLoading.value = true;
+  API_Statistics.exportGoodsSalesSummaryReport(buildParams())
+    .then((blob) => {
+      downloadBlob(blob, "商品销售汇总报表.xlsx");
+    })
+    .finally(() => {
+      exportLoading.value = false;
+    });
 }
 
 function formatMoney(val) {

@@ -1,7 +1,7 @@
 <template>
-  <div class="search">
-    <el-card>
-      <el-form inline class="goods-comparison-form">
+  <div class="mgmt-page">
+    <el-card shadow="never" class="mgmt-filter-card">
+      <el-form inline class="mgmt-filter-form goods-comparison-form" @keyup.enter="handleSearch">
         <div class="filter-row">
           <el-form-item label="时间类型">
             <el-radio-group v-model="dateType" @change="onDateTypeChange">
@@ -15,7 +15,7 @@
               type="date"
               value-format="YYYY-MM-DD"
               placeholder="选择日期"
-              style="width: 160px"
+              style="width: 150px"
             />
           </el-form-item>
           <el-form-item v-else label="日期范围">
@@ -24,12 +24,10 @@
               type="daterange"
               value-format="YYYY-MM-DD HH:mm:ss"
               :default-time="defaultTime"
-              start-placeholder="开始"
-              end-placeholder="结束"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
             />
           </el-form-item>
-        </div>
-        <div class="filter-row">
           <el-form-item label="商品分类">
             <el-cascader
               v-model="params.categoryId"
@@ -38,100 +36,119 @@
               clearable
               filterable
               placeholder="全部分类"
-              style="width: 200px"
+              style="width: 170px"
             />
           </el-form-item>
           <el-form-item label="品牌">
-            <el-select v-model="params.brandId" clearable filterable placeholder="全部品牌" style="width: 160px">
+            <el-select v-model="params.brandId" clearable filterable placeholder="全部品牌" style="width: 140px">
               <el-option v-for="item in brandList" :key="item.id" :label="item.name" :value="item.id" />
             </el-select>
           </el-form-item>
+        </div>
+        <div class="filter-row">
           <el-form-item label="商品名称">
             <el-input v-model="params.keyword" clearable placeholder="商品名称" style="width: 160px" />
           </el-form-item>
-        </div>
-        <div class="filter-row">
           <el-form-item label="订单来源">
-            <el-select v-model="params.clientType" clearable placeholder="全部来源" style="width: 140px">
+            <el-select v-model="params.clientType" clearable placeholder="全部来源" style="width: 130px">
               <el-option v-for="item in clientTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </el-form-item>
           <el-form-item label="店铺">
-            <el-select v-model="params.storeId" clearable filterable placeholder="全部店铺" style="width: 200px">
+            <el-select v-model="params.storeId" clearable filterable placeholder="全部店铺" style="width: 170px">
               <el-option v-for="item in shops" :key="item.id" :label="item.storeName" :value="item.id" />
             </el-select>
           </el-form-item>
-        </div>
-        <div class="filter-row">
           <el-form-item label="排序">
-            <el-select v-model="params.sortType" style="width: 120px">
+            <el-select v-model="params.sortType" style="width: 110px">
               <el-option label="按销售额" value="PRICE" />
               <el-option label="按销量" value="NUM" />
             </el-select>
           </el-form-item>
-          <el-form-item>
+          <el-form-item class="mgmt-filter-actions">
             <el-button type="primary" @click="handleSearch">查询</el-button>
-            <el-button @click="handleExport">导出</el-button>
+            <el-button @click="handleReset">重置</el-button>
           </el-form-item>
         </div>
       </el-form>
     </el-card>
-    <el-card class="mt_10">
-      <el-table v-loading="loading" border :data="data" style="width: 100%">
-        <el-table-column label="序号" width="60" align="center">
+
+    <el-card shadow="never" class="mgmt-table-card mt_10">
+      <ListActionBar>
+        <el-button :loading="exportLoading" @click="handleExport">导出报表</el-button>
+        <template #right>
+          <span class="mgmt-total-count">共 {{ formatInteger(total) }} 条记录</span>
+        </template>
+      </ListActionBar>
+
+      <el-table v-loading="loading" border stripe empty-text="暂无商品对比数据" :data="data" style="width: 100%">
+        <el-table-column label="序号" width="60" align="center" fixed="left">
           <template #default="{ $index }">
-            {{ (params.pageNumber - 1) * params.pageSize + $index + 1 }}
+            <span class="mgmt-tabular">{{ (params.pageNumber - 1) * params.pageSize + $index + 1 }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="goodsName" label="商品名称" min-width="160" />
-        <el-table-column prop="reportTime" label="时间" width="200" />
+        <el-table-column prop="goodsName" label="商品名称" min-width="170" show-overflow-tooltip fixed="left">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-cell-title">{{ row.goodsName || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="reportTime" label="时间" width="190" align="center">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.reportTime || "—" }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="商品销售金额" width="120" align="right">
-          <template #default="{ row }">{{ formatMoney(row.salesAmount) }}</template>
+          <template #default="{ row }"><span class="mgmt-amount-strong mgmt-tabular">{{ formatMoney(row.salesAmount) }}</span></template>
         </el-table-column>
         <el-table-column label="商品销售总金额" width="130" align="right">
-          <template #default="{ row }">{{ formatMoney(row.totalSalesAmount) }}</template>
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatMoney(row.totalSalesAmount) }}</span></template>
         </el-table-column>
         <el-table-column label="占比" width="90" align="right">
-          <template #default="{ row }">{{ formatPercent(row.amountPercent) }}</template>
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatPercent(row.amountPercent) }}</span></template>
         </el-table-column>
         <el-table-column label="环比" width="110" align="right">
-          <template #default="{ row }">{{ formatMoney(row.momAmount) }}</template>
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatMoney(row.momAmount) }}</span></template>
         </el-table-column>
         <el-table-column label="环比率" width="90" align="right">
           <template #default="{ row }">
-            <span :class="rateClass(row.momRate)">{{ row.momRate || "0%" }}</span>
+            <span class="mgmt-tabular" :class="rateClass(row.momRate)">{{ row.momRate || "0%" }}</span>
           </template>
         </el-table-column>
         <el-table-column label="环比差额" width="110" align="right">
-          <template #default="{ row }">{{ formatMoney(row.momDiff) }}</template>
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatMoney(row.momDiff) }}</span></template>
         </el-table-column>
         <el-table-column label="同比" width="110" align="right">
-          <template #default="{ row }">{{ formatMoney(row.yoyAmount) }}</template>
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatMoney(row.yoyAmount) }}</span></template>
         </el-table-column>
         <el-table-column label="同比率" width="90" align="right">
           <template #default="{ row }">
-            <span :class="rateClass(row.yoyRate)">{{ row.yoyRate || "0%" }}</span>
+            <span class="mgmt-tabular" :class="rateClass(row.yoyRate)">{{ row.yoyRate || "0%" }}</span>
           </template>
         </el-table-column>
         <el-table-column label="同比差额" width="110" align="right">
-          <template #default="{ row }">{{ formatMoney(row.yoyDiff) }}</template>
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatMoney(row.yoyDiff) }}</span></template>
         </el-table-column>
-        <el-table-column prop="salesNum" label="商品销售数" width="110" align="right" />
+        <el-table-column prop="salesNum" label="商品销售数" width="110" align="right">
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatInteger(row.salesNum || 0) }}</span></template>
+        </el-table-column>
         <el-table-column label="销售占比" width="90" align="right">
-          <template #default="{ row }">{{ formatPercent(row.salesNumPercent) }}</template>
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatPercent(row.salesNumPercent) }}</span></template>
         </el-table-column>
-        <el-table-column prop="storeName" label="店铺名称" width="140" />
+        <el-table-column prop="storeName" label="店铺名称" width="140" show-overflow-tooltip />
       </el-table>
-      <el-pagination
-        v-model:current-page="params.pageNumber"
-        v-model:page-size="params.pageSize"
-        class="mt_10"
-        :total="total"
-        :page-sizes="[20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @current-change="loadData"
-        @size-change="loadData"
-      />
+
+      <div class="mgmt-pagination-wrap mt_10">
+        <el-pagination
+          v-model:current-page="params.pageNumber"
+          v-model:page-size="params.pageSize"
+          :total="total"
+          :page-sizes="[20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          size="small"
+          @current-change="loadData"
+          @size-change="loadData"
+        />
+      </div>
     </el-card>
   </div>
 </template>
@@ -143,6 +160,8 @@ import { getShopListData } from "@/api/shops";
 import { getBrandListData, getCategoryTree } from "@/api/goods";
 import { downloadBlob } from "@/utils/downloadBlob";
 import { unitPrice } from "@/utils/filters";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger } from "@/utils/formatters";
 
 defineOptions({ name: "goods-comparison-report" });
 
@@ -155,6 +174,7 @@ const CLIENT_TYPE_OPTIONS = [
 ];
 
 const loading = ref(false);
+const exportLoading = ref(false);
 const dateType = ref("DAY");
 const queryDate = ref("");
 const dateRange = ref([]);
@@ -235,20 +255,39 @@ function handleSearch() {
   params.pageNumber = 1;
   loadData();
 }
+function handleReset() {
+  dateType.value = "DAY";
+  initDefaultRange();
+  params.storeId = "";
+  params.categoryId = "";
+  params.brandId = "";
+  params.clientType = "";
+  params.keyword = "";
+  params.sortType = "PRICE";
+  handleSearch();
+}
 function loadData() {
   loading.value = true;
-  API_Statistics.getGoodsComparisonReport(buildParams()).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      data.value = res.result.records || [];
-      total.value = res.result.total || 0;
-    }
-  });
+  API_Statistics.getGoodsComparisonReport(buildParams())
+    .then((res) => {
+      if (res.success) {
+        data.value = res.result.records || [];
+        total.value = res.result.total || 0;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 function handleExport() {
-  API_Statistics.exportGoodsComparisonReport(buildParams()).then((blob) => {
-    downloadBlob(blob, "商品同比环比报表.xlsx");
-  });
+  exportLoading.value = true;
+  API_Statistics.exportGoodsComparisonReport(buildParams())
+    .then((blob) => {
+      downloadBlob(blob, "商品同比环比报表.xlsx");
+    })
+    .finally(() => {
+      exportLoading.value = false;
+    });
 }
 function formatMoney(val) {
   return unitPrice(val, "￥");

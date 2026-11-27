@@ -1,90 +1,116 @@
 <template>
-  <div class="wrapper">
+  <div class="mgmt-page member-stat-page">
     <el-affix :offset="100">
-      <el-card class="card fixed-bottom">
+      <el-card shadow="never" class="card filter-affix-card">
         <affixTime @selected="clickBreadcrumb" />
       </el-card>
     </el-affix>
 
-    <el-card class="card">
-      <h4>会员概况</h4>
+    <el-card shadow="never" class="card" v-loading="loading">
+      <div class="section-header">
+        <span class="section-title">会员概况</span>
+      </div>
       <div class="metric-grid">
-        <div class="metric-item" v-for="item in metricList" :key="item.key">
+        <div
+          class="metric-item"
+          :class="{ 'is-primary': item.key === 'totalMemberNum' }"
+          v-for="item in metricList"
+          :key="item.key"
+        >
           <div class="metric-label">
             <span>{{ item.label }}</span>
             <el-tooltip v-if="item.tip" :content="item.tip" placement="top">
               <el-icon class="metric-tip"><QuestionFilled /></el-icon>
             </el-tooltip>
           </div>
-          <div class="metric-value">
+          <div class="metric-value mgmt-tabular">
             <template v-if="item.isMoney">
               {{ $filters.unitPrice(metricCurrent(item.metric), "￥") }}
             </template>
             <template v-else>
-              {{ formatCount(item.metric) }}
+              {{ formatInteger(formatCount(item.metric)) }}
             </template>
           </div>
-          <div class="metric-rate" :class="rateClass(item.metric)">
-            环比 {{ rateText(item.metric) }}
+          <div class="metric-rate mgmt-tabular" :class="rateClass(item.metric)">
+            <span class="rate-prefix">环比</span>
+            <span>{{ ratePrefixSymbol(item.metric) }}{{ rateText(item.metric) }}</span>
           </div>
         </div>
       </div>
     </el-card>
 
-    <el-card class="card">
-      <h4>会员人数趋势图</h4>
+    <el-card shadow="never" class="card" v-loading="loading">
+      <div class="section-header">
+        <span class="section-title">会员人数趋势图</span>
+      </div>
       <div id="memberTrendChart"></div>
     </el-card>
 
-    <el-card class="card">
-      <h4>客户分析</h4>
+    <el-card shadow="never" class="card" v-loading="loading">
+      <div class="section-header">
+        <span class="section-title">客户分析</span>
+      </div>
       <div class="analysis-grid">
-        <div class="analysis-item">
+        <div class="analysis-item is-primary">
           <div class="metric-label">活跃客户数</div>
-          <div class="metric-value">{{ analysis.activeMemberNum || 0 }}</div>
+          <div class="metric-value mgmt-tabular">{{ formatInteger(analysis.activeMemberNum || 0) }}</div>
         </div>
         <div class="analysis-item">
           <div class="metric-label">复购率</div>
-          <div class="metric-value">{{ formatPercent(analysis.repurchaseRate) }}</div>
+          <div class="metric-value mgmt-tabular">{{ formatPercent(analysis.repurchaseRate) }}</div>
         </div>
         <div class="analysis-item">
           <div class="metric-label">新客占比</div>
-          <div class="metric-value">{{ formatPercent(analysis.newCustomerRatio) }}</div>
+          <div class="metric-value mgmt-tabular">{{ formatPercent(analysis.newCustomerRatio) }}</div>
         </div>
         <div class="analysis-item">
           <div class="metric-label">老客占比</div>
-          <div class="metric-value">{{ formatPercent(analysis.oldCustomerRatio) }}</div>
+          <div class="metric-value mgmt-tabular">{{ formatPercent(analysis.oldCustomerRatio) }}</div>
         </div>
       </div>
     </el-card>
 
-    <el-card class="card">
-      <h4>客户分布</h4>
+    <el-card shadow="never" class="card" v-loading="loading">
+      <div class="section-header">
+        <span class="section-title">客户分布</span>
+      </div>
       <el-row :gutter="16">
         <el-col :xs="24" :md="12">
           <div class="rank-title">性别分布</div>
-          <el-table :data="genderList" stripe style="width: 100%">
+          <el-table :data="genderList" border stripe empty-text="暂无数据" style="width: 100%">
             <el-table-column label="性别" min-width="100">
               <template #default="{ row }">
-                {{ sexText(row.sex) }}
+                <span v-if="row" class="mgmt-cell-title">{{ sexText(row.sex) }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="num" label="客户数" min-width="100" />
-            <el-table-column label="占比" min-width="100">
+            <el-table-column prop="num" label="客户数" width="120" align="right">
               <template #default="{ row }">
-                {{ formatPercent(row.proportion) }}
+                <span v-if="row" class="mgmt-tabular">{{ formatInteger(row.num || 0) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="占比" width="120" align="right">
+              <template #default="{ row }">
+                <span v-if="row" class="mgmt-tabular">{{ formatPercent(row.proportion) }}</span>
               </template>
             </el-table-column>
           </el-table>
         </el-col>
         <el-col :xs="24" :md="12">
           <div class="rank-title">地域分布</div>
-          <el-table :data="regionList" stripe style="width: 100%" max-height="360">
-            <el-table-column prop="region" label="地域" min-width="140" show-overflow-tooltip />
-            <el-table-column prop="num" label="客户数" min-width="100" />
-            <el-table-column label="占比" min-width="100">
+          <el-table :data="regionList" border stripe empty-text="暂无数据" style="width: 100%" max-height="360">
+            <el-table-column prop="region" label="地域" min-width="140" show-overflow-tooltip>
               <template #default="{ row }">
-                {{ formatPercent(row.proportion) }}
+                <span v-if="row" class="mgmt-cell-title">{{ row.region || "—" }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="num" label="客户数" width="120" align="right">
+              <template #default="{ row }">
+                <span v-if="row" class="mgmt-tabular">{{ formatInteger(row.num || 0) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="占比" width="120" align="right">
+              <template #default="{ row }">
+                <span v-if="row" class="mgmt-tabular">{{ formatPercent(row.proportion) }}</span>
               </template>
             </el-table-column>
           </el-table>
@@ -95,12 +121,14 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import * as API_Statistics from "@/api/statistics";
 import affixTime from "@/components/affix-time";
 import { QuestionFilled } from "@element-plus/icons-vue";
 import { Chart } from "@antv/g2";
+import { formatInteger } from "@/utils/formatters";
 
+const loading = ref(false);
 const params = ref({
   searchType: "LAST_SEVEN",
   year: "",
@@ -111,7 +139,7 @@ const overview = ref({});
 const analysis = ref({});
 const genderList = ref([]);
 const regionList = ref([]);
-const trendChart = ref(null);
+const trendChart = shallowRef(null);
 const metricDefs = ref([
   {
     key: "totalMemberNum",
@@ -216,6 +244,13 @@ function rateClass(metric) {
   return "flat";
 }
 
+function ratePrefixSymbol(metric) {
+  const trend = metric && metric.trend;
+  if (trend === "UP") return "↑ ";
+  if (trend === "DOWN") return "↓ ";
+  return "";
+}
+
 function formatPercent(val) {
   if (val == null || val === "") return "0%";
   const num = Number(val);
@@ -288,99 +323,156 @@ function renderTrendChart(list) {
 }
 
 async function loadData() {
-  const query = { ...params.value };
-  const [overviewRes, analysisRes, genderRes, regionRes, trendRes] = (
-    await Promise.allSettled([
-      API_Statistics.getMemberOverview(query),
-      API_Statistics.getMemberAnalysis(query),
-      API_Statistics.getMemberGenderDistribution(),
-      API_Statistics.getMemberRegionDistribution(),
-      API_Statistics.getMemberNewTrend(query),
-    ])
-  ).map((r) => (r.status === "fulfilled" ? r.value : null));
-  if (overviewRes && overviewRes.success) {
-    overview.value = overviewRes.result || {};
-  }
-  if (analysisRes && analysisRes.success) {
-    analysis.value = analysisRes.result || {};
-  }
-  if (genderRes && genderRes.success) {
-    genderList.value = genderRes.result || [];
-  }
-  if (regionRes && regionRes.success) {
-    regionList.value = regionRes.result || [];
-  }
-  if (trendRes && trendRes.success) {
-    renderTrendChart(trendRes.result || []);
+  loading.value = true;
+  try {
+    const query = { ...params.value };
+    const [overviewRes, analysisRes, genderRes, regionRes, trendRes] = (
+      await Promise.allSettled([
+        API_Statistics.getMemberOverview(query),
+        API_Statistics.getMemberAnalysis(query),
+        API_Statistics.getMemberGenderDistribution(),
+        API_Statistics.getMemberRegionDistribution(),
+        API_Statistics.getMemberNewTrend(query),
+      ])
+    ).map((r) => (r.status === "fulfilled" ? r.value : null));
+    if (overviewRes && overviewRes.success) {
+      overview.value = overviewRes.result || {};
+    }
+    if (analysisRes && analysisRes.success) {
+      analysis.value = analysisRes.result || {};
+    }
+    if (genderRes && genderRes.success) {
+      genderList.value = genderRes.result || [];
+    }
+    if (regionRes && regionRes.success) {
+      regionList.value = regionRes.result || [];
+    }
+    if (trendRes && trendRes.success) {
+      renderTrendChart(trendRes.result || []);
+    }
+  } finally {
+    loading.value = false;
   }
 }
 </script>
 
 <style scoped lang="scss">
-.wrapper {
-  padding-bottom: 200px;
+.member-stat-page {
+  padding-bottom: 24px;
 }
+
 .card {
   margin-bottom: 10px;
 }
-h4 {
-  margin: 0 0 20px 0;
+
+.section-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
 }
+
+.section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  padding-left: 10px;
+  border-left: 3px solid var(--el-color-primary);
+  line-height: 1.2;
+}
+
 .metric-grid,
 .analysis-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
 }
+
 .metric-item,
 .analysis-item {
-  background: #f3f5f7;
+  background: #f8fafc;
+  border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;
-  padding: 20px 16px;
-  min-height: 110px;
+  padding: 18px 16px;
+  min-height: 100px;
+  transition: border-color 0.2s ease;
+
+  &:hover {
+    border-color: var(--el-border-color);
+  }
+
+  &.is-primary {
+    .metric-value {
+      color: $theme_color;
+    }
+  }
 }
+
 .metric-label {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 14px;
-  color: #666;
-  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+  margin-bottom: 10px;
 }
+
 .metric-tip {
   font-size: 14px;
-  color: #999;
+  color: var(--el-text-color-placeholder);
   cursor: pointer;
 }
+
 .metric-value {
   font-size: 22px;
   font-weight: 700;
-  color: $theme_color;
+  color: var(--el-text-color-primary);
+  line-height: 1.3;
   margin-bottom: 8px;
 }
+
+.analysis-item .metric-value {
+  margin-bottom: 0;
+}
+
 .metric-rate {
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
   font-weight: 600;
 }
+
+.rate-prefix {
+  font-weight: 400;
+  color: var(--el-text-color-secondary);
+}
+
 .metric-rate.up {
-  color: #f5222d;
+  color: #f56c6c;
 }
+
 .metric-rate.down {
-  color: #52c41a;
+  color: #67c23a;
 }
+
 .metric-rate.flat {
-  color: #999;
+  color: var(--el-text-color-secondary);
 }
+
 .rank-title {
-  font-weight: 700;
-  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  margin-bottom: 10px;
 }
+
 @media (max-width: 1200px) {
   .metric-grid,
   .analysis-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
 @media (max-width: 768px) {
   .rank-title {
     margin-top: 16px;

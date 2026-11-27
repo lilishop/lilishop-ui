@@ -1,15 +1,15 @@
 <template>
-  <div class="search">
-    <el-card>
-      <el-form inline>
+  <div class="mgmt-page">
+    <el-card shadow="never" class="mgmt-filter-card">
+      <el-form inline class="mgmt-filter-form" @keyup.enter="handleSearch">
         <el-form-item label="发生日期">
           <el-date-picker
             v-model="dateRange"
             type="daterange"
             value-format="YYYY-MM-DD HH:mm:ss"
             :default-time="defaultTime"
-            start-placeholder="开始"
-            end-placeholder="结束"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
           />
         </el-form-item>
         <el-form-item label="订单号">
@@ -26,48 +26,85 @@
             <el-option v-for="item in shops" :key="item.id" :label="item.storeName" :value="item.id" />
           </el-select>
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="mgmt-filter-actions">
           <el-button type="primary" @click="handleSearch">查询</el-button>
-          <el-button @click="handleExport">导出</el-button>
+          <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
-    <el-card class="mt_10">
-      <el-table v-loading="loading" border :data="data" style="width: 100%">
-        <el-table-column label="序号" width="60" align="center">
+
+    <el-card shadow="never" class="mgmt-table-card mt_10">
+      <ListActionBar>
+        <el-button :loading="exportLoading" @click="handleExport">导出报表</el-button>
+        <template #right>
+          <span class="mgmt-total-count">共 {{ formatInteger(total) }} 条流水</span>
+        </template>
+      </ListActionBar>
+
+      <el-table v-loading="loading" border stripe empty-text="暂无订单明细数据" :data="data" style="width: 100%">
+        <el-table-column label="序号" width="60" align="center" fixed="left">
           <template #default="{ $index }">
-            {{ (params.pageNumber - 1) * params.pageSize + $index + 1 }}
+            <span class="mgmt-tabular">{{ (params.pageNumber - 1) * params.pageSize + $index + 1 }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="orderRefundSn" label="订单编号|售后单号" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="occurTime" label="发生时间" width="160" />
-        <el-table-column prop="flowTypeName" label="交易类型" width="90" />
-        <el-table-column prop="num" label="成交数量" width="90" align="right" />
-        <el-table-column label="成交金额" width="110" align="right">
-          <template #default="{ row }">{{ formatMoney(row.transactionAmount) }}</template>
+        <el-table-column prop="orderRefundSn" label="订单编号 / 售后单号" min-width="200" show-overflow-tooltip fixed="left">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-cell-title mgmt-tabular">{{ row.orderRefundSn || "—" }}</span>
+          </template>
         </el-table-column>
-        <el-table-column label="售价金额" width="110" align="right">
-          <template #default="{ row }">{{ formatMoney(row.salePriceAmount) }}</template>
+        <el-table-column prop="occurTime" label="发生时间" width="166" align="center">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.occurTime || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="flowTypeName" label="交易类型" width="96" align="center">
+          <template #default="{ row }">
+            <el-tag
+              v-if="row && row.flowTypeName"
+              size="small"
+              effect="light"
+              :type="row.flowTypeName.includes('退') ? 'warning' : 'success'"
+            >
+              {{ row.flowTypeName }}
+            </el-tag>
+            <span v-else class="mgmt-cell-sub">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="num" label="成交数量" width="90" align="right">
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatInteger(row.num || 0) }}</span></template>
+        </el-table-column>
+        <el-table-column label="成交金额" width="115" align="right">
+          <template #default="{ row }"><span class="mgmt-amount-strong mgmt-tabular">{{ formatMoney(row.transactionAmount) }}</span></template>
+        </el-table-column>
+        <el-table-column label="售价金额" width="115" align="right">
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatMoney(row.salePriceAmount) }}</span></template>
         </el-table-column>
         <el-table-column label="优惠金额" width="110" align="right">
-          <template #default="{ row }">{{ formatMoney(row.discountAmount) }}</template>
+          <template #default="{ row }"><span class="mgmt-tabular">{{ formatMoney(row.discountAmount) }}</span></template>
         </el-table-column>
-        <el-table-column prop="paymentDetail" label="收款明细" width="120" show-overflow-tooltip />
-        <el-table-column prop="discountDetail" label="优惠明细" min-width="160" show-overflow-tooltip />
-        <el-table-column label="订单来源" width="100">
-          <template #default="{ row }">{{ clientTypeText(row.clientType) }}</template>
+        <el-table-column prop="paymentDetail" label="收款明细" width="130" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.paymentDetail || "—" }}</template>
+        </el-table-column>
+        <el-table-column prop="discountDetail" label="优惠明细" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.discountDetail || "—" }}</template>
+        </el-table-column>
+        <el-table-column label="订单来源" width="100" align="center">
+          <template #default="{ row }">{{ clientTypeText(row.clientType) || "—" }}</template>
         </el-table-column>
       </el-table>
-      <el-pagination
-        v-model:current-page="params.pageNumber"
-        v-model:page-size="params.pageSize"
-        class="mt_10"
-        :total="total"
-        :page-sizes="[20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @current-change="loadData"
-        @size-change="loadData"
-      />
+
+      <div class="mgmt-pagination-wrap mt_10">
+        <el-pagination
+          v-model:current-page="params.pageNumber"
+          v-model:page-size="params.pageSize"
+          :total="total"
+          :page-sizes="[20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          size="small"
+          @current-change="loadData"
+          @size-change="loadData"
+        />
+      </div>
     </el-card>
   </div>
 </template>
@@ -79,9 +116,12 @@ import * as API_Statistics from "@/api/statistics";
 import { getShopListData } from "@/api/shops";
 import { downloadBlob } from "@/utils/downloadBlob";
 import { unitPrice } from "@/utils/filters";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger } from "@/utils/formatters";
 
 defineOptions({ name: "sales-order-detail-report" });
 
+const exportLoading = ref(false);
 const dateRange = ref([]);
 const defaultTime = ref([new Date(2000, 0, 1, 0, 0, 0), new Date(2000, 0, 1, 23, 59, 59)]);
 const { loading, data, total, searchForm: params, getDataList: loadData, handleSearch } = useTable(
@@ -126,10 +166,23 @@ function buildParams(base = params) {
   }
   return p;
 }
+function handleReset() {
+  params.storeId = "";
+  params.orderSn = "";
+  params.memberName = "";
+  params.keyword = "";
+  initDefaultRange();
+  handleSearch();
+}
 function handleExport() {
-  API_Statistics.exportSalesOrderDetailReport(buildParams()).then((blob) => {
-    downloadBlob(blob, "销售订单明细报表.xlsx");
-  });
+  exportLoading.value = true;
+  API_Statistics.exportSalesOrderDetailReport(buildParams())
+    .then((blob) => {
+      downloadBlob(blob, "销售订单明细报表.xlsx");
+    })
+    .finally(() => {
+      exportLoading.value = false;
+    });
 }
 function formatMoney(val) {
   return unitPrice(val, "￥");
