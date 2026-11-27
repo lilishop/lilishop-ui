@@ -4,15 +4,15 @@
     <UserCenterLayout>
       <div class="title">
       <p>
-        <span class="color999">订单号：</span><span>{{$route.query.sn}}</span>
-        <span class="color999 ml_20" v-if="order.order">{{order.order.paymentTime}}</span>
+        <span class="color999">售后单号：</span><span>{{route.query.afterSaleSn}}</span>
+        <span class="color999 ml_20">订单号：{{order.orderSn}}</span>
       </p>
       </div>
     <div class="goods-eval">
       <div class="goods-con">
-        <img :src="orderGoods.image" loading="lazy" decoding="async" class="hover-pointer" alt="" width="100" @click="goGoodsDetail(orderGoods.skuId, orderGoods.goodsId)">
+        <img :src="orderGoods.goodsImage" loading="lazy" decoding="async" class="hover-pointer" alt="" width="100" @click="goGoodsDetail(orderGoods.skuId, orderGoods.goodsId)">
         <p class="hover-pointer color999" @click="goGoodsDetail(orderGoods.skuId, orderGoods.goodsId)">{{orderGoods.goodsName}}</p>
-        <p>{{ $filters.unitPrice(orderGoods.goodsPrice, '￥') }}</p>
+        <p>{{ $filters.unitPrice(order.applyRefundPrice, '￥') }}</p>
       </div>
 
       <div class="eval-con">
@@ -23,7 +23,7 @@
               <el-option v-for="item in reasonList" :value="item.reason" :key="item.id">{{ item.reason }}</el-option>
             </el-select>
           </div>
-          <el-input type="textarea" maxlength="500" show-word-limit :rows="4" placeholder="请输入投诉内容" v-model="form.content" />
+          <el-input type="textarea" maxlength="255" show-word-limit :rows="4" placeholder="请输入投诉内容" v-model="form.content" />
         </div>
         <div class="upload-section">
           <div class="upload-row">
@@ -51,7 +51,7 @@
           <div class="describe">上传投诉凭证，最多5张</div>
         </div>
         <div class="submit-bar">
-          <el-button type="primary" :loading="loading" @click="save">提交</el-button>
+          <el-button type="primary" :loading="loading" :disabled="!ready" @click="save">提交</el-button>
         </div>
       </div>
     </div>
@@ -66,8 +66,7 @@ import { getCurrentInstance, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Message, Notice } from "@/utils/message";
 import { Camera, Delete, View } from '@element-plus/icons-vue';
-import { orderDetail } from '@/api/order.js';
-import { afterSaleReason, handleComplain } from '@/api/member.js';
+import { afterSaleReason, handleComplain, afterSaleDetail } from '@/api/member.js';
 import { buyerUrl } from '@/plugins/request.js';
 import storage from '@/plugins/storage';
 
@@ -76,7 +75,8 @@ const router = useRouter();
 const instance = getCurrentInstance();
 
 const order = ref({}); // 订单详情
-const orderGoods = ref({}); // 订单商品
+const ready = ref(false);
+const orderGoods = ref({ uploadList: [] }); // 订单商品
 const form = reactive({ // 投诉表单
   complainTopic: '',
   content: ''
@@ -88,45 +88,52 @@ const previewImage = ref(''); // 图片地址
 const loading = ref(false); // 加载状态
 const reasonList = ref([]); // 投诉原因
 
-function getOrderDetail() { // 获取订单详情
-  orderDetail(route.query.sn).then(res => {
-    if (res.result?.order?.orderStatus === 'CANCELLED') {
-      Message.warning('订单已取消，无法发起投诉');
-      router.push({ name: 'MyOrder' });
-      return;
-    }
-    order.value = res.result
-    orderGoods.value = res.result.orderItems[route.query.index]
-    orderGoods.value.uploadList = []
-  })
-  afterSaleReason('COMPLAIN').then(res => {
-    if (res.success) {
-      reasonList.value = res.result
-      form['complainTopic'] = res.result[0].reason
-      instance.proxy.$forceUpdate()
-    }
-  })
+/** 从服务端加载售后快照，旧订单入口及不允许的售后状态不能提交。 */
+async function getOrderDetail() {
+  ready.value = false;
+  if (!route.query.afterSaleSn) {
+    Message.warning('请从售后详情发起投诉');
+    return;
+  }
+  try {
+    const res = await afterSaleDetail(route.query.afterSaleSn);
+    if (!res.success || !res.result) return;
+    order.value = res.result;
+    orderGoods.value = { ...res.result, uploadList: [] };
+    ready.value = ['REFUSE', 'SELLER_TERMINATION'].includes(res.result.serviceStatus);
+    if (!ready.value) Message.warning('仅支持投诉商家拒绝或终止的售后单');
+  } catch {
+    Message.warning('售后详情加载失败，请刷新重试');
+  }
+  const res = await afterSaleReason('COMPLAIN');
+  if (res.success) {
+    reasonList.value = res.result || [];
+    form.complainTopic = reasonList.value[0]?.reason || '';
+  }
 }
 
-function save() { // 提交投诉信息
-  if (!form.content || !String(form.content).trim()) {
-    Message.warning('投诉内容不能为空')
-    return
+/** 仅提交售后单号和投诉内容，成交及售后关联由服务端确定。 */
+async function save() {
+  if (!ready.value || loading.value) return;
+  if (!form.complainTopic || !form.content.trim()) {
+    Message.warning('请选择投诉主题并填写投诉内容');
+    return;
   }
-  let params = {
-    goodsId: orderGoods.value.goodsId,
-    complainTopic: form.complainTopic,
-    content: form.content,
-    images: orderGoods.value.uploadList.toString(),
-    orderSn: route.query.sn,
-    skuId: orderGoods.value.skuId
-  }
-  handleComplain(params).then(res => {
+  loading.value = true;
+  try {
+    const res = await handleComplain({
+      afterSaleSn: route.query.afterSaleSn,
+      complainTopic: form.complainTopic,
+      content: form.content.trim(),
+      images: orderGoods.value.uploadList.join(',')
+    });
     if (res.success) {
-      Message.success('投诉申请已提交，感谢您的反馈')
-      router.push({name: 'ComplainList'})
+      Message.success('投诉申请已提交');
+      router.push({ name: 'ComplainDetail', query: { id: res.result.id } });
     }
-  })
+  } finally {
+    loading.value = false;
+  }
 }
 
 function goGoodsDetail(skuId, goodsId) { // 跳转商品详情

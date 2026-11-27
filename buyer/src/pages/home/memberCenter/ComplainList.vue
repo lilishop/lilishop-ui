@@ -14,7 +14,7 @@
       <div class="complain-card" v-for="(item, index) in list" :key="item.id || index">
         <div class="complain-head">
           <div class="order-sn">
-            {{ item.createTime }}<span>投诉单号 {{ item.id }}</span>
+            {{ item.createTime }}<span>投诉单号 {{ item.id }}</span><span>{{ item.afterSaleSn ? '售后单号 ' + item.afterSaleSn : '历史订单投诉' }}</span>
           </div>
         </div>
         <div class="complain-body">

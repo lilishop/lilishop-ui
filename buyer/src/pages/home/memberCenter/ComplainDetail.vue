@@ -9,6 +9,18 @@
       <section class="panel">
         <div class="panel-title">我的申诉信息</div>
         <div class="info-row">
+          <span class="info-label">关联售后单</span>
+          <span class="info-value">{{ detail.afterSaleSn || '历史订单投诉' }}</span>
+        </div>
+        <div class="info-row" v-if="detail.afterSaleSn">
+          <span class="info-label">发起时售后状态</span>
+          <span class="info-value">{{ detail.afterSaleStatus === 'REFUSE' ? '商家拒绝售后' : '商家终止售后' }}</span>
+        </div>
+        <div class="info-row" v-if="detail.afterSaleSn">
+          <span class="info-label">发起时商家意见</span>
+          <span class="info-value">{{ detail.afterSaleRemark || '暂无' }}</span>
+        </div>
+        <div class="info-row">
           <span class="info-label">投诉商品</span>
           <div class="info-value">
             <button

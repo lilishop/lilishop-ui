@@ -12,7 +12,8 @@
         </div>
         <div class="status-side">
           <div class="operation-time">创建时间：{{ afterSale.createTime }}</div>
-          <div class="status-actions" v-if="canSubmitLogistics || canCancel">
+          <div class="status-actions" v-if="canSubmitLogistics || canCancel || canComplain">
+            <el-button v-if="canComplain" type="primary" size="small" :loading="complaintLoading" @click="openComplaint">{{ complaintError ? '重试查询投诉' : activeComplaintId ? '查看投诉' : '申请平台介入' }}</el-button>
             <el-button v-if="canSubmitLogistics" type="primary" size="small" @click="openModal">提交物流</el-button>
             <el-button v-if="canCancel" link type="primary" @click="cancel(afterSale.sn)">取消售后</el-button>
           </div>
@@ -137,7 +138,7 @@
 import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Message, Modal } from "@/utils/message";
-import { afterSaleDetail, afterSaleLog, afterSaleReason, cancelAfterSale } from '@/api/member.js';
+import { afterSaleDetail, afterSaleLog, afterSaleReason, cancelAfterSale, complainList } from '@/api/member.js';
 import { afterSaleDelivery, getLogisticsCompany } from '@/api/order.js';
 import { afterSaleStatusList } from '../enumeration.js'
 
@@ -166,6 +167,36 @@ const submitLoading = ref(false); // 提交加载状态
 
 const formRef = ref(null);
 
+const activeComplaintId = ref('');
+const complaintLoading = ref(false);
+const complaintError = ref(false);
+const canComplain = computed(() => ['REFUSE', 'SELLER_TERMINATION'].includes(afterSale.value.serviceStatus));
+
+/** 查询当前售后未结束投诉，失败时保留重试入口，避免误引导重复发起。 */
+async function loadComplaint() {
+  complaintLoading.value = true;
+  complaintError.value = false;
+  try {
+    const res = await complainList({ afterSaleSn: afterSale.value.sn, activeOnly: true, pageNumber: 1, pageSize: 1 });
+    if (!res.success) throw new Error('投诉查询失败');
+    activeComplaintId.value = res.result.records?.[0]?.id || '';
+  } catch {
+    complaintError.value = true;
+    Message.warning('投诉查询失败，请重试');
+  } finally {
+    complaintLoading.value = false;
+  }
+}
+
+/** 从售后详情进入已有投诉，或为被拒绝/终止的售后申请平台介入。 */
+function openComplaint() {
+  if (complaintLoading.value) return;
+  if (complaintError.value) return loadComplaint();
+  router.push(activeComplaintId.value
+    ? { name: 'ComplainDetail', query: { id: activeComplaintId.value } }
+    : { name: 'Complain', query: { afterSaleSn: afterSale.value.sn } });
+}
+
 const canSubmitLogistics = computed(() => {
   return afterSale.value.serviceStatus == 'PASS' && afterSale.value.serviceType != 'RETURN_MONEY'
 });
@@ -193,6 +224,7 @@ function getDetail () { // 售后详情
   afterSaleDetail(route.query.sn).then(res => {
     if (res.success) {
       afterSale.value = res.result;
+      if (canComplain.value) loadComplaint();
       afterSale.value.serviceName = filterOrderStatus(afterSale.value.serviceStatus)
       // 如果是原因id，则调接口查询原因中文释义
       const pattern3 = new RegExp('[0-9]+');

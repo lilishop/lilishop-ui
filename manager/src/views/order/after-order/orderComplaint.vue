@@ -17,6 +17,11 @@
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="5">
+            <el-form-item label="售后编号" prop="afterSaleSn">
+              <el-input v-model="searchForm.afterSaleSn" placeholder="请输入完整售后编号" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="5">
             <el-form-item label="会员名称" prop="memberName">
               <el-input v-model="searchForm.memberName" placeholder="请输入会员名称" clearable />
             </el-form-item>
@@ -59,6 +64,7 @@
         empty-text="暂无交易投诉记录"
         style="width: 100%"
       >
+        <el-table-column label="关联售后单" min-width="180" show-overflow-tooltip><template #default="{ row }">{{ row.afterSaleSn || '历史订单投诉' }}</template></el-table-column>
         <el-table-column prop="orderSn" label="订单编号" min-width="170" show-overflow-tooltip>
           <template #default="{ row }">
             <span v-if="row" class="mgmt-sn-primary mgmt-tabular">{{ row.orderSn || "-" }}</span>
@@ -158,6 +164,7 @@ const { loading, data, total, searchForm, getDataList, handleSearch, resetSearch
       sort: "createTime",
       order: "desc",
       orderSn: "",
+      afterSaleSn: "",
       memberName: "",
       status: "",
     },

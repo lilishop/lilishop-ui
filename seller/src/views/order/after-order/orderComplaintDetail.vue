@@ -6,6 +6,18 @@
           <div class="div-form-default">
             <h3>投诉信息</h3>
             <dl>
+              <dt>关联售后单</dt>
+              <dd>{{ complaintInfo.afterSaleSn || '历史订单投诉' }}</dd>
+            </dl>
+            <dl v-if="complaintInfo.afterSaleSn">
+              <dt>发起时售后状态</dt>
+              <dd>{{ complaintInfo.afterSaleStatus === 'REFUSE' ? '商家拒绝售后' : '商家终止售后' }}</dd>
+            </dl>
+            <dl v-if="complaintInfo.afterSaleSn">
+              <dt>发起时商家意见</dt>
+              <dd>{{ complaintInfo.afterSaleRemark || '暂无' }}</dd>
+            </dl>
+            <dl>
               <dt>投诉商品</dt>
               <dd>
                 <div>
@@ -323,6 +335,53 @@ function handleSubmit() {
 .main-content {
   min-height: 600px;
   padding: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+
+  .div-flow-left,
+  .div-flow-right {
+    width: 100%;
+    min-width: 0;
+
+    .div-form-default {
+      width: 100%;
+
+      dl {
+        display: flex;
+
+        dt {
+          box-sizing: border-box;
+          flex: 0 0 108px;
+          width: 108px;
+          padding-right: 12px;
+        }
+
+        dd {
+          box-sizing: border-box;
+          flex: 1;
+          width: auto;
+          min-width: 0;
+          padding-left: 12px;
+          overflow-wrap: anywhere;
+        }
+      }
+    }
+  }
+
+  .div-flow-center {
+    display: none;
+  }
+}
+
+@media (max-width: 1200px) {
+  .main-content {
+    grid-template-columns: minmax(0, 1fr);
+
+    .div-flow-left {
+      border-right: 0;
+    }
+  }
 }
 
 .div-flow-left {

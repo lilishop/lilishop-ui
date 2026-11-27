@@ -296,17 +296,6 @@
                 @click="comment(order.order.sn, goodsIndex)"
               >评价</el-button>
               <el-button
-                v-if="
-                  order.order?.orderStatus !== 'CANCELLED' &&
-                  order.order?.payStatus === 'PAID' &&
-                  goods.complainStatus == 'NO_APPLY'
-                "
-                @click="complain(order.order.sn, goodsIndex)"
-                type="danger"
-                size="small"
-                >投诉</el-button
-              >
-              <el-button
                 v-if="canApplyGoodsAfterSale(goods)"
                 @click="applyAfterSale(goods.sn)"
                 size="small"
@@ -778,10 +767,6 @@ function comment(sn, goodsIndex) {
   });
 }
 
-function complain(sn, goodsIndex) {
-  // 投诉
-  router.push({ name: "Complain", query: { sn, index: goodsIndex } });
-}
 
 function handleCancelOrder(sn) {
   // 取消订单

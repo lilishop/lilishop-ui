@@ -110,6 +110,15 @@
       </div>
     </el-card>
 
+    <el-card shadow="never" class="section-card">
+      <el-descriptions title="关联售后" :column="1" border>
+        <el-descriptions-item label="售后单号">{{ complaintInfo.afterSaleSn || '历史订单投诉' }}</el-descriptions-item>
+        <el-descriptions-item v-if="complaintInfo.afterSaleSn" label="发起时售后状态">{{ complaintInfo.afterSaleStatus === 'REFUSE' ? '商家拒绝售后' : '商家终止售后' }}</el-descriptions-item>
+        <el-descriptions-item v-if="complaintInfo.afterSaleSn" label="发起时商家意见">{{ complaintInfo.afterSaleRemark || '暂无' }}</el-descriptions-item>
+        <el-descriptions-item v-if="complaintInfo.afterSaleSn" label="申请退款金额">{{ unitPrice(complaintInfo.applyRefundPrice, '￥') }}</el-descriptions-item>
+      </el-descriptions>
+    </el-card>
+
     <!-- 主体两栏布局 -->
     <el-row :gutter="18" class="content-row">
       <!-- 左侧：主要信息区与处理流 -->

@@ -17,6 +17,7 @@
             style="width: 240px"
           />
         </el-form-item>
+        <el-form-item label="售后编号" prop="afterSaleSn"><el-input v-model="searchForm.afterSaleSn" placeholder="请输入完整售后编号" clearable /></el-form-item>
         <el-form-item label="会员名称" prop="memberName">
           <el-input
             v-model="searchForm.memberName"
@@ -44,6 +45,7 @@
     <el-card>
       <el-table v-loading="loading" border :data="data" ref="table" class="mt_10" style="width: 100%">
         <el-table-column prop="memberName" label="会员名称" width="200" />
+        <el-table-column label="关联售后单" min-width="180" show-overflow-tooltip><template #default="{ row }">{{ row.afterSaleSn || '历史订单投诉' }}</template></el-table-column>
         <el-table-column prop="orderSn" label="订单编号" min-width="120" show-overflow-tooltip />
         <el-table-column label="商品名称" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
@@ -120,6 +122,7 @@ const { loading, data, total, searchForm, getDataList } = useTable(API_Order.get
   pageSize: 20,
   immediate: false,
   form: {
+    afterSaleSn: "",
     sort: "createTime",
     order: "desc",
   },
