@@ -10,8 +10,10 @@
 .shop-banner {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 16px;
   padding: 22px 32px;
   border-radius: 10px;
   background: linear-gradient(120deg, #4a7bc8 0%, #355fa8 55%, #2b4c8c 100%);
@@ -69,11 +71,12 @@
 }
 
 .shop-name {
+  margin: 0;
   color: #fff;
   font-size: 20px;
   font-weight: 600;
   letter-spacing: 0.5px;
-  max-width: 420px;
+  max-width: min(420px, 100%);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -90,13 +93,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px 0;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.92);
   font-size: 13px;
 
   span + span::before {
     content: "·";
     margin: 0 10px;
-    color: rgba(255, 255, 255, 0.45);
+    color: rgba(255, 255, 255, 0.6);
   }
 }
 
@@ -129,7 +132,7 @@
 
   :deep(.el-descriptions__label) {
     width: 180px;
-    color: rgba(0, 0, 0, 0.45);
+    color: #4b5563;
     background: #fafbfc;
     font-weight: 400;
   }
@@ -151,13 +154,34 @@
   border: 1px solid #ebeef5;
   cursor: pointer;
   vertical-align: top;
-  transition: box-shadow 0.2s;
+  transition: transform 0.2s, border-color 0.2s;
 
   &:hover {
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+    border-color: var(--el-color-primary-light-5);
+    transform: translateY(-1px);
   }
 }
 
 .category-tag {
   margin: 0 8px 8px 0;
+}
+
+@media (max-width: 768px) {
+  .shop-banner {
+    padding: 16px 18px;
+  }
+
+  .banner-right {
+    padding-left: 0;
+  }
+
+  .shop-desc :deep(.el-descriptions__label) {
+    width: 112px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cert-img {
+    transition: none;
+  }
 }

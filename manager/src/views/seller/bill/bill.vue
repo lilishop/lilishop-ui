@@ -5,28 +5,33 @@
         ref="searchFormRef"
         :model="searchForm"
         label-width="72px"
-        @keyup.enter="handleSearch"
+        @submit.prevent="handleSearch"
       >
         <el-row :gutter="12">
-          <el-col :span="5">
-            <el-form-item label="账单号">
+          <el-col :xs="24" :sm="12" :md="6" :lg="5">
+            <el-form-item label="账单号" prop="sn">
               <el-input
                 v-model="searchForm.sn"
+                name="sn"
+                autocomplete="off"
+                spellcheck="false"
                 placeholder="请输入账单号"
                 clearable
               />
             </el-form-item>
           </el-col>
-          <el-col :span="5">
-            <el-form-item label="店铺名称">
+          <el-col :xs="24" :sm="12" :md="6" :lg="5">
+            <el-form-item label="店铺名称" prop="storeName">
               <el-input
                 v-model="searchForm.storeName"
+                name="storeName"
+                autocomplete="off"
                 placeholder="请输入店铺名称"
                 clearable
               />
             </el-form-item>
           </el-col>
-          <el-col :span="9">
+          <el-col :xs="24" :sm="24" :md="12" :lg="9">
             <el-form-item label="生成时间">
               <el-date-picker
                 v-model="selectDate"
@@ -40,8 +45,8 @@
               />
             </el-form-item>
           </el-col>
-          <el-col :span="5" class="mgmt-filter-actions">
-            <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-col :xs="24" :sm="24" :md="24" :lg="5" class="mgmt-filter-actions">
+            <el-button type="primary" native-type="submit">搜索</el-button>
             <el-button @click="handleReset">重置</el-button>
           </el-col>
         </el-row>
@@ -56,14 +61,18 @@
           <el-tab-pane label="已对账" name="CHECK" />
           <el-tab-pane label="已付款" name="COMPLETE" />
         </el-tabs>
-        <span class="mgmt-total-count">
+        <span class="mgmt-total-count" aria-live="polite">
           共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 张结算单
         </span>
       </div>
 
       <ListActionBar>
-        <el-button type="primary" @click="handleExportList">导出列表</el-button>
-        <el-button :disabled="selectCount === 0" @click="handleBatchDownload">
+        <el-button type="primary" :loading="exportLoading" @click="handleExportList">导出列表</el-button>
+        <el-button
+          :disabled="selectCount === 0"
+          :loading="batchDownloadLoading"
+          @click="handleBatchDownload"
+        >
           批量下载{{ selectCount > 0 ? ` (${selectCount})` : "" }}
         </el-button>
       </ListActionBar>
@@ -125,7 +134,19 @@
         <el-table-column label="操作" width="74" align="right" fixed="right">
           <template #default="{ row }">
             <div v-if="row" class="mgmt-row-actions">
-              <el-button link type="primary" class="mgmt-action-link" @click="detail(row)">详细</el-button>
+              <router-link
+                v-slot="{ href }"
+                :to="{ name: 'bill-detail', query: { id: row.id } }"
+                custom
+              >
+                <a
+                  :href="href"
+                  class="el-link el-link--primary mgmt-action-link"
+                  @click="handleDetailClick($event, row)"
+                >
+                  详细
+                </a>
+              </router-link>
             </div>
           </template>
         </el-table-column>
@@ -153,14 +174,15 @@ import * as API_Shop from "@/api/shops";
 import * as API_Finance from "@/api/finance";
 import { downloadBlob } from "@/utils/downloadBlob";
 import { customRouterPush } from "@/utils/filters";
-import { Message, Modal } from "@/utils/message";
-import { deleteRequest } from "@/libs/axios";
+import { Message } from "@/utils/message";
 import ListActionBar from "@/components/list-action-bar.vue";
 import { formatInteger, formatMoney } from "@/utils/formatters";
 
 defineOptions({ name: "bill" });
 
 const loading = ref(true);
+const exportLoading = ref(false);
+const batchDownloadLoading = ref(false);
 const selectDate = ref([]);
 const defaultTime = ref([new Date(2000, 0, 1, 0, 0, 0), new Date(2000, 0, 1, 23, 59, 59)]);
 const activeStatus = ref("");
@@ -234,6 +256,8 @@ function handleSearch() {
 
 function handleReset() {
   selectDate.value = [];
+  activeStatus.value = "";
+  searchForm.billStatus = "";
   searchForm.sn = "";
   searchForm.storeName = "";
   searchForm.startDate = null;
@@ -262,64 +286,47 @@ function detail(v) {
   });
 }
 
+function handleDetailClick(event, row) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  detail(row);
+}
+
 function handleExportList() {
-  API_Finance.exportBillList({ ...searchForm }).then((blob) => {
-    downloadBlob(blob, "结算单列表.xlsx");
-  });
+  if (exportLoading.value) return;
+  exportLoading.value = true;
+  API_Finance.exportBillList({ ...searchForm })
+    .then((blob) => {
+      downloadBlob(blob, "结算单列表.xlsx");
+    })
+    .catch(() => {
+      Message.error("导出结算单失败，请稍后重试");
+    })
+    .finally(() => {
+      exportLoading.value = false;
+    });
 }
 
 function handleBatchDownload() {
+  if (batchDownloadLoading.value) return;
   if (selectCount.value <= 0) {
     Message.warning("请先选择结算单");
     return;
   }
+  batchDownloadLoading.value = true;
   const billIds = selectList.value.map((item) => item.id);
-  API_Finance.batchDownloadBills(billIds).then((blob) => {
-    downloadBlob(blob, "结算单批量下载.zip");
-  });
-}
-
-function remove(v) {
-  Modal.confirm({
-    title: "确认删除",
-    content: "您确认要删除 " + v.name + " ?",
-    loading: true,
-    onOk: () => {
-      deleteRequest("/bill/delByIds/" + v.id).then((res) => {
-        Modal.remove();
-        if (res.success) {
-          Message.success("操作成功");
-          getDataList();
-        }
-      });
-    },
-  });
-}
-
-function delAll() {
-  if (selectCount.value <= 0) {
-    Message.warning("您还未选择要删除的数据");
-    return;
-  }
-  Modal.confirm({
-    title: "确认删除",
-    content: "您确认要删除所选的 " + selectCount.value + " 条数据?",
-    loading: true,
-    onOk: () => {
-      let ids = "";
-      selectList.value.forEach(function (e) {
-        ids += e.id + ",";
-      });
-      ids = ids.substring(0, ids.length - 1);
-      deleteRequest("/bill/delByIds/" + ids).then((res) => {
-        Modal.remove();
-        if (res.success) {
-          Message.success("操作成功");
-          getDataList();
-        }
-      });
-    },
-  });
+  API_Finance.batchDownloadBills(billIds)
+    .then((blob) => {
+      downloadBlob(blob, "结算单批量下载.zip");
+    })
+    .catch(() => {
+      Message.error("批量下载结算单失败，请稍后重试");
+    })
+    .finally(() => {
+      batchDownloadLoading.value = false;
+    });
 }
 
 onMounted(() => {
@@ -338,6 +345,7 @@ onMounted(() => {
 
 .bill-tabs {
   flex: 1;
+  min-width: 0;
 
   :deep(.el-tabs__header) {
     margin-bottom: 0;
@@ -347,10 +355,10 @@ onMounted(() => {
     display: none;
   }
 
-  :deep(.el-tabs__item:focus),
   :deep(.el-tabs__item:focus-visible) {
-    outline: none !important;
-    box-shadow: none !important;
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: -2px;
+    border-radius: 4px;
   }
 }
 </style>

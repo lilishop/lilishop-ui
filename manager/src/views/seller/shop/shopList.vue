@@ -5,29 +5,34 @@
         ref="searchFormRef"
         :model="searchForm"
         label-width="70px"
-        @keyup.enter="handleSearch"
+        @submit.prevent="handleSearch"
       >
         <el-row :gutter="12">
-          <el-col :span="5">
+          <el-col :xs="24" :sm="12" :md="6" :lg="5">
             <el-form-item label="店铺名称" prop="storeName">
               <el-input
                 v-model="searchForm.storeName"
+                name="storeName"
+                autocomplete="off"
                 placeholder="请输入店铺名称"
                 clearable
               />
             </el-form-item>
           </el-col>
-          <el-col :span="5">
+          <el-col :xs="24" :sm="12" :md="6" :lg="5">
             <el-form-item label="会员名称" prop="memberName">
               <el-input
                 v-model="searchForm.memberName"
+                name="memberName"
+                autocomplete="off"
+                spellcheck="false"
                 placeholder="请输入会员名称"
                 clearable
               />
             </el-form-item>
           </el-col>
-          <el-col :span="9">
-            <el-form-item label="创建时间" prop="createTime">
+          <el-col :xs="24" :sm="24" :md="12" :lg="9">
+            <el-form-item label="创建时间">
               <el-date-picker
                 v-model="selectDate"
                 type="datetimerange"
@@ -40,8 +45,8 @@
               />
             </el-form-item>
           </el-col>
-          <el-col :span="5" class="mgmt-filter-actions filter-actions-right">
-            <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-col :xs="24" :sm="24" :md="24" :lg="5" class="mgmt-filter-actions filter-actions-right">
+            <el-button type="primary" native-type="submit">搜索</el-button>
             <el-button @click="handleReset">重置</el-button>
           </el-col>
         </el-row>
@@ -57,13 +62,15 @@
           <el-tab-pane label="审核中" name="APPLYING" />
           <el-tab-pane label="审核拒绝" name="REFUSED" />
         </el-tabs>
-        <span class="mgmt-total-count">
+        <span class="mgmt-total-count" aria-live="polite">
           共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 家店铺
         </span>
       </div>
 
       <ListActionBar>
-        <el-button type="primary" @click="add">添加店铺</el-button>
+        <router-link :to="{ path: '/shop-operation' }" class="el-button el-button--primary shop-add-link">
+          添加店铺
+        </router-link>
       </ListActionBar>
 
       <el-table
@@ -83,21 +90,20 @@
                 shape="square"
                 :size="38"
                 :src="row.storeLogo"
+                :alt="row.storeName ? `${row.storeName} Logo` : '店铺 Logo'"
                 class="shop-avatar"
               >
                 {{ (row.storeName || "店").slice(0, 1) }}
               </el-avatar>
               <div class="shop-info-body">
                 <div class="shop-name-row">
-                  <el-button
-                    link
-                    type="primary"
+                  <router-link
+                    :to="{ name: 'shop-detail', query: { id: row.id } }"
                     class="shop-name-link"
                     :title="row.storeName"
-                    @click="detail(row)"
                   >
                     {{ row.storeName || "—" }}
-                  </el-button>
+                  </router-link>
                   <el-tag
                     v-if="row.selfOperated"
                     size="small"
@@ -161,19 +167,34 @@
             <div v-if="row" class="mgmt-row-actions">
               <template v-if="row.storeDisable === 'APPLYING'">
                 <el-button link type="primary" class="mgmt-action-link" @click="audit(row)">审核</el-button>
-                <span class="mgmt-action-divider">|</span>
-                <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">修改</el-button>
+                <span class="mgmt-action-divider" aria-hidden="true">|</span>
+                <router-link
+                  :to="{ path: '/shop-operation', query: { shopId: row.id } }"
+                  class="el-link el-link--primary mgmt-action-link"
+                >
+                  修改
+                </router-link>
               </template>
               <template v-else>
                 <template v-if="selectedShop">
                   <el-button link type="primary" class="mgmt-action-link" @click="callback(row)">选择</el-button>
-                  <span class="mgmt-action-divider">|</span>
+                  <span class="mgmt-action-divider" aria-hidden="true">|</span>
                 </template>
-                <el-button link type="primary" class="mgmt-action-link" @click="detail(row)">查看</el-button>
-                <span class="mgmt-action-divider">|</span>
-                <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">修改</el-button>
+                <router-link
+                  :to="{ name: 'shop-detail', query: { id: row.id } }"
+                  class="el-link el-link--primary mgmt-action-link"
+                >
+                  查看
+                </router-link>
+                <span class="mgmt-action-divider" aria-hidden="true">|</span>
+                <router-link
+                  :to="{ path: '/shop-operation', query: { shopId: row.id } }"
+                  class="el-link el-link--primary mgmt-action-link"
+                >
+                  修改
+                </router-link>
                 <template v-if="row.storeDisable === 'OPEN' || row.storeDisable === 'CLOSED'">
-                  <span class="mgmt-action-divider">|</span>
+                  <span class="mgmt-action-divider" aria-hidden="true">|</span>
                   <el-button
                     v-if="row.storeDisable === 'OPEN'"
                     link
@@ -212,6 +233,24 @@
         />
       </div>
     </el-card>
+
+    <el-dialog
+      v-model="auditDialogVisible"
+      title="审核店铺"
+      width="420px"
+      class="shop-audit-dialog"
+      :close-on-click-modal="!auditSubmitting"
+      :close-on-press-escape="!auditSubmitting"
+    >
+      <p class="audit-confirm-text">
+        请选择对店铺 <strong>{{ auditShopRow?.storeName || "—" }}</strong> 的审核结果：
+      </p>
+      <template #footer>
+        <el-button :disabled="auditSubmitting" @click="auditDialogVisible = false">取消</el-button>
+        <el-button type="danger" :loading="auditSubmitting" @click="submitAudit(1)">驳回</el-button>
+        <el-button type="primary" :loading="auditSubmitting" @click="submitAudit(0)">通过</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -246,6 +285,9 @@ const selectDate = ref(null);
 const data = ref([]);
 const total = ref(0);
 const selectedShop = ref(false);
+const auditDialogVisible = ref(false);
+const auditShopRow = ref(null);
+const auditSubmitting = ref(false);
 
 const searchFormRef = ref(null);
 const tableRef = ref(null);
@@ -354,16 +396,20 @@ function edit(v) {
 function disable(v) {
   Modal.confirm({
     title: "确认关闭",
-    content: "您确认要关闭店铺 " + v.storeName + " ?",
+    content: "您确认要关闭店铺 " + v.storeName + " ？",
     loading: true,
     onOk: () => {
-      disableShop(v.id).then((res) => {
-        Modal.remove();
-        if (res.success) {
-          Message.success("操作成功");
-          getDataList();
-        }
-      });
+      disableShop(v.id)
+        .then((res) => {
+          if (res && res.success) {
+            Message.success("操作成功");
+            getDataList();
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          Modal.remove();
+        });
     },
   });
 }
@@ -373,46 +419,47 @@ function detail(row) {
 }
 
 function audit(v) {
-  Modal.confirm({
-    title: "审核店铺",
-    content: "您确认要审核通过店铺 " + v.storeName + " ?",
-    okText: "通过",
-    cancelText: "驳回",
-    loading: true,
-    onOk: () => {
-      shopAudit(v.id, 0).then((res) => {
-        Modal.remove();
-        if (res.success) {
-          Message.success("操作成功");
-          getDataList();
-        }
-      });
-    },
-    onCancel: () => {
-      shopAudit(v.id, 1).then((res) => {
-        Modal.remove();
-        if (res.success) {
-          Message.success("操作成功");
-          getDataList();
-        }
-      });
-    },
-  });
+  auditShopRow.value = v;
+  auditDialogVisible.value = true;
+}
+
+/**
+ * 提交店铺入驻审核结果（0 通过、1 驳回），独立弹窗避免取消/Esc 误触发驳回。
+ */
+function submitAudit(passed) {
+  if (auditSubmitting.value || !auditShopRow.value) return;
+  auditSubmitting.value = true;
+  shopAudit(auditShopRow.value.id, passed)
+    .then((res) => {
+      if (res && res.success) {
+        Message.success("操作成功");
+        auditDialogVisible.value = false;
+        getDataList();
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      auditSubmitting.value = false;
+    });
 }
 
 function enable(v) {
   Modal.confirm({
     title: "确认开启",
-    content: "您确认要开启店铺 " + v.storeName + " ?",
+    content: "您确认要开启店铺 " + v.storeName + " ？",
     loading: true,
     onOk: () => {
-      enableBrand(v.id).then((res) => {
-        Modal.remove();
-        if (res.success) {
-          Message.success("操作成功");
-          getDataList();
-        }
-      });
+      enableBrand(v.id)
+        .then((res) => {
+          if (res && res.success) {
+            Message.success("操作成功");
+            getDataList();
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          Modal.remove();
+        });
     },
   });
 }
@@ -437,6 +484,7 @@ onMounted(() => {
 
 .shop-tabs {
   flex: 1;
+  min-width: 0;
 
   :deep(.el-tabs__header) {
     margin-bottom: 0;
@@ -446,11 +494,21 @@ onMounted(() => {
     display: none;
   }
 
-  :deep(.el-tabs__item:focus),
   :deep(.el-tabs__item:focus-visible) {
-    outline: none !important;
-    box-shadow: none !important;
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: -2px;
+    border-radius: 4px;
   }
+}
+
+.shop-add-link {
+  text-decoration: none;
+}
+
+.audit-confirm-text {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--el-text-color-regular);
 }
 
 .shop-identity-cell {
@@ -486,10 +544,12 @@ onMounted(() => {
 }
 
 .shop-name-link {
+  display: inline-block;
   padding: 0;
   height: auto;
   font-weight: 600;
   color: var(--el-text-color-primary);
+  text-decoration: none;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -504,5 +564,11 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+</style>
+
+<style lang="scss">
+.shop-audit-dialog .el-dialog__body {
+  overscroll-behavior: contain;
 }
 </style>

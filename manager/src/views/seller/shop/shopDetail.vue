@@ -1,13 +1,18 @@
 <template>
   <div class="shop-detail">
     <!-- 店铺名片头 -->
-    <el-card class="shop-header-card" :body-style="{ padding: 0 }" shadow="never">
+    <el-card v-loading="storeInfoLoading" class="shop-header-card" :body-style="{ padding: 0 }" shadow="never">
       <div class="shop-banner">
         <div class="banner-left">
-          <el-avatar :size="72" :src="storeInfo.storeLogo" class="shop-avatar" />
+          <el-avatar
+            :size="72"
+            :src="storeInfo.storeLogo"
+            :alt="storeInfo.storeName ? `${storeInfo.storeName} Logo` : '店铺 Logo'"
+            class="shop-avatar"
+          />
           <div class="shop-title">
             <div class="name-row">
-              <span class="shop-name" :title="storeInfo.storeName">{{ storeInfo.storeName }}</span>
+              <h1 class="shop-name" :title="storeInfo.storeName">{{ storeInfo.storeName }}</h1>
               <el-tag v-if="storeInfo.selfOperated == 1" type="success" size="small" effect="dark">自营</el-tag>
               <el-tag v-else type="danger" size="small" effect="dark">非自营</el-tag>
               <el-tag :type="storeEnabled ? 'success' : 'info'" size="small" effect="plain" class="status-tag">
@@ -22,13 +27,18 @@
         </div>
         <div class="banner-right">
           <div class="status-pill">
-            <span class="switch-label">{{ storeEnabled ? "店铺启用中" : "店铺已禁用" }}</span>
+            <label for="shop-status-switch" class="switch-label">
+              {{ storeEnabled ? "店铺启用中" : "店铺已禁用" }}
+            </label>
             <el-switch
+              id="shop-status-switch"
               v-model="storeEnabled"
               :active-value="true"
               :inactive-value="false"
               :loading="storeStatusChanging"
-              @change="shopStatusChange"
+              :label="storeEnabled ? '禁用店铺' : '启用店铺'"
+              :aria-label="storeEnabled ? '禁用店铺' : '启用店铺'"
+              :before-change="beforeShopStatusChange"
             />
           </div>
           <el-button class="banner-back-btn" @click="back">返回</el-button>
@@ -85,9 +95,11 @@
             <el-descriptions-item label="身份证照片">
               <template v-if="storeInfo.legalPhoto && storeInfo.legalPhoto.length">
                 <el-image
-                  v-for="item in storeInfo.legalPhoto"
+                  v-for="(item, idx) in storeInfo.legalPhoto"
                   :key="item"
                   :src="item"
+                  :alt="`法人身份证照片 ${idx + 1}`"
+                  loading="lazy"
                   :preview-src-list="storeInfo.legalPhoto"
                   fit="cover"
                   preview-teleported
@@ -100,6 +112,8 @@
               <el-image
                 v-if="storeInfo.licencePhoto"
                 :src="storeInfo.licencePhoto"
+                alt="营业执照电子版"
+                loading="lazy"
                 :preview-src-list="[storeInfo.licencePhoto]"
                 fit="cover"
                 preview-teleported
@@ -153,29 +167,36 @@
               ref="clerkSearchFormRef"
               :model="clerkSearchForm"
               label-width="72px"
-              @keyup.enter="handleClerkSearch"
+              @submit.prevent="handleClerkSearch"
             >
               <el-row :gutter="12">
-                <el-col :span="7">
+                <el-col :xs="24" :sm="12" :md="7">
                   <el-form-item label="店员名称" prop="clerkName">
                     <el-input
                       v-model="clerkSearchForm.clerkName"
+                      name="clerkName"
+                      autocomplete="off"
                       placeholder="请输入店员名称"
                       clearable
                     />
                   </el-form-item>
                 </el-col>
-                <el-col :span="7">
+                <el-col :xs="24" :sm="12" :md="7">
                   <el-form-item label="手机号" prop="mobile">
                     <el-input
                       v-model="clerkSearchForm.mobile"
+                      name="mobile"
+                      type="tel"
+                      inputmode="tel"
+                      autocomplete="off"
+                      spellcheck="false"
                       placeholder="请输入手机号"
                       clearable
                     />
                   </el-form-item>
                 </el-col>
-                <el-col :span="10" class="mgmt-filter-actions">
-                  <el-button type="primary" @click="handleClerkSearch">搜索</el-button>
+                <el-col :xs="24" :sm="24" :md="10" class="mgmt-filter-actions">
+                  <el-button type="primary" native-type="submit">搜索</el-button>
                   <el-button @click="handleClerkReset">重置</el-button>
                 </el-col>
               </el-row>
@@ -183,7 +204,7 @@
           </div>
 
           <div class="tab-table-bar">
-            <span class="mgmt-total-count">
+            <span class="mgmt-total-count" aria-live="polite">
               共 <span class="mgmt-total-num">{{ formatInteger(clerkTotal) }}</span> 位店员
             </span>
           </div>
@@ -192,6 +213,7 @@
             v-loading="clerkLoading"
             border
             stripe
+            row-key="id"
             :data="clerkData"
             empty-text="暂无店员数据"
             style="width: 100%"
@@ -251,19 +273,22 @@
               ref="searchFormRef"
               :model="orderSearchForm"
               label-width="72px"
-              @keyup.enter="handleOrderSearch"
+              @submit.prevent="handleOrderSearch"
             >
               <el-row :gutter="12">
-                <el-col :span="8">
+                <el-col :xs="24" :sm="12" :md="8">
                   <el-form-item label="订单号" prop="orderSn">
                     <el-input
                       v-model="orderSearchForm.orderSn"
+                      name="orderSn"
+                      autocomplete="off"
+                      spellcheck="false"
                       placeholder="请输入订单号"
                       clearable
                     />
                   </el-form-item>
                 </el-col>
-                <el-col :span="8">
+                <el-col :xs="24" :sm="12" :md="8">
                   <el-form-item label="订单状态" prop="orderStatus">
                     <el-select v-model="orderSearchForm.orderStatus" placeholder="全部状态" clearable>
                       <el-option label="未付款" value="UNPAID" />
@@ -276,7 +301,7 @@
                     </el-select>
                   </el-form-item>
                 </el-col>
-                <el-col :span="8">
+                <el-col :xs="24" :sm="12" :md="8">
                   <el-form-item label="支付状态" prop="payStatus">
                     <el-select v-model="orderSearchForm.payStatus" placeholder="全部支付状态" clearable>
                       <el-option label="未付款" value="UNPAID" />
@@ -286,7 +311,7 @@
                 </el-col>
               </el-row>
               <el-row :gutter="12" class="mt_10">
-                <el-col :span="5">
+                <el-col :xs="24" :sm="12" :md="6" :lg="5">
                   <el-form-item label="订单类型" prop="orderType">
                     <el-select v-model="orderSearchForm.orderType" placeholder="全部类型" clearable>
                       <el-option label="普通订单" value="NORMAL" />
@@ -296,7 +321,7 @@
                     </el-select>
                   </el-form-item>
                 </el-col>
-                <el-col :span="5">
+                <el-col :xs="24" :sm="12" :md="6" :lg="5">
                   <el-form-item label="订单来源" prop="clientType">
                     <el-select v-model="orderSearchForm.clientType" placeholder="全部来源" clearable>
                       <el-option label="移动端" value="H5" />
@@ -307,7 +332,7 @@
                     </el-select>
                   </el-form-item>
                 </el-col>
-                <el-col :span="9">
+                <el-col :xs="24" :sm="24" :md="12" :lg="9">
                   <el-form-item label="下单时间">
                     <el-date-picker
                       v-model="orderSelectDate"
@@ -321,8 +346,8 @@
                     />
                   </el-form-item>
                 </el-col>
-                <el-col :span="5" class="mgmt-filter-actions">
-                  <el-button type="primary" @click="handleOrderSearch">搜索</el-button>
+                <el-col :xs="24" :sm="24" :md="24" :lg="5" class="mgmt-filter-actions">
+                  <el-button type="primary" native-type="submit">搜索</el-button>
                   <el-button @click="handleOrderReset">重置</el-button>
                 </el-col>
               </el-row>
@@ -330,7 +355,7 @@
           </div>
 
           <div class="tab-table-bar">
-            <span class="mgmt-total-count">
+            <span class="mgmt-total-count" aria-live="polite">
               共 <span class="mgmt-total-num">{{ formatInteger(orderTotal) }}</span> 笔订单
             </span>
           </div>
@@ -339,6 +364,7 @@
             v-loading="orderLoading"
             border
             stripe
+            row-key="sn"
             :data="orderData"
             empty-text="暂无订单记录"
             style="width: 100%"
@@ -346,14 +372,12 @@
             <el-table-column label="订单信息" min-width="230">
               <template #default="{ row }">
                 <div v-if="row" class="order-info-cell">
-                  <el-button
-                    link
-                    type="primary"
-                    class="mgmt-action-link mgmt-tabular order-sn-link"
-                    @click="$router.push({ name: 'order-detail', query: { sn: row.sn } })"
+                  <router-link
+                    :to="{ name: 'order-detail', query: { sn: row.sn } }"
+                    class="el-link el-link--primary mgmt-action-link mgmt-tabular order-sn-link"
                   >
                     {{ row.sn }}
-                  </el-button>
+                  </router-link>
                   <div class="order-meta-row">
                     <el-tag size="small" effect="plain" type="info">{{ orderTypeText(row.orderType) }}</el-tag>
                     <el-tag size="small" effect="plain" type="info">{{ clientTypeText(row.clientType) }}</el-tag>
@@ -422,31 +446,40 @@
               ref="afterSaleSearchFormRef"
               :model="afterSaleSearchForm"
               label-width="72px"
-              @keyup.enter="handleAfterSaleSearch"
+              @submit.prevent="handleAfterSaleSearch"
             >
               <el-row :gutter="12">
-                <el-col :span="8">
+                <el-col :xs="24" :sm="12" :md="8">
                   <el-form-item label="订单编号" prop="orderSn">
                     <el-input
                       v-model="afterSaleSearchForm.orderSn"
+                      name="afterSaleOrderSn"
+                      autocomplete="off"
+                      spellcheck="false"
                       placeholder="请输入订单编号"
                       clearable
                     />
                   </el-form-item>
                 </el-col>
-                <el-col :span="8">
+                <el-col :xs="24" :sm="12" :md="8">
                   <el-form-item label="售后单号" prop="sn">
                     <el-input
                       v-model="afterSaleSearchForm.sn"
+                      name="afterSaleSn"
+                      autocomplete="off"
+                      spellcheck="false"
                       placeholder="请输入售后单号"
                       clearable
                     />
                   </el-form-item>
                 </el-col>
-                <el-col :span="8">
+                <el-col :xs="24" :sm="12" :md="8">
                   <el-form-item label="会员名称" prop="memberName">
                     <el-input
                       v-model="afterSaleSearchForm.memberName"
+                      name="afterSaleMemberName"
+                      autocomplete="off"
+                      spellcheck="false"
                       placeholder="请输入会员名称"
                       clearable
                     />
@@ -454,7 +487,7 @@
                 </el-col>
               </el-row>
               <el-row :gutter="12" class="mt_10">
-                <el-col :span="5">
+                <el-col :xs="24" :sm="12" :md="6" :lg="5">
                   <el-form-item label="售后类型">
                     <el-select v-model="afterSaleSearchForm.serviceType" placeholder="全部类型" clearable>
                       <el-option label="退款" value="RETURN_MONEY" />
@@ -463,7 +496,7 @@
                     </el-select>
                   </el-form-item>
                 </el-col>
-                <el-col :span="5">
+                <el-col :xs="24" :sm="12" :md="6" :lg="5">
                   <el-form-item label="售后状态">
                     <el-select v-model="afterSaleSearchForm.serviceStatus" placeholder="全部状态" clearable>
                       <el-option label="申请售后" value="APPLY" />
@@ -479,7 +512,7 @@
                     </el-select>
                   </el-form-item>
                 </el-col>
-                <el-col :span="9">
+                <el-col :xs="24" :sm="24" :md="12" :lg="9">
                   <el-form-item label="申请时间">
                     <el-date-picker
                       v-model="afterSaleSelectDate"
@@ -493,8 +526,8 @@
                     />
                   </el-form-item>
                 </el-col>
-                <el-col :span="5" class="mgmt-filter-actions">
-                  <el-button type="primary" @click="handleAfterSaleSearch">搜索</el-button>
+                <el-col :xs="24" :sm="24" :md="24" :lg="5" class="mgmt-filter-actions">
+                  <el-button type="primary" native-type="submit">搜索</el-button>
                   <el-button @click="handleAfterSaleReset">重置</el-button>
                 </el-col>
               </el-row>
@@ -502,7 +535,7 @@
           </div>
 
           <div class="tab-table-bar">
-            <span class="mgmt-total-count">
+            <span class="mgmt-total-count" aria-live="polite">
               共 <span class="mgmt-total-num">{{ formatInteger(afterSaleTotal) }}</span> 条售后记录
             </span>
           </div>
@@ -511,6 +544,7 @@
             v-loading="afterSaleLoading"
             border
             stripe
+            row-key="sn"
             :data="afterSaleData"
             empty-text="暂无售后记录"
             style="width: 100%"
@@ -518,22 +552,18 @@
             <el-table-column label="售后 / 订单号" min-width="190">
               <template #default="{ row }">
                 <div v-if="row" class="order-info-cell">
-                  <el-button
-                    link
-                    type="primary"
-                    class="mgmt-action-link mgmt-tabular order-sn-link"
-                    @click="$router.push({ name: 'after-order-detail', query: { sn: row.sn } })"
+                  <router-link
+                    :to="{ name: 'after-order-detail', query: { sn: row.sn } }"
+                    class="el-link el-link--primary mgmt-action-link mgmt-tabular order-sn-link"
                   >
                     {{ row.sn }}
-                  </el-button>
-                  <el-button
-                    link
-                    type="info"
-                    class="mgmt-action-link mgmt-tabular order-sub-link"
-                    @click="$router.push({ name: 'order-detail', query: { sn: row.orderSn } })"
+                  </router-link>
+                  <router-link
+                    :to="{ name: 'order-detail', query: { sn: row.orderSn } }"
+                    class="el-link el-link--info mgmt-action-link mgmt-tabular order-sub-link"
                   >
                     订单：{{ row.orderSn }}
-                  </el-button>
+                  </router-link>
                 </div>
               </template>
             </el-table-column>
@@ -543,6 +573,8 @@
                   <el-image
                     v-if="row.goodsImage"
                     :src="row.goodsImage"
+                    :alt="row.goodsName || '商品图片'"
+                    loading="lazy"
                     :preview-src-list="[row.goodsImage]"
                     fit="cover"
                     preview-teleported
@@ -606,6 +638,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { ElMessageBox } from "element-plus";
 import { getCategoryTree } from "@/api/goods";
 import * as API_Store from "@/api/shops.js";
 import * as API_Order from "@/api/order.js";
@@ -615,7 +648,7 @@ import { formatInteger, formatMoney } from "@/utils/formatters";
 
 const isValid = (v) => v !== null && v !== undefined && v !== "" && v !== "null";
 
-defineOptions({ name: "member" });
+defineOptions({ name: "shop-detail" });
 
 const route = useRoute();
 const router = useRouter();
@@ -624,6 +657,7 @@ const appStore = useAppStore();
 const id = ref("");
 const activeTab = ref("basic");
 const categories = ref([]);
+const storeInfoLoading = ref(false);
 const orderLoading = ref(false);
 const afterSaleLoading = ref(false);
 const storeInfo = ref({});
@@ -711,7 +745,11 @@ const settlementCycles = computed(() => {
 
 function back() {
   appStore.removeTag("shop-detail");
-  router.go(-1);
+  if (window.history.length > 1) {
+    router.go(-1);
+  } else {
+    router.push({ path: "/shopList" });
+  }
 }
 
 function blankFilter(v) {
@@ -826,39 +864,65 @@ function storeInfoChange(v) {
   }
 }
 function getStoreInfo() {
-  API_Store.getShopDetailData(id.value).then((res) => {
-    if (res && res.result) {
-      storeInfo.value = res.result;
-      storeEnabled.value = storeInfo.value.storeDisable === "OPEN";
-      if (storeInfo.value.goodsManagementCategory != null) {
-        checkAllGroup.value = storeInfo.value.goodsManagementCategory
+  storeInfoLoading.value = true;
+  API_Store.getShopDetailData(id.value)
+    .then((res) => {
+      if (res && res.result) {
+        storeInfo.value = res.result;
+        storeEnabled.value = storeInfo.value.storeDisable === "OPEN";
+        if (storeInfo.value.goodsManagementCategory != null) {
+          checkAllGroup.value = storeInfo.value.goodsManagementCategory
+            .split(",")
+            .filter(Boolean);
+        }
+        storeInfo.value.legalPhoto = (storeInfo.value.legalPhoto || "")
           .split(",")
           .filter(Boolean);
       }
-      storeInfo.value.legalPhoto = (storeInfo.value.legalPhoto || "")
-        .split(",")
-        .filter(Boolean);
-    }
-  });
-}
-function shopStatusChange(v) {
-  storeStatusChanging.value = true;
-  const request = v ? API_Store.enableBrand(id.value) : API_Store.disableShop(id.value);
-  request
-    .then((res) => {
-      if (res.success) {
-        Message.success("操作成功");
-        getStoreInfo();
-      } else {
-        storeEnabled.value = !v;
-      }
     })
     .catch(() => {
-      storeEnabled.value = !v;
+      Message.error("获取店铺详情失败，请稍后重试");
     })
     .finally(() => {
-      storeStatusChanging.value = false;
+      storeInfoLoading.value = false;
     });
+}
+/**
+ * 切换店铺启用/禁用状态前弹出二次确认，确认后调用对应接口并同步状态。
+ */
+async function beforeShopStatusChange() {
+  if (storeStatusChanging.value) return false;
+  const nextEnabled = !storeEnabled.value;
+  const actionText = nextEnabled ? "开启" : "禁用";
+  const shopName = storeInfo.value.storeName || "该店铺";
+  try {
+    await ElMessageBox.confirm(
+      `确认要${actionText}店铺「${shopName}」吗？`,
+      `确认${actionText}`,
+      {
+        confirmButtonText: `确认${actionText}`,
+        cancelButtonText: "取消",
+        type: nextEnabled ? "info" : "warning",
+      }
+    );
+  } catch {
+    return false;
+  }
+  storeStatusChanging.value = true;
+  try {
+    const request = nextEnabled ? API_Store.enableBrand(id.value) : API_Store.disableShop(id.value);
+    const res = await request;
+    if (res && res.success) {
+      Message.success("操作成功");
+      getStoreInfo();
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  } finally {
+    storeStatusChanging.value = false;
+  }
 }
 function handleClerkSearch() {
   clerkSearchForm.pageNumber = 1;
@@ -1017,10 +1081,10 @@ onMounted(() => {
 }
 
 .shop-detail-tabs {
-  :deep(.el-tabs__item:focus),
   :deep(.el-tabs__item:focus-visible) {
-    outline: none !important;
-    box-shadow: none !important;
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: -2px;
+    border-radius: 4px;
   }
 }
 

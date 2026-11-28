@@ -4,7 +4,7 @@
     <el-card shadow="never" class="header-card">
       <div class="page-header-row">
         <div class="header-left">
-          <span class="page-header-title">结算单详情</span>
+          <h1 class="page-header-title">结算单详情</h1>
           <el-tag
             v-if="bill.billStatus"
             size="small"
@@ -19,33 +19,38 @@
           <el-button v-if="bill.billStatus == 'CHECK'" type="success" @click="pass()">
             确认付款
           </el-button>
-          <el-button type="primary" @click="download()">下载账单</el-button>
+          <el-button type="primary" :loading="downloadLoading" @click="download()">下载账单</el-button>
           <el-button @click="back">返回</el-button>
         </div>
       </div>
 
-      <div class="procedure-bar">
-        <div v-for="(item, index) in billStatusStep" :key="index" class="procedure-item">
-          <div class="procedure-icon" :class="item.className">
+      <ol class="procedure-bar" aria-label="结算流程">
+        <li
+          v-for="(item, index) in billStatusStep"
+          :key="item.status || index"
+          class="procedure-item"
+          :aria-current="item.className === 'current' ? 'step' : undefined"
+        >
+          <div class="procedure-icon" :class="item.className" aria-hidden="true">
             <span v-if="item.className === '' || bill.billStatus === 'COMPLETE'">✓</span>
             <span v-else>{{ index + 1 }}</span>
           </div>
           <span class="procedure-text" :class="item.className">{{ item.title }}</span>
-          <span v-if="index < billStatusStep.length - 1" class="procedure-line"></span>
-        </div>
-      </div>
+          <span v-if="index < billStatusStep.length - 1" class="procedure-line" aria-hidden="true"></span>
+        </li>
+      </ol>
     </el-card>
 
     <!-- 账单基本信息与结算汇总 -->
     <el-card shadow="never" class="mt_10">
       <div class="section-header">
-        <span class="section-indicator"></span>
-        <span class="section-title">账单基本信息</span>
+        <span class="section-indicator" aria-hidden="true"></span>
+        <h2 class="section-title">账单基本信息</h2>
       </div>
 
       <div class="info-panels">
         <div class="info-panel">
-          <div class="info-panel-title">账单信息</div>
+          <h3 class="info-panel-title">账单信息</h3>
           <div class="info-kv-list">
             <div class="info-kv-row">
               <span class="info-kv-label">结算单号</span>
@@ -75,7 +80,7 @@
         </div>
 
         <div class="info-panel">
-          <div class="info-panel-title">收款银行账户</div>
+          <h3 class="info-panel-title">收款银行账户</h3>
           <div class="info-kv-list">
             <div class="info-kv-row">
               <span class="info-kv-label">银行开户名</span>
@@ -98,8 +103,8 @@
       </div>
 
       <div class="section-header section-header-spaced">
-        <span class="section-indicator"></span>
-        <span class="section-title">结算汇总明细</span>
+        <span class="section-indicator" aria-hidden="true"></span>
+        <h2 class="section-title">结算汇总明细</h2>
       </div>
 
       <!-- 净结算金额总览条 -->
@@ -115,7 +120,7 @@
             <span class="highlight-label">用户实付</span>
             <span class="highlight-val mgmt-tabular">{{ formatPrice(summary.orderPrice) }}</span>
           </div>
-          <div class="highlight-divider"></div>
+          <div class="highlight-divider" aria-hidden="true"></div>
           <div class="highlight-item">
             <span class="highlight-label">平台服务费</span>
             <span
@@ -125,7 +130,7 @@
               {{ formatDeductPrice(summary.commissionPrice) }}
             </span>
           </div>
-          <div class="highlight-divider"></div>
+          <div class="highlight-divider" aria-hidden="true"></div>
           <div class="highlight-item">
             <span class="highlight-label">退款金额</span>
             <span
@@ -142,7 +147,7 @@
       <div class="settlement-panels">
         <div class="settlement-panel">
           <div class="panel-header">
-            <span class="panel-title">收入与扣费</span>
+            <h3 class="panel-title">收入与扣费</h3>
             <span class="panel-subtitle">订单收入、平台活动补贴及服务/分销扣费</span>
           </div>
           <div class="ledger-list">
@@ -160,7 +165,7 @@
 
         <div class="settlement-panel">
           <div class="panel-header">
-            <span class="panel-title">退款与返还</span>
+            <h3 class="panel-title">退款与返还</h3>
             <span class="panel-subtitle">退单扣减金额、补贴返还及退单服务费返还</span>
           </div>
           <div class="ledger-list">
@@ -182,10 +187,10 @@
     <el-card shadow="never" class="mt_10">
       <div class="section-header-row">
         <div class="section-header">
-          <span class="section-indicator"></span>
-          <span class="section-title">结算单流水</span>
+          <span class="section-indicator" aria-hidden="true"></span>
+          <h2 class="section-title">结算单流水</h2>
         </div>
-        <span class="mgmt-total-count">
+        <span class="mgmt-total-count" aria-live="polite">
           共 <span class="mgmt-total-num">{{ formatInteger(orderTotal) }}</span> 条流水
         </span>
       </div>
@@ -195,6 +200,7 @@
         v-loading="loading"
         border
         stripe
+        row-key="id"
         :data="orderData"
         empty-text="暂无结算流水"
         style="width: 100%"
@@ -246,7 +252,7 @@
         </el-table-column>
 
         <el-table-column label="收入" align="center">
-          <el-table-column label="补贴" prop="billPrice" width="110" align="right">
+          <el-table-column label="补贴" width="110" align="right">
             <template #default="{ row }">
               <template v-if="row">
                 <span v-if="orderSubsidyDisplay(row) === '-'" class="mgmt-empty-dash">—</span>
@@ -257,7 +263,7 @@
               </template>
             </template>
           </el-table-column>
-          <el-table-column label="用户实付" prop="billPrice" width="110" align="right">
+          <el-table-column label="用户实付" prop="finalPrice" width="110" align="right">
             <template #default="{ row }">
               <template v-if="row">
                 <span v-if="isPayFlow(row)" class="mgmt-tabular">{{ formatPrice(row.finalPrice) }}</span>
@@ -265,18 +271,18 @@
               </template>
             </template>
           </el-table-column>
-          <el-table-column label="合计" prop="billPrice" width="110" align="right">
+          <el-table-column label="合计" width="110" align="right">
             <template #default="{ row }">
               <template v-if="row">
-                <span v-if="isPayFlow(row)" class="mgmt-tabular">{{ formatPrice(row.finalPrice) }}</span>
-                <priceColorScheme v-else :value="negate(row.finalPrice)" />
+                <span v-if="isPayFlow(row)" class="mgmt-tabular">{{ formatPrice(orderIncomeTotal(row)) }}</span>
+                <priceColorScheme v-else :value="negate(orderIncomeTotal(row))" />
               </template>
             </template>
           </el-table-column>
         </el-table-column>
 
         <el-table-column label="支出" align="center">
-          <el-table-column label="平台服务费" prop="billPrice" width="110" align="right">
+          <el-table-column label="平台服务费" prop="commissionPrice" width="110" align="right">
             <template #default="{ row }">
               <template v-if="row">
                 <span v-if="orderCommissionDisplay(row) === '-'" class="mgmt-empty-dash">—</span>
@@ -300,7 +306,7 @@
               </template>
             </template>
           </el-table-column>
-          <el-table-column label="合计" prop="billPrice" width="110" align="right">
+          <el-table-column label="合计" width="110" align="right">
             <template #default="{ row }">
               <template v-if="row">
                 <priceColorScheme
@@ -347,6 +353,7 @@ const appStore = useAppStore();
 
 const detailLoading = ref(false);
 const loading = ref(false);
+const downloadLoading = ref(false);
 const billData = ref([
   {
     billPrice: 0,
@@ -396,7 +403,11 @@ function billStatusTagType(status) {
 
 function back() {
   appStore.removeTag("bill-detail");
-  router.go(-1);
+  if (window.history.length > 1) {
+    router.go(-1);
+  } else {
+    router.push({ path: "/billList" });
+  }
 }
 
 const summary = computed(() => billData.value[0] || {});
@@ -462,6 +473,9 @@ function orderSubsidyDisplay(row) {
   const total = orderSubsidyTotal(row);
   return total === 0 ? "-" : total;
 }
+function orderIncomeTotal(row) {
+  return Number(row.finalPrice || 0) + orderSubsidyTotal(row);
+}
 function orderCommissionDisplay(row) {
   return row.commissionPrice == 0 ? "-" : row.commissionPrice;
 }
@@ -469,7 +483,7 @@ function orderDistributionRebateDisplay(row) {
   return row.distributionRebate == 0 ? "-" : row.distributionRebate;
 }
 function orderExpenseTotal(row) {
-  return row.commissionPrice + row.distributionRebate;
+  return Number(row.commissionPrice || 0) + Number(row.distributionRebate || 0);
 }
 function getBillStatusStep() {
   billStatusStep.value = [];
@@ -504,39 +518,53 @@ function orderChangePageSize(v) {
   getOrder();
 }
 function pass() {
+  const snText = bill.value.sn ? `（单号：${bill.value.sn}，结算金额：${formatSignedPrice(summary.value.billPrice)}）` : "";
   Modal.confirm({
     title: "结算单付款",
-    content: "确定结算单已付款?",
+    content: `确定结算单${snText}已付款？`,
     loading: true,
     onOk: () => {
-      API_Shop.pay(id.value).then((res) => {
-        Modal.remove();
-        if (res.success) {
-          Message.success(res.message);
-          init();
-        }
-      });
+      API_Shop.pay(id.value)
+        .then((res) => {
+          if (res && res.success) {
+            Message.success(res.message || "付款确认成功");
+            init();
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          Modal.remove();
+        });
     },
   });
 }
 function download() {
-  API_Shop.downloadBill(id.value).then((res) => {
-    const blob = new Blob([res], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  if (downloadLoading.value) return;
+  downloadLoading.value = true;
+  API_Shop.downloadBill(id.value)
+    .then((res) => {
+      const blob = new Blob([res], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      if ("download" in document.createElement("a")) {
+        const link = document.createElement("a");
+        link.download = "结算单-" + id.value + ".xlsx";
+        link.style.display = "none";
+        link.href = URL.createObjectURL(blob);
+        document.body.appendChild(link);
+        link.click();
+        URL.revokeObjectURL(link.href);
+        document.body.removeChild(link);
+      } else {
+        navigator.msSaveBlob(blob, "结算单-" + id.value + ".xlsx");
+      }
+    })
+    .catch(() => {
+      Message.error("下载账单失败，请稍后重试");
+    })
+    .finally(() => {
+      downloadLoading.value = false;
     });
-    if ("download" in document.createElement("a")) {
-      const link = document.createElement("a");
-      link.download = "结算单-" + id.value + ".xlsx";
-      link.style.display = "none";
-      link.href = URL.createObjectURL(blob);
-      document.body.appendChild(link);
-      link.click();
-      URL.revokeObjectURL(link.href);
-      document.body.removeChild(link);
-    } else {
-      navigator.msSaveBlob(blob, "结算单-" + id.value + ".xlsx");
-    }
-  });
 }
 function init() {
   id.value = route.query.id;
@@ -606,6 +634,7 @@ onMounted(() => {
 
 .page-header-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -613,11 +642,14 @@ onMounted(() => {
 
 .header-left {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .page-header-title {
+  margin: 0;
   font-size: 16px;
   font-weight: 600;
   color: var(--el-text-color-primary);
@@ -630,17 +662,20 @@ onMounted(() => {
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
 .procedure-bar {
-  margin-top: 16px;
-  padding-top: 16px;
+  margin: 16px 0 0;
+  padding: 16px 0 0;
+  list-style: none;
   border-top: 1px solid var(--el-border-color-lighter);
   display: flex;
   align-items: center;
   gap: 12px;
+  overflow-x: auto;
 }
 
 .procedure-item {
@@ -722,6 +757,7 @@ onMounted(() => {
   }
 
   .section-title {
+    margin: 0;
     font-size: 14px;
     font-weight: 600;
     color: var(--el-text-color-primary);
@@ -743,9 +779,11 @@ onMounted(() => {
   border-radius: 8px;
   padding: 12px 16px 6px;
   background: #fff;
+  min-width: 0;
 }
 
 .info-panel-title {
+  margin: 0;
   font-size: 13px;
   font-weight: 600;
   color: var(--el-text-color-primary);
@@ -793,6 +831,7 @@ onMounted(() => {
 
 .settlement-hero-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
@@ -875,6 +914,7 @@ onMounted(() => {
 
 .panel-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
@@ -884,6 +924,7 @@ onMounted(() => {
 }
 
 .panel-title {
+  margin: 0;
   font-size: 13px;
   font-weight: 600;
   color: var(--el-text-color-primary);
@@ -933,7 +974,19 @@ onMounted(() => {
 
   &.is-zero {
     font-weight: 400;
-    color: var(--el-text-color-placeholder);
+    color: var(--el-text-color-secondary);
+  }
+}
+
+@media (max-width: 768px) {
+  .info-panels,
+  .settlement-panels {
+    grid-template-columns: 1fr;
+  }
+
+  .settlement-hero-highlights {
+    flex-wrap: wrap;
+    gap: 14px;
   }
 }
 </style>

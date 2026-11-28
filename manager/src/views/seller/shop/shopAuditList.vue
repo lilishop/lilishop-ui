@@ -5,29 +5,34 @@
         ref="searchFormRef"
         :model="searchForm"
         label-width="72px"
-        @keyup.enter="handleSearch"
+        @submit.prevent="handleSearch"
       >
         <el-row :gutter="12">
-          <el-col :span="5">
+          <el-col :xs="24" :sm="12" :md="6" :lg="5">
             <el-form-item label="会员名称" prop="memberName">
               <el-input
                 v-model="searchForm.memberName"
+                name="memberName"
+                autocomplete="off"
+                spellcheck="false"
                 placeholder="请输入会员名称"
                 clearable
               />
             </el-form-item>
           </el-col>
-          <el-col :span="5">
+          <el-col :xs="24" :sm="12" :md="6" :lg="5">
             <el-form-item label="店铺名称" prop="storeName">
               <el-input
                 v-model="searchForm.storeName"
+                name="storeName"
+                autocomplete="off"
                 placeholder="请输入店铺名称"
                 clearable
               />
             </el-form-item>
           </el-col>
-          <el-col :span="9">
-            <el-form-item label="申请时间" prop="createTime">
+          <el-col :xs="24" :sm="24" :md="12" :lg="9">
+            <el-form-item label="申请时间">
               <el-date-picker
                 v-model="selectDate"
                 type="datetimerange"
@@ -39,8 +44,8 @@
               />
             </el-form-item>
           </el-col>
-          <el-col :span="5" class="mgmt-filter-actions">
-            <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-col :xs="24" :sm="24" :md="24" :lg="5" class="mgmt-filter-actions">
+            <el-button type="primary" native-type="submit">搜索</el-button>
             <el-button @click="handleReset">重置</el-button>
           </el-col>
         </el-row>
@@ -49,7 +54,7 @@
 
     <el-card shadow="never" class="mt_10">
       <div class="audit-table-bar">
-        <span class="mgmt-total-count">
+        <span class="mgmt-total-count" aria-live="polite">
           共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 家待审核店铺
         </span>
       </div>
@@ -87,7 +92,12 @@
         <el-table-column label="操作" width="84" align="right" fixed="right">
           <template #default="{ row }">
             <div v-if="row" class="mgmt-row-actions">
-              <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">查看</el-button>
+              <router-link
+                :to="{ path: '/shop-operation', query: { shopId: row.id } }"
+                class="el-link el-link--primary mgmt-action-link"
+              >
+                查看
+              </router-link>
             </div>
           </template>
         </el-table-column>
@@ -116,7 +126,7 @@ import { useTable } from "@/utils/useTable";
 import { getShopListData } from "@/api/shops";
 import { formatInteger } from "@/utils/formatters";
 
-defineOptions({ name: "shop" });
+defineOptions({ name: "shop-audit" });
 
 const router = useRouter();
 const selectDate = ref(null);
