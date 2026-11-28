@@ -15,6 +15,9 @@
             <el-form-item label="客户ID" prop="memberId">
               <el-input
                 v-model="searchForm.memberId"
+                name="review-member-id"
+                autocomplete="off"
+                :spellcheck="false"
                 placeholder="请输入客户ID"
                 clearable
               />
@@ -24,6 +27,8 @@
             <el-form-item label="客户名称" prop="memberName">
               <el-input
                 v-model="searchForm.memberName"
+                name="review-member-name"
+                autocomplete="off"
                 placeholder="请输入客户名称"
                 clearable
               />
@@ -33,6 +38,8 @@
             <el-form-item label="商品名称" prop="goodsName">
               <el-input
                 v-model="searchForm.goodsName"
+                name="review-goods-name"
+                autocomplete="off"
                 placeholder="请输入商品名称"
                 clearable
               />
@@ -42,6 +49,8 @@
             <el-form-item label="店铺名称" prop="storeName">
               <el-input
                 v-model="searchForm.storeName"
+                name="review-store-name"
+                autocomplete="off"
                 placeholder="请输入店铺名称"
                 clearable
               />
@@ -89,7 +98,7 @@
           </el-col>
           <el-col :xs="24" :sm="12" :lg="8" :xl="6">
             <el-form-item class="form-actions">
-              <el-button type="primary" class="search-btn" @click="handleSearch">
+              <el-button type="primary" :loading="loading" class="search-btn" @click="handleSearch">
                 搜索
               </el-button>
               <el-button @click="handleReset">重置</el-button>
@@ -102,7 +111,7 @@
     <!-- 评价数据表格 -->
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
-        <span class="review-count">共 {{ total }} 条评价</span>
+        <span class="review-count font-mono" aria-live="polite">共 {{ total }} 条评价</span>
       </list-action-bar>
 
       <el-table
@@ -112,6 +121,7 @@
         stripe
         row-key="id"
         :data="data"
+        empty-text="暂无商品评价"
         style="width: 100%"
         class="custom-review-table"
       >
@@ -119,12 +129,17 @@
         <el-table-column label="评价客户" min-width="220">
           <template #default="{ row }">
             <div v-if="row" class="member-cell">
-              <el-avatar :size="32" :src="row.memberProfile || undefined" class="member-avatar">
+              <el-avatar
+                :size="32"
+                :src="row.memberProfile || undefined"
+                :alt="`${row.memberName || '客户'}头像`"
+                class="member-avatar"
+              >
                 {{ (row.memberName || "用")[0] }}
               </el-avatar>
               <div class="member-meta">
-                <div class="member-name" :title="row.memberName">{{ row.memberName || "-" }}</div>
-                <div class="member-id font-mono" :title="String(row.memberId || '-')">ID：{{ row.memberId || "-" }}</div>
+                <div class="member-name" :title="row.memberName">{{ row.memberName || "—" }}</div>
+                <div class="member-id font-mono" :title="String(row.memberId || '—')">ID：{{ row.memberId || "—" }}</div>
               </div>
             </div>
           </template>
@@ -138,6 +153,8 @@
                 <el-image
                   v-if="row.goodsImage"
                   :src="row.goodsImage"
+                  :alt="row.goodsName || '商品缩略图'"
+                  lazy
                   fit="cover"
                   preview-teleported
                   :preview-src-list="[row.goodsImage]"
@@ -159,7 +176,7 @@
                     {{ row.storeName }}
                   </span>
                   <span v-if="row.orderNo" class="order-no font-mono" :title="row.orderNo">
-                    单号: {{ row.orderNo }}
+                    单号：{{ row.orderNo }}
                   </span>
                 </div>
               </div>
@@ -185,6 +202,8 @@
                     v-for="(img, idx) in row.parsedImages.slice(0, 3)"
                     :key="img || idx"
                     :src="img"
+                    :alt="`评价图片 ${idx + 1}`"
+                    lazy
                     :preview-src-list="row.parsedImages"
                     :initial-index="idx"
                     preview-teleported
@@ -243,6 +262,8 @@
               v-model="row.status"
               active-value="OPEN"
               inactive-value="CLOSE"
+              :loading="!!row._statusLoading"
+              :aria-label="`切换客户 ${row.memberName || row.id} 评价展示状态`"
               inline-prompt
               active-text="展示"
               inactive-text="隐藏"
@@ -254,7 +275,7 @@
         <!-- 评价时间 -->
         <el-table-column prop="createTime" label="评价时间" width="160" align="center">
           <template #default="{ row }">
-            <span class="time-text font-mono">{{ row.createTime }}</span>
+            <span class="time-text font-mono">{{ row.createTime || "—" }}</span>
           </template>
         </el-table-column>
 
@@ -262,13 +283,13 @@
         <el-table-column label="操作" width="220" align="center" fixed="right">
           <template #default="{ row }">
             <div v-if="row" class="action-buttons">
-              <a class="link-text" @click="info(row)">详情</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="updateTop(row)">
+              <button type="button" class="link-text" @click="info(row)">详情</button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text" @click="updateTop(row)">
                 {{ row.top ? "取消置顶" : "置顶" }}
-              </a>
-              <span class="op-split">|</span>
-              <a class="link-text error-text" @click="remove(row)">删除</a>
+              </button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text error-text" @click="remove(row)">删除</button>
             </div>
           </template>
         </el-table-column>
@@ -307,6 +328,8 @@
             <el-image
               v-if="infoData.goodsImage"
               :src="infoData.goodsImage"
+              :alt="infoData.goodsName || '商品图片'"
+              lazy
               fit="cover"
               class="banner-goods-img"
               preview-teleported
@@ -346,6 +369,8 @@
               v-model="infoData.status"
               active-value="OPEN"
               inactive-value="CLOSE"
+              :loading="detailSwitchLoading"
+              aria-label="切换评价展示状态"
               inline-prompt
               active-text="展示"
               inactive-text="隐藏"
@@ -359,7 +384,12 @@
           <!-- 客户头像与等级 -->
           <div class="section-user-header">
             <div class="user-profile">
-              <el-avatar :size="42" :src="infoData.memberProfile || undefined" class="detail-avatar">
+              <el-avatar
+                :size="42"
+                :src="infoData.memberProfile || undefined"
+                :alt="`${infoData.memberName || '客户'}头像`"
+                class="detail-avatar"
+              >
                 {{ (infoData.memberName || "用")[0] }}
               </el-avatar>
               <div class="user-meta">
@@ -429,6 +459,8 @@
               >
                 <el-image
                   :src="img"
+                  :alt="`评价凭证图片 ${idx + 1}`"
+                  lazy
                   :preview-src-list="infoData.parsedImages"
                   :initial-index="idx"
                   preview-teleported
@@ -447,7 +479,7 @@
         <!-- 3. 商家回复区块 -->
         <div v-if="infoData.reply" class="merchant-reply-section">
           <div class="reply-header">
-            <span class="reply-title">商家回复答复</span>
+            <span class="reply-title">商家回复</span>
           </div>
           <div class="reply-content-box">
             {{ infoData.reply }}
@@ -462,6 +494,8 @@
               >
                 <el-image
                   :src="img"
+                  :alt="`商家答复附图 ${idx + 1}`"
+                  lazy
                   :preview-src-list="infoData.parsedReplyImages"
                   :initial-index="idx"
                   preview-teleported
@@ -706,28 +740,53 @@ function copyText(text, label = "客户ID") {
   }
 }
 
+const detailSwitchLoading = ref(false);
+
 function changeSwitchView(status) {
-  if (!detailStatusReady.value || !currentReviewId.value) {
+  if (!detailStatusReady.value || !currentReviewId.value || detailSwitchLoading.value) {
     return;
   }
-  API_Member.updateMemberReview(currentReviewId.value, { status }).then((res) => {
-    if (res.success) {
-      ElMessage.success("修改展示状态成功!");
-      getDataList();
-    }
-  });
+  const previousStatus = status === "OPEN" ? "CLOSE" : "OPEN";
+  detailSwitchLoading.value = true;
+  API_Member.updateMemberReview(currentReviewId.value, { status })
+    .then((res) => {
+      if (res && res.success) {
+        ElMessage.success("修改展示状态成功！");
+        getDataList();
+      } else {
+        infoData.value.status = previousStatus;
+      }
+    })
+    .catch(() => {
+      infoData.value.status = previousStatus;
+    })
+    .finally(() => {
+      detailSwitchLoading.value = false;
+    });
 }
 
 function changeSwitch(row) {
-  if (!row || !row.id) {
+  if (!row || !row.id || row._statusLoading) {
     return;
   }
-  API_Member.updateMemberReview(row.id, { status: row.status }).then((res) => {
-    if (res.success) {
-      ElMessage.success("修改展示状态成功");
-      getDataList();
-    }
-  });
+  const nextStatus = row.status;
+  const previousStatus = nextStatus === "OPEN" ? "CLOSE" : "OPEN";
+  row._statusLoading = true;
+  API_Member.updateMemberReview(row.id, { status: nextStatus })
+    .then((res) => {
+      if (res && res.success) {
+        ElMessage.success("修改展示状态成功");
+        getDataList();
+      } else {
+        row.status = previousStatus;
+      }
+    })
+    .catch(() => {
+      row.status = previousStatus;
+    })
+    .finally(() => {
+      row._statusLoading = false;
+    });
 }
 
 function updateTop(v) {
@@ -743,7 +802,7 @@ function updateTop(v) {
           top: item.id === v.id ? top : false,
         };
       });
-      ElMessage.success(top ? "置顶成功!" : "取消置顶成功!");
+      ElMessage.success(top ? "置顶成功！" : "取消置顶成功！");
       getDataList();
     }
   });
@@ -785,7 +844,7 @@ function onInfoDialogClosed() {
 }
 
 function remove(v) {
-  ElMessageBox.confirm(`确认要删除客户 "${v.memberName || "用户"}" 的商品评论吗？`, "确认删除", {
+  ElMessageBox.confirm(`确认要删除客户“${v.memberName || "用户"}”的商品评论吗？`, "确认删除", {
     type: "warning",
     confirmButtonText: "确认删除",
     cancelButtonText: "取消",
@@ -897,7 +956,7 @@ function remove(v) {
       .goods-cell-title {
         font-size: 14px;
         line-height: 1.4;
-        max-height: 36px;
+        max-height: 40px;
         overflow: hidden;
         text-overflow: ellipsis;
         display: -webkit-box;
@@ -1039,6 +1098,13 @@ function remove(v) {
           &:hover {
             transform: scale(1.08);
           }
+
+          @media (prefers-reduced-motion: reduce) {
+            transition: none;
+            &:hover {
+              transform: none;
+            }
+          }
         }
 
         .thumb-more-tag {
@@ -1071,15 +1137,25 @@ function remove(v) {
     white-space: nowrap;
 
     .link-text {
+      display: inline-block;
+      padding: 0;
+      border: none;
+      background: transparent;
       color: #2d8cf0;
       cursor: pointer;
       text-decoration: none;
+      font: inherit;
       font-size: 14px;
       line-height: 1;
-      display: inline-block;
 
       &:hover {
         color: #57a3f3;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--el-color-primary, #409eff);
+        outline-offset: 2px;
+        border-radius: 2px;
       }
 
       &.error-text {
@@ -1241,6 +1317,7 @@ function remove(v) {
           .eval-time {
             font-size: 12px;
             color: #909399;
+            font-variant-numeric: tabular-nums;
           }
         }
       }
@@ -1267,6 +1344,7 @@ function remove(v) {
 
         .rate-val {
           color: #9a670d;
+          font-variant-numeric: tabular-nums;
         }
       }
     }
@@ -1314,6 +1392,13 @@ function remove(v) {
 
             &:hover {
               transform: scale(1.06);
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+              transition: none;
+              &:hover {
+                transform: none;
+              }
             }
           }
         }
@@ -1387,5 +1472,11 @@ function remove(v) {
     font-size: 12px;
     color: #c0c4cc;
   }
+}
+</style>
+
+<style lang="scss">
+.review-detail-drawer .el-drawer__body {
+  overscroll-behavior: contain;
 }
 </style>

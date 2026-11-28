@@ -24,14 +24,17 @@ defineOptions({ name: "goodsScheduledUpper" });
 
 const activeStatus = ref("SCHEDULED_UPPER");
 const refreshKey = ref(0);
+const deletingId = ref("");
 
 async function deleteSchedule(row) {
+  if (!row?.id || deletingId.value === row.id) return;
   const status = activeStatus.value === "SCHEDULED_UPPER" ? "UPPER" : "DOWN";
   try {
     await ElMessageBox.confirm(`确认删除“${row.goodsName}”的定时${status === 'UPPER' ? '上架' : '下架'}计划？`, "删除定时计划", { confirmButtonText: "确定", cancelButtonText: "取消", type: "warning" });
   } catch {
     return;
   }
+  deletingId.value = row.id;
   try {
     const res = await cancelGoodsMarketSchedule(row.id, status);
     if (res.success) {
@@ -40,6 +43,8 @@ async function deleteSchedule(row) {
     }
   } catch {
     // 接口错误由统一拦截器提示。
+  } finally {
+    deletingId.value = "";
   }
 }
 </script>

@@ -1,10 +1,28 @@
 <template>
   <div class="goods-detail-page" v-loading="loading">
-    <el-drawer v-model="restockVisible" title="商品补货" size="440px" append-to-body destroy-on-close :close-on-click-modal="!restockBusy" :close-on-press-escape="!restockBusy" :show-close="!restockBusy">
-      <el-form label-width="120px">
+    <el-drawer
+      v-model="restockVisible"
+      title="商品补货"
+      size="min(440px, 100vw)"
+      append-to-body
+      destroy-on-close
+      :close-on-click-modal="!restockBusy"
+      :close-on-press-escape="!restockBusy"
+      :show-close="!restockBusy"
+      class="goods-detail-drawer"
+    >
+      <el-form label-width="120px" @submit.prevent="submitRestock">
         <el-form-item label="规格"><span>{{ restockSku?.specs }}</span></el-form-item>
         <el-form-item label="增加库存">
-          <el-input-number v-model="restockQuantity" :min="1" :max="99999999" :precision="0" :controls="false" :disabled="restockBusy" />
+          <el-input-number
+            v-model="restockQuantity"
+            name="restock-quantity"
+            :min="1"
+            :max="99999999"
+            :precision="0"
+            :controls="false"
+            :disabled="restockBusy"
+          />
         </el-form-item>
         <el-form-item><span class="muted">缺货商品补货成功后，将提醒已登记用户。</span></el-form-item>
       </el-form>
@@ -13,18 +31,33 @@
         <el-button type="primary" :loading="restockBusy" @click="submitRestock">确认补货</el-button>
       </template>
     </el-drawer>
-    <el-dialog v-model="goodsPictureVisible" title="预览图片" width="720px">
-      <img v-if="goodsPictureVisible" :src="previewGoodsPicture" class="preview-image" alt="" />
+    <el-dialog
+      v-model="goodsPictureVisible"
+      title="预览图片"
+      width="min(720px, 95vw)"
+      append-to-body
+      class="goods-detail-dialog"
+    >
+      <img
+        v-if="goodsPictureVisible"
+        :src="previewGoodsPicture"
+        class="preview-image"
+        :alt="`${goods.goodsName || '商品'}大图预览`"
+      />
     </el-dialog>
 
     <el-dialog
       v-model="auditModalVisible"
       title="商品审核"
-      width="500px"
+      width="min(500px, 92vw)"
+      append-to-body
       :close-on-click-modal="false"
+      :close-on-press-escape="!auditSubmitLoading"
+      :show-close="!auditSubmitLoading"
+      class="goods-detail-dialog"
       destroy-on-close
     >
-      <el-form ref="auditForm" :model="goodsAuditForm" label-width="100px">
+      <el-form ref="auditForm" :model="goodsAuditForm" label-width="100px" @submit.prevent="submitAudit">
         <el-form-item label="审核结果" prop="auth_flag">
           <el-radio-group v-model="goodsAuditForm.auth_flag">
             <el-radio :value="1">审核通过</el-radio>
@@ -33,7 +66,7 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="auditModalVisible = false">取消</el-button>
+        <el-button :disabled="auditSubmitLoading" @click="auditModalVisible = false">取消</el-button>
         <el-button type="primary" :loading="auditSubmitLoading" @click="submitAudit">提交审核</el-button>
       </template>
     </el-dialog>
@@ -41,7 +74,7 @@
     <el-drawer
       v-model="slotCapacityVisible"
       title="时段可约数量"
-      size="440px"
+      size="min(440px, 100vw)"
       direction="rtl"
       append-to-body
       destroy-on-close
@@ -72,7 +105,15 @@
     </el-drawer>
 
     <div v-if="goods.id" class="goods-detail-summary">
-      <img v-if="goods.thumbnail" :src="goods.thumbnail" class="goods-detail-summary-thumb" alt="" />
+      <img
+        v-if="goods.thumbnail"
+        :src="goods.thumbnail"
+        width="88"
+        height="88"
+        fetchpriority="high"
+        class="goods-detail-summary-thumb"
+        :alt="goods.goodsName || '商品缩略图'"
+      />
       <div class="goods-detail-summary-main">
         <h2 class="goods-detail-summary-title">{{ goods.goodsName }}</h2>
         <div class="goods-detail-summary-meta">
@@ -100,6 +141,7 @@
         type="button"
         class="goods-section-nav-item"
         :class="{ active: activeTab === tab.name }"
+        :aria-current="activeTab === tab.name ? 'location' : undefined"
         @click="jumpToTab(tab.name)"
       >
         <span class="goods-section-nav-index">{{ index + 1 }}</span>
@@ -171,22 +213,24 @@
         <div class="goods-section-bd">
           <el-form-item label="商品主图">
             <div v-if="goods.goodsGalleryList && goods.goodsGalleryList.length" class="gallery-list">
-              <div
+              <button
                 v-for="(item, index) in goods.goodsGalleryList"
                 :key="index"
+                type="button"
                 class="demo-upload-list"
+                :aria-label="`预览商品主图 ${index + 1}`"
                 @click="handleViewGoodsPicture(item)"
               >
-                <img :src="item" alt="" />
-                <div class="demo-upload-list-cover">
+                <img :src="item" width="88" height="88" loading="lazy" :alt="`${goods.goodsName || '商品'}主图 ${index + 1}`" />
+                <div class="demo-upload-list-cover" aria-hidden="true">
                   <el-icon class="preview-icon"><View /></el-icon>
                 </div>
-              </div>
+              </button>
             </div>
             <span v-else class="detail-value muted">暂无主图</span>
           </el-form-item>
           <el-form-item label="主图视频">
-            <video v-if="goods.goodsVideo" controls class="goods-video-player" :src="goods.goodsVideo" />
+            <video v-if="goods.goodsVideo" controls preload="metadata" class="goods-video-player" :src="goods.goodsVideo" />
             <span v-else class="detail-value muted">暂无视频</span>
           </el-form-item>
           <div class="goods-submodule">
@@ -309,14 +353,23 @@
               <el-table-column label="规格图片" min-width="160">
                 <template #default="{ row }">
                   <div v-if="row && row.image && row.image.length" class="sku-image-list">
-                    <img
+                    <button
                       v-for="(item, index) in row.image"
                       :key="index"
-                      :src="item"
-                      class="sku-image"
-                      alt=""
+                      type="button"
+                      class="sku-image-btn"
+                      :aria-label="`预览规格图片 ${index + 1}`"
                       @click="handleViewGoodsPicture(item)"
-                    />
+                    >
+                      <img
+                        :src="item"
+                        width="48"
+                        height="48"
+                        loading="lazy"
+                        class="sku-image"
+                        :alt="`${row.specs || '规格'}图片 ${index + 1}`"
+                      />
+                    </button>
                   </div>
                   <span v-else class="muted">—</span>
                 </template>
@@ -562,7 +615,10 @@ function jumpToTab(name) {
   activeTab.value = name;
   nextTick(() => {
     const el = document.getElementById(`goods-section-${name}`);
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    el?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
   });
 }
 function loadBrandList() {
@@ -740,6 +796,7 @@ function submitAudit() {
   font-size: 18px;
   font-weight: 600;
   line-height: 1.4;
+  text-wrap: balance;
 }
 
 .goods-detail-summary-meta {
@@ -760,6 +817,7 @@ function submitAudit() {
   z-index: 20;
   display: flex;
   align-items: center;
+  overflow-x: auto;
   height: 56px;
   margin: 0 0 12px;
   padding: 0 12px;
@@ -772,6 +830,7 @@ function submitAudit() {
   position: relative;
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   height: 56px;
   padding: 0 18px;
   border: none;
@@ -779,6 +838,12 @@ function submitAudit() {
   color: #555;
   font-size: 14px;
   cursor: pointer;
+}
+
+.goods-section-nav-item:focus-visible {
+  outline: 2px solid var(--el-color-primary, #409eff);
+  outline-offset: -4px;
+  border-radius: 4px;
 }
 
 .goods-section-nav-index {
@@ -852,6 +917,11 @@ function submitAudit() {
   flex-shrink: 0;
 }
 
+.goods-section-hd-text {
+  min-width: 0;
+  flex: 1;
+}
+
 .goods-section-hd-text h3 {
   margin: 0;
   color: #252931;
@@ -922,13 +992,21 @@ function submitAudit() {
   position: relative;
   width: 88px;
   height: 88px;
+  padding: 0;
+  background: transparent;
   overflow: hidden;
   border: 1px solid #ebeef5;
   border-radius: 6px;
   cursor: pointer;
 }
 
+.demo-upload-list:focus-visible {
+  outline: 2px solid var(--el-color-primary, #409eff);
+  outline-offset: 2px;
+}
+
 .demo-upload-list img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -943,7 +1021,8 @@ function submitAudit() {
   background: rgba(0, 0, 0, 0.45);
 }
 
-.demo-upload-list:hover .demo-upload-list-cover {
+.demo-upload-list:hover .demo-upload-list-cover,
+.demo-upload-list:focus-visible .demo-upload-list-cover {
   display: flex;
 }
 
@@ -982,17 +1061,36 @@ function submitAudit() {
   gap: 6px;
 }
 
+.sku-image-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 0;
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: 2px;
+  }
+}
+
 .sku-image {
+  display: block;
   width: 48px;
   height: 48px;
   object-fit: cover;
   border-radius: 4px;
-  cursor: pointer;
 }
 
 </style>
 
 <style lang="scss">
+.goods-detail-drawer .el-drawer__body,
+.goods-detail-dialog .el-dialog__body {
+  overscroll-behavior: contain;
+}
+
 /* append-to-body 抽屉需非 scoped，与平台 detail 抽屉一致 */
 .slot-capacity-drawer {
   .el-drawer__header {
@@ -1011,6 +1109,7 @@ function submitAudit() {
     padding: 20px 24px 24px;
     overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior: contain;
     background: #fff;
   }
 }
@@ -1039,6 +1138,10 @@ function submitAudit() {
   &:hover {
     border-color: var(--el-color-primary-light-5);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

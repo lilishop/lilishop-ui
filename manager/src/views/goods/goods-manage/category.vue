@@ -5,7 +5,7 @@
         <el-button type="primary" @click="addParent">添加一级分类</el-button>
         <el-button @click="toggleExpandAll">{{ isExpandedAll ? "折叠全部" : "展开全部" }}</el-button>
         <template #right>
-          <span class="mgmt-total-count">
+          <span class="mgmt-total-count" aria-live="polite">
             共 <span class="mgmt-total-num">{{ tableData.length }}</span> 个一级分类
           </span>
         </template>
@@ -36,6 +36,7 @@
               v-model="row.deleteFlag"
               :active-value="false"
               :inactive-value="true"
+              :aria-label="`切换分类 ${row.name || row.id} 状态`"
               inline-prompt
               active-text="开启"
               inactive-text="关闭"
@@ -61,10 +62,10 @@
             <div v-if="row" class="mgmt-row-actions">
               <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
               <template v-if="row.level != 2">
-                <span class="mgmt-op-split">|</span>
+                <span class="mgmt-op-split" aria-hidden="true">|</span>
                 <el-button link type="primary" class="mgmt-action-link" @click="addChildren(row)">添加子分类</el-button>
               </template>
-              <span class="mgmt-op-split">|</span>
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
               <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
             </div>
           </template>
@@ -75,32 +76,50 @@
         v-model="modalVisible"
         :title="modalTitle"
         direction="rtl"
-        size="480px"
+        size="min(480px, 92vw)"
         append-to-body
         destroy-on-close
         :close-on-click-modal="false"
-        class="mgmt-form-drawer"
+        :close-on-press-escape="!submitLoading"
+        :show-close="!submitLoading"
+        :before-close="handleFormDrawerBeforeClose"
+        class="mgmt-form-drawer category-form-drawer"
       >
-        <el-form ref="formRef" :model="formAdd" label-width="110px" :rules="formValidate">
+        <el-form
+          ref="formRef"
+          :model="formAdd"
+          label-width="110px"
+          :rules="formValidate"
+          scroll-to-error
+          @submit.prevent="Submit"
+        >
           <el-form-item v-if="showParent" label="上级分类" prop="parentId">
             <span class="mgmt-cell-primary">{{ parentTitle }}</span>
-            <el-input v-model="formAdd.parentId" style="display: none" />
-          </el-form-item>
-          <el-form-item label="层级" prop="level" style="display: none">
-            <el-input v-model="formAdd.level" />
           </el-form-item>
           <el-form-item label="分类名称" prop="name">
-            <el-input v-model="formAdd.name" placeholder="请输入分类名称" clearable />
+            <el-input
+              v-model="formAdd.name"
+              name="category-name"
+              autocomplete="off"
+              placeholder="请输入分类名称"
+              clearable
+            />
           </el-form-item>
           <el-form-item v-if="formAdd.level !== 1" label="分类图标" prop="image">
             <upload-pic-input v-model="formAdd.image" style="width: 100%" />
           </el-form-item>
           <el-form-item label="排序值" prop="sortOrder">
-            <el-input-number v-model="formAdd.sortOrder" style="width: 200px" />
+            <el-input-number v-model="formAdd.sortOrder" name="category-sort-order" style="width: 200px" />
           </el-form-item>
           <el-form-item prop="commissionRate" class="commission-rate-item">
             <template #label>佣金比例(%)</template>
-            <el-input-number v-model="formAdd.commissionRate" :min="0" :max="100" style="width: 200px" />
+            <el-input-number
+              v-model="formAdd.commissionRate"
+              name="category-commission-rate"
+              :min="0"
+              :max="100"
+              style="width: 200px"
+            />
           </el-form-item>
           <el-form-item label="是否启用" prop="deleteFlag">
             <el-switch
@@ -115,7 +134,7 @@
         </el-form>
         <template #footer>
           <div class="mgmt-drawer-footer">
-            <el-button @click="modalVisible = false">取消</el-button>
+            <el-button :disabled="submitLoading" @click="requestCloseFormDrawer">取消</el-button>
             <el-button type="primary" :loading="submitLoading" @click="Submit">提交</el-button>
           </div>
         </template>
@@ -124,17 +143,29 @@
       <el-dialog
         v-model="modalBrandVisible"
         :title="modalBrandTitle"
-        width="500px"
+        width="min(500px, 92vw)"
         append-to-body
         :close-on-click-modal="false"
+        :close-on-press-escape="!submitLoading"
+        :show-close="!submitLoading"
+        class="category-brand-dialog"
       >
-        <el-form ref="brandFormRef" :model="brandForm" label-width="100px">
-          <el-select v-model="brandForm.categoryBrands" filterable multiple style="width: 100%">
-            <el-option v-for="item in brandWay" :key="item.id" :label="item.name" :value="item.id" />
-          </el-select>
+        <el-form ref="brandFormRef" :model="brandForm" label-width="90px" @submit.prevent="saveCategoryBrand">
+          <el-form-item label="关联品牌">
+            <el-select
+              v-model="brandForm.categoryBrands"
+              aria-label="选择关联品牌"
+              placeholder="请选择关联品牌"
+              filterable
+              multiple
+              style="width: 100%"
+            >
+              <el-option v-for="item in brandWay" :key="item.id" :label="item.name" :value="item.id" />
+            </el-select>
+          </el-form-item>
         </el-form>
         <template #footer>
-          <el-button @click="modalBrandVisible = false">取消</el-button>
+          <el-button :disabled="submitLoading" @click="modalBrandVisible = false">取消</el-button>
           <el-button type="primary" :loading="submitLoading" @click="saveCategoryBrand">提交</el-button>
         </template>
       </el-dialog>
@@ -197,6 +228,38 @@ const tableKey = ref(0);
 
 const formRef = ref(null);
 const brandFormRef = ref(null);
+const formInitialSnapshot = ref("");
+
+function getCategoryFormSnapshot() {
+  return JSON.stringify({
+    name: formAdd.name || "",
+    image: formAdd.image || "",
+    sortOrder: formAdd.sortOrder ?? 0,
+    deleteFlag: !!formAdd.deleteFlag,
+    commissionRate: formAdd.commissionRate ?? 0,
+  });
+}
+
+function handleFormDrawerBeforeClose(done) {
+  if (submitLoading.value) return;
+  if (!formInitialSnapshot.value || getCategoryFormSnapshot() === formInitialSnapshot.value) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前分类表单有未保存的内容，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+
+function requestCloseFormDrawer() {
+  handleFormDrawerBeforeClose(() => {
+    modalVisible.value = false;
+  });
+}
 
 function toggleExpandAll() {
   isExpandedAll.value = !isExpandedAll.value;
@@ -220,23 +283,31 @@ function onStatusSwitchChange(row, nextDeleteFlag) {
   const previousDeleteFlag = !nextDeleteFlag;
   const isClosing = nextDeleteFlag === true;
   ElMessageBox.confirm(
-    `您是否要${isClosing ? "关闭" : "开启"}当前分类 ${row.name} 及其子分类?`,
+    `您是否要${isClosing ? "关闭" : "开启"}当前分类 ${row.name} 及其子分类？`,
     isClosing ? "确认关闭" : "确认开启",
     { type: "warning", confirmButtonText: "是", cancelButtonText: "否" }
-  ).then(() => {
-    row._statusLoading = true;
-    return disableCategory(row.id, { enableOperations: isClosing ? true : 0 }).then((res) => {
-      row._statusLoading = false;
-      if (res && res.success) {
-        ElMessage.success("操作成功");
-        getAllList();
-        return;
-      }
+  )
+    .then(() => {
+      row._statusLoading = true;
+      return disableCategory(row.id, { enableOperations: isClosing ? true : 0 })
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("操作成功");
+            getAllList();
+            return;
+          }
+          row.deleteFlag = previousDeleteFlag;
+        })
+        .catch(() => {
+          row.deleteFlag = previousDeleteFlag;
+        })
+        .finally(() => {
+          row._statusLoading = false;
+        });
+    })
+    .catch(() => {
       row.deleteFlag = previousDeleteFlag;
     });
-  }).catch(() => {
-    row.deleteFlag = previousDeleteFlag;
-  });
 }
 
 function init() {
@@ -260,24 +331,34 @@ function brandOperation(v) {
 }
 
 function saveCategoryBrand() {
-  apiSaveCategoryBrand(categoryId.value, brandForm).then((res) => {
-    submitLoading.value = false;
-    if (res.success) {
-      ElMessage.success("操作成功");
-      modalBrandVisible.value = false;
-    }
-  });
+  if (submitLoading.value) return;
+  submitLoading.value = true;
+  apiSaveCategoryBrand(categoryId.value, brandForm)
+    .then((res) => {
+      if (res && res.success) {
+        ElMessage.success("操作成功");
+        modalBrandVisible.value = false;
+      }
+    })
+    .finally(() => {
+      submitLoading.value = false;
+    });
 }
 
 function addChildren(v) {
   modalType.value = 0;
   modalTitle.value = "添加子分类";
   parentTitle.value = v.name;
-  formAdd.level = Number(v.level) + 1;
-  formAdd.commissionRate = v.commissionRate;
-  showParent.value = true;
   delete formAdd.id;
+  formAdd.name = "";
+  formAdd.image = "";
+  formAdd.sortOrder = 0;
+  formAdd.deleteFlag = false;
+  formAdd.level = Number(v.level) + 1;
+  formAdd.commissionRate = v.commissionRate ?? 0;
   formAdd.parentId = v.id;
+  showParent.value = true;
+  formInitialSnapshot.value = getCategoryFormSnapshot();
   modalVisible.value = true;
 }
 
@@ -293,6 +374,7 @@ function edit(v) {
   formAdd.deleteFlag = v.deleteFlag;
   formAdd.image = v.image;
   showParent.value = false;
+  formInitialSnapshot.value = getCategoryFormSnapshot();
   modalVisible.value = true;
 }
 
@@ -303,12 +385,19 @@ function addParent() {
   showParent.value = true;
   formRef.value?.resetFields();
   delete formAdd.id;
+  formAdd.name = "";
+  formAdd.image = "";
+  formAdd.sortOrder = 0;
+  formAdd.commissionRate = 0;
+  formAdd.deleteFlag = false;
   formAdd.parentId = 0;
   formAdd.level = 0;
+  formInitialSnapshot.value = getCategoryFormSnapshot();
   modalVisible.value = true;
 }
 
 function Submit() {
+  if (submitLoading.value) return;
   formRef.value.validate((valid) => {
     if (!valid) return;
     submitLoading.value = true;
@@ -322,6 +411,7 @@ function Submit() {
       .then((res) => {
         if (res.success) {
           ElMessage.success(modalType.value === 0 ? "添加成功" : "修改成功");
+          formInitialSnapshot.value = getCategoryFormSnapshot();
           getAllList();
           modalVisible.value = false;
           formRef.value?.resetFields();
@@ -411,5 +501,12 @@ onMounted(() => {
 }
 .commission-rate-item :deep(.el-form-item__label) {
   white-space: nowrap;
+}
+</style>
+
+<style lang="scss">
+.category-form-drawer .el-drawer__body,
+.category-brand-dialog .el-dialog__body {
+  overscroll-behavior: contain;
 }
 </style>

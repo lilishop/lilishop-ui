@@ -2,9 +2,9 @@
   <div class="search parameter-edit-page">
     <el-card shadow="never">
       <div class="page-header">
-        <div class="page-header-title">
+        <h2 class="page-header-title">
           {{ modalType === 1 ? "编辑商品参数" : "添加商品参数" }}
-        </div>
+        </h2>
         <el-button @click="back">返回列表</el-button>
       </div>
 
@@ -14,15 +14,19 @@
         label-width="100px"
         :rules="formValidate"
         class="parameter-form"
+        scroll-to-error
+        @submit.prevent="handleSubmit"
       >
         <el-form-item label="参数名称" prop="paramName">
           <el-input
             v-model="form.paramName"
+            name="param-edit-name"
+            autocomplete="off"
             maxlength="5"
             show-word-limit
             placeholder="请输入参数名称（最多5字）"
             clearable
-            style="width: 520px"
+            style="width: 100%; max-width: 520px"
           />
         </el-form-item>
         <el-form-item label="是否必填" prop="required">
@@ -47,12 +51,15 @@
         </el-form-item>
         <el-form-item label="参数值" prop="options">
           <div class="options-editor">
-            <el-table :data="form.options" border size="small" style="width: 520px">
-              <el-table-column label="参数值" min-width="420">
+            <el-table :data="form.options" border size="small" style="width: 100%">
+              <el-table-column label="参数值" min-width="260">
                 <template #default="{ row, $index }">
                   <el-input
                     v-if="row"
                     v-model="form.options[$index].value"
+                    :name="`param-option-${$index}`"
+                    autocomplete="off"
+                    :aria-label="`参数值第 ${$index + 1} 项`"
                     placeholder="请输入参数值"
                     clearable
                     @blur="touchOptionsValidate"
@@ -79,6 +86,7 @@
               <span
                 class="options-length-tip mgmt-tabular"
                 :class="{ 'is-over': optionsJoinedLength > 255 }"
+                aria-live="polite"
               >
                 有效值 {{ normalizedOptionsList.length }} 个 · 合并长度 {{ optionsJoinedLength }} / 255
               </span>
@@ -89,7 +97,7 @@
           <div class="category-picker-field">
             <div class="category-picker-trigger">
               <el-button @click="openCategoryModal">选择分类</el-button>
-              <span class="field-hint">
+              <span class="field-hint" aria-live="polite">
                 已选择 <strong class="mgmt-total-num">{{ (form.categoryIds || []).length }}</strong> 个分类
               </span>
             </div>
@@ -125,7 +133,7 @@
       v-model="categoryModalVisible"
       :title="categoryModalTitle"
       direction="rtl"
-      size="520px"
+      size="min(520px, 92vw)"
       append-to-body
       :close-on-click-modal="false"
       destroy-on-close
@@ -135,12 +143,15 @@
         <div class="category-toolbar">
           <el-input
             v-model="categoryKeyword"
+            name="param-category-keyword"
+            autocomplete="off"
+            aria-label="搜索分类名称"
             placeholder="搜索分类名称"
             clearable
             :prefix-icon="Search"
           />
           <div class="category-meta-bar">
-            <span class="mgmt-total-count">
+            <span class="mgmt-total-count" aria-live="polite">
               已选 <span class="mgmt-total-num">{{ draftCategoryIds.length }}</span> 个分类
             </span>
             <div class="category-quick-actions">
@@ -189,8 +200,8 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from "vue";
+import { useRoute, useRouter, onBeforeRouteLeave } from "vue-router";
 import {
   getCategoryTree,
   getGoodsParamsDetail,
@@ -198,7 +209,7 @@ import {
   updateGoodsParams,
 } from "@/api/goods";
 import { regular } from "@/utils";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 
 defineOptions({ name: "parameterEdit" });
@@ -321,6 +332,7 @@ const formRef = ref(null);
 const categoryTree = ref(null);
 
 const submitLoading = ref(false);
+const savedSnapshot = ref("");
 const modalType = ref(0);
 const categoryModalVisible = ref(false);
 const categoryModalTitle = ref("关联分类");
@@ -409,6 +421,28 @@ watch(
   }
 );
 
+function isFormDirty() {
+  return Boolean(savedSnapshot.value && JSON.stringify(form.value) !== savedSnapshot.value);
+}
+function handleBeforeUnload(event) {
+  if (!isFormDirty()) return;
+  event.preventDefault();
+  event.returnValue = "";
+}
+onBeforeRouteLeave((to, from, next) => {
+  if (!isFormDirty()) {
+    next();
+    return;
+  }
+  ElMessageBox.confirm("当前参数配置有未保存的修改，确定离开吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定离开",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => next())
+    .catch(() => next(false));
+});
+
 function back() {
   router.push({ name: "goods-parameter" });
 }
@@ -491,6 +525,7 @@ async function loadDetail(parameterId) {
   const dto = res.result;
   form.value = buildFormState(dto, parameterId);
   selectedCategoryIds.value = [...form.value.categoryIds];
+  savedSnapshot.value = JSON.stringify(form.value);
 }
 async function openCategoryModal() {
   categoryKeyword.value = "";
@@ -550,9 +585,11 @@ function initForm() {
       form.value.options = [{ value: "" }];
     }
     syncCategoryIds([]);
+    savedSnapshot.value = JSON.stringify(form.value);
   }
 }
 function handleSubmit() {
+  if (submitLoading.value) return;
   formRef.value.validate((valid) => {
     if (!valid) return;
     submitLoading.value = true;
@@ -571,6 +608,7 @@ function handleSubmit() {
       insertGoodsParams(buildSpringFormPayload(payload))
         .then((res) => {
           if (!(res && res.success)) return;
+          savedSnapshot.value = JSON.stringify(form.value);
           ElMessage.success("操作成功");
           back();
         })
@@ -581,6 +619,7 @@ function handleSubmit() {
       updateGoodsParams(buildSpringFormPayload(payload))
         .then((res) => {
           if (!(res && res.success)) return;
+          savedSnapshot.value = JSON.stringify(form.value);
           ElMessage.success("操作成功");
           back();
         })
@@ -592,6 +631,7 @@ function handleSubmit() {
 }
 
 onMounted(() => {
+  window.addEventListener("beforeunload", handleBeforeUnload);
   getCategoryTree().then((res) => {
     if (res && res.success) {
       categoryTreeSource.value = res.result || [];
@@ -601,6 +641,10 @@ onMounted(() => {
     }
   });
   initForm();
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("beforeunload", handleBeforeUnload);
 });
 </script>
 
@@ -615,9 +659,11 @@ onMounted(() => {
 }
 
 .page-header-title {
+  margin: 0;
   font-size: 16px;
   font-weight: 600;
   color: var(--el-text-color-primary);
+  text-wrap: balance;
 }
 
 .parameter-form {
@@ -633,7 +679,8 @@ onMounted(() => {
 .options-editor {
   display: flex;
   flex-direction: column;
-  width: 520px;
+  width: 100%;
+  max-width: 520px;
 }
 
 .options-editor__footer {
@@ -654,7 +701,8 @@ onMounted(() => {
 }
 
 .category-picker-field {
-  width: 520px;
+  width: 100%;
+  max-width: 520px;
 }
 
 .category-picker-trigger {
@@ -705,6 +753,7 @@ onMounted(() => {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
   padding: 10px;

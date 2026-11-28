@@ -6,6 +6,7 @@
         :model="searchForm"
         label-width="70px"
         class="search-form"
+        @submit.prevent="handleSearch"
         @keyup.enter="handleSearch"
       >
         <el-row :gutter="16">
@@ -13,6 +14,8 @@
             <el-form-item label="商品名称" prop="goodsName">
               <el-input
                 v-model="searchForm.goodsName"
+                name="vs-goods-name"
+                autocomplete="off"
                 placeholder="请输入商品名称"
                 clearable
               />
@@ -22,6 +25,9 @@
             <el-form-item label="SPU编码" prop="goodsId">
               <el-input
                 v-model="searchForm.goodsId"
+                name="vs-spu-id"
+                autocomplete="off"
+                :spellcheck="false"
                 placeholder="请输入SPU编码"
                 clearable
               />
@@ -31,6 +37,9 @@
             <el-form-item label="SKU编码" prop="sn">
               <el-input
                 v-model="searchForm.sn"
+                name="vs-sku-sn"
+                autocomplete="off"
+                :spellcheck="false"
                 placeholder="请输入SKU编码"
                 clearable
               />
@@ -40,13 +49,15 @@
             <el-form-item label="店铺名称" prop="storeName">
               <el-input
                 v-model="searchForm.storeName"
+                name="vs-store-name"
+                autocomplete="off"
                 placeholder="请输入店铺名称"
                 clearable
               />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="16" :lg="16" class="mgmt-filter-actions">
-            <el-button type="primary" @click="handleSearch">搜索</el-button>
+            <el-button type="primary" :loading="loading" @click="handleSearch">搜索</el-button>
             <el-button @click="handleReset">重置</el-button>
           </el-col>
         </el-row>
@@ -75,7 +86,7 @@
           批量设置虚拟销量
         </el-button>
         <template #right>
-          <span class="mgmt-total-count">
+          <span class="mgmt-total-count" aria-live="polite">
             <template v-if="selectedRows.length > 0">
               已选 <span class="mgmt-total-num">{{ selectedRows.length }}</span> 条 ·
             </template>
@@ -104,6 +115,8 @@
                 <el-image
                   v-if="row.thumbnail"
                   :src="row.thumbnail"
+                  :alt="row.goodsName || '商品缩略图'"
+                  lazy
                   fit="cover"
                   preview-teleported
                   :preview-src-list="[row.thumbnail]"
@@ -199,7 +212,7 @@
     <el-drawer
       v-model="editModalVisible"
       :title="modalMode === 'batch' ? '批量设置虚拟销量' : '设置虚拟销量'"
-      class="mgmt-form-drawer"
+      class="mgmt-form-drawer virtual-sales-drawer"
       direction="rtl"
       size="min(480px, 100vw)"
       append-to-body
@@ -291,7 +304,7 @@
         <div class="batch-sku-section">
           <div class="batch-sku-header">
             <span class="batch-sku-title">已选规格清单</span>
-            <span class="mgmt-total-count">
+            <span class="mgmt-total-count" aria-live="polite">
               共 <span class="mgmt-total-num">{{ selectedRows.length }}</span> 个
             </span>
           </div>
@@ -347,7 +360,7 @@ import {
   getGoodsSkuData,
   updateGoodsSkuVirtualSales,
 } from "@/api/goods";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { formatInteger } from "@/utils/formatters";
 
 const VIRTUAL_SALES_FIELDS = [
@@ -376,6 +389,7 @@ const salesTab = ref("all");
 const editForm = reactive({
   virtualSales: 0,
 });
+const initialVirtualSales = ref(0);
 const searchForm = ref({
   pageNumber: 1,
   pageSize: 20,
@@ -496,7 +510,9 @@ function openVirtualSalesModal(row, index) {
   modalMode.value = "single";
   currentSku.value = { ...row };
   currentIndex.value = index;
-  editForm.virtualSales = getVirtualSalesValue(row);
+  const initialVal = getVirtualSalesValue(row);
+  editForm.virtualSales = initialVal;
+  initialVirtualSales.value = initialVal;
   editModalVisible.value = true;
 }
 function openBatchVirtualSalesModal() {
@@ -508,15 +524,27 @@ function openBatchVirtualSalesModal() {
   currentSku.value = null;
   currentIndex.value = -1;
   editForm.virtualSales = 0;
+  initialVirtualSales.value = 0;
   editModalVisible.value = true;
 }
 function handleCancelVirtualSales() {
-  if (modalSubmitting.value) return;
-  resetVirtualSalesModal();
+  handleBeforeCloseVirtualSales(() => {
+    resetVirtualSalesModal();
+  });
 }
 function handleBeforeCloseVirtualSales(done) {
   if (modalSubmitting.value) return;
-  done();
+  if (Number(editForm.virtualSales) === Number(initialVirtualSales.value)) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前虚拟销量尚未保存，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
 }
 function resetVirtualSalesModal() {
   editModalVisible.value = false;
@@ -765,6 +793,7 @@ onMounted(() => {
 .batch-sku-list {
   max-height: 360px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
 }
@@ -823,5 +852,11 @@ onMounted(() => {
 
 .mt_10 {
   margin-top: 10px;
+}
+</style>
+
+<style lang="scss">
+.virtual-sales-drawer .el-drawer__body {
+  overscroll-behavior: contain;
 }
 </style>

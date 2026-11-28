@@ -6,6 +6,7 @@
         :model="searchForm"
         label-width="70px"
         class="search-form"
+        @submit.prevent="handleSearch"
         @keyup.enter="handleSearch"
       >
         <el-row :gutter="16">
@@ -13,6 +14,8 @@
             <el-form-item label="商品名称" prop="goodsName">
               <el-input
                 v-model="searchForm.goodsName"
+                name="goods-search-name"
+                autocomplete="off"
                 placeholder="请输入商品名称"
                 clearable
               />
@@ -22,6 +25,9 @@
             <el-form-item label="SPU编码" prop="id">
               <el-input
                 v-model="searchForm.id"
+                name="goods-search-spu"
+                autocomplete="off"
+                :spellcheck="false"
                 placeholder="请输入SPU编码"
                 clearable
               />
@@ -31,6 +37,8 @@
             <el-form-item label="店铺名称" prop="storeName">
               <el-input
                 v-model="searchForm.storeName"
+                name="goods-search-store"
+                autocomplete="off"
                 placeholder="请输入店铺名称"
                 clearable
               />
@@ -71,7 +79,7 @@
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="8" :lg="8" class="mgmt-filter-actions">
-            <el-button type="primary" @click="handleSearch">搜索</el-button>
+            <el-button type="primary" :loading="loading" @click="handleSearch">搜索</el-button>
             <el-button @click="handleReset">重置</el-button>
           </el-col>
         </el-row>
@@ -123,7 +131,7 @@
           批量审核
         </el-button>
         <template #right>
-          <span class="mgmt-total-count">
+          <span class="mgmt-total-count" aria-live="polite">
             <template v-if="selectedRows.length > 0">
               已选 <span class="mgmt-total-num">{{ selectedRows.length }}</span> 件 ·
             </template>
@@ -132,7 +140,7 @@
         </template>
       </list-action-bar>
       <div v-else-if="scheduledOnly" class="scheduled-summary-bar">
-        <span class="mgmt-total-count">
+        <span class="mgmt-total-count" aria-live="polite">
           共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 件定时商品
         </span>
       </div>
@@ -157,6 +165,8 @@
                 <el-image
                   v-if="row.original"
                   :src="row.original"
+                  :alt="row.goodsName || '商品缩略图'"
+                  lazy
                   fit="cover"
                   preview-teleported
                   :preview-src-list="[row.original]"
@@ -169,7 +179,9 @@
                 <div v-else class="thumb-slot">无图</div>
               </div>
               <div class="goods-meta">
-                <a class="goods-name-link" @click="linkTo(row.id, row.skuId)">{{ row.goodsName || "—" }}</a>
+                <button type="button" class="goods-name-link" @click="linkTo(row.id, row.skuId)">
+                  {{ row.goodsName || "—" }}
+                </button>
                 <div class="mgmt-cell-secondary mgmt-tabular goods-spu" :title="`SPU：${row.id}`">
                   SPU：{{ row.id }}
                 </div>
@@ -260,18 +272,24 @@
             <div class="mgmt-row-actions">
               <template v-if="row.authFlag === 'TOBEAUDITED'">
                 <el-button link type="primary" class="mgmt-action-link" @click="openAuditModal(row)">审核</el-button>
-                <span class="mgmt-op-split">|</span>
-                <el-button link type="primary" class="mgmt-action-link" @click="showDetail(row)">查看</el-button>
+                <span class="mgmt-op-split" aria-hidden="true">|</span>
+                <router-link v-slot="{ href }" :to="{ name: 'goods-detail', query: { id: row.id } }" custom>
+                  <a :href="href" class="goods-detail-link" @click="handleDetailClick($event, row)">查看</a>
+                </router-link>
               </template>
               <template v-else-if="row.marketEnable === 'DOWN'">
                 <el-button link type="primary" class="mgmt-action-link" @click="upper(row)">上架</el-button>
-                <span class="mgmt-op-split">|</span>
-                <el-button link type="primary" class="mgmt-action-link" @click="showDetail(row)">查看</el-button>
+                <span class="mgmt-op-split" aria-hidden="true">|</span>
+                <router-link v-slot="{ href }" :to="{ name: 'goods-detail', query: { id: row.id } }" custom>
+                  <a :href="href" class="goods-detail-link" @click="handleDetailClick($event, row)">查看</a>
+                </router-link>
               </template>
               <template v-else>
                 <el-button link type="warning" class="mgmt-action-link" @click="edit(row)">下架</el-button>
-                <span class="mgmt-op-split">|</span>
-                <el-button link type="primary" class="mgmt-action-link" @click="showDetail(row)">查看</el-button>
+                <span class="mgmt-op-split" aria-hidden="true">|</span>
+                <router-link v-slot="{ href }" :to="{ name: 'goods-detail', query: { id: row.id } }" custom>
+                  <a :href="href" class="goods-detail-link" @click="handleDetailClick($event, row)">查看</a>
+                </router-link>
               </template>
             </div>
           </template>
@@ -292,14 +310,30 @@
       </div>
     </el-card>
 
-    <el-dialog v-model="modalVisible" title="下架操作" width="500px" append-to-body :close-on-click-modal="false">
-      <el-form ref="underFormRef" :model="underForm" label-width="100px">
+    <el-dialog
+      v-model="modalVisible"
+      title="下架操作"
+      width="min(500px, 92vw)"
+      append-to-body
+      :close-on-click-modal="false"
+      :close-on-press-escape="!submitLoading"
+      :show-close="!submitLoading"
+      :before-close="handleUnderDialogBeforeClose"
+      class="goods-action-dialog"
+    >
+      <el-form ref="underFormRef" :model="underForm" label-width="100px" @submit.prevent="lower">
         <el-form-item label="下架原因" prop="reason">
-          <el-input v-model="underForm.reason" placeholder="请输入下架原因" clearable />
+          <el-input
+            v-model="underForm.reason"
+            name="goods-under-reason"
+            autocomplete="off"
+            placeholder="请输入下架原因"
+            clearable
+          />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="modalVisible = false">取消</el-button>
+        <el-button :disabled="submitLoading" @click="requestCloseUnderDialog">取消</el-button>
         <el-button type="primary" :loading="submitLoading" @click="lower">提交</el-button>
       </template>
     </el-dialog>
@@ -307,12 +341,15 @@
     <el-dialog
       v-model="auditModalVisible"
       title="商品审核"
-      width="500px"
+      width="min(500px, 92vw)"
       append-to-body
       :close-on-click-modal="false"
+      :close-on-press-escape="!auditSubmitLoading"
+      :show-close="!auditSubmitLoading"
+      class="goods-action-dialog"
       destroy-on-close
     >
-      <el-form ref="auditForm" :model="goodsAuditForm" label-width="100px">
+      <el-form ref="auditForm" :model="goodsAuditForm" label-width="100px" @submit.prevent="submitAudit">
         <el-form-item label="审核结果" prop="auth_flag">
           <el-radio-group v-model="goodsAuditForm.auth_flag">
             <el-radio :value="1">审核通过</el-radio>
@@ -321,7 +358,7 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="auditModalVisible = false">取消</el-button>
+        <el-button :disabled="auditSubmitLoading" @click="auditModalVisible = false">取消</el-button>
         <el-button type="primary" :loading="auditSubmitLoading" @click="submitAudit">提交审核</el-button>
       </template>
     </el-dialog>
@@ -329,12 +366,16 @@
     <el-dialog
       v-model="batchAuditModalVisible"
       title="批量商品审核"
-      width="500px"
+      width="min(500px, 92vw)"
       append-to-body
       :close-on-click-modal="false"
+      :close-on-press-escape="!batchAuditSubmitLoading"
+      :show-close="!batchAuditSubmitLoading"
+      :before-close="handleBatchAuditDialogBeforeClose"
+      class="goods-action-dialog"
       destroy-on-close
     >
-      <el-form ref="batchAuditFormRef" :model="batchAuditForm" label-width="100px">
+      <el-form ref="batchAuditFormRef" :model="batchAuditForm" label-width="100px" @submit.prevent="submitBatchAudit">
         <el-form-item label="审核结果" prop="auth_flag">
           <el-radio-group v-model="batchAuditForm.auth_flag">
             <el-radio :value="1">审核通过</el-radio>
@@ -342,24 +383,47 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item v-show="batchAuditForm.auth_flag === 2" label="审核备注" prop="reason">
-          <el-input v-model="batchAuditForm.reason" type="textarea" :rows="3" placeholder="请输入拒绝原因" />
+          <el-input
+            v-model="batchAuditForm.reason"
+            name="goods-batch-audit-reason"
+            autocomplete="off"
+            type="textarea"
+            :rows="3"
+            placeholder="请输入拒绝原因"
+          />
         </el-form-item>
         <el-form-item label="选中商品">
-          <div style="max-height: 200px; overflow-y: auto">
+          <div class="selected-goods-tags">
             <el-tag v-for="item in selectedRows" :key="item.id" style="margin: 2px">{{ item.goodsName }}</el-tag>
           </div>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="batchAuditModalVisible = false">取消</el-button>
+        <el-button :disabled="batchAuditSubmitLoading" @click="requestCloseBatchAuditDialog">取消</el-button>
         <el-button type="primary" :loading="batchAuditSubmitLoading" @click="submitBatchAudit">提交审核</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="goodsGroupFlag" title="批量设置商品分组" width="420px" append-to-body :close-on-click-modal="false">
-      <el-form ref="goodsGroupFormRef" :model="goodsGroupForm" :rules="goodsGroupRule" label-width="90px">
+    <el-dialog
+      v-model="goodsGroupFlag"
+      title="批量设置商品分组"
+      width="min(420px, 92vw)"
+      append-to-body
+      :close-on-click-modal="false"
+      :close-on-press-escape="!goodsGroupLoading"
+      :show-close="!goodsGroupLoading"
+      class="goods-action-dialog"
+    >
+      <el-form
+        ref="goodsGroupFormRef"
+        :model="goodsGroupForm"
+        :rules="goodsGroupRule"
+        label-width="90px"
+        scroll-to-error
+        @submit.prevent="submitSetGoodsGroup"
+      >
         <el-form-item label="商品分组" prop="groupId">
-          <el-select v-model="goodsGroupForm.groupId" placeholder="请选择商品分组" clearable filterable style="width: 240px">
+          <el-select v-model="goodsGroupForm.groupId" placeholder="请选择商品分组" clearable filterable style="width: 100%">
             <el-option
               v-for="item in goodsGroupList"
               :key="item.id"
@@ -370,7 +434,7 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="goodsGroupFlag = false">取消</el-button>
+        <el-button :disabled="goodsGroupLoading" @click="goodsGroupFlag = false">取消</el-button>
         <el-button type="primary" :loading="goodsGroupLoading" @click="submitSetGoodsGroup">确定</el-button>
       </template>
     </el-dialog>
@@ -581,7 +645,7 @@ function lower() {
 }
 // 上架
 function upper(v) {
-  ElMessageBox.confirm("您确认要上架 " + v.goodsName + " ?", "确认上架", { type: "warning" }).then(() => {
+  ElMessageBox.confirm(`您确认要上架“${v.goodsName}”吗？`, "确认上架", { type: "warning" }).then(() => {
     let params = {
       goodsId: v.id
     };
@@ -600,6 +664,56 @@ function showDetail(v) {
   customRouterPush({
     name: "goods-detail",
     query: { id: v.id },
+  });
+}
+
+function handleDetailClick(event, row) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  showDetail(row);
+}
+
+function handleUnderDialogBeforeClose(done) {
+  if (submitLoading.value) return;
+  if (!underForm.reason || !underForm.reason.trim()) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前已填写下架原因，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+
+function requestCloseUnderDialog() {
+  handleUnderDialogBeforeClose(() => {
+    modalVisible.value = false;
+  });
+}
+
+function handleBatchAuditDialogBeforeClose(done) {
+  if (batchAuditSubmitLoading.value) return;
+  if (!batchAuditForm.value.reason || !batchAuditForm.value.reason.trim()) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前已填写拒绝原因，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+
+function requestCloseBatchAuditDialog() {
+  handleBatchAuditDialogBeforeClose(() => {
+    batchAuditModalVisible.value = false;
   });
 }
 
@@ -893,6 +1007,12 @@ onMounted(() => {
 // 商品名称完整展示，长名称及连续字符换行后由表格自动撑开行高。
 .goods-name-link {
   display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
   color: var(--el-color-primary);
   cursor: pointer;
   white-space: normal;
@@ -904,6 +1024,35 @@ onMounted(() => {
   &:hover {
     text-decoration: underline;
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.goods-detail-link {
+  color: var(--el-color-primary, #409eff);
+  text-decoration: none;
+  font-size: 13px;
+
+  &:hover {
+    color: var(--el-color-primary-light-3, #79bbff);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.selected-goods-tags {
+  max-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .goods-spu {
@@ -928,5 +1077,11 @@ onMounted(() => {
   :deep(.el-tabs__item) {
     font-size: 14px;
   }
+}
+</style>
+
+<style lang="scss">
+.goods-action-dialog .el-dialog__body {
+  overscroll-behavior: contain;
 }
 </style>

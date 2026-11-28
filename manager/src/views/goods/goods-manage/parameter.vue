@@ -14,6 +14,8 @@
             <el-form-item label="参数名称" prop="paramName">
               <el-input
                 v-model="searchForm.paramName"
+                name="param-search-name"
+                autocomplete="off"
                 type="text"
                 placeholder="请输入参数名称"
                 clearable
@@ -22,7 +24,7 @@
           </el-col>
           <el-col :xs="24" :sm="12" :md="14" :lg="16" :xl="18">
             <el-form-item class="form-actions">
-              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button type="primary" :loading="loading" class="search-btn" @click="handleSearch">搜索</el-button>
               <el-button @click="handleReset">重置</el-button>
             </el-form-item>
           </el-col>
@@ -32,9 +34,11 @@
 
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
-        <el-button type="primary" @click="goAdd">添加参数</el-button>
+        <router-link v-slot="{ href, navigate }" :to="{ name: 'goods-parameter-edit' }" custom>
+          <a :href="href" class="el-button el-button--primary param-nav-link" @click="navigate">添加参数</a>
+        </router-link>
         <template #right>
-          <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 条参数</span>
+          <span class="mgmt-total-count" aria-live="polite">共 <strong class="mgmt-total-num">{{ total }}</strong> 条参数</span>
         </template>
       </list-action-bar>
 
@@ -86,7 +90,13 @@
         <el-table-column label="操作" width="144" align="center" fixed="right">
           <template #default="{ row }">
             <div v-if="row" class="mgmt-row-actions">
-              <el-button link type="primary" class="mgmt-action-link" @click="goEdit(row)">编辑</el-button>
+              <router-link
+                v-slot="{ href }"
+                :to="{ name: 'goods-parameter-edit', query: { id: row.id } }"
+                custom
+              >
+                <a :href="href" class="param-edit-link" @click="handleEditClick($event, row)">编辑</a>
+              </router-link>
               <span class="mgmt-op-split" aria-hidden="true">|</span>
               <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
             </div>
@@ -156,8 +166,16 @@ function goEdit(row) {
   router.push({ name: "goods-parameter-edit", query: { id: row.id } });
 }
 
+function handleEditClick(event, row) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  goEdit(row);
+}
+
 function remove(row) {
-  ElMessageBox.confirm("您确认要删除 " + (row.paramName || "") + " ?", "确认删除", { type: "warning" }).then(() => {
+  ElMessageBox.confirm(`您确认要删除“${row.paramName || ""}”吗？`, "确认删除", { type: "warning" }).then(() => {
     return deleteParams(row.id).then((res) => {
       if (res && res.success) {
         ElMessage.success("删除成功");
@@ -167,3 +185,25 @@ function remove(row) {
   }).catch(() => {});
 }
 </script>
+
+<style lang="scss" scoped>
+.param-nav-link {
+  text-decoration: none;
+}
+.param-edit-link {
+  color: var(--el-color-primary, #409eff);
+  text-decoration: none;
+  font-size: 13px;
+
+  &:hover {
+    color: var(--el-color-primary-light-3, #79bbff);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+</style>

@@ -14,6 +14,8 @@
             <el-form-item label="分组名称" prop="groupName">
               <el-input
                 v-model="searchForm.groupName"
+                name="goods-group-search-name"
+                autocomplete="off"
                 placeholder="请输入分组名称"
                 clearable
                 @clear="handleSearch"
@@ -22,7 +24,7 @@
           </el-col>
           <el-col :xs="24" :sm="12" :md="14" :lg="16" :xl="18">
             <el-form-item class="form-actions">
-              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button type="primary" :loading="loading" class="search-btn" @click="handleSearch">搜索</el-button>
               <el-button @click="handleReset">重置</el-button>
             </el-form-item>
           </el-col>
@@ -35,7 +37,7 @@
       <list-action-bar>
         <el-button type="primary" @click="openAdd">添加分组</el-button>
         <template #right>
-          <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 个分组</span>
+          <span class="mgmt-total-count" aria-live="polite">共 <strong class="mgmt-total-num">{{ total }}</strong> 个分组</span>
         </template>
       </list-action-bar>
 
@@ -122,11 +124,14 @@
       v-model="drawerVisible"
       :title="drawerMode === 'add' ? '添加商品分组' : '编辑商品分组'"
       direction="rtl"
-      size="480px"
+      size="min(480px, 100vw)"
       append-to-body
       :close-on-click-modal="false"
+      :close-on-press-escape="!submitLoading"
+      :show-close="!submitLoading"
+      :before-close="handleDrawerBeforeClose"
       destroy-on-close
-      class="mgmt-form-drawer"
+      class="mgmt-form-drawer goods-group-drawer"
     >
       <div v-loading="detailLoading">
         <el-form
@@ -134,7 +139,8 @@
           :model="formData"
           :rules="formRules"
           label-width="90px"
-          @submit.prevent
+          scroll-to-error
+          @submit.prevent="handleSubmit"
         >
           <el-form-item v-if="drawerMode === 'edit' && formData.id" label="分组ID">
             <span class="mgmt-tabular mgmt-cell-primary">{{ formData.id }}</span>
@@ -142,6 +148,8 @@
           <el-form-item label="分组名称" prop="groupName">
             <el-input
               v-model="formData.groupName"
+              name="goods-group-name"
+              autocomplete="off"
               maxlength="30"
               show-word-limit
               clearable
@@ -151,6 +159,8 @@
           <el-form-item label="分组描述" prop="description">
             <el-input
               v-model="formData.description"
+              name="goods-group-description"
+              autocomplete="off"
               type="textarea"
               :rows="4"
               maxlength="200"
@@ -162,7 +172,7 @@
       </div>
       <template #footer>
         <div class="mgmt-drawer-footer">
-          <el-button :disabled="submitLoading" @click="drawerVisible = false">取消</el-button>
+          <el-button :disabled="submitLoading" @click="requestCloseDrawer">取消</el-button>
           <el-button
             type="primary"
             :loading="submitLoading"
@@ -218,6 +228,39 @@ const formRules = reactive({
 });
 
 const formRef = ref(null);
+const initialFormSnapshot = ref("");
+
+function getGroupFormSnapshot() {
+  return JSON.stringify({
+    groupName: formData.value?.groupName || "",
+    description: formData.value?.description || "",
+  });
+}
+
+function handleDrawerBeforeClose(done) {
+  if (submitLoading.value) return;
+  if (
+    detailLoading.value ||
+    !initialFormSnapshot.value ||
+    getGroupFormSnapshot() === initialFormSnapshot.value
+  ) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前表单有未保存的内容，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+
+function requestCloseDrawer() {
+  handleDrawerBeforeClose(() => {
+    drawerVisible.value = false;
+  });
+}
 
 function handleSearch() {
   searchForm.pageNumber = 1;
@@ -264,6 +307,7 @@ function openAdd() {
   detailLoading.value = false;
   drawerMode.value = "add";
   formData.value = { id: "", groupName: "", description: "" };
+  initialFormSnapshot.value = getGroupFormSnapshot();
   drawerVisible.value = true;
   nextTick(() => {
     formRef.value?.clearValidate?.();
@@ -278,6 +322,7 @@ function openEdit(row) {
     groupName: row.groupName || "",
     description: row.description || "",
   };
+  initialFormSnapshot.value = getGroupFormSnapshot();
   drawerVisible.value = true;
   detailLoading.value = true;
   nextTick(() => {
@@ -292,6 +337,7 @@ function openEdit(row) {
           groupName: res.result.groupName || "",
           description: res.result.description || "",
         };
+        initialFormSnapshot.value = getGroupFormSnapshot();
       }
     })
     .catch(() => {
@@ -307,6 +353,7 @@ function openEdit(row) {
 }
 
 function handleSubmit() {
+  if (submitLoading.value) return;
   formRef.value?.validate((valid) => {
     if (!valid) return;
     submitLoading.value = true;
@@ -324,6 +371,7 @@ function handleSubmit() {
       .then((res) => {
         if (res && res.success) {
           ElMessage.success(isAdd ? "添加成功" : "修改成功");
+          initialFormSnapshot.value = getGroupFormSnapshot();
           drawerVisible.value = false;
           getData();
         } else if (res && res.message) {
@@ -340,7 +388,7 @@ function handleSubmit() {
 }
 
 function remove(row) {
-  ElMessageBox.confirm(`确定删除分组 "${row.groupName || "该分组"}" 吗？`, "提示", {
+  ElMessageBox.confirm(`确定删除分组“${row.groupName || "该分组"}”吗？`, "提示", {
     type: "warning",
     confirmButtonText: "确定删除",
     cancelButtonText: "取消",
@@ -366,3 +414,9 @@ onMounted(() => {
   getData();
 });
 </script>
+
+<style lang="scss">
+.goods-group-drawer .el-drawer__body {
+  overscroll-behavior: contain;
+}
+</style>

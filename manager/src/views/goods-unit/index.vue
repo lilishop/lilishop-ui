@@ -5,7 +5,7 @@
         <el-button type="primary" @click="add">添加计量单位</el-button>
         <el-button :disabled="selectCount === 0" @click="delAll">批量删除</el-button>
         <template #right>
-          <span class="mgmt-total-count">
+          <span class="mgmt-total-count" aria-live="polite">
             <template v-if="selectCount > 0">
               已选 <strong class="mgmt-total-num">{{ selectCount }}</strong> 项 ·
             </template>
@@ -38,12 +38,12 @@
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间" width="180" align="center">
           <template #default="{ row }">
-            <span class="mgmt-time-text">{{ (row && row.createTime) || "-" }}</span>
+            <span class="mgmt-time-text mgmt-tabular">{{ (row && row.createTime) || "—" }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="updateTime" label="更新时间" width="180" align="center">
           <template #default="{ row }">
-            <span class="mgmt-time-text">{{ (row && row.updateTime) || "-" }}</span>
+            <span class="mgmt-time-text mgmt-tabular">{{ (row && row.updateTime) || "—" }}</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="144" align="center" fixed="right">
@@ -74,10 +74,14 @@
     <el-dialog
       v-model="modalVisible"
       :title="modalMode === 'add' ? '添加计量单位' : '编辑计量单位'"
-      width="440px"
+      width="min(440px, 92vw)"
       append-to-body
       align-center
       :close-on-click-modal="false"
+      :close-on-press-escape="!submitLoading"
+      :show-close="!submitLoading"
+      :before-close="handleDialogBeforeClose"
+      class="goods-unit-dialog"
       destroy-on-close
     >
       <el-form
@@ -85,22 +89,24 @@
         :model="form"
         label-width="88px"
         :rules="formValidate"
+        scroll-to-error
         @submit.prevent="handleSubmit"
       >
         <el-form-item label="计量单位" prop="name">
           <el-input
             v-model="form.name"
+            name="goods-unit-name"
+            autocomplete="off"
             maxlength="5"
             show-word-limit
             placeholder="请输入计量单位（最多5字）"
             clearable
-            @keyup.enter="handleSubmit"
           />
           <div class="unit-form-tip">常用示例：件、盒、瓶、箱、套、kg，最多 5 个字符</div>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="modalVisible = false">取消</el-button>
+        <el-button :disabled="submitLoading" @click="requestCloseDialog">取消</el-button>
         <el-button type="primary" :loading="submitLoading" @click="handleSubmit">提交</el-button>
       </template>
     </el-dialog>
@@ -118,6 +124,7 @@ import {
 } from "@/api/index";
 import { regular } from "@/utils";
 import { Message, Modal } from "@/utils/message";
+import { ElMessageBox } from "element-plus";
 
 defineOptions({ name: "goods-unit" });
 
@@ -152,9 +159,31 @@ const total = ref(0);
 
 const table = ref(null);
 const formRef = ref(null);
+const initialUnitName = ref("");
 
 // 未在 data 中声明、原代码直接挂载到 this 上的字段
 let id = null;
+
+function handleDialogBeforeClose(done) {
+  if (submitLoading.value) return;
+  if (String(form.value.name || "") === initialUnitName.value) {
+    done();
+    return;
+  }
+  ElMessageBox.confirm("当前输入尚未保存，确定关闭吗？", "提示", {
+    type: "warning",
+    confirmButtonText: "确定关闭",
+    cancelButtonText: "继续编辑",
+  })
+    .then(() => done())
+    .catch(() => {});
+}
+
+function requestCloseDialog() {
+  handleDialogBeforeClose(() => {
+    modalVisible.value = false;
+  });
+}
 
 function init() {
   getDataList();
@@ -195,6 +224,7 @@ function getDataList() {
     });
 }
 function handleSubmit() {
+  if (submitLoading.value) return;
   formRef.value?.validate((valid) => {
     if (!valid) return;
     const trimmedName = String(form.value.name || "").trim();
@@ -203,7 +233,7 @@ function handleSubmit() {
     const isAdd = modalMode.value === "add";
     if (isAdd) {
       if (data.value.find((item) => item.name == trimmedName)) {
-        Message.error("请勿添加重复计量单位!");
+        Message.error("请勿添加重复计量单位！");
         submitLoading.value = false;
         return;
       }
@@ -214,6 +244,7 @@ function handleSubmit() {
       .then((res) => {
         if (res && res.success) {
           Message.success("操作成功");
+          initialUnitName.value = trimmedName;
           getDataList();
           modalVisible.value = false;
         }
@@ -227,6 +258,7 @@ function add() {
   id = null;
   modalMode.value = "add";
   form.value = { name: "" };
+  initialUnitName.value = "";
   modalVisible.value = true;
   nextTick(() => {
     formRef.value?.clearValidate?.();
@@ -236,6 +268,7 @@ function edit(v) {
   id = v.id;
   modalMode.value = "edit";
   form.value = { name: v.name || "" };
+  initialUnitName.value = form.value.name;
   modalVisible.value = true;
   nextTick(() => {
     formRef.value?.clearValidate?.();
@@ -244,16 +277,20 @@ function edit(v) {
 function remove(v) {
   Modal.confirm({
     title: "确认删除",
-    content: "您确认要删除 " + v.name + " ?",
+    content: `您确认要删除“${v.name}”吗？`,
     loading: true,
     onOk: () => {
-      delGoodsUnit(v.id).then((res) => {
-        Modal.remove();
-        if (res.success) {
-          Message.success("操作成功");
-          getDataList();
-        }
-      });
+      delGoodsUnit(v.id)
+        .then((res) => {
+          if (res && res.success) {
+            Message.success("操作成功");
+            getDataList();
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          Modal.remove();
+        });
     },
   });
 }
@@ -264,7 +301,7 @@ function delAll() {
   }
   Modal.confirm({
     title: "确认删除",
-    content: "您确认要删除所选的 " + selectCount.value + " 条数据?",
+    content: `您确认要删除所选的 ${selectCount.value} 条数据吗？`,
     loading: true,
     onOk: () => {
       let ids = "";
@@ -272,14 +309,18 @@ function delAll() {
         ids += e.id + ",";
       });
       ids = ids.substring(0, ids.length - 1);
-      delGoodsUnit(ids).then((res) => {
-        Modal.remove();
-        if (res.success) {
-          Message.success("操作成功");
-          clearSelectAll();
-          getDataList();
-        }
-      });
+      delGoodsUnit(ids)
+        .then((res) => {
+          if (res && res.success) {
+            Message.success("操作成功");
+            clearSelectAll();
+            getDataList();
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          Modal.remove();
+        });
     },
   });
 }
@@ -296,5 +337,11 @@ onMounted(() => {
   font-size: 12px;
   line-height: 1.5;
   color: var(--el-text-color-secondary);
+}
+</style>
+
+<style lang="scss">
+.goods-unit-dialog .el-dialog__body {
+  overscroll-behavior: contain;
 }
 </style>
