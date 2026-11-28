@@ -7,11 +7,14 @@
         inline
         label-width="70px"
         class="mgmt-filter-form"
-        @keyup.enter="handleSearch"
+        @submit.prevent="handleSearch"
       >
         <el-form-item label="用户名">
           <el-input
             v-model="searchForm.username"
+            name="username"
+            autocomplete="off"
+            spellcheck="false"
             placeholder="请输入用户名"
             clearable
             style="width: 210px"
@@ -20,6 +23,11 @@
         <el-form-item label="联系方式">
           <el-input
             v-model="searchForm.mobile"
+            name="mobile"
+            type="tel"
+            inputmode="tel"
+            autocomplete="off"
+            spellcheck="false"
             placeholder="请输入联系方式"
             clearable
             style="width: 210px"
@@ -29,7 +37,7 @@
           <department-choose @on-change="handleSelectDep" style="width: 210px" ref="depRef" />
         </el-form-item>
         <el-form-item class="mgmt-filter-actions">
-          <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-button type="primary" native-type="submit">搜索</el-button>
           <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
@@ -43,7 +51,7 @@
         </el-button>
         <el-button :disabled="selectCount === 0" @click="resetPass">重置密码</el-button>
         <template #right>
-          <span class="mgmt-total-count">共 {{ formatInteger(total) }} 位用户</span>
+          <span class="mgmt-total-count" aria-live="polite">共 {{ formatInteger(total) }} 位用户</span>
         </template>
       </ListActionBar>
 
@@ -67,7 +75,12 @@
         </el-table-column>
         <el-table-column label="头像" width="66" align="center">
           <template #default="{ row }">
-            <el-avatar v-if="row" :size="32" :src="row.avatar" />
+            <el-avatar
+              v-if="row"
+              :size="32"
+              :src="row.avatar"
+              :alt="row.username ? `${row.username} 头像` : '用户头像'"
+            />
           </template>
         </el-table-column>
         <el-table-column prop="mobile" label="手机" width="120">
@@ -97,10 +110,10 @@
           <template #default="{ row }">
             <div v-if="row" class="mgmt-row-actions">
               <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
-              <span class="mgmt-action-divider">|</span>
+              <span class="mgmt-action-divider" aria-hidden="true">|</span>
               <el-button v-if="row.status == true" link type="warning" class="mgmt-action-link" @click="disable(row)">禁用</el-button>
               <el-button v-else link type="success" class="mgmt-action-link" @click="enable(row)">启用</el-button>
-              <span class="mgmt-action-divider">|</span>
+              <span class="mgmt-action-divider" aria-hidden="true">|</span>
               <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
             </div>
           </template>
@@ -124,27 +137,34 @@
     <el-drawer
       v-model="userModalVisible"
       :title="modalTitle"
-      size="500px"
+      size="min(500px, 92vw)"
       append-to-body
       :close-on-click-modal="false"
       destroy-on-close
       class="user-manage-dialog"
     >
-      <el-form ref="formRef" :model="form" label-width="70px" :rules="formValidate">
+      <el-form
+        ref="formRef"
+        :model="form"
+        label-width="70px"
+        :rules="formValidate"
+        scroll-to-error
+        @submit.prevent="submitUser"
+      >
         <el-form-item label="用户名" prop="username">
-          <el-input v-model="form.username" autocomplete="off" />
+          <el-input v-model="form.username" name="username" autocomplete="off" spellcheck="false" />
         </el-form-item>
         <el-form-item label="昵称" prop="nickName">
-          <el-input v-model="form.nickName" autocomplete="off" />
+          <el-input v-model="form.nickName" name="nickName" autocomplete="off" />
         </el-form-item>
         <el-form-item v-if="modalType == 0" label="密码" prop="password" :error="errorPass">
-          <el-input v-model="form.password" type="password" show-password autocomplete="new-password" />
+          <el-input v-model="form.password" name="password" type="password" show-password autocomplete="new-password" />
         </el-form-item>
         <el-form-item label="邮箱" prop="email">
-          <el-input v-model="form.email" />
+          <el-input v-model="form.email" name="email" type="email" autocomplete="off" spellcheck="false" />
         </el-form-item>
         <el-form-item label="手机号" prop="mobile">
-          <el-input v-model="form.mobile" />
+          <el-input v-model="form.mobile" name="mobile" type="tel" inputmode="tel" autocomplete="off" spellcheck="false" />
         </el-form-item>
         <el-form-item label="头像" prop="avatar">
           <upload-pic-input v-model="form.avatar" />
@@ -191,8 +211,6 @@ defineOptions({ name: "user-manage" });
 const loading = ref(true);
 const selectCount = ref(0);
 const selectList = ref([]);
-// 未在 data 声明、原直接挂在 this 上的字段
-let exportData = [];
 const searchForm = reactive({
   username: "",
   departmentId: "",
@@ -280,13 +298,17 @@ function changePageSize() {
 
 function getUserList() {
   loading.value = true;
-  getUserListData(searchForm).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      data.value = res.result.records;
-      total.value = res.result.total;
-    }
-  });
+  getUserListData(searchForm)
+    .then((res) => {
+      if (res && res.success) {
+        data.value = res.result.records || [];
+        total.value = res.result.total || 0;
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 function handleSearch() {
@@ -317,39 +339,42 @@ function getRoleList() {
 
 function resetPass() {
   if (selectCount.value == 0) {
-    ElMessage.warning("请选中数据后重试!");
+    ElMessage.warning("请选中数据后重试");
     return;
   }
-  ElMessageBox.confirm("您确认要重置所选的 " + selectCount.value + " 条用户数据密码为【123456】?", "确认重置", { type: "warning" }).then(() => {
+  ElMessageBox.confirm("您确认要重置所选的 " + selectCount.value + " 条用户数据密码为【123456】？", "确认重置", { type: "warning" }).then(() => {
       let ids = "";
       selectList.value.forEach(function (e) {
         ids += e.id + ",";
       });
       ids = ids.substring(0, ids.length - 1);
-      resetPassword(ids).then((res) => {
-        if (res.success) {
-          ElMessage.success("操作成功");
-          clearSelectAll();
-          getUserList();
-        }
-      });
+      resetPassword(ids)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("操作成功");
+            clearSelectAll();
+            getUserList();
+          }
+        })
+        .catch(() => {});
   }).catch(() => {});
 }
 
 function submitUser() {
+  if (submitLoading.value) return;
   formRef.value.validate((valid) => {
     if (valid) {
+      if (Array.isArray(form.value.roles) && form.value.roles.length > 9) {
+        ElMessage.warning("角色最多选择 9 个");
+        return;
+      }
       if (modalType.value == 0) {
         if (form.value.password == "" || form.value.password == undefined) {
           errorPass.value = "密码不能为空";
           return;
         }
         if (form.value.password.length < 6) {
-          errorPass.value = "密码长度不得少于6位";
-          return;
-        }
-        if (Array.isArray(form.value.roles) && form.value.roles.length > 9) {
-          ElMessage.warning("角色最多选择9个");
+          errorPass.value = "密码长度不得少于 6 位";
           return;
         }
         const params = {
@@ -365,24 +390,32 @@ function submitUser() {
         };
         errorPass.value = "";
         submitLoading.value = true;
-        addUser(params).then((res) => {
-          submitLoading.value = false;
-          if (res.success) {
-            ElMessage.success("操作成功");
-            getUserList();
-            userModalVisible.value = false;
-          }
-        });
+        addUser(params)
+          .then((res) => {
+            if (res && res.success) {
+              ElMessage.success("操作成功");
+              getUserList();
+              userModalVisible.value = false;
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            submitLoading.value = false;
+          });
       } else {
         submitLoading.value = true;
-        editOtherUser(form.value).then((res) => {
-          submitLoading.value = false;
-          if (res.success) {
-            ElMessage.success("操作成功");
-            getUserList();
-            userModalVisible.value = false;
-          }
-        });
+        editOtherUser(form.value)
+          .then((res) => {
+            if (res && res.success) {
+              ElMessage.success("操作成功");
+              getUserList();
+              userModalVisible.value = false;
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            submitLoading.value = false;
+          });
       }
     }
   });
@@ -437,41 +470,46 @@ function edit(v) {
 
 function enable(v) {
   let params = { status: true };
-  ElMessageBox.confirm("您确认要启用用户 " + v.username + " ?", "确认启用", { type: "warning" }).then(() => {
-      enableUser(v.id, params).then((res) => {
-        if (res.success) {
-          ElMessage.success("操作成功");
-          getUserList();
-        }
-      });
+  ElMessageBox.confirm("您确认要启用用户 " + v.username + " ？", "确认启用", { type: "warning" }).then(() => {
+      enableUser(v.id, params)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("操作成功");
+            getUserList();
+          }
+        })
+        .catch(() => {});
   }).catch(() => {});
 }
 
 function disable(v) {
   let params = { status: false };
-  ElMessageBox.confirm("您确认要禁用用户 " + v.username + " ?", "确认禁用", { type: "warning" }).then(() => {
-      enableUser(v.id, params).then((res) => {
-        if (res.success) {
-          ElMessage.success("操作成功");
-          getUserList();
-        }
-      });
+  ElMessageBox.confirm("您确认要禁用用户 " + v.username + " ？", "确认禁用", { type: "warning" }).then(() => {
+      enableUser(v.id, params)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("操作成功");
+            getUserList();
+          }
+        })
+        .catch(() => {});
   }).catch(() => {});
 }
 
 function remove(v) {
-  ElMessageBox.confirm("您确认要删除用户 " + v.username + " ?", "确认删除", { type: "warning" }).then(() => {
-      deleteUser(v.id).then((res) => {
-        if (res.success) {
-          ElMessage.success("删除成功");
-          getUserList();
-        }
-      });
+  ElMessageBox.confirm("您确认要删除用户 " + v.username + " ？", "确认删除", { type: "warning" }).then(() => {
+      deleteUser(v.id)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("删除成功");
+            getUserList();
+          }
+        })
+        .catch(() => {});
   }).catch(() => {});
 }
 
 function showSelect(e) {
-  exportData = e;
   selectList.value = e;
   selectCount.value = e.length;
 }
@@ -485,19 +523,21 @@ function delAll() {
     ElMessage.warning("您还未选择要删除的数据");
     return;
   }
-  ElMessageBox.confirm("您确认要删除所选的 " + selectCount.value + " 条数据?", "确认删除", { type: "warning" }).then(() => {
+  ElMessageBox.confirm("您确认要删除所选的 " + selectCount.value + " 条数据？", "确认删除", { type: "warning" }).then(() => {
       let ids = "";
       selectList.value.forEach(function (e) {
         ids += e.id + ",";
       });
       ids = ids.substring(0, ids.length - 1);
-      deleteUser(ids).then((res) => {
-        if (res.success) {
-          ElMessage.success("删除成功");
-          clearSelectAll();
-          getUserList();
-        }
-      });
+      deleteUser(ids)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("删除成功");
+            clearSelectAll();
+            getUserList();
+          }
+        })
+        .catch(() => {});
   }).catch(() => {});
 }
 
@@ -506,28 +546,11 @@ onMounted(() => {
   getRoleList();
 });
 </script>
-<style scoped>
-.ops a {
-  color: #2d8cf0;
-  cursor: pointer;
-  text-decoration: none;
-}
-.ops span {
-  display: inline-block;
-  margin: 0 8px;
-  color: #dcdee2;
-}
-</style>
 
 <style lang="scss">
 .user-manage-dialog {
-  .el-input__wrapper {
-    background-color: #fff !important;
-    box-shadow: 0 0 0 1px var(--el-border-color) inset !important;
-
-    &.is-focus {
-      box-shadow: 0 0 0 1px var(--el-border-color) inset !important;
-    }
+  .el-drawer__body {
+    overscroll-behavior: contain;
   }
 
   .el-input__inner {

@@ -2,11 +2,11 @@
   <div class="mgmt-page slider-page">
     <el-card shadow="never" class="mgmt-table-card">
       <div class="slider-tab-bar">
-        <el-tabs v-model="searchForm.type" class="slider-tabs" @tab-click="handleClickType">
+        <el-tabs v-model="searchForm.type" class="slider-tabs" @tab-change="handleClickType">
           <el-tab-pane label="图片源" name="RESOURCE" />
           <el-tab-pane label="滑块源" name="SLIDER" />
         </el-tabs>
-        <span class="mgmt-total-count">共 {{ formatInteger(total) }} 条记录</span>
+        <span class="mgmt-total-count" aria-live="polite">共 {{ formatInteger(total) }} 条记录</span>
       </div>
 
       <ListActionBar>
@@ -34,6 +34,8 @@
             <el-image
               v-if="row && row.resource"
               :src="row.resource"
+              :alt="row.name || '验证码素材'"
+              loading="lazy"
               :preview-src-list="[row.resource]"
               preview-teleported
               fit="cover"
@@ -63,7 +65,7 @@
           <template #default="{ row }">
             <div v-if="row" class="mgmt-row-actions">
               <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
-              <span class="mgmt-action-divider">|</span>
+              <span class="mgmt-action-divider" aria-hidden="true">|</span>
               <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
             </div>
           </template>
@@ -87,15 +89,26 @@
     <el-drawer
       v-model="modalVisible"
       :title="modalTitle"
-      size="500px"
+      size="min(500px, 92vw)"
       append-to-body
       :close-on-click-modal="false"
       destroy-on-close
+      class="slider-edit-drawer"
     >
-      <el-form ref="formRef" :model="form" :rules="formValidate" label-width="100px">
+      <el-form
+        ref="formRef"
+        :model="form"
+        :rules="formValidate"
+        label-width="100px"
+        scroll-to-error
+        @submit.prevent="handleSubmit"
+      >
         <el-form-item label="名称" prop="name">
           <el-input
             v-model="form.name"
+            name="name"
+            autocomplete="off"
+            placeholder="请输入素材名称"
             maxlength="20"
             clearable
             style="width: 100%"
@@ -129,6 +142,8 @@ import uploadPicInput from "@/components/lili/upload-pic-input";
 import ListActionBar from "@/components/list-action-bar.vue";
 import { formatInteger } from "@/utils/formatters";
 
+defineOptions({ name: "slider-manage" });
+
 const defaultForm = () => ({
   name: "",
   resource: "",
@@ -153,7 +168,7 @@ const formValidate = reactive({
     {
       required: true,
       message: "请上传图片",
-      trigger: "blur",
+      trigger: "change",
     },
   ],
 });
@@ -178,8 +193,8 @@ function changePageSize() {
   getDataList();
 }
 
-function handleClickType(tab) {
-  searchForm.type = tab.paneName;
+function handleClickType(typeName) {
+  searchForm.type = typeName;
   searchForm.pageNumber = 1;
   searchForm.pageSize = 20;
   getDataList();
@@ -187,13 +202,17 @@ function handleClickType(tab) {
 
 function getDataList() {
   loading.value = true;
-  API_Setting.verificationPage(searchForm).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      data.value = res.result.records;
-      total.value = res.result.total;
-    }
-  });
+  API_Setting.verificationPage(searchForm)
+    .then((res) => {
+      if (res && res.success) {
+        data.value = res.result.records || [];
+        total.value = res.result.total || 0;
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 function add() {
@@ -203,7 +222,7 @@ function add() {
   modalTitle.value = "添加验证码源";
   modalVisible.value = true;
   nextTick(() => {
-    formRef.value?.resetFields();
+    formRef.value?.clearValidate();
   });
 }
 
@@ -217,46 +236,63 @@ function edit(v) {
   modalType.value = 1;
   modalVisible.value = true;
   modalTitle.value = "修改验证码源";
+  nextTick(() => {
+    formRef.value?.clearValidate();
+  });
 }
 
 function handleSubmit() {
-  form.value.type = searchForm.type;
+  if (submitLoading.value) return;
   formRef.value.validate((valid) => {
     if (!valid) return;
     submitLoading.value = true;
     if (modalType.value === 0) {
       const payload = { ...form.value };
       delete payload.id;
-      API_Setting.addVerification(payload).then((res) => {
-        submitLoading.value = false;
-        if (res.success) {
-          ElMessage.success("添加成功");
-          getDataList();
-          modalVisible.value = false;
-        }
-      });
+      API_Setting.addVerification(payload)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("添加成功");
+            getDataList();
+            modalVisible.value = false;
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          submitLoading.value = false;
+        });
     } else {
-      API_Setting.editVerification(form.value.id, form.value).then((res) => {
-        submitLoading.value = false;
-        if (res.success) {
-          ElMessage.success("修改成功");
-          getDataList();
-          modalVisible.value = false;
-        }
-      });
+      API_Setting.editVerification(form.value.id, form.value)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("修改成功");
+            getDataList();
+            modalVisible.value = false;
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          submitLoading.value = false;
+        });
     }
   });
 }
 
 function remove(v) {
-  ElMessageBox.confirm("确认要删除此验证码源?", "确认删除", { type: "warning" }).then(() => {
-      return API_Setting.delVerification(v.id).then((res) => {
-        if (res.success) {
-          ElMessage.success("验证码源已删除");
-          getDataList();
-        }
-      });
-  }).catch(() => {});
+  ElMessageBox.confirm("确认要删除此验证码源？", "确认删除", { type: "warning" })
+    .then(() => {
+      API_Setting.delVerification(v.id)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("验证码源已删除");
+            getDataList();
+          }
+        })
+        .catch(() => {
+          ElMessage.error("删除失败，请稍后重试");
+        });
+    })
+    .catch(() => {});
 }
 
 onMounted(() => {
@@ -285,10 +321,10 @@ onMounted(() => {
     display: none;
   }
 
-  :deep(.el-tabs__item:focus),
   :deep(.el-tabs__item:focus-visible) {
-    outline: none !important;
-    box-shadow: none !important;
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: -2px;
+    border-radius: 4px;
   }
 }
 
@@ -297,5 +333,11 @@ onMounted(() => {
   border-radius: 4px;
   border: 1px solid var(--el-border-color-lighter);
   cursor: pointer;
+}
+</style>
+
+<style lang="scss">
+.slider-edit-drawer .el-drawer__body {
+  overscroll-behavior: contain;
 }
 </style>

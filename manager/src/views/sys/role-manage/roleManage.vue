@@ -7,7 +7,7 @@
           批量删除{{ selectCount > 0 ? ` (${selectCount})` : "" }}
         </el-button>
         <template #right>
-          <span class="mgmt-total-count">共 {{ formatInteger(total) }} 个角色</span>
+          <span class="mgmt-total-count" aria-live="polite">共 {{ formatInteger(total) }} 个角色</span>
         </template>
       </ListActionBar>
 
@@ -53,9 +53,9 @@
           <template #default="{ row }">
             <div v-if="row" class="mgmt-row-actions">
               <el-button link type="primary" class="mgmt-action-link" @click="editPerm(row)">菜单权限</el-button>
-              <span class="mgmt-action-divider">|</span>
+              <span class="mgmt-action-divider" aria-hidden="true">|</span>
               <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
-              <span class="mgmt-action-divider">|</span>
+              <span class="mgmt-action-divider" aria-hidden="true">|</span>
               <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
             </div>
           </template>
@@ -79,17 +79,25 @@
     <el-drawer
       v-model="roleModalVisible"
       :title="modalTitle"
-      size="500px"
+      size="min(500px, 92vw)"
       append-to-body
       :close-on-click-modal="false"
       destroy-on-close
+      class="role-edit-drawer"
     >
-      <el-form ref="roleFormRef" :model="roleForm" label-width="80px" :rules="roleFormValidate">
+      <el-form
+        ref="roleFormRef"
+        :model="roleForm"
+        label-width="80px"
+        :rules="roleFormValidate"
+        scroll-to-error
+        @submit.prevent="submitRole"
+      >
         <el-form-item label="角色名称" prop="name">
-          <el-input v-model="roleForm.name" />
+          <el-input v-model="roleForm.name" name="name" autocomplete="off" placeholder="请输入角色名称" />
         </el-form-item>
         <el-form-item label="备注" prop="description">
-          <el-input v-model="roleForm.description" />
+          <el-input v-model="roleForm.description" name="description" autocomplete="off" placeholder="请输入备注" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -101,13 +109,13 @@
     <el-dialog
       v-model="permModalVisible"
       :title="modalTitle"
-      width="500px"
+      width="min(500px, 92vw)"
       align-center
       append-to-body
       :close-on-click-modal="false"
       class="permModal role-perm-dialog"
     >
-      <div v-loading="treeLoading" style="position: relative; max-height: 560px; overflow: auto">
+      <div v-loading="treeLoading" style="position: relative; max-height: 560px; overflow: auto; overscroll-behavior: contain">
         <el-tree
           ref="permTreeRef"
           :key="permTreeKey"
@@ -133,21 +141,26 @@
         </el-tree>
       </div>
       <template #footer>
-        <el-select v-model="openLevel" style="width: 110px; margin-right: 10px" @change="changeOpen">
+        <el-select
+          v-model="openLevel"
+          aria-label="权限树展开层级"
+          style="width: 110px; margin-right: 10px"
+          @change="changeOpen"
+        >
           <el-option value="0" label="展开所有" />
           <el-option value="1" label="收合所有" />
           <el-option value="2" label="仅展开一级" />
           <el-option value="3" label="仅展开两级" />
         </el-select>
         <el-button @click="permModalVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitPermLoading" @click="submitPermEdit()">编辑</el-button>
+        <el-button type="primary" :loading="submitPermLoading" @click="submitPermEdit()">下一步</el-button>
       </template>
     </el-dialog>
 
     <el-dialog
       v-model="selectIsSuperModel"
       title="选择菜单权限"
-      width="800px"
+      width="min(800px, 94vw)"
       align-center
       append-to-body
       class="role-perm-dialog"
@@ -157,7 +170,7 @@
         <el-button class="btn-item" @click="setRole('onlyView')">一键选中·查看权限</el-button>
       </div>
       <div class="role-list">
-        <div class="role-item" v-for="(item, index) in saveRoleWay" :key="index">
+        <div class="role-item" v-for="item in saveRoleWay" :key="item.menuId">
           <div class="title">{{ item.title }}</div>
           <div class="content">
             <el-radio-group v-model="item.isSuper">
@@ -277,59 +290,78 @@ function getRoleList() {
     sort: sortColumn.value,
     order: sortType.value,
   };
-  fetchRoleList(params).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      data.value = res.result.records;
-      total.value = res.result.total;
-    }
-  });
+  fetchRoleList(params)
+    .then((res) => {
+      if (res && res.success) {
+        data.value = res.result.records || [];
+        total.value = res.result.total || 0;
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      loading.value = false;
+    });
 }
 function getPermList() {
   treeLoading.value = true;
-  getAllPermissionList().then((res) => {
-    if (res.success) {
-      deleteDisableNode(res.result);
-      permData.value = res.result;
-    }
-    treeLoading.value = false;
-  });
+  getAllPermissionList()
+    .then((res) => {
+      if (res && res.success) {
+        const result = Array.isArray(res.result) ? res.result : [];
+        deleteDisableNode(result);
+        permData.value = result;
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      treeLoading.value = false;
+    });
 }
-function deleteDisableNode(permData) {
-  permData.forEach(function (e) {
+function deleteDisableNode(permNodes) {
+  if (!Array.isArray(permNodes)) return;
+  permNodes.forEach(function (e) {
     if (e.status == -1) {
       e.title = "[已禁用] " + e.title;
       e.disabled = true;
     }
-    if (e.children && e.children.length > 0) {
+    if (Array.isArray(e.children) && e.children.length > 0) {
       deleteDisableNode(e.children);
     }
   });
 }
 function submitRole() {
+  if (submitLoading.value) return;
   roleFormRef.value.validate((valid) => {
     if (valid) {
       if (modalType.value == 0) {
         submitLoading.value = true;
-        addRoleReq(roleForm.value).then((res) => {
-          submitLoading.value = false;
-          if (res.success) {
-            ElMessage.success("操作成功");
-            getRoleList();
-            roleModalVisible.value = false;
-          }
-        });
+        addRoleReq(roleForm.value)
+          .then((res) => {
+            if (res && res.success) {
+              ElMessage.success("操作成功");
+              getRoleList();
+              roleModalVisible.value = false;
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            submitLoading.value = false;
+          });
       } else {
         submitLoading.value = true;
         roleForm.value.roleId = roleForm.value.id;
-        editRole(roleForm.value).then((res) => {
-          submitLoading.value = false;
-          if (res.success) {
-            ElMessage.success("操作成功");
-            getRoleList();
-            roleModalVisible.value = false;
-          }
-        });
+        editRole(roleForm.value)
+          .then((res) => {
+            if (res && res.success) {
+              ElMessage.success("操作成功");
+              getRoleList();
+              roleModalVisible.value = false;
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            submitLoading.value = false;
+          });
       }
     }
   });
@@ -350,12 +382,12 @@ function addRole() {
 function edit(v) {
   modalType.value = 1;
   modalTitle.value = "编辑角色";
-  for (let attr in v) {
-    if (v[attr] == null) {
-      v[attr] = "";
+  const roleInfo = JSON.parse(JSON.stringify(v));
+  for (let attr in roleInfo) {
+    if (roleInfo[attr] == null) {
+      roleInfo[attr] = "";
     }
   }
-  const roleInfo = JSON.parse(JSON.stringify(v));
   roleForm.value = roleInfo;
   roleModalVisible.value = true;
   nextTick(() => {
@@ -363,13 +395,15 @@ function edit(v) {
   });
 }
 function remove(v) {
-  ElMessageBox.confirm("您确认要删除角色 " + v.name + " ?", "确认删除", { type: "warning" }).then(() => {
-      deleteRole(v.id).then((res) => {
-        if (res.success) {
-          ElMessage.success("删除成功");
-          getRoleList();
-        }
-      });
+  ElMessageBox.confirm("您确认要删除角色 " + v.name + " ？", "确认删除", { type: "warning" }).then(() => {
+      deleteRole(v.id)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("删除成功");
+            getRoleList();
+          }
+        })
+        .catch(() => {});
   }).catch(() => {});
 }
 function clearSelectAll() {
@@ -384,68 +418,72 @@ function delAll() {
     ElMessage.warning("您还未选择要删除的数据");
     return;
   }
-  ElMessageBox.confirm("您确认要删除所选的 " + selectCount.value + " 条数据?", "确认删除", { type: "warning" }).then(() => {
+  ElMessageBox.confirm("您确认要删除所选的 " + selectCount.value + " 条数据？", "确认删除", { type: "warning" }).then(() => {
       let ids = "";
       selectList.value.forEach(function (e) {
         ids += e.id + ",";
       });
       ids = ids.substring(0, ids.length - 1);
-      deleteRole(ids).then((res) => {
-        if (res.success) {
-          ElMessage.success("删除成功");
-          clearSelectAll();
-          getRoleList();
-        }
-      });
+      deleteRole(ids)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("删除成功");
+            clearSelectAll();
+            getRoleList();
+          }
+        })
+        .catch(() => {});
   }).catch(() => {});
 }
-async function editPerm(v) {
-  permData.value.map((item) => {
-    item.children.length != 0
-      ? item.children.map((child) => {
-          child.children.length != 0
-            ? child.children.map((kid) => {
-                delete kid.isSuper;
-              })
-            : "";
-          delete child.isSuper;
-        })
-      : "";
-    delete item.isSuper;
+function clearIsSuper(nodes) {
+  if (!Array.isArray(nodes)) return;
+  nodes.forEach((node) => {
+    delete node.isSuper;
+    if (Array.isArray(node.children) && node.children.length > 0) {
+      clearIsSuper(node.children);
+    }
   });
-
+}
+async function editPerm(v) {
   if (treeLoading.value) {
     ElMessage.warning("菜单权限数据加载中，请稍后点击查看");
     return;
   }
+  clearIsSuper(permData.value);
   editRolePermId.value = v.id;
   modalTitle.value = "分配 " + v.name + " 的菜单权限";
-  let rolePerms;
-  let res = await selectRoleMenu(v.id);
-  if (res.result) {
-    rolePerms = res.result;
-    rolePermsWay.value = res.result;
+  let rolePerms = [];
+  try {
+    const res = await selectRoleMenu(v.id);
+    if (res && res.result) {
+      rolePerms = res.result;
+      rolePermsWay.value = res.result;
+    }
+  } catch {
+    ElMessage.error("获取角色权限失败，请稍后重试");
+    return;
   }
   permCheckedKeys.value = collectCheckedKeys(permData.value, rolePerms);
   permExpandedKeys.value = computeExpandedKeys(openLevel.value);
   permTreeKey.value += 1;
   permModalVisible.value = true;
 }
-function collectCheckedKeys(permData, rolePerms) {
+function collectCheckedKeys(permNodes, rolePerms) {
   const keys = [];
   const walk = (nodes) => {
+    if (!Array.isArray(nodes)) return;
     nodes.forEach((p) => {
       if (hasPerm(p, rolePerms) && p.status != -1) {
-        if (p.children && p.children.length === 0) {
+        if (!Array.isArray(p.children) || p.children.length === 0) {
           keys.push(p.id);
         }
       }
-      if (p.children && p.children.length > 0) {
+      if (Array.isArray(p.children) && p.children.length > 0) {
         walk(p.children);
       }
     });
   };
-  walk(permData);
+  walk(permNodes);
   return keys;
 }
 function hasPerm(p, rolePerms) {
@@ -461,37 +499,39 @@ function hasPerm(p, rolePerms) {
   return flag;
 }
 function submitPermEdit() {
-  saveRoleWay.value = [];
-  selectIsSuperModel.value = true;
   const tree = permTreeRef.value;
-  const selectedNodes = [
-    ...tree.getCheckedNodes(false, true),
-  ];
-  let way = [];
-  selectedNodes.forEach((e) => {
-    let perm = {
-      title: e.title,
-      isSuper: e.isSuper ? (e.isSuper = 1) : (e.isSuper = 0) || 0,
-      menuId: e.id,
-      roleId: editRolePermId.value,
-    };
-    way.push(perm);
-    saveRoleWay.value = way;
-  });
+  if (!tree) return;
+  const selectedNodes = [...tree.getCheckedNodes(false, true)];
+  if (selectedNodes.length === 0) {
+    ElMessage.warning("请至少勾选一项菜单权限");
+    return;
+  }
+  saveRoleWay.value = selectedNodes.map((e) => ({
+    title: e.title,
+    isSuper: e.isSuper ? 1 : 0,
+    menuId: e.id,
+    roleId: editRolePermId.value,
+  }));
+  selectIsSuperModel.value = true;
 }
 function saveRole() {
+  if (superModelLoading.value) return;
   superModelLoading.value = true;
-  saveRoleMenu(editRolePermId.value, saveRoleWay.value).then((res) => {
-    superModelLoading.value = false;
-    if (res.success) {
-      ElMessage.success("操作成功");
-      appStore.setAdded(false);
-      util.initRouter();
-      getRoleList();
-      permModalVisible.value = false;
-      selectIsSuperModel.value = false;
-    }
-  });
+  saveRoleMenu(editRolePermId.value, saveRoleWay.value)
+    .then((res) => {
+      if (res && res.success) {
+        ElMessage.success("操作成功");
+        appStore.setAdded(false);
+        util.initRouter();
+        getRoleList();
+        permModalVisible.value = false;
+        selectIsSuperModel.value = false;
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      superModelLoading.value = false;
+    });
 }
 function loadData(item, callback) {
   loadDepartment(item.id, { openDataFilter: false }).then((res) => {
@@ -545,6 +585,7 @@ onMounted(() => {
 .role-list {
   height: 500px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-wrap: wrap;
 }
@@ -561,28 +602,20 @@ onMounted(() => {
     flex: 10;
   }
 }
+@media (max-width: 640px) {
+  .role-item {
+    width: 100%;
+  }
+}
 .btns {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
   justify-content: center;
 }
 .btn-item {
-  margin-right: 20px;
-}
-.ops a {
-  color: #2d8cf0;
-  cursor: pointer;
-  text-decoration: none;
-}
-.ops span {
-  display: inline-block;
-  margin: 0 8px;
-  color: #dcdee2;
-}
-.tips {
-  font-size: 12px;
-  color: #999;
-  margin-left: 8px;
+  margin-right: 12px;
 }
 .title {
   font-weight: bold;
@@ -591,8 +624,12 @@ onMounted(() => {
 </style>
 
 <style lang="scss">
+.role-edit-drawer .el-drawer__body {
+  overscroll-behavior: contain;
+}
 .role-perm-dialog .el-dialog__body {
   max-height: calc(100vh - 220px);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 </style>

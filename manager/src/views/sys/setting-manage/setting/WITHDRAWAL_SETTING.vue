@@ -1,27 +1,51 @@
 <template>
   <div class="layout">
-    <el-form ref="formValidateRef" label-width="150px" label-position="right" :model="formValidate" :rules="ruleValidate">
+    <el-form
+      ref="formValidateRef"
+      label-width="150px"
+      label-position="right"
+      :model="formValidate"
+      :rules="ruleValidate"
+      @submit.prevent="submit('formValidateRef')"
+    >
       <el-form-item label="提现审核是否开启">
-        <el-switch v-model="formValidate.apply" active-text="开" inactive-text="关" />
+        <el-switch
+          v-model="formValidate.apply"
+          active-text="开"
+          inactive-text="关"
+          aria-label="提现审核是否开启"
+        />
       </el-form-item>
 
       <el-form-item label="最低提现金额" prop="minPrice">
-        ￥<el-input-number class="label-appkey" v-model="formValidate.minPrice" :min="0" :precision="2" :controls="false" />
+        <span class="currency-prefix" aria-hidden="true">￥</span>
+        <el-input-number
+          class="label-appkey"
+          v-model="formValidate.minPrice"
+          :min="0"
+          :precision="2"
+          :controls="false"
+        />
       </el-form-item>
 
       <el-form-item label="提现方式" prop="type">
-        <el-radio-group v-model="formValidate.type">
+        <el-radio-group v-model="formValidate.type" @change="handleTypeChange">
           <el-radio value="WECHAT">微信</el-radio>
           <el-radio value="ALI">支付宝</el-radio>
         </el-radio-group>
       </el-form-item>
 
-      <el-form-item label="微信提现应用ID" prop="wechatAppId">
-        <el-input class="label-appkey" v-model="formValidate.wechatAppId" />
+      <el-form-item v-if="formValidate.type === 'WECHAT'" label="微信提现应用ID" prop="wechatAppId">
+        <el-input
+          class="label-appkey"
+          v-model.trim="formValidate.wechatAppId"
+          autocomplete="off"
+          spellcheck="false"
+        />
       </el-form-item>
 
       <el-form-item label="提现规则说明" prop="withdrawRule">
-        <div style="display: flex; flex-direction: column; width: 500px;">
+        <div class="rule-box">
           <el-input
             v-model="formValidate.withdrawRule"
             type="textarea"
@@ -34,7 +58,7 @@
       </el-form-item>
 
       <div class="label-btns">
-        <el-button type="primary" @click="submit('formValidateRef')">保存</el-button>
+        <el-button type="primary" native-type="submit" :loading="saving" :disabled="saving">保存</el-button>
       </div>
     </el-form>
   </div>
@@ -59,7 +83,7 @@ const { proxy } = getCurrentInstance();
 
 const ruleValidate = reactive({
   minPrice: [
-    { required: true, message: "请填写最低提现金额", trigger: "blur" },
+    { required: true, type: "number", message: "请填写最低提现金额", trigger: ["blur", "change"] },
     { type: "number", min: 0, message: "最低提现金额必须是非负数字", trigger: "change" },
   ],
   type: [{ required: true, message: "请选择提现方式", trigger: "change" }],
@@ -72,29 +96,51 @@ const ruleValidate = reactive({
   }],
 });
 const formValidate = ref({});
+const saving = ref(false);
 
 // 模板 ref 与 data 同名会互相覆盖，改名 formValidateRef 并同步改 script
 const formValidateRef = ref(null);
 
+function handleTypeChange() {
+  formValidateRef.value?.clearValidate(["wechatAppId"]);
+}
+
 function submit(name) {
+  if (saving.value) return;
   handleSubmit(proxy, name)
     .then(() => {
       setupSetting();
     })
     .catch(() => {});
 }
+
 function setupSetting() {
-  setSetting(props.type, formValidate.value).then((res) => {
-    if (res.success) {
-      ElMessage.success("保存成功!");
-    } else {
-      ElMessage.error("保存失败!");
-    }
-  });
+  if (saving.value) return;
+  saving.value = true;
+  setSetting(props.type, formValidate.value)
+    .then((res) => {
+      if (res.success) {
+        ElMessage.success("保存成功!");
+      } else {
+        ElMessage.error(res.message || "保存失败!");
+      }
+    })
+    .catch(() => {
+      ElMessage.error("保存失败，请稍后重试");
+    })
+    .finally(() => {
+      saving.value = false;
+    });
 }
+
 /** 保留字段真实类型，并兼容旧配置中的字符串数字、布尔值和字符串 null。 */
 function init() {
-  const data = JSON.parse(props.res || "{}");
+  let data = {};
+  try {
+    data = props.res ? JSON.parse(props.res) : {};
+  } catch (e) {
+    data = {};
+  }
   const values = Object.fromEntries(Object.entries(data).map(([key, value]) => {
     const text = typeof value === "string" ? value.trim() : value;
     return [key, text === "" || text === "null" ? null : text];
@@ -116,10 +162,24 @@ init();
 
 <style lang="scss" scoped>
 @import "./style.scss";
-:deep(.el-form-item__content){
+
+:deep(.el-form-item__content) {
   align-items: flex-start;
   padding-bottom: 5px;
 }
+
+.currency-prefix {
+  margin-right: 6px;
+  line-height: 32px;
+}
+
+.rule-box {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 500px;
+}
+
 .rule-tip {
   font-size: 12px;
   color: #999;

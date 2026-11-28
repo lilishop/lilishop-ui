@@ -11,18 +11,42 @@
               label-position="right"
               :model="formValidate"
               :rules="ruleValidate"
+              scroll-to-error
+              @submit.prevent="submit"
             >
               <el-form-item label="买家PC端域名" prop="pc">
-                <el-input v-model="formValidate.pc" />
+                <el-input
+                  v-model="formValidate.pc"
+                  name="pc"
+                  type="url"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="例如：https://pc.example.com"
+                />
               </el-form-item>
               <el-form-item label="买家WAP端域名" prop="wap">
-                <el-input v-model="formValidate.wap" />
+                <el-input
+                  v-model="formValidate.wap"
+                  name="wap"
+                  type="url"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="例如：https://m.example.com"
+                />
               </el-form-item>
               <el-form-item label="登录回调域名" prop="callbackUrl">
-                <el-input maxlength="300" v-model="formValidate.callbackUrl" />
+                <el-input
+                  v-model="formValidate.callbackUrl"
+                  name="callbackUrl"
+                  type="url"
+                  autocomplete="off"
+                  spellcheck="false"
+                  maxlength="300"
+                  placeholder="例如：https://api.example.com"
+                />
               </el-form-item>
               <el-form-item label="操作">
-                <el-button @click="setupSetting">保存设置</el-button>
+                <el-button type="primary" native-type="submit" :loading="saving">保存设置</el-button>
               </el-form-item>
             </el-form>
           </div>
@@ -32,57 +56,61 @@
   </div>
 </template>
 <script setup>
-import { ref, reactive, getCurrentInstance } from "vue";
+import { ref, reactive } from "vue";
 import { ElMessage } from "element-plus";
 import { setSetting } from "@/api/index";
-import { handleSubmit } from "../setting/validate";
 
 const props = defineProps(["res", "type"]);
 
-const ruleValidate = reactive({});
+const saving = ref(false);
+const ruleValidate = reactive({
+  pc: [{ required: true, message: "请输入买家PC端域名", trigger: "blur" }],
+  wap: [{ required: true, message: "请输入买家WAP端域名", trigger: "blur" }],
+  callbackUrl: [{ required: true, message: "请输入登录回调域名", trigger: "blur" }],
+});
 const formValidate = ref({
   pc: "",
   wap: "",
   callbackUrl: "",
 });
-// 模板 ref（原与 data 字段 formValidate 同名，改名避免互相覆盖）
 const formValidateRef = ref(null);
 
-const { proxy } = getCurrentInstance();
-
-function submit(name) {
-  handleSubmit(proxy, name)
-    .then(() => {
+function submit() {
+  if (saving.value) return;
+  formValidateRef.value?.validate((valid) => {
+    if (valid) {
       setupSetting();
-    })
-    .catch(() => {});
+    }
+  });
 }
 function setupSetting() {
-  setSetting(props.type, formValidate.value).then((res) => {
-    if (res.success) {
-      ElMessage.success("保存成功!");
-    } else {
-      ElMessage.error("保存失败!");
-    }
-  });
+  if (saving.value) return;
+  saving.value = true;
+  setSetting(props.type, formValidate.value)
+    .then((res) => {
+      if (res && res.success) {
+        ElMessage.success("保存成功");
+      } else {
+        ElMessage.error((res && res.message) || "保存失败");
+      }
+    })
+    .catch(() => {
+      ElMessage.error("保存失败，请稍后重试");
+    })
+    .finally(() => {
+      saving.value = false;
+    });
 }
 function init() {
-  const setting = JSON.parse(props.res || "{}");
-  formValidate.value = { ...setting };
-  Object.keys(formValidate.value).forEach((item) => {
-    if (item.indexOf("pId") < 0) {
-      ruleValidate[item] = [
-        {
-          required: true,
-          message: "请填写必填项",
-          trigger: "blur",
-        },
-      ];
-    }
-  });
+  let setting = {};
+  try {
+    setting = JSON.parse(props.res || "{}") || {};
+  } catch {
+    setting = {};
+  }
+  formValidate.value = { pc: "", wap: "", callbackUrl: "", ...setting };
 }
 
-// submit 为对外暴露的公共方法（供父组件通过 ref 调用）
 defineExpose({ submit });
 
 init();
@@ -124,10 +152,12 @@ init();
 
 :deep(.el-input) {
   width: 480px !important;
+  max-width: 100%;
 }
 
 .el-input {
   width: 480px;
+  max-width: 100%;
 }
 
 .label-item {

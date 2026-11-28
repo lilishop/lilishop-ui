@@ -21,7 +21,10 @@
         <div class="toolbar-right">
           <el-input
             v-model="searchQuery"
-            placeholder="按菜单名称筛选..."
+            name="storeMenuSearch"
+            autocomplete="off"
+            aria-label="按菜单名称筛选"
+            placeholder="按菜单名称筛选…"
             clearable
             :prefix-icon="Search"
             class="search-input"
@@ -36,6 +39,7 @@
         :data="filteredData"
         row-key="id"
         default-expand-all
+        empty-text="暂无店铺菜单数据"
         :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
         border
         stripe
@@ -81,10 +85,10 @@
             <div v-if="row" class="mgmt-row-actions">
               <template v-if="row.level < 2">
                 <el-button link type="primary" class="mgmt-action-link" @click="addChildMenu(row)">添加子菜单</el-button>
-                <span class="mgmt-action-divider">|</span>
+                <span class="mgmt-action-divider" aria-hidden="true">|</span>
               </template>
               <el-button link type="primary" class="mgmt-action-link" @click="editRow(row)">编辑</el-button>
-              <span class="mgmt-action-divider">|</span>
+              <span class="mgmt-action-divider" aria-hidden="true">|</span>
               <el-button link type="danger" class="mgmt-action-link" @click="deleteRow(row)">删除</el-button>
             </div>
           </template>
@@ -96,16 +100,19 @@
     <el-drawer
       v-model="modalVisible"
       :title="modalTitle"
-      size="560px"
+      size="min(560px, 92vw)"
       append-to-body
       :close-on-click-modal="false"
       destroy-on-close
+      class="menu-edit-drawer"
     >
       <el-form
         ref="formRef"
         :model="form"
         label-width="100px"
         :rules="formValidate"
+        scroll-to-error
+        @submit.prevent="submitForm"
       >
         <el-form-item v-if="parentTitle" label="上级菜单">
           <el-input :model-value="parentTitle" disabled />
@@ -117,26 +124,29 @@
         </el-form-item>
 
         <el-form-item label="菜单名称" prop="title">
-          <el-input v-model="form.title" placeholder="请输入菜单名称" />
+          <el-input v-model="form.title" name="title" autocomplete="off" placeholder="请输入菜单名称" />
         </el-form-item>
 
         <el-form-item v-if="form.level != 0" label="路由地址" prop="path">
-          <el-input v-model="form.path" placeholder="英文唯一，如 /goods" />
+          <el-input v-model="form.path" name="path" autocomplete="off" spellcheck="false" placeholder="英文唯一，如 /goods" />
         </el-form-item>
 
         <el-form-item label="路由名称" prop="name">
           <el-tooltip placement="right" content="英文唯一，用于路由跳转">
-            <el-input v-model="form.name" placeholder="请输入路由名称" />
+            <el-input v-model="form.name" name="name" autocomplete="off" spellcheck="false" placeholder="请输入路由名称" />
           </el-tooltip>
         </el-form-item>
 
         <el-form-item v-if="form.level != 0" label="前端组件" prop="frontRoute">
-          <el-input v-model="form.frontRoute" placeholder="例如 Main 或 views/goods/index" />
+          <el-input v-model="form.frontRoute" name="frontRoute" autocomplete="off" spellcheck="false" placeholder="例如 Main 或 views/goods/index" />
         </el-form-item>
 
         <el-form-item v-if="form.level != 0" label="权限URL">
           <el-input
             v-model="form.permission"
+            name="permission"
+            autocomplete="off"
+            spellcheck="false"
             type="textarea"
             :rows="3"
             placeholder="支持 * 号模糊匹配，多个用英文逗号分割"
@@ -172,12 +182,8 @@ import {
   editStorePermission,
   deleteStorePermission,
 } from "@/api/index";
-import util from "@/libs/util.js";
-import { useAppStore } from "@/stores/app";
 
 defineOptions({ name: "store-menu-manage" });
-
-const appStore = useAppStore();
 
 const loading = ref(true);
 const submitLoading = ref(false);
@@ -282,7 +288,7 @@ function toggleExpandAll() {
       }
     });
   };
-  toggleRows(data.value);
+  toggleRows(filteredData.value);
 }
 
 // 添加顶级菜单
@@ -352,8 +358,9 @@ function editRow(row) {
   modalVisible.value = true;
 }
 
-// 提交保存
+// 提交保存（店铺菜单变更不影响平台管理端路由，仅刷新当前树列表）
 function submitForm() {
+  if (submitLoading.value) return;
   formRef.value.validate((valid) => {
     if (valid) {
       submitLoading.value = true;
@@ -375,16 +382,14 @@ function submitForm() {
 
       request
         .then((res) => {
-          submitLoading.value = false;
-          if (res.success) {
+          if (res && res.success) {
             ElMessage.success(isEditMode.value ? "编辑成功" : "添加成功");
-            appStore.setAdded(false);
-            util.initRouter();
             modalVisible.value = false;
             getAllList();
           }
         })
-        .catch(() => {
+        .catch(() => {})
+        .finally(() => {
           submitLoading.value = false;
         });
     }
@@ -394,7 +399,7 @@ function submitForm() {
 // 删除单个
 function deleteRow(row) {
   ElMessageBox.confirm(
-    `您确认要删除菜单 "${row.title}" 及其下级所有数据?`,
+    `您确认要删除菜单「${row.title}」及其下级所有数据？`,
     "确认删除",
     {
       type: "warning",
@@ -403,14 +408,14 @@ function deleteRow(row) {
     }
   )
     .then(() => {
-      deleteStorePermission(row.id).then((res) => {
-        if (res.success) {
-          ElMessage.success("删除成功");
-          appStore.setAdded(false);
-          util.initRouter();
-          getAllList();
-        }
-      });
+      deleteStorePermission(row.id)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("删除成功");
+            getAllList();
+          }
+        })
+        .catch(() => {});
     })
     .catch(() => {});
 }
@@ -422,7 +427,7 @@ function delAll() {
     return;
   }
   ElMessageBox.confirm(
-    `您确认要删除所选的 ${selectCount.value} 条数据?`,
+    `您确认要删除所选的 ${selectCount.value} 条数据？`,
     "确认删除",
     {
       type: "warning",
@@ -432,16 +437,16 @@ function delAll() {
   )
     .then(() => {
       const ids = selectList.value.map((e) => e.id).join(",");
-      deleteStorePermission(ids).then((res) => {
-        if (res.success) {
-          ElMessage.success("删除成功");
-          appStore.setAdded(false);
-          util.initRouter();
-          selectList.value = [];
-          selectCount.value = 0;
-          getAllList();
-        }
-      });
+      deleteStorePermission(ids)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("删除成功");
+            selectList.value = [];
+            selectCount.value = 0;
+            getAllList();
+          }
+        })
+        .catch(() => {});
     })
     .catch(() => {});
 }
@@ -505,34 +510,15 @@ onMounted(() => {
   }
 }
 
-.link-text {
-  color: #2d8cf0;
-  cursor: pointer;
-  text-decoration: none;
-  font-size: 14px;
-  line-height: 1;
-  display: inline-block;
-
-  &:hover {
-    color: #57a3f3;
-  }
-
-  &.error-text {
-    color: #ed4014;
-
-    &:hover {
-      color: #f16643;
-    }
+@media (prefers-reduced-motion: reduce) {
+  .menu-manage-container .menu-table :deep(.el-table__row) {
+    transition: none;
   }
 }
+</style>
 
-.ops-row {
-  white-space: nowrap;
-}
-
-.op-split {
-  margin: 0 8px;
-  color: #dcdee2;
-  font-size: 14px;
+<style lang="scss">
+.menu-edit-drawer .el-drawer__body {
+  overscroll-behavior: contain;
 }
 </style>

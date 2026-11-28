@@ -15,43 +15,28 @@
   padding: 20px 0;
 }
 
-methodItem img {
-  width: 220px;
-  height: 86px;
-}
-
-methodItem h4 {
-  font-size: 14px;
-  color: #333;
-  margin-top: 5px;
-}
-
 .methodItem img {
   width: 220px;
   height: 86px;
 }
 
+.methodItem h4 {
+  font-size: 14px;
+  color: #333;
+  margin-top: 5px;
+}
+
 .bar {
-  -webkit-flex-direction: row;
-  -ms-flex-direction: row;
-  flex-direction: row;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
   display: flex;
-  -webkit-box-pack: justify;
-  -webkit-justify-content: space-between;
-  -ms-flex-pack: justify;
+  flex-direction: row;
   justify-content: space-between;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
   align-items: center;
   padding: 10px 8px 0;
 }
 
 .send-setting .left-show {
   width: 230px;
+  max-width: 100%;
   padding: 20px 30px 20px 10px;
   border: 1px solid #eee;
   background-color: #fafafa;
@@ -59,6 +44,7 @@ methodItem h4 {
 
 .send-form {
   flex: 1;
+  min-width: 0;
   padding: 10px;
   border: 1px solid #eee;
   margin-left: 24px;
@@ -66,6 +52,8 @@ methodItem h4 {
 }
 .send-setting {
   display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
   margin: 20px 0 0 0;
   .sms {
     word-break: break-all;
@@ -88,9 +76,10 @@ methodItem h4 {
 
 .choose-member {
   display: flex;
+  flex-wrap: wrap;
   width: 100%;
-  min-width: 580px;
-  height: 400px;
+  min-width: 0;
+  min-height: 360px;
   border: 1px solid #eee;
   margin-bottom: 20px;
 }
@@ -121,7 +110,8 @@ methodItem h4 {
 
   white-space: nowrap;
 }
-.traget-member {
+.traget-member,
+.target-member {
   flex: 2;
   min-width: 0;
   padding: 10px;

@@ -1,4 +1,4 @@
-<style lang="scss">
+<style lang="scss" scoped>
 @import "./ossManage.scss";
 
 .modal-footer {
@@ -6,6 +6,12 @@
   > * {
     margin: 0 10px;
   }
+}
+</style>
+
+<style lang="scss">
+.oss-modal-dialog .el-dialog__body {
+  overscroll-behavior: contain;
 }
 </style>
 
@@ -17,26 +23,29 @@
         <div class="header-left">
           <!-- 角色切换 -->
           <el-radio-group v-model="activeRoleTab" size="default" @change="handleRoleTabChange">
-            <el-radio-button label="MANAGER">管理员</el-radio-button>
-            <el-radio-button label="STORE">商家</el-radio-button>
-            <el-radio-button label="MEMBER">用户</el-radio-button>
-            <el-radio-button label="CUSTOMER">客服</el-radio-button>
+            <el-radio-button value="MANAGER">管理员</el-radio-button>
+            <el-radio-button value="STORE">商家</el-radio-button>
+            <el-radio-button value="MEMBER">用户</el-radio-button>
+            <el-radio-button value="CUSTOMER">客服</el-radio-button>
           </el-radio-group>
 
           <div class="divider"></div>
 
           <!-- 媒体分类切换 -->
           <el-radio-group v-model="activeCategoryTab" size="default" @change="handleCategoryTabChange">
-            <el-radio-button v-if="allowImage" label="IMAGE">图片</el-radio-button>
-            <el-radio-button v-if="allowVideo" label="VIDEO">视频</el-radio-button>
-            <el-radio-button v-if="!onlyImage" label="FILE">文件</el-radio-button>
+            <el-radio-button v-if="allowImage" value="IMAGE">图片</el-radio-button>
+            <el-radio-button v-if="allowVideo" value="VIDEO">视频</el-radio-button>
+            <el-radio-button v-if="!onlyImage" value="FILE">文件</el-radio-button>
           </el-radio-group>
         </div>
 
         <div class="header-right">
           <el-input
             v-model="searchForm.name"
-            placeholder="搜索素材原名..."
+            name="ossNameSearch"
+            autocomplete="off"
+            aria-label="搜索素材原名"
+            placeholder="搜索素材原名…"
             clearable
             :prefix-icon="Search"
             class="search-input"
@@ -100,7 +109,14 @@
                   trigger="click"
                   @command="(cmd) => onTreeDropdownCommand(cmd, nodeData)"
                 >
-                  <el-icon class="oss-tree-more" @click.stop><MoreFilled /></el-icon>
+                  <button
+                    type="button"
+                    class="oss-tree-more"
+                    :aria-label="`${nodeData.title} 分组操作`"
+                    @click.stop
+                  >
+                    <el-icon><MoreFilled /></el-icon>
+                  </button>
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item command="edit">重命名</el-dropdown-item>
@@ -177,7 +193,7 @@
           <div v-loading="loading">
             <el-checkbox-group v-if="data.length > 0" v-model="selectedOss" @change="selectOssChange">
               <div class="img-box">
-                <div v-for="(item, index) in data" :key="index" class="img-item">
+                <div v-for="item in data" :key="item.id" class="img-item">
                   <div
                     class="card"
                     :class="{
@@ -198,12 +214,14 @@
                       <img
                         v-if="isImageFile(item)"
                         :src="item.url"
-                        :alt="item.name"
+                        :alt="item.name || '素材图片'"
+                        width="200"
+                        height="200"
                         loading="lazy"
                       />
                       <template v-else-if="isVideoFile(item)">
-                        <video class="card-media" :src="item.url" muted />
-                        <div class="video-play-overlay">
+                        <video class="card-media" :src="item.url" muted playsinline preload="metadata" />
+                        <div class="video-play-overlay" aria-hidden="true">
                           <el-icon :size="24"><VideoPlay /></el-icon>
                         </div>
                       </template>
@@ -216,36 +234,43 @@
                     <!-- 悬浮操作栏（非弹窗模式下展示高频快捷操作） -->
                     <div v-if="!isComponent" class="card-actions" @click.stop>
                       <el-tooltip content="预览" placement="top">
-                        <span class="action-btn" @click="previewFile(item)">
+                        <button type="button" class="action-btn" aria-label="预览" @click="previewFile(item)">
                           <el-icon><View /></el-icon>
-                        </span>
+                        </button>
                       </el-tooltip>
                       <el-tooltip content="复制链接" placement="top">
-                        <span class="action-btn" @click="copyFileUrl(item)">
+                        <button type="button" class="action-btn" aria-label="复制链接" @click="copyFileUrl(item)">
                           <el-icon><CopyDocument /></el-icon>
-                        </span>
+                        </button>
                       </el-tooltip>
                       <el-tooltip content="下载" placement="top">
-                        <span class="action-btn" @click="download(item)">
+                        <button type="button" class="action-btn" aria-label="下载" @click="download(item)">
                           <el-icon><Download /></el-icon>
-                        </span>
+                        </button>
                       </el-tooltip>
                       <el-tooltip content="重命名" placement="top">
-                        <span class="action-btn" @click="rename(item)">
+                        <button type="button" class="action-btn" aria-label="重命名" @click="rename(item)">
                           <el-icon><Edit /></el-icon>
-                        </span>
+                        </button>
                       </el-tooltip>
                       <el-tooltip content="删除" placement="top">
-                        <span class="action-btn btn-delete" @click="remove(item)">
+                        <button type="button" class="action-btn btn-delete" aria-label="删除" @click="remove(item)">
                           <el-icon><Delete /></el-icon>
-                        </span>
+                        </button>
                       </el-tooltip>
                     </div>
                   </div>
 
                   <!-- 文件名称与参数 -->
                   <el-tooltip :content="item.name" placement="bottom">
-                    <div class="text" @click="!isComponent && previewFile(item)">{{ item.name }}</div>
+                    <div
+                      class="text"
+                      :tabindex="isComponent ? undefined : 0"
+                      @click="!isComponent && previewFile(item)"
+                      @keydown.enter.prevent="!isComponent && previewFile(item)"
+                    >
+                      {{ item.name }}
+                    </div>
                   </el-tooltip>
                   <div class="sub-info">{{ getFileSubInfo(item) }}</div>
                 </div>
@@ -309,12 +334,20 @@
       v-model="modalVisible"
       :close-on-click-modal="false"
       :title="modalTitle"
-      width="500px"
+      width="min(500px, 92vw)"
+      class="oss-modal-dialog"
+      append-to-body
       destroy-on-close
     >
-      <el-form ref="formRef" label-width="95px" :model="form" :rules="formValidate">
+      <el-form
+        ref="formRef"
+        label-width="95px"
+        :model="form"
+        :rules="formValidate"
+        @submit.prevent="handleSubmit"
+      >
         <el-form-item label="原文件名" prop="name">
-          <el-input v-model="form.name" />
+          <el-input v-model="form.name" name="name" autocomplete="off" placeholder="请输入文件名" />
         </el-form-item>
         <el-form-item label="存储文件名" prop="fileKey">
           <el-input v-model="form.fileKey" disabled />
@@ -327,10 +360,18 @@
     </el-dialog>
 
     <!-- 普通文件预览弹窗（PDF等） -->
-    <el-dialog v-model="fileVisible" :title="fileTitle" width="800px" destroy-on-close>
+    <el-dialog
+      v-model="fileVisible"
+      :title="fileTitle"
+      width="min(800px, 94vw)"
+      class="oss-modal-dialog"
+      append-to-body
+      destroy-on-close
+    >
       <iframe
         v-if="isPdfFile(file)"
         :src="file.url"
+        sandbox="allow-same-origin"
         style="width: 100%; height: 70vh; border: none"
         title="文件预览"
       />
@@ -349,7 +390,9 @@
     <el-dialog
       v-model="videoVisible"
       :title="videoTitle"
-      width="800px"
+      width="min(800px, 94vw)"
+      class="oss-modal-dialog"
+      append-to-body
       destroy-on-close
       @close="closeVideo"
       @opened="initDPlayer"
@@ -364,7 +407,9 @@
     <el-dialog
       v-model="enableGroup"
       :title="insertOrUpdate === 'insert' ? '添加分组' : '修改分组'"
-      width="500px"
+      width="min(500px, 92vw)"
+      class="oss-modal-dialog"
+      append-to-body
       :close-on-click-modal="false"
       destroy-on-close
     >
@@ -373,9 +418,15 @@
         label-width="80px"
         :model="groupFormValidate"
         :rules="groupRuleValidate"
+        @submit.prevent="submitAddGroup"
       >
         <el-form-item label="分组名称" prop="directoryName">
-          <el-input v-model="groupFormValidate.directoryName" placeholder="请输入分组名称" />
+          <el-input
+            v-model="groupFormValidate.directoryName"
+            name="directoryName"
+            autocomplete="off"
+            placeholder="请输入分组名称"
+          />
         </el-form-item>
       </el-form>
       <div class="modal-footer">
@@ -386,14 +437,11 @@
   </div>
 </template>
 
-<script>
-let dp;
-</script>
-
 <script setup>
 import {
   computed,
   getCurrentInstance,
+  onBeforeUnmount,
   onMounted,
   reactive,
   ref,
@@ -616,7 +664,9 @@ watch(
 
 watch(selectedOss, (val) => {
   if (val && val.length && !(props.isComponent && selectImage.value)) {
-    emit("callback", { url: val[val.length - 1].split(",")[1] });
+    const last = val[val.length - 1];
+    const separator = last.indexOf(",");
+    emit("callback", { url: separator >= 0 ? last.slice(separator + 1) : last });
   }
 });
 
@@ -847,42 +897,54 @@ async function handleContextMenuDelete() {
     cancelButtonText: "取消",
   })
     .then(async () => {
-      const res = await delFileDirectory(selectedGroupData.value.value);
-      if (res.success) {
-        ElMessage.success("删除成功!");
-        delete searchForm.fileDirectoryId;
-        selectedGroupData.value = null;
-        getDataList();
-        getAllList();
+      try {
+        const res = await delFileDirectory(selectedGroupData.value.value);
+        if (res && res.success) {
+          ElMessage.success("删除成功");
+          delete searchForm.fileDirectoryId;
+          selectedGroupData.value = null;
+          getDataList();
+          getAllList();
+        }
+      } catch {
+        ElMessage.error("删除分组失败，请稍后重试");
       }
     })
     .catch(() => {});
 }
 
 async function submitAddGroup() {
+  if (groupLoading.value) return;
   formValidateRef.value.validate(async (valid) => {
     if (valid) {
-      let res;
-      const params = {
-        directoryName: groupFormValidate.value.directoryName,
-        level: 0,
-        parentId: "0",
-        directoryType: activeRoleTab.value,
-      };
-      if (insertOrUpdate.value === "insert") {
-        res = await addFileDirectory(params);
-      } else {
-        params.id = groupFormValidate.value.id;
-        res = await updateFileDirectory(params);
-      }
+      groupLoading.value = true;
+      try {
+        let res;
+        const params = {
+          directoryName: groupFormValidate.value.directoryName,
+          level: 0,
+          parentId: "0",
+          directoryType: activeRoleTab.value,
+        };
+        if (insertOrUpdate.value === "insert") {
+          res = await addFileDirectory(params);
+        } else {
+          params.id = groupFormValidate.value.id;
+          res = await updateFileDirectory(params);
+        }
 
-      if (res.success) {
-        ElMessage.success("操作成功!");
-        enableGroup.value = false;
-        getAllList();
+        if (res && res.success) {
+          ElMessage.success("操作成功");
+          enableGroup.value = false;
+          getAllList();
+        }
+      } catch {
+        ElMessage.error("保存分组失败，请稍后重试");
+      } finally {
+        groupLoading.value = false;
       }
     } else {
-      ElMessage.error("请填写完整信息!");
+      ElMessage.error("请填写完整信息");
     }
   });
 }
@@ -1025,6 +1087,8 @@ function showVideo(v) {
   videoVisible.value = true;
 }
 
+let dp = null;
+
 function initDPlayer() {
   const container = dplayerRef.value;
   if (!container || !pendingVideoUrl.value) return;
@@ -1142,7 +1206,13 @@ function handleCancel() {
 }
 
 function download(v) {
-  window.open(v.url + "?attname=&response-content-type=application/octet-stream");
+  if (!v?.url) return;
+  const sep = v.url.includes("?") ? "&" : "?";
+  window.open(
+    `${v.url}${sep}attname=&response-content-type=application/octet-stream`,
+    "_blank",
+    "noopener,noreferrer"
+  );
 }
 
 function removeAll() {
@@ -1151,7 +1221,7 @@ function removeAll() {
     return;
   }
   ElMessageBox.confirm(
-    "您确认要删除所选的 " + selectCount.value + " 个文件?",
+    "您确认要删除所选的 " + selectCount.value + " 个文件？",
     "确认删除",
     {
       type: "warning",
@@ -1161,38 +1231,49 @@ function removeAll() {
   )
     .then(() => {
       let ids = selectList.value.map((e) => e.id).join(",");
-      deleteFile(ids).then((res) => {
-        if (res.success) {
-          selectedOss.value = [];
-          selectList.value = [];
-          selectCount.value = 0;
-          init();
-          ElMessage.success("批量删除文件成功");
-        }
-      });
+      deleteFile(ids)
+        .then((res) => {
+          if (res && res.success) {
+            selectedOss.value = [];
+            selectList.value = [];
+            selectCount.value = 0;
+            init();
+            ElMessage.success("批量删除文件成功");
+          }
+        })
+        .catch(() => {
+          ElMessage.error("批量删除失败，请稍后重试");
+        });
     })
     .catch(() => {});
 }
 
 function remove(v) {
-  ElMessageBox.confirm("您确认要删除文件 " + v.name + " ?", "确认删除", {
+  ElMessageBox.confirm("您确认要删除文件 " + v.name + " ？", "确认删除", {
     type: "warning",
     confirmButtonText: "确定删除",
     cancelButtonText: "取消",
   })
     .then(() => {
-      deleteFile(v.id).then((res) => {
-        if (res.success) {
-          ElMessage.success("删除文件 " + v.name + " 成功");
-          selectedOss.value = selectedOss.value.filter((k) => !k.startsWith(`${v.id},`));
-          getDataList();
-        }
-      });
+      deleteFile(v.id)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("删除文件 " + v.name + " 成功");
+            selectedOss.value = selectedOss.value.filter((k) => !k.startsWith(`${v.id},`));
+            selectList.value = selectList.value.filter((item) => item.id !== v.id);
+            selectCount.value = selectList.value.length;
+            getDataList();
+          }
+        })
+        .catch(() => {
+          ElMessage.error("删除文件失败，请稍后重试");
+        });
     })
     .catch(() => {});
 }
 
 function handleSubmit() {
+  if (submitLoading.value) return;
   formRef.value.validate((valid) => {
     if (valid) {
       submitLoading.value = true;
@@ -1204,14 +1285,14 @@ function handleSubmit() {
       };
       renameFile(params)
         .then((res) => {
-          submitLoading.value = false;
-          if (res.success) {
+          if (res && res.success) {
             ElMessage.success("操作成功");
             getDataList();
             modalVisible.value = false;
           }
         })
-        .catch(() => {
+        .catch(() => {})
+        .finally(() => {
           submitLoading.value = false;
         });
     }
@@ -1220,13 +1301,12 @@ function handleSubmit() {
 
 function rename(v) {
   modalTitle.value = "编辑文件名";
-  for (let attr in v) {
-    if (v[attr] == null) {
-      v[attr] = "";
+  const parsed = JSON.parse(JSON.stringify(v));
+  for (let attr in parsed) {
+    if (parsed[attr] == null) {
+      parsed[attr] = "";
     }
   }
-  let str = JSON.stringify(v);
-  let parsed = JSON.parse(str);
   form.value = parsed;
   oldKey.value = parsed.fileKey;
   modalVisible.value = true;
@@ -1238,6 +1318,10 @@ onMounted(() => {
   } else {
     searchForm.pageSize = 20;
   }
+});
+
+onBeforeUnmount(() => {
+  closeVideo();
 });
 
 defineExpose({ selectImage, fileType, changeFileType });

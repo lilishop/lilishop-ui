@@ -6,36 +6,55 @@
       label-position="right"
       :model="formValidate"
       :rules="ruleValidate"
+      scroll-to-error
+      @submit.prevent="submit"
     >
       <el-form-item label="JSAPI支付应用ID" prop="jsapiAppId">
-        <el-input maxlength="300" class="w200" v-model="formValidate.jsapiAppId" />
+        <el-input v-model="formValidate.jsapiAppId" name="jsapiAppId" autocomplete="off" spellcheck="false" maxlength="300" class="w200" />
       </el-form-item>
       <el-form-item label="Native支付应用ID" prop="nativeAppId">
-        <el-input maxlength="300" class="w200" v-model="formValidate.nativeAppId" />
+        <el-input v-model="formValidate.nativeAppId" name="nativeAppId" autocomplete="off" spellcheck="false" maxlength="300" class="w200" />
       </el-form-item>
-      <el-form-item label="小程序支付应用id" prop="mpAppId">
-        <el-input maxlength="300" class="w200" v-model="formValidate.mpAppId" />
+      <el-form-item label="小程序支付应用ID" prop="mpAppId">
+        <el-input v-model="formValidate.mpAppId" name="mpAppId" autocomplete="off" spellcheck="false" maxlength="300" class="w200" />
       </el-form-item>
       <el-form-item label="H5支付应用ID" prop="h5AppId">
-        <el-input maxlength="300" class="w200" v-model="formValidate.h5AppId" />
+        <el-input v-model="formValidate.h5AppId" name="h5AppId" autocomplete="off" spellcheck="false" maxlength="300" class="w200" />
       </el-form-item>
       <el-form-item label="APP支付应用ID" prop="appAppId">
-        <el-input maxlength="300" class="w200" v-model="formValidate.appAppId" />
+        <el-input v-model="formValidate.appAppId" name="appAppId" autocomplete="off" spellcheck="false" maxlength="300" class="w200" />
       </el-form-item>
       <el-form-item label="商户号" prop="mchId">
-        <el-input maxlength="300" class="w200" v-model="formValidate.mchId" />
+        <el-input v-model="formValidate.mchId" name="mchId" autocomplete="off" spellcheck="false" maxlength="300" class="w200" />
       </el-form-item>
       <el-form-item label="APIv3密钥" prop="apiKey3">
-        <el-input maxlength="300" v-model="formValidate.apiKey3" />
+        <el-input
+          v-model="formValidate.apiKey3"
+          name="apiKey3"
+          type="password"
+          show-password
+          autocomplete="new-password"
+          spellcheck="false"
+          maxlength="300"
+        />
       </el-form-item>
       <el-form-item label="API证书-证书序列号" prop="serialNumber">
-        <el-input maxlength="300" v-model="formValidate.serialNumber" />
+        <el-input v-model="formValidate.serialNumber" name="serialNumber" autocomplete="off" spellcheck="false" maxlength="300" />
       </el-form-item>
-      <el-form-item class="form-item-view-el" label="apiclient_key" prop="apiclient_key">
-        <el-input v-model="formValidate.apiclientKey" :rows="6" maxlength="2500" show-word-limit type="textarea" placeholder="Enter something..." />
+      <el-form-item class="form-item-view-el" label="apiclient_key" prop="apiclientKey">
+        <el-input
+          v-model="formValidate.apiclientKey"
+          name="apiclientKey"
+          autocomplete="off"
+          spellcheck="false"
+          :rows="6"
+          maxlength="2500"
+          show-word-limit
+          type="textarea"
+          placeholder="请粘贴商户 API 私钥（apiclient_key.pem）内容…"
+        />
       </el-form-item>
       <el-form-item label="加签方式" prop="publicType">
-        <!-- 历史遗留：handlePublicTypeChange 从未定义，原样保留 -->
         <el-radio-group v-model="formValidate.publicType" @change="handlePublicTypeChange">
           <el-radio-button value="CERT">平台证书</el-radio-button>
           <el-radio-button value="KEY">微信支付公钥</el-radio-button>
@@ -44,16 +63,34 @@
       </el-form-item>
       <!-- 当加签方式选择“KEY”时展示 -->
       <el-form-item v-if="formValidate.publicType === 'KEY'" label="公钥证书ID" prop="publicId">
-        <el-input maxlength="300" v-model="formValidate.publicId" />
+        <el-input v-model="formValidate.publicId" name="publicId" autocomplete="off" spellcheck="false" maxlength="300" />
       </el-form-item>
       <el-form-item v-if="formValidate.publicType === 'KEY'" class="form-item-view-el" label="公钥证书" prop="publicKey">
-        <el-input v-model="formValidate.publicKey" :rows="6" maxlength="2500" show-word-limit type="textarea" placeholder="Enter something..." />
+        <el-input
+          v-model="formValidate.publicKey"
+          name="publicKey"
+          autocomplete="off"
+          spellcheck="false"
+          :rows="6"
+          maxlength="2500"
+          show-word-limit
+          type="textarea"
+          placeholder="请粘贴微信支付公钥证书内容…"
+        />
       </el-form-item>
       <el-form-item label="支付回调域名" prop="callbackUrl">
-        <el-input maxlength="300" v-model="formValidate.callbackUrl" />
+        <el-input
+          v-model="formValidate.callbackUrl"
+          name="callbackUrl"
+          type="url"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="例如：https://api.example.com"
+          maxlength="300"
+        />
       </el-form-item>
       <div class="label-btns">
-        <el-button type="primary" @click="submit('formValidate')">保存</el-button>
+        <el-button type="primary" native-type="submit" :loading="saving">保存设置</el-button>
       </div>
     </el-form>
   </div>
@@ -62,54 +99,94 @@
 import { ref, reactive } from "vue";
 import { ElMessage } from "element-plus";
 import { setSetting } from "@/api/index";
-import { handleSubmit } from "../setting/validate";
 
 const props = defineProps(["res", "type"]);
 
-const ruleValidate = reactive({}); // 验证规则
-const formValidate = ref({}); // 表单数据
-
-// 模板 ref 与 data 同名会互相覆盖，改名 formValidateRef
+const saving = ref(false);
+const ruleValidate = reactive({
+  mchId: [{ required: true, message: "请输入商户号", trigger: "blur" }],
+  apiKey3: [{ required: true, message: "请输入 APIv3 密钥", trigger: "blur" }],
+  serialNumber: [{ required: true, message: "请输入证书序列号", trigger: "blur" }],
+  apiclientKey: [{ required: true, message: "请输入 apiclient_key", trigger: "blur" }],
+  publicType: [{ required: true, message: "请选择加签方式", trigger: "change" }],
+  publicId: [{ required: true, message: "请输入公钥证书ID", trigger: "blur" }],
+  publicKey: [{ required: true, message: "请输入公钥证书", trigger: "blur" }],
+  callbackUrl: [{ required: true, message: "请输入支付回调域名", trigger: "blur" }],
+});
+const formValidate = ref({
+  jsapiAppId: "",
+  nativeAppId: "",
+  mpAppId: "",
+  h5AppId: "",
+  appAppId: "",
+  mchId: "",
+  apiKey3: "",
+  serialNumber: "",
+  apiclientKey: "",
+  publicType: "CERT",
+  publicId: "",
+  publicKey: "",
+  callbackUrl: "",
+});
 const formValidateRef = ref(null);
 
-function submit(name) {
-  // handleSubmit 依赖 vm.$refs，传入表单 ref 映射保持原有行为
-  handleSubmit({ $refs: { [name]: formValidateRef.value } }, name)
-    .then(() => {
+function handlePublicTypeChange() {
+  formValidateRef.value?.clearValidate?.(["publicId", "publicKey"]);
+}
+
+function submit() {
+  if (saving.value) return;
+  formValidateRef.value?.validate((valid) => {
+    if (valid) {
       setupSetting();
-    })
-    .catch(() => {});
+    }
+  });
 }
 
-// 保存设置
 function setupSetting() {
-  setSetting(props.type, formValidate.value).then((res) => {
-    if (res.success) {
-      ElMessage.success("保存成功!");
-    } else {
-      ElMessage.error("保存失败!");
-    }
-  });
+  if (saving.value) return;
+  saving.value = true;
+  setSetting(props.type, formValidate.value)
+    .then((res) => {
+      if (res && res.success) {
+        ElMessage.success("保存成功");
+      } else {
+        ElMessage.error((res && res.message) || "保存失败");
+      }
+    })
+    .catch(() => {
+      ElMessage.error("保存失败，请稍后重试");
+    })
+    .finally(() => {
+      saving.value = false;
+    });
 }
 
-// 实例化数据
 function init() {
-  const setting = JSON.parse(props.res || "{}");
-  formValidate.value = { ...setting };
-  Object.keys(formValidate.value).forEach((item) => {
-    if (item.indexOf("pId") < 0) {
-      ruleValidate[item] = [
-        {
-          required: true,
-          message: "请填写必填项",
-          trigger: "blur",
-        },
-      ];
-    }
-  });
+  let setting = {};
+  try {
+    setting = JSON.parse(props.res || "{}") || {};
+  } catch {
+    setting = {};
+  }
+  formValidate.value = {
+    jsapiAppId: "",
+    nativeAppId: "",
+    mpAppId: "",
+    h5AppId: "",
+    appAppId: "",
+    mchId: "",
+    apiKey3: "",
+    serialNumber: "",
+    apiclientKey: "",
+    publicType: "CERT",
+    publicId: "",
+    publicKey: "",
+    callbackUrl: "",
+    ...setting,
+  };
 }
 
-// created
 init();
 </script>
 
@@ -120,20 +197,20 @@ init();
   display: flex;
 }
 
-.w200 {
-  :deep(.el-input){
-    width: 250px !important;
-    margin: 0 10px;
-  }
-}
-
-:deep(.el-input){
+:deep(.el-input) {
   width: 450px !important;
+  max-width: 100%;
   margin: 0 10px;
 }
 
 .el-input {
   width: 450px;
+  max-width: 100%;
   margin-right: 10px;
+}
+
+.el-input.w200 {
+  width: 250px !important;
+  max-width: 100%;
 }
 </style>

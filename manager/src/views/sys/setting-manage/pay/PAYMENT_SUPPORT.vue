@@ -1,14 +1,16 @@
 <template>
-  <div class="setting-page">
-    <div class="setting-section" v-for="(item, index) in formValidate" :key="index">
-      <div class="section-title">
-        <img class="client-icon" :src="clientIcons[item.client]" alt="" />
+  <div v-loading="loading" class="setting-page">
+    <el-empty v-if="!loading && !paymentOptions.length" description="暂无可配置的支付方式" />
+    <div class="setting-section" v-for="item in formValidate" :key="item.client">
+      <h3 class="section-title">
+        <img class="client-icon" width="28" height="28" :src="clientIcons[item.client]" alt="" />
         <span>{{ way[item.client] || item.client }}</span>
-      </div>
+      </h3>
       <div class="pay-options">
         <el-checkbox
           v-for="payment in paymentOptions"
           :key="payment"
+          :disabled="saving"
           :model-value="item.supports.includes(payment)"
           :label="payWay[payment] || payment"
           @change="(val) => togglePay(item, payment, val)"
@@ -18,10 +20,9 @@
   </div>
 </template>
 <script setup>
-import { computed, getCurrentInstance, ref } from "vue";
+import { computed, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { setSetting } from "@/api/index";
-import { handleSubmit } from "../setting/validate";
 import { getPaymentSupportForm } from "@/api/setting";
 import iconApp from "../../../../assets/setting/app.svg";
 import iconPc from "../../../../assets/setting/pc.svg";
@@ -37,10 +38,8 @@ const DEFAULT_PAYMENT_SUPPORT_ITEMS = [
 
 const props = defineProps(["res", "type"]);
 
-// validate.js 未去 vm 化，handleSubmit 仍需组件实例读取 $refs
-const { proxy } = getCurrentInstance();
-
-const ruleValidate = ref({});
+const loading = ref(false);
+const saving = ref(false);
 const way = {
   APP: "APP",
   H5: "手机网页",
@@ -59,53 +58,82 @@ const payWay = {
   WECHAT: "微信支付",
   WALLET: "余额支付",
 };
-const supportForm = ref("");
+const supportForm = ref({});
 
 const paymentOptions = computed(() => supportForm.value.payments || []);
 
-function submit(name) {
-  handleSubmit(proxy, name)
-    .then(() => {
-      setupSetting();
-    })
-    .catch(() => {});
-}
 function togglePay(row, payment, checked) {
-  ElMessageBox.confirm("您是否修改此项？", "修改支付设置", { type: "warning" })
+  if (saving.value) return;
+  const clientName = way[row.client] || row.client;
+  const payName = payWay[payment] || payment;
+  ElMessageBox.confirm(
+    `确认要${checked ? "开启" : "关闭"}「${clientName}」的「${payName}」吗？`,
+    "修改支付设置",
+    { type: "warning" }
+  )
     .then(() => {
+      if (saving.value) return;
+      const prevSupports = [...row.supports];
       if (checked) {
-        row.supports.push(payment);
+        if (!row.supports.includes(payment)) {
+          row.supports.push(payment);
+        }
       } else {
         row.supports = row.supports.filter((p) => p !== payment);
       }
-      setupSetting();
+      saving.value = true;
+      setSetting(props.type, { paymentSupportItems: formValidate.value })
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("保存成功");
+          } else {
+            row.supports = prevSupports;
+            ElMessage.error((res && res.message) || "保存失败");
+          }
+        })
+        .catch(() => {
+          row.supports = prevSupports;
+          ElMessage.error("保存失败，请稍后重试");
+        })
+        .finally(() => {
+          saving.value = false;
+        });
     })
     .catch(() => {});
 }
-function setupSetting() {
-  setSetting(props.type, { paymentSupportItems: formValidate.value }).then((res) => {
-    if (res.success) {
-      ElMessage.success("保存成功!");
-    } else {
-      ElMessage.error("保存失败!");
-    }
-  });
-}
+
 function init() {
-  const setting = JSON.parse(props.res || "{}");
+  let setting = {};
+  try {
+    setting = JSON.parse(props.res || "{}") || {};
+  } catch {
+    setting = {};
+  }
   const items = setting.paymentSupportItems;
   formValidate.value =
-    Array.isArray(items) && items.length ? items : DEFAULT_PAYMENT_SUPPORT_ITEMS;
-  // 清理历史已保存的失效支付方式，下次保存时一并去除
-  formValidate.value.forEach((item) => {
-    item.supports = (item.supports || []).filter((p) => p in payWay);
-  });
+    Array.isArray(items) && items.length
+      ? items.map((item) => ({
+          ...item,
+          supports: (item.supports || []).filter((p) => p in payWay),
+        }))
+      : DEFAULT_PAYMENT_SUPPORT_ITEMS.map((item) => ({
+          ...item,
+          supports: [...item.supports],
+        }));
 
-  getPaymentSupportForm().then((res) => {
-    if (res.success && res.result) {
-      supportForm.value = res.result;
-    }
-  });
+  loading.value = true;
+  getPaymentSupportForm()
+    .then((res) => {
+      if (res && res.success && res.result) {
+        supportForm.value = res.result;
+      }
+    })
+    .catch(() => {
+      ElMessage.error("加载支付方式选项失败");
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 init();

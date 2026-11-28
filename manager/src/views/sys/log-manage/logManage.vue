@@ -7,13 +7,28 @@
         inline
         label-width="70px"
         class="mgmt-filter-form"
-        @keyup.enter="handleSearch"
+        @submit.prevent="handleSearch"
       >
         <el-form-item label="搜索日志" prop="searchKey">
-          <el-input v-model="searchForm.searchKey" placeholder="请输入搜索日志内容" clearable style="width: 210px" />
+          <el-input
+            v-model="searchForm.searchKey"
+            name="searchKey"
+            autocomplete="off"
+            placeholder="请输入搜索日志内容"
+            clearable
+            style="width: 210px"
+          />
         </el-form-item>
         <el-form-item label="操作人" prop="operatorName">
-          <el-input v-model="searchForm.operatorName" placeholder="请输入操作人" clearable style="width: 180px" />
+          <el-input
+            v-model="searchForm.operatorName"
+            name="operatorName"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="请输入操作人"
+            clearable
+            style="width: 180px"
+          />
         </el-form-item>
         <el-form-item label="创建时间">
           <el-date-picker
@@ -28,7 +43,7 @@
           />
         </el-form-item>
         <el-form-item class="mgmt-filter-actions">
-          <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-button type="primary" native-type="submit">搜索</el-button>
           <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
@@ -36,7 +51,7 @@
 
     <el-card shadow="never" class="mgmt-table-card mt_10">
       <div class="log-table-header">
-        <span class="mgmt-total-count">共 {{ formatInteger(total) }} 条操作日志</span>
+        <span class="mgmt-total-count" aria-live="polite">共 {{ formatInteger(total) }} 条操作日志</span>
       </div>
 
       <el-table
@@ -76,10 +91,18 @@
         <el-table-column label="请求接口" min-width="220">
           <template #default="{ row }">
             <div v-if="row" class="log-req-cell">
-              <el-tag v-if="row.requestType" size="small" effect="light" :type="methodTagType(row.requestType)">
+              <el-tag
+                v-if="row.requestType"
+                size="small"
+                effect="light"
+                translate="no"
+                :type="methodTagType(row.requestType)"
+              >
                 {{ row.requestType }}
               </el-tag>
-              <span class="mgmt-tabular text-ellipsis" :title="row.requestUrl">{{ row.requestUrl || "—" }}</span>
+              <span class="mgmt-tabular text-ellipsis" translate="no" :title="row.requestUrl">
+                {{ row.requestUrl || "—" }}
+              </span>
             </div>
           </template>
         </el-table-column>
@@ -93,7 +116,7 @@
         </el-table-column>
         <el-table-column label="操作时间" width="164" align="center">
           <template #default="{ row }">
-            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ unixToDate(row.createTime / 1000) }}</span>
+            <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ formatLogTime(row.createTime) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="64" align="right">
@@ -121,19 +144,20 @@
       v-model="detailVisible"
       title="操作日志详情"
       direction="rtl"
-      size="560px"
+      size="min(560px, 92vw)"
       append-to-body
       destroy-on-close
+      class="log-detail-drawer"
     >
       <template v-if="currentLog">
         <el-descriptions :column="2" border size="small" class="log-detail-desc">
           <el-descriptions-item label="操作名称">{{ currentLog.name || "—" }}</el-descriptions-item>
           <el-descriptions-item label="操作用户">{{ currentLog.username || "—" }}</el-descriptions-item>
           <el-descriptions-item label="操作时间">
-            <span class="mgmt-tabular">{{ unixToDate(currentLog.createTime / 1000) }}</span>
+            <span class="mgmt-tabular">{{ formatLogTime(currentLog.createTime) }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="请求耗时">
-            <span class="mgmt-tabular">{{ currentLog.costTime ?? 0 }} ms</span>
+            <span class="mgmt-tabular">{{ currentLog.costTime ?? 0 }}&nbsp;ms</span>
           </el-descriptions-item>
           <el-descriptions-item label="IP / 归属地">
             <span class="mgmt-tabular">{{ currentLog.ip || "—" }}</span>
@@ -142,13 +166,19 @@
             </span>
           </el-descriptions-item>
           <el-descriptions-item label="请求方式">
-            <el-tag v-if="currentLog.requestType" size="small" effect="light" :type="methodTagType(currentLog.requestType)">
+            <el-tag
+              v-if="currentLog.requestType"
+              size="small"
+              effect="light"
+              translate="no"
+              :type="methodTagType(currentLog.requestType)"
+            >
               {{ currentLog.requestType }}
             </el-tag>
             <span v-else>—</span>
           </el-descriptions-item>
           <el-descriptions-item label="请求接口" :span="2">
-            <span class="mgmt-tabular log-break-all">{{ currentLog.requestUrl || "—" }}</span>
+            <span class="mgmt-tabular log-break-all" translate="no">{{ currentLog.requestUrl || "—" }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="日志内容" :span="2">
             <span class="log-break-all">{{ currentLog.customerLog || "—" }}</span>
@@ -168,7 +198,7 @@
               复制参数
             </el-button>
           </div>
-          <pre class="log-param-pre">{{ formattedRequestParam }}</pre>
+          <pre class="log-param-pre" tabindex="0">{{ formattedRequestParam }}</pre>
         </div>
       </template>
       <template #footer>
@@ -222,6 +252,13 @@ const formattedRequestParam = computed(() => {
   }
 });
 
+function formatLogTime(ts) {
+  if (ts === null || ts === undefined || ts === "") return "—";
+  const num = Number(ts);
+  if (!Number.isFinite(num) || num <= 0) return "—";
+  return unixToDate(num / 1000);
+}
+
 function openDetail(row) {
   currentLog.value = row;
   detailVisible.value = true;
@@ -240,8 +277,11 @@ async function copyRequestParam() {
       textarea.style.opacity = "0";
       document.body.appendChild(textarea);
       textarea.select();
-      document.execCommand("copy");
+      const copied = document.execCommand("copy");
       document.body.removeChild(textarea);
+      if (!copied) {
+        throw new Error("copy failed");
+      }
     }
     ElMessage.success("已复制请求参数");
   } catch {
@@ -306,6 +346,11 @@ function getLogList() {
         total.value = 0;
         ElMessage.error((res && res.message) || "日志查询失败");
       }
+    })
+    .catch(() => {
+      data.value = [];
+      total.value = 0;
+      ElMessage.error("日志查询失败，请稍后重试");
     })
     .finally(() => {
       loading.value = false;
@@ -376,6 +421,7 @@ onMounted(() => {
   min-height: 120px;
   max-height: calc(100vh - 380px);
   overflow: auto;
+  overscroll-behavior: contain;
   border-radius: 4px;
   border: 1px solid var(--el-border-color-lighter);
   background-color: var(--el-fill-color-light);
@@ -385,5 +431,11 @@ onMounted(() => {
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-all;
+}
+</style>
+
+<style lang="scss">
+.log-detail-drawer .el-drawer__body {
+  overscroll-behavior: contain;
 }
 </style>

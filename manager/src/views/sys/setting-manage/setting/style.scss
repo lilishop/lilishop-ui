@@ -1,5 +1,6 @@
 :deep(.el-input) {
   width: 240px !important;
+  max-width: 100%;
 }
 
 .label-btns {
@@ -26,15 +27,14 @@
   margin-left: 10px;
   color: var(--el-text-color-secondary);
   font-size: 12px;
-}
-
-.el-input {
-  width: 200px;
-  margin-right: 10px;
+  line-height: 1.5;
+  min-width: 0;
 }
 
 :deep(.el-form-item__content) {
   margin-left: 0 !important;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 4px 0;
 }

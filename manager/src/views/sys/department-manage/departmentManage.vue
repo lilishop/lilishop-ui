@@ -21,7 +21,10 @@
         <div class="toolbar-right">
           <el-input
             v-model="searchQuery"
-            placeholder="按部门名称筛选..."
+            name="departmentSearch"
+            autocomplete="off"
+            aria-label="按部门名称筛选"
+            placeholder="按部门名称筛选…"
             clearable
             :prefix-icon="Search"
             class="search-input"
@@ -68,10 +71,10 @@
             <div v-if="row" class="mgmt-row-actions">
               <template v-if="row.parentId === 0 || row.parentId === '0'">
                 <el-button link type="primary" class="mgmt-action-link" @click="addChild(row)">添加子部门</el-button>
-                <span class="mgmt-action-divider">|</span>
+                <span class="mgmt-action-divider" aria-hidden="true">|</span>
               </template>
               <el-button link type="primary" class="mgmt-action-link" @click="editRow(row)">编辑</el-button>
-              <span class="mgmt-action-divider">|</span>
+              <span class="mgmt-action-divider" aria-hidden="true">|</span>
               <el-button link type="danger" class="mgmt-action-link" @click="deleteRow(row)">删除</el-button>
             </div>
           </template>
@@ -83,16 +86,19 @@
     <el-drawer
       v-model="modalVisible"
       :title="modalTitle"
-      size="540px"
+      size="min(540px, 92vw)"
       append-to-body
       :close-on-click-modal="false"
       destroy-on-close
+      class="dept-edit-drawer"
     >
       <el-form
         ref="formRef"
         :model="form"
         label-width="95px"
         :rules="formValidate"
+        scroll-to-error
+        @submit.prevent="submitForm"
       >
         <el-form-item v-if="form.parentTitle" label="上级部门">
           <el-input :model-value="form.parentTitle" disabled />
@@ -241,11 +247,13 @@ function loadRoles() {
   getRoleList({
     pageNumber: 1,
     pageSize: 10000,
-  }).then((res) => {
-    if (res.success) {
-      users.value = res.result.records || [];
-    }
-  });
+  })
+    .then((res) => {
+      if (res && res.success) {
+        users.value = res.result.records || [];
+      }
+    })
+    .catch(() => {});
 }
 
 function normalizeDepartmentTree(list) {
@@ -291,7 +299,7 @@ function toggleExpandAll() {
       }
     });
   };
-  toggleRows(data.value);
+  toggleRows(filteredData.value);
 }
 
 // 添加一级部门
@@ -356,6 +364,7 @@ function editRow(row) {
 
 // 提交表单（统一处理新增与修改）
 function submitForm() {
+  if (submitLoading.value) return;
   formRef.value.validate((valid) => {
     if (valid) {
       submitLoading.value = true;
@@ -370,28 +379,44 @@ function submitForm() {
           updateDepartmentRole(form.value.id, roleWay),
         ])
           .then((res) => {
-            submitLoading.value = false;
-            if (res[0].success) {
+            if (res[0]?.success && res[1]?.success) {
               ElMessage.success("编辑部门成功");
               modalVisible.value = false;
               getParentList();
+            } else if (!res[1]?.success) {
+              ElMessage.error(res[1]?.message || "更新部门关联角色失败，请重试");
             }
           })
-          .catch(() => {
+          .catch(() => {})
+          .finally(() => {
             submitLoading.value = false;
           });
       } else {
-        // 新增模式
+        // 新增模式：创建部门后如有勾选角色，顺带保存部门角色关联
         addDepartment(form.value)
-          .then((res) => {
-            submitLoading.value = false;
-            if (res.success) {
+          .then(async (res) => {
+            if (res && res.success) {
+              const newDeptId = res.result?.id || (typeof res.result === "string" ? res.result : "");
+              if (newDeptId && selectedRole.value.length > 0) {
+                const roleWay = selectedRole.value.map((roleId) => ({
+                  departmentId: newDeptId,
+                  roleId,
+                }));
+                const roleRes = await updateDepartmentRole(newDeptId, roleWay);
+                if (!roleRes?.success) {
+                  ElMessage.warning("部门已创建，但关联角色保存失败，请在编辑中重试");
+                  modalVisible.value = false;
+                  getParentList();
+                  return;
+                }
+              }
               ElMessage.success("添加部门成功");
               modalVisible.value = false;
               getParentList();
             }
           })
-          .catch(() => {
+          .catch(() => {})
+          .finally(() => {
             submitLoading.value = false;
           });
       }
@@ -402,7 +427,7 @@ function submitForm() {
 // 单个删除
 function deleteRow(row) {
   ElMessageBox.confirm(
-    `您确认要删除部门 "${row.title}" 及其下级所有数据?`,
+    `您确认要删除部门「${row.title}」及其下级所有数据？`,
     "确认删除",
     {
       type: "warning",
@@ -411,12 +436,14 @@ function deleteRow(row) {
     }
   )
     .then(() => {
-      deleteDepartment(row.id).then((res) => {
-        if (res.success) {
-          ElMessage.success("删除成功");
-          getParentList();
-        }
-      });
+      deleteDepartment(row.id)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("删除成功");
+            getParentList();
+          }
+        })
+        .catch(() => {});
     })
     .catch(() => {});
 }
@@ -428,7 +455,7 @@ function delAll() {
     return;
   }
   ElMessageBox.confirm(
-    `您确认要删除所选的 ${selectCount.value} 条部门数据及其下级所有数据?`,
+    `您确认要删除所选的 ${selectCount.value} 条部门数据及其下级所有数据？`,
     "确认删除",
     {
       type: "warning",
@@ -438,14 +465,16 @@ function delAll() {
   )
     .then(() => {
       const ids = selectList.value.map((e) => e.id).join(",");
-      deleteDepartment(ids).then((res) => {
-        if (res.success) {
-          ElMessage.success("删除成功");
-          selectList.value = [];
-          selectCount.value = 0;
-          getParentList();
-        }
-      });
+      deleteDepartment(ids)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("删除成功");
+            selectList.value = [];
+            selectCount.value = 0;
+            getParentList();
+          }
+        })
+        .catch(() => {});
     })
     .catch(() => {});
 }
@@ -509,34 +538,15 @@ onMounted(() => {
   }
 }
 
-.link-text {
-  color: #2d8cf0;
-  cursor: pointer;
-  text-decoration: none;
-  font-size: 14px;
-  line-height: 1;
-  display: inline-block;
-
-  &:hover {
-    color: #57a3f3;
-  }
-
-  &.error-text {
-    color: #ed4014;
-
-    &:hover {
-      color: #f16643;
-    }
+@media (prefers-reduced-motion: reduce) {
+  .department-manage .dept-table :deep(.el-table__row) {
+    transition: none;
   }
 }
+</style>
 
-.ops-row {
-  white-space: nowrap;
-}
-
-.op-split {
-  margin: 0 8px;
-  color: #dcdee2;
-  font-size: 14px;
+<style lang="scss">
+.dept-edit-drawer .el-drawer__body {
+  overscroll-behavior: contain;
 }
 </style>

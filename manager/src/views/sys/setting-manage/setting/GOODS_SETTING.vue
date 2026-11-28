@@ -1,6 +1,14 @@
 <template>
   <div class="layout">
-    <el-form ref="formValidateRef" label-width="150px" label-position="right" :model="formValidate" :rules="ruleValidate">
+    <el-form
+      ref="formValidateRef"
+      label-width="150px"
+      label-position="right"
+      :model="formValidate"
+      :rules="ruleValidate"
+      scroll-to-error
+      @submit.prevent="submit"
+    >
       <el-form-item label="商品审核" prop="goodsCheck">
         <el-radio-group v-model="formValidate.goodsCheck">
           <el-radio-button value="true">开启</el-radio-button>
@@ -21,7 +29,7 @@
       </el-form-item>
       <div class="label-btns goods-setting-btns">
         <div class="goods-setting-save-row">
-          <el-button type="primary" @click="submit('formValidate')">保存</el-button>
+          <el-button type="primary" native-type="submit" :loading="saving">保存设置</el-button>
         </div>
       </div>
     </el-form>
@@ -34,66 +42,60 @@ import { setSetting } from "@/api/index";
 
 const props = defineProps(["res", "type"]);
 
-// 表单数据（init 中整体替换）
+const saving = ref(false);
 const formValidate = ref({
   goodsCheck: "false",
   selfOperatedGoodsCheck: "false",
   onlyInStock: false,
 });
-// 校验规则（只做属性合并）
-const ruleValidate = reactive({});
-const result = ref("");
+const ruleValidate = reactive({
+  goodsCheck: [{ required: true, message: "请选择商品审核状态", trigger: "change" }],
+  selfOperatedGoodsCheck: [{ required: true, message: "请选择自营店商品审核状态", trigger: "change" }],
+});
 
-// 模板 ref 与 data 变量 formValidate 同名会互相覆盖，改名 formValidateRef
 const formValidateRef = ref(null);
-// 动态 ref 映射表（模板中以字符串名称调用 submit）
-const refsMap = { formValidate: formValidateRef };
 
-function submit(name) {
-  refsMap[name].value.validate((valid) => {
+function submit() {
+  if (saving.value) return;
+  formValidateRef.value?.validate((valid) => {
     if (valid) {
       setupSetting();
     } else {
-      ElMessage.error("请正确填写内容!");
+      ElMessage.error("请检查表单填写内容");
     }
   });
 }
 function setupSetting() {
-  setSetting(props.type, formValidate.value).then((res) => {
-    if (res.success) {
-      ElMessage.success("保存成功!");
-    } else {
-      ElMessage.error("保存失败!");
-    }
-  });
+  if (saving.value) return;
+  saving.value = true;
+  setSetting(props.type, formValidate.value)
+    .then((res) => {
+      if (res && res.success) {
+        ElMessage.success("保存成功");
+      } else {
+        ElMessage.error((res && res.message) || "保存失败");
+      }
+    })
+    .catch(() => {
+      ElMessage.error("保存失败，请稍后重试");
+    })
+    .finally(() => {
+      saving.value = false;
+    });
 }
 function init() {
-  result.value = JSON.parse(props.res);
+  let parsed = {};
+  try {
+    parsed = JSON.parse(props.res || "{}") || {};
+  } catch {
+    parsed = {};
+  }
   const toBooleanText = (value) => String(value === true || value === "true");
   formValidate.value = {
-    goodsCheck: toBooleanText(result.value.goodsCheck),
-    selfOperatedGoodsCheck: toBooleanText(result.value.selfOperatedGoodsCheck ?? result.value.goodsCheck),
-    onlyInStock: result.value.onlyInStock === true || result.value.onlyInStock === "true",
+    goodsCheck: toBooleanText(parsed.goodsCheck),
+    selfOperatedGoodsCheck: toBooleanText(parsed.selfOperatedGoodsCheck ?? parsed.goodsCheck),
+    onlyInStock: parsed.onlyInStock === true || parsed.onlyInStock === "true",
   };
-  Object.keys(formValidate.value).forEach((item) => {
-    ruleValidate[item] = [
-      {
-        required: true,
-        message: "请填写必填项",
-        trigger: "blur",
-      },
-      {
-        validator: (rule, value, callback) => {
-          if (value < 0) {
-            callback(new Error("不能输入负数！"));
-          } else {
-            callback();
-          }
-        },
-        trigger: "change",
-      },
-    ];
-  });
 }
 
 init();
@@ -109,9 +111,9 @@ init();
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  margin-left: 150px;
 }
-:deep(.el-input){
+:deep(.el-input) {
   width: 180px !important;
+  max-width: 100%;
 }
 </style>

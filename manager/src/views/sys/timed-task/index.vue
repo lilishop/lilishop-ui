@@ -3,16 +3,19 @@
     <el-card shadow="never">
       <!-- 顶部统计与操作栏 -->
       <div class="header-bar">
-        <div class="stats-info">
-          <span class="stat-item">全部任务：<b>{{ taskList.length }}</b></span>
+        <div class="stats-info" aria-live="polite">
+          <span class="stat-item">全部任务：<b class="mgmt-tabular">{{ taskList.length }}</b></span>
           <el-divider direction="vertical" />
-          <span class="stat-item text-success">运行中：<b>{{ runningCount }}</b></span>
+          <span class="stat-item text-success">运行中：<b class="mgmt-tabular">{{ runningCount }}</b></span>
           <el-divider direction="vertical" />
-          <span class="stat-item text-muted">已暂停：<b>{{ pausedCount }}</b></span>
+          <span class="stat-item text-muted">已暂停：<b class="mgmt-tabular">{{ pausedCount }}</b></span>
         </div>
         <div class="filter-actions">
           <el-input
             v-model="searchKeyword"
+            name="taskSearch"
+            autocomplete="off"
+            aria-label="搜索任务名称或标识"
             placeholder="搜索任务名称 / 标识"
             clearable
             style="width: 240px; margin-right: 12px"
@@ -45,7 +48,7 @@
           <template #default="{ row }">
             <div class="task-title-cell">
               <span class="task-name text-ellipsis" :title="row.name">{{ row.name }}</span>
-              <span class="task-id text-ellipsis" :title="row.id">{{ row.id }}</span>
+              <span class="task-id text-ellipsis" translate="no" :title="row.id">{{ row.id }}</span>
             </div>
           </template>
         </el-table-column>
@@ -61,13 +64,14 @@
         <el-table-column label="Cron 表达式" width="150">
           <template #default="{ row }">
             <div class="cron-cell">
-              <code class="cron-tag">{{ row.cron }}</code>
+              <code class="cron-tag" translate="no">{{ row.cron }}</code>
               <el-button
                 link
                 type="primary"
                 size="small"
                 :icon="Edit"
-                title="修改Cron"
+                title="修改 Cron 表达式"
+                :aria-label="`修改 ${row.name} 的 Cron 表达式`"
                 @click="openEditDialog(row)"
               />
             </div>
@@ -81,6 +85,8 @@
               :loading="row.statusLoading"
               :active-value="true"
               :inactive-value="false"
+              :label="`${row.status ? '暂停' : '开启'}任务 ${row.name}`"
+              :aria-label="`${row.status ? '暂停' : '开启'}任务 ${row.name}`"
               @change="(val) => handleStatusChange(row, val)"
             />
           </template>
@@ -92,12 +98,20 @@
               <span class="mgmt-tabular mgmt-cell-sub">{{ row.lastExecTime || "—" }}</span>
               <template v-if="row.lastExecStatus === 1">
                 <el-tag type="success" size="small" effect="light">
-                  成功<span v-if="row.lastExecCost != null" class="mgmt-tabular"> ({{ row.lastExecCost }}ms)</span>
+                  成功<span v-if="row.lastExecCost != null" class="mgmt-tabular"> ({{ row.lastExecCost }}&nbsp;ms)</span>
                 </el-tag>
               </template>
               <template v-else-if="row.lastExecStatus === 0">
                 <el-tooltip effect="dark" :content="row.lastExecError || '未知错误'" placement="top">
-                  <el-tag type="danger" size="small" effect="light" style="cursor: pointer">失败 ℹ</el-tag>
+                  <button
+                    type="button"
+                    class="exec-fail-btn"
+                    :aria-label="`查看失败原因：${row.lastExecError || '未知错误'}`"
+                  >
+                    <el-tag type="danger" size="small" effect="light">
+                      失败 <span aria-hidden="true">ℹ</span>
+                    </el-tag>
+                  </button>
                 </el-tooltip>
               </template>
               <template v-else>
@@ -118,7 +132,7 @@
               >
                 配置
               </el-button>
-              <span class="mgmt-action-divider">|</span>
+              <span class="mgmt-action-divider" aria-hidden="true">|</span>
               <el-button
                 type="warning"
                 link
@@ -137,12 +151,21 @@
     <!-- 修改 Cron 表达式抽屉 -->
     <el-drawer
       v-model="editDialogVisible"
-      :title="`配置任务: ${currentRow?.name || ''}`"
-      size="540px"
+      :title="`配置任务：${currentRow?.name || ''}`"
+      size="min(540px, 92vw)"
       append-to-body
+      :close-on-click-modal="false"
       destroy-on-close
+      class="timed-task-drawer"
     >
-      <el-form label-width="110px" style="margin-top: 10px">
+      <el-form
+        ref="editFormRef"
+        :model="editForm"
+        :rules="editFormRules"
+        label-width="110px"
+        style="margin-top: 10px"
+        @submit.prevent="handleSave"
+      >
         <el-form-item label="任务标识">
           <el-input :model-value="currentRow?.id" disabled />
         </el-form-item>
@@ -150,12 +173,15 @@
           <el-input :model-value="currentRow?.name" disabled />
         </el-form-item>
         <el-form-item label="任务说明">
-          <div class="desc-text">{{ currentRow?.description || '-' }}</div>
+          <div class="desc-text">{{ currentRow?.description || '—' }}</div>
         </el-form-item>
-        <el-form-item label="Cron 表达式" required>
+        <el-form-item label="Cron 表达式" prop="cron">
           <el-input
             v-model="editForm.cron"
-            placeholder="例如: 0 0/5 * * * ?"
+            name="cron"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="例如：0 0/5 * * * ?"
             clearable
           />
         </el-form-item>
@@ -204,6 +230,7 @@ const searchKeyword = ref('');
 
 // 对话框表单
 const editDialogVisible = ref(false);
+const editFormRef = ref(null);
 const currentRow = ref(null);
 const saving = ref(false);
 const editForm = ref({
@@ -211,6 +238,21 @@ const editForm = ref({
   cron: '',
   status: true,
 });
+const editFormRules = {
+  cron: [
+    {
+      required: true,
+      validator: (_rule, value, callback) => {
+        if (!value || !String(value).trim()) {
+          callback(new Error('Cron 表达式不能为空'));
+        } else {
+          callback();
+        }
+      },
+      trigger: 'blur',
+    },
+  ],
+};
 
 // 快捷 Cron 模板
 const cronPresets = [
@@ -262,16 +304,20 @@ function loadData() {
   loading.value = true;
   getTimedTaskList()
     .then((res) => {
-      loading.value = false;
-      if (res.success && res.result) {
+      if (res && res.success && res.result) {
         taskList.value = res.result.map((t) => ({
           ...t,
           statusLoading: false,
           triggering: false,
         }));
+      } else {
+        ElMessage.error(res?.message || '获取定时任务列表失败');
       }
     })
     .catch(() => {
+      ElMessage.error('获取定时任务列表失败，请稍后重试');
+    })
+    .finally(() => {
       loading.value = false;
     });
 }
@@ -309,53 +355,57 @@ function openEditDialog(row) {
 }
 
 function handleSave() {
-  if (!editForm.value.cron || !editForm.value.cron.trim()) {
-    ElMessage.warning('Cron 表达式不能为空');
-    return;
-  }
-  saving.value = true;
-  updateTimedTask({
-    id: editForm.value.id,
-    cron: editForm.value.cron.trim(),
-    status: editForm.value.status,
-  })
-    .then((res) => {
-      saving.value = false;
-      if (res.success) {
-        ElMessage.success('定时任务配置保存成功');
-        editDialogVisible.value = false;
-        loadData();
-      } else {
-        ElMessage.error(res.message || '保存失败');
-      }
+  if (saving.value) return;
+  editFormRef.value?.validate((valid) => {
+    if (!valid) return;
+    saving.value = true;
+    updateTimedTask({
+      id: editForm.value.id,
+      cron: editForm.value.cron.trim(),
+      status: editForm.value.status,
     })
-    .catch(() => {
-      saving.value = false;
-      ElMessage.error('保存失败');
-    });
+      .then((res) => {
+        if (res && res.success) {
+          ElMessage.success('定时任务配置保存成功');
+          editDialogVisible.value = false;
+          loadData();
+        } else {
+          ElMessage.error(res?.message || '保存失败');
+        }
+      })
+      .catch(() => {
+        ElMessage.error('保存失败');
+      })
+      .finally(() => {
+        saving.value = false;
+      });
+  });
 }
 
 function handleTrigger(row) {
-  ElMessageBox.confirm(`确认要手动立即执行一次 "${row.name}" 任务吗？`, '提示', {
+  if (row.triggering) return;
+  ElMessageBox.confirm(`确认要手动立即执行一次「${row.name}」任务吗？`, '提示', {
     confirmButtonText: '立即执行',
     cancelButtonText: '取消',
     type: 'warning',
   })
     .then(() => {
+      if (row.triggering) return;
       row.triggering = true;
       triggerTimedTask(row.id)
         .then((res) => {
-          row.triggering = false;
-          if (res.success) {
-            ElMessage.success(`"${row.name}" 执行成功`);
+          if (res && res.success) {
+            ElMessage.success(`「${row.name}」执行成功`);
             loadData();
           } else {
-            ElMessage.error(res.message || '执行失败');
+            ElMessage.error(res?.message || '执行失败');
           }
         })
         .catch((err) => {
-          row.triggering = false;
           ElMessage.error(err?.response?.data?.message || '执行失败');
+        })
+        .finally(() => {
+          row.triggering = false;
         });
     })
     .catch(() => {});
@@ -458,9 +508,29 @@ onMounted(() => {
   gap: 8px;
 }
 
-.timed-task-tabs :deep(.el-tabs__item:focus),
+.exec-fail-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  line-height: 1;
+  border-radius: 4px;
+}
+
+.exec-fail-btn:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
 .timed-task-tabs :deep(.el-tabs__item:focus-visible) {
-  outline: none !important;
-  box-shadow: none !important;
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+</style>
+
+<style>
+.timed-task-drawer .el-drawer__body {
+  overscroll-behavior: contain;
 }
 </style>

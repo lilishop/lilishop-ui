@@ -7,7 +7,7 @@
         inline
         label-width="70px"
         class="mgmt-filter-form"
-        @keyup.enter="handleSearch"
+        @submit.prevent="handleSearch"
       >
         <el-form-item label="系统类型" prop="type">
           <el-select v-model="searchForm.type" placeholder="请选择系统类型" clearable style="width: 220px">
@@ -16,7 +16,7 @@
           </el-select>
         </el-form-item>
         <el-form-item class="mgmt-filter-actions">
-          <el-button type="primary" @click="handleSearch">搜索</el-button>
+          <el-button type="primary" native-type="submit">搜索</el-button>
           <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
@@ -26,7 +26,7 @@
       <ListActionBar>
         <el-button type="primary" @click="addAppVersion">添加版本</el-button>
         <template #right>
-          <span class="mgmt-total-count">共 {{ formatInteger(total) }} 个版本</span>
+          <span class="mgmt-total-count" aria-live="polite">共 {{ formatInteger(total) }} 个版本</span>
         </template>
       </ListActionBar>
 
@@ -55,7 +55,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="versionUpdateDate" label="更新时间" width="170" align="center" sortable>
+        <el-table-column prop="versionUpdateDate" label="更新时间" width="170" align="center">
           <template #default="{ row }">
             <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ row.versionUpdateDate || "—" }}</span>
           </template>
@@ -64,9 +64,9 @@
           <template #default="{ row }">
             <div v-if="row" class="mgmt-row-actions">
               <el-button link type="primary" class="mgmt-action-link" @click="detail(row)">查看</el-button>
-              <span class="mgmt-action-divider">|</span>
+              <span class="mgmt-action-divider" aria-hidden="true">|</span>
               <el-button link type="primary" class="mgmt-action-link" @click="editAppVersion(row)">修改</el-button>
-              <span class="mgmt-action-divider">|</span>
+              <span class="mgmt-action-divider" aria-hidden="true">|</span>
               <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
             </div>
           </template>
@@ -90,17 +90,42 @@
     <el-drawer
       v-model="modalVisible"
       :title="modalTitle"
-      size="1000px"
+      size="min(1000px, 92vw)"
       append-to-body
       :close-on-click-modal="false"
       destroy-on-close
+      class="app-version-drawer"
     >
-      <el-form ref="formRef" :model="form" label-width="100px" :rules="formValidate">
+      <el-form
+        ref="formRef"
+        :model="form"
+        label-width="100px"
+        :rules="formValidate"
+        scroll-to-error
+        @submit.prevent="saveAppVersion"
+      >
         <el-form-item label="版本名称" prop="versionName">
-          <el-input v-model="form.versionName" maxlength="15" clearable style="width: 40%" />
+          <el-input
+            v-model="form.versionName"
+            name="versionName"
+            autocomplete="off"
+            placeholder="请输入版本名称"
+            maxlength="15"
+            clearable
+            class="field-md"
+          />
         </el-form-item>
         <el-form-item label="版本号" prop="version">
-          <el-input v-model="form.version" maxlength="15" clearable style="width: 40%" />
+          <el-input
+            v-model="form.version"
+            name="version"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="请输入版本号，如 1.0.0"
+            maxlength="15"
+            clearable
+            class="field-md"
+          />
           <span class="tips">在移动端项目->manifest.json->基础配置->应用版本名称中查看</span>
         </el-form-item>
         <el-form-item label="更新时间" prop="versionUpdateDate">
@@ -109,8 +134,8 @@
             type="datetime"
             value-format="YYYY-MM-DD HH:mm:ss"
             clearable
-            placeholder="请选择"
-            style="width: 200px"
+            placeholder="请选择更新时间"
+            style="width: 220px; max-width: 100%"
           />
         </el-form-item>
         <el-form-item label="强制更新">
@@ -132,7 +157,17 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item label="下载地址" prop="downloadUrl">
-          <el-input v-model="form.downloadUrl" maxlength="100" clearable style="width: 40%" />
+          <el-input
+            v-model="form.downloadUrl"
+            name="downloadUrl"
+            type="url"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="请输入应用下载地址"
+            maxlength="100"
+            clearable
+            class="field-md"
+          />
           <span class="tips" v-if="form.type == 'IOS'">
             AppStore中App项目下载目录。可从下载App页面点击分享，拷贝链接
           </span>
@@ -141,11 +176,12 @@
         <el-form-item class="form-item-view-el" label="更新内容" prop="content">
           <el-input
             v-model="form.content"
+            name="content"
             :rows="6"
             maxlength="100"
             show-word-limit
             type="textarea"
-            placeholder="Enter something..."
+            placeholder="请输入本次版本更新内容…"
           />
         </el-form-item>
       </el-form>
@@ -155,32 +191,40 @@
       </template>
     </el-drawer>
 
-    <el-dialog v-model="queryModalVisible" :title="queryModalTitle" width="700px" append-to-body align-center destroy-on-close>
+    <el-dialog
+      v-model="queryModalVisible"
+      :title="queryModalTitle"
+      width="min(700px, 92vw)"
+      append-to-body
+      align-center
+      destroy-on-close
+      class="app-version-dialog"
+    >
       <el-form label-width="100px">
         <div class="div-version">
-          <el-form-item label="版本名称:">{{ form.versionName }}</el-form-item>
+          <el-form-item label="版本名称：">{{ form.versionName || "—" }}</el-form-item>
         </div>
         <div class="div-version">
-          <el-form-item label="版本号:">{{ form.version }}</el-form-item>
+          <el-form-item label="版本号：">{{ form.version || "—" }}</el-form-item>
         </div>
-        <el-form-item label="更新时间:">
-          <div>{{ versionUpdateDate }}</div>
+        <el-form-item label="更新时间：">
+          <div class="mgmt-tabular">{{ versionUpdateDate || "—" }}</div>
         </el-form-item>
-        <el-form-item label="强制更新:">
+        <el-form-item label="强制更新：">
           <span v-if="form.forceUpdate == 1">强制更新</span>
           <span v-else>非强制更新</span>
         </el-form-item>
-        <el-form-item label="类型">
-          <span v-if="form.type == 'IOS'">IOS</span>
+        <el-form-item label="类型：">
+          <span v-if="form.type == 'IOS'">苹果</span>
           <span v-else>安卓</span>
         </el-form-item>
-        <el-form-item label="下载地址:">{{ form.downloadUrl }}</el-form-item>
-        <el-form-item label="更新内容:">
-          <div v-html="form.content"></div>
+        <el-form-item label="下载地址：">{{ form.downloadUrl || "—" }}</el-form-item>
+        <el-form-item label="更新内容：">
+          <div class="version-content-text">{{ form.content || "—" }}</div>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="queryModalVisible = false">取消</el-button>
+        <el-button @click="queryModalVisible = false">关闭</el-button>
       </template>
     </el-dialog>
   </div>
@@ -257,25 +301,32 @@ function handleReset() {
 
 function getData() {
   loading.value = true;
-  API_Setting.appVersionPage(searchForm).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      data.value = res.result.records;
-      total.value = res.result.total;
-    }
-  });
+  API_Setting.appVersionPage(searchForm)
+    .then((res) => {
+      if (res && res.success) {
+        data.value = res.result.records || [];
+        total.value = res.result.total || 0;
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 function addAppVersion() {
   modalVisible.value = true;
   modalTitle.value = "添加APP版本信息";
   modalType.value = 0;
-  const versionUpdateDate = unixToDate(new Date() / 1000);
+  const currentDate = unixToDate(Date.now() / 1000);
   form.value = {
+    versionName: "",
+    version: "",
     forceUpdate: 0,
     type: "IOS",
-    versionUpdateDate: versionUpdateDate,
-    content: " ",
+    downloadUrl: "",
+    versionUpdateDate: currentDate,
+    content: "",
   };
 }
 
@@ -283,53 +334,67 @@ function editAppVersion(v) {
   modalVisible.value = true;
   modalTitle.value = "修改APP版本信息";
   modalType.value = 1;
-  v.forceUpdate ? (v.forceUpdate = 1) : (v.forceUpdate = 0);
-  form.value = v;
+  const cloned = JSON.parse(JSON.stringify(v));
+  cloned.forceUpdate = cloned.forceUpdate ? 1 : 0;
+  form.value = cloned;
 }
 
 function saveAppVersion() {
+  if (submitLoading.value) return;
   formRef.value.validate((valid) => {
     if (valid) {
       submitLoading.value = true;
-      if (JSON.stringify(form.value.versionUpdateDate).includes("T")) {
-        const versionUpdateDate = unixToDate(
-          form.value.versionUpdateDate / 1000
-        );
-        form.value.versionUpdateDate = versionUpdateDate;
-        form.value.updateTime = versionUpdateDate;
+      const payload = { ...form.value };
+      if (payload.versionUpdateDate && String(payload.versionUpdateDate).includes("T")) {
+        const ts = new Date(payload.versionUpdateDate).getTime();
+        if (Number.isFinite(ts)) {
+          const formatted = unixToDate(ts / 1000);
+          payload.versionUpdateDate = formatted;
+          payload.updateTime = formatted;
+        }
       }
       if (modalType.value == 0) {
-        delete form.value.id;
-        API_Setting.addVersion(form.value).then((res) => {
-          submitLoading.value = false;
-          if (res && res.success) {
-            ElMessage.success("添加成功");
-            modalVisible.value = false;
-            getData();
-          }
-        });
+        delete payload.id;
+        API_Setting.addVersion(payload)
+          .then((res) => {
+            if (res && res.success) {
+              ElMessage.success("添加成功");
+              modalVisible.value = false;
+              getData();
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            submitLoading.value = false;
+          });
       } else {
-        API_Setting.editVersion(form.value, form.value.id).then((res) => {
-          submitLoading.value = false;
-          if (res && res.success) {
-            ElMessage.success("修改成功");
-            modalVisible.value = false;
-            getData();
-          }
-        });
+        API_Setting.editVersion(payload, payload.id)
+          .then((res) => {
+            if (res && res.success) {
+              ElMessage.success("修改成功");
+              modalVisible.value = false;
+              getData();
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            submitLoading.value = false;
+          });
       }
     }
   });
 }
 
 function remove(v) {
-  ElMessageBox.confirm("您确认要删除么?", "确认删除", { type: "warning" }).then(() => {
-      API_Setting.deleteVersion(v.id).then((res) => {
-        if (res.success) {
-          ElMessage.success("删除成功");
-          getData();
-        }
-      });
+  ElMessageBox.confirm("您确认要删除该版本记录吗？", "确认删除", { type: "warning" }).then(() => {
+      API_Setting.deleteVersion(v.id)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("删除成功");
+            getData();
+          }
+        })
+        .catch(() => {});
   }).catch(() => {});
 }
 
@@ -344,21 +409,24 @@ onMounted(() => {
 });
 </script>
 <style lang="scss" scoped>
-.search-form {
-  width: 100%;
+.field-md {
+  width: 360px;
+  max-width: 100%;
 }
 .tips {
   margin-left: 10px;
-  color: #999;
+  color: #606266;
 }
-.ops a {
-  color: #2d8cf0;
-  cursor: pointer;
-  text-decoration: none;
+.version-content-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.6;
 }
-.ops span {
-  display: inline-block;
-  margin: 0 8px;
-  color: #dcdee2;
+</style>
+
+<style lang="scss">
+.app-version-drawer .el-drawer__body,
+.app-version-dialog .el-dialog__body {
+  overscroll-behavior: contain;
 }
 </style>

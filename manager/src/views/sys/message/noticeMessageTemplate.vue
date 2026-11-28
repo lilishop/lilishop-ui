@@ -9,11 +9,13 @@
             inline
             label-width="70px"
             class="mgmt-filter-form notice-filter-form"
-            @keyup.enter="handleSearch"
+            @submit.prevent="handleSearch"
           >
             <el-form-item label="消息标题" prop="title">
               <el-input
                 v-model="searchMessageForm.title"
+                name="title"
+                autocomplete="off"
                 placeholder="请输入消息标题"
                 clearable
                 style="width: 200px"
@@ -22,13 +24,15 @@
             <el-form-item label="消息内容" prop="content">
               <el-input
                 v-model="searchMessageForm.content"
+                name="content"
+                autocomplete="off"
                 placeholder="请输入消息内容"
                 clearable
                 style="width: 200px"
               />
             </el-form-item>
             <el-form-item class="mgmt-filter-actions">
-              <el-button type="primary" @click="handleSearch">搜索</el-button>
+              <el-button type="primary" native-type="submit">搜索</el-button>
               <el-button @click="handleReset">重置</el-button>
             </el-form-item>
           </el-form>
@@ -36,7 +40,7 @@
           <ListActionBar>
             <el-button type="primary" @click="sendMessage">发送消息</el-button>
             <template #right>
-              <span class="mgmt-total-count">共 {{ formatInteger(messageDataTotal) }} 条站内信</span>
+              <span class="mgmt-total-count" aria-live="polite">共 {{ formatInteger(messageDataTotal) }} 条站内信</span>
             </template>
           </ListActionBar>
 
@@ -89,7 +93,7 @@
               <template #default="{ row }">
                 <div v-if="row" class="mgmt-row-actions">
                   <el-button link type="primary" class="mgmt-action-link" @click="detail(row)">详情</el-button>
-                  <span class="mgmt-action-divider">|</span>
+                  <span class="mgmt-action-divider" aria-hidden="true">|</span>
                   <el-button link type="danger" class="mgmt-action-link" @click="removeMessage(row.id)">删除</el-button>
                 </div>
               </template>
@@ -113,7 +117,7 @@
         <el-tab-pane label="通知类站内信" name="SETTING">
           <ListActionBar>
             <template #right>
-              <span class="mgmt-total-count">共 {{ formatInteger(noticeDataTotal) }} 条通知模板</span>
+              <span class="mgmt-total-count" aria-live="polite">共 {{ formatInteger(noticeDataTotal) }} 条通知模板</span>
             </template>
           </ListActionBar>
 
@@ -146,6 +150,7 @@
                     link
                     type="warning"
                     class="mgmt-action-link"
+                    :loading="statusChangingId === row.id"
                     @click="disable(row)"
                   >
                     关闭
@@ -155,11 +160,12 @@
                     link
                     type="success"
                     class="mgmt-action-link"
+                    :loading="statusChangingId === row.id"
                     @click="enable(row)"
                   >
                     开启
                   </el-button>
-                  <span class="mgmt-action-divider">|</span>
+                  <span class="mgmt-action-divider" aria-hidden="true">|</span>
                   <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
                 </div>
               </template>
@@ -185,7 +191,8 @@
     <el-dialog
       v-model="modalVisible"
       :title="modalTitle"
-      width="800px"
+      width="min(800px, 92vw)"
+      class="notice-tpl-dialog"
       :close-on-click-modal="false"
       append-to-body
       align-center
@@ -203,19 +210,26 @@
           </div>
         </div>
         <div class="send-form">
-          <el-form ref="formRef" :model="form" label-width="100px" :rules="formValidate">
+          <el-form
+            ref="formRef"
+            :model="form"
+            label-width="100px"
+            :rules="formValidate"
+            scroll-to-error
+            @submit.prevent="handleSubmit"
+          >
             <el-form-item label="通知节点" prop="noticeNode">
               <el-input v-model="form.noticeNode" clearable maxlength="20" disabled style="width: 90%" />
             </el-form-item>
             <el-form-item label="消息标题" prop="noticeTitle">
-              <el-input v-model="form.noticeTitle" clearable maxlength="20" style="width: 90%" />
+              <el-input v-model="form.noticeTitle" autocomplete="off" clearable maxlength="20" style="width: 90%" />
             </el-form-item>
             <el-form-item label="消息内容" prop="noticeContent">
               <el-input
                 v-model="form.noticeContent"
                 clearable
                 type="textarea"
-                maxlength="50"
+                maxlength="200"
                 :rows="4"
                 show-word-limit
                 style="width: 90%"
@@ -233,15 +247,23 @@
     <el-dialog
       v-model="messageModalVisible"
       :title="messageModalTitle"
-      width="800px"
+      width="min(800px, 92vw)"
+      class="notice-tpl-dialog"
       :close-on-click-modal="false"
       append-to-body
       align-center
       destroy-on-close
     >
-      <el-form ref="messageSendFormRef" :model="messageSendForm" label-width="100px" :rules="messageFormValidate">
+      <el-form
+        ref="messageSendFormRef"
+        :model="messageSendForm"
+        label-width="100px"
+        :rules="messageFormValidate"
+        scroll-to-error
+        @submit.prevent="sendMessageSubmit"
+      >
         <el-form-item label="消息标题" prop="title">
-          <el-input v-model="messageSendForm.title" maxlength="15" clearable style="width: 70%" />
+          <el-input v-model="messageSendForm.title" autocomplete="off" maxlength="20" placeholder="请输入消息标题" clearable style="width: 70%" />
         </el-form-item>
         <el-form-item label="消息内容" prop="content">
           <el-input
@@ -249,6 +271,8 @@
             :rows="4"
             type="textarea"
             maxlength="200"
+            show-word-limit
+            placeholder="请输入消息内容"
             style="max-height: 60vh; overflow: auto; width: 70%"
           />
         </el-form-item>
@@ -270,13 +294,14 @@
             v-model="messageSendForm.userIds"
             filterable
             multiple
+            placeholder="请选择指定商家"
             style="width: 90%"
             @change="onShopIdsChange"
           >
             <el-option v-for="item in shopList" :key="item.id" :value="item.id" :label="item.storeName" />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="memberShow" label="选择会员" prop="scopeType">
+        <el-form-item v-if="memberShow" label="选择会员">
           <div class="member-select-wrap">
             <el-button type="primary" plain @click="addVip">选择会员</el-button>
             <el-table
@@ -306,7 +331,15 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="checkUserList" width="1200px" title="选择会员" append-to-body align-center destroy-on-close>
+    <el-dialog
+      v-model="checkUserList"
+      width="min(1200px, 94vw)"
+      class="notice-tpl-dialog"
+      title="选择会员"
+      append-to-body
+      align-center
+      destroy-on-close
+    >
       <userList
         v-if="checkUserList"
         ref="memberLayout"
@@ -323,7 +356,8 @@
     <el-dialog
       v-model="messageDetailModalVisible"
       :title="modalTitle"
-      width="800px"
+      width="min(800px, 92vw)"
+      class="notice-tpl-dialog"
       :close-on-click-modal="false"
       append-to-body
       align-center
@@ -331,7 +365,7 @@
     >
       <el-form :model="messageSendForm" label-width="100px">
         <el-form-item label="消息标题" prop="title">
-          <el-input v-model="messageSendForm.title" maxlength="15" clearable style="width: 70%" disabled />
+          <el-input v-model="messageSendForm.title" maxlength="20" clearable style="width: 70%" disabled />
         </el-form-item>
         <el-form-item label="消息内容" prop="content">
           <el-input
@@ -357,7 +391,7 @@
         </el-form-item>
         <el-form-item v-if="messageSendForm.messageClient == 'store'" label="指定商家">
           <el-table
-            v-loading="loading"
+            v-loading="detailLoading"
             border
             stripe
             :data="shopMessageData"
@@ -389,7 +423,7 @@
         </el-form-item>
         <el-form-item v-if="messageSendForm.messageClient == 'member'" label="指定会员">
           <el-table
-            v-loading="loading"
+            v-loading="detailLoading"
             border
             stripe
             :data="memberMessageData"
@@ -445,6 +479,8 @@ const checkUserList = ref(false);
 const memberSelectSnapshot = ref([]);
 const selectedMember = ref([]);
 const loading = ref(true);
+const detailLoading = ref(false);
+const statusChangingId = ref("");
 const modalVisible = ref(false);
 const modalTitle = ref("");
 const messageModalVisible = ref(false);
@@ -490,7 +526,7 @@ const messageSendForm = ref({
 const formValidate = {
   noticeNode: [{ required: true, message: "请输入通知节点", trigger: "blur" }],
   noticeTitle: [{ required: true, message: "请输入通知标题", trigger: "blur" }],
-  noticeContent: [{ required: true, message: "请输通知内容", trigger: "blur" }],
+  noticeContent: [{ required: true, message: "请输入通知内容", trigger: "blur" }],
 };
 const submitLoading = ref(false);
 const noticeData = ref([]);
@@ -528,17 +564,19 @@ function delUser(index) {
   reSelectMember();
 }
 function reSelectMember() {
-  form.value.memberDTOS = selectedMember.value.map((item) => ({
+  messageSendForm.value.memberDTOS = selectedMember.value.map((item) => ({
     nickName: item.nickName,
     id: item.id,
   }));
 }
 function getShopList() {
-  API_Shop.getShopList().then((res) => {
-    if (res.success) {
-      shopList.value = res.result || [];
-    }
-  });
+  API_Shop.getShopList()
+    .then((res) => {
+      if (res && res.success) {
+        shopList.value = res.result || [];
+      }
+    })
+    .catch(() => {});
 }
 function addVip() {
   memberSelectSnapshot.value = JSON.parse(JSON.stringify(selectedMember.value));
@@ -606,6 +644,7 @@ function memberMessageChangeSort(e) {
 }
 function shopMessageChangePageSize(v) {
   searchShopMessageForm.pageSize = v;
+  searchShopMessageForm.pageNumber = 1;
   messageDetail();
 }
 function shopMessageChangePage(v) {
@@ -626,13 +665,15 @@ function onShopIdsChange(ids) {
   });
 }
 function removeMessage(id) {
-  ElMessageBox.confirm("您确认删除此站内信 ?", "确认删除", { type: "warning" }).then(() => {
-      API_Setting.deleteMessage(id).then((res) => {
-        if (res.success) {
-          ElMessage.success("删除成功");
-        }
-        getMessage();
-      });
+  ElMessageBox.confirm("您确认删除此站内信？", "确认删除", { type: "warning" }).then(() => {
+      API_Setting.deleteMessage(id)
+        .then((res) => {
+          if (res && res.success) {
+            ElMessage.success("删除成功");
+          }
+          getMessage();
+        })
+        .catch(() => {});
   }).catch(() => {});
 }
 function sendMessage() {
@@ -651,6 +692,7 @@ function sendMessage() {
   };
 }
 function sendMessageSubmit() {
+  if (submitLoading.value) return;
   let userIds = [];
   let userNames = [];
   if (messageSendForm.value.messageClient == "member" && messageSendForm.value.messageRange == "MEMBER") {
@@ -662,7 +704,10 @@ function sendMessageSubmit() {
     messageSendForm.value.userNames = userNames;
   }
 
-  if (messageSendForm.value.userIds.length <= 0 && messageSendForm.value.messageRange == "APPOINT") {
+  if (
+    messageSendForm.value.userIds.length <= 0 &&
+    (messageSendForm.value.messageRange == "APPOINT" || messageSendForm.value.messageRange == "MEMBER")
+  ) {
     ElMessage.error("请选择发送对象");
     return;
   }
@@ -671,12 +716,13 @@ function sendMessageSubmit() {
       submitLoading.value = true;
       API_Other.sendMessage(messageSendForm.value)
         .then((res) => {
-          if (res.success) {
+          if (res && res.success) {
             ElMessage.success("发送成功");
             messageModalVisible.value = false;
             getMessage();
           }
         })
+        .catch(() => {})
         .finally(() => {
           submitLoading.value = false;
         });
@@ -708,11 +754,12 @@ function getMessage() {
   loading.value = true;
   API_Other.getMessagePage(searchMessageForm)
     .then((res) => {
-      if (res.success) {
+      if (res && res.success) {
         messageData.value = res.result.records || [];
         messageDataTotal.value = res.result.total || 0;
       }
     })
+    .catch(() => {})
     .finally(() => {
       loading.value = false;
     });
@@ -721,16 +768,18 @@ function getNoticeMessage() {
   loading.value = true;
   API_Setting.getNoticeMessageData(searchForm)
     .then((res) => {
-      if (res.success) {
+      if (res && res.success) {
         noticeData.value = res.result.records || [];
         noticeDataTotal.value = res.result.total || 0;
       }
     })
+    .catch(() => {})
     .finally(() => {
       loading.value = false;
     });
 }
 function handleSubmit() {
+  if (submitLoading.value) return;
   formRef.value.validate((valid) => {
     if (valid) {
       submitLoading.value = true;
@@ -740,12 +789,13 @@ function handleSubmit() {
       };
       API_Setting.editNoticeMessage(form.value.id, params)
         .then((res) => {
-          if (res.success) {
+          if (res && res.success) {
             ElMessage.success("修改成功");
             modalVisible.value = false;
             getNoticeMessage();
           }
         })
+        .catch(() => {})
         .finally(() => {
           submitLoading.value = false;
         });
@@ -753,27 +803,34 @@ function handleSubmit() {
   });
 }
 function messageDetail() {
-  if (messageSendForm.value.messageClient == "member") {
-    API_Other.getMemberMessage(searchMemberMessageForm).then((res) => {
-      if (res.success) {
-        memberMessageData.value = res.result.records;
-        memberMessageDataTotal.value = res.result.total;
-      }
+  detailLoading.value = true;
+  const req =
+    messageSendForm.value.messageClient == "member"
+      ? API_Other.getMemberMessage(searchMemberMessageForm).then((res) => {
+          if (res && res.success) {
+            memberMessageData.value = res.result.records || [];
+            memberMessageDataTotal.value = res.result.total || 0;
+          }
+        })
+      : API_Other.getShopMessage(searchShopMessageForm).then((res) => {
+          if (res && res.success) {
+            shopMessageData.value = res.result.records || [];
+            shopMessageDataTotal.value = res.result.total || 0;
+          }
+        });
+  req
+    .catch(() => {})
+    .finally(() => {
+      detailLoading.value = false;
     });
-  } else {
-    API_Other.getShopMessage(searchShopMessageForm).then((res) => {
-      if (res.success) {
-        shopMessageData.value = res.result.records;
-        shopMessageDataTotal.value = res.result.total;
-      }
-    });
-  }
 }
 function detail(v) {
-  messageSendForm.value = v;
+  messageSendForm.value = JSON.parse(JSON.stringify(v));
   if (messageSendForm.value.messageClient == "member") {
+    searchMemberMessageForm.pageNumber = 1;
     searchMemberMessageForm.messageId = v.id;
   } else {
+    searchShopMessageForm.pageNumber = 1;
     searchShopMessageForm.messageId = v.id;
   }
   messageDetail();
@@ -781,29 +838,45 @@ function detail(v) {
   modalTitle.value = "消息详情";
 }
 function edit(v) {
-  API_Setting.getNoticeMessageDetail(v.id).then((res) => {
-    if (res.success) {
-      modalTitle.value = "编辑通知类推送";
-      modalVisible.value = true;
-      form.value = res.result;
-    }
-  });
+  API_Setting.getNoticeMessageDetail(v.id)
+    .then((res) => {
+      if (res && res.success) {
+        modalTitle.value = "编辑通知类推送";
+        modalVisible.value = true;
+        form.value = res.result;
+      }
+    })
+    .catch(() => {});
 }
 function disable(v) {
-  API_Setting.updateMessageStatus(v.id, "CLOSE").then((res) => {
-    if (res.success) {
-      ElMessage.success("禁用成功");
-      getNoticeMessage();
-    }
-  });
+  if (statusChangingId.value) return;
+  statusChangingId.value = v.id;
+  API_Setting.updateMessageStatus(v.id, "CLOSE")
+    .then((res) => {
+      if (res && res.success) {
+        ElMessage.success("禁用成功");
+        getNoticeMessage();
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      statusChangingId.value = "";
+    });
 }
 function enable(v) {
-  API_Setting.updateMessageStatus(v.id, "OPEN").then((res) => {
-    if (res.success) {
-      ElMessage.success("启用成功");
-      getNoticeMessage();
-    }
-  });
+  if (statusChangingId.value) return;
+  statusChangingId.value = v.id;
+  API_Setting.updateMessageStatus(v.id, "OPEN")
+    .then((res) => {
+      if (res && res.success) {
+        ElMessage.success("启用成功");
+        getNoticeMessage();
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      statusChangingId.value = "";
+    });
 }
 
 onMounted(() => {
@@ -811,15 +884,14 @@ onMounted(() => {
 });
 </script>
 
-<style lang="scss">
-@import "sms.scss";
-</style>
 <style lang="scss" scoped>
+@import "sms.scss";
+
 .notice-tabs {
-  :deep(.el-tabs__item:focus),
   :deep(.el-tabs__item:focus-visible) {
-    outline: none !important;
-    box-shadow: none !important;
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: -2px;
+    border-radius: 4px;
   }
 }
 .notice-filter-form {
@@ -831,5 +903,11 @@ onMounted(() => {
 .member-select-table {
   width: 100%;
   margin-top: 12px;
+}
+</style>
+
+<style lang="scss">
+.notice-tpl-dialog .el-dialog__body {
+  overscroll-behavior: contain;
 }
 </style>

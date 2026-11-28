@@ -1,16 +1,28 @@
 
 <template>
   <div class="mgmt-page setting-manage-page">
-    <el-card v-if="show" shadow="never" v-loading="loading">
+    <el-card shadow="never" v-loading="loading">
       <el-tabs v-model="selected" class="setting-tabs" @tab-change="clickTab">
         <el-tab-pane
-          v-for="(tabItem, tabIndex) in tabWay"
-          :key="tabIndex"
+          v-for="tabItem in tabWay"
+          :key="tabItem.type"
           :label="tabItem.name"
           :name="tabItem.type"
         >
+          <el-alert
+            v-if="loadError && selected === tabItem.type"
+            type="error"
+            :closable="false"
+            show-icon
+            class="setting-error-alert"
+            title="加载配置失败，为避免覆盖原配置已暂缓渲染表单"
+          >
+            <template #default>
+              <el-button type="primary" link @click="getSettingData(selected)">点击重试</el-button>
+            </template>
+          </el-alert>
           <component
-            v-if="settingData && selected === tabItem.type"
+            v-else-if="settingData && selected === tabItem.type"
             :is="templateSetting[tabItem.type]"
             :res="settingData"
             :type="tabItem.type"
@@ -21,17 +33,19 @@
   </div>
 </template>
 <script setup>
-import { ref, watch, nextTick, onMounted } from "vue";
+import { ref, watch, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { getSetting } from "@/api/index.js";
 import templateSetting from "./template";
+
+defineOptions({ name: "setting-manage-entry" });
 
 const route = useRoute();
 
 const selected = ref(""); // 已选
 const settingData = ref(""); // 模板数据
-const show = ref(true); // 是否显示
 const loading = ref(false);
+const loadError = ref(false);
 const setting = ref([
   //基础配置
   {
@@ -106,14 +120,13 @@ const pay = ref([
 const tabWay = ref([]); // tab数据
 const settingRequestSeq = ref(0);
 
-watch(route, (to, from) => {
-  selected.value = "";
-  show.value = false;
-  getSettingData(selected.value);
-  nextTick(() => {
-    show.value = true;
-  });
-});
+watch(
+  () => route.name,
+  () => {
+    selected.value = "";
+    getSettingData("");
+  }
+);
 
 onMounted(() => {
   clickTab(selected.value);
@@ -142,7 +155,7 @@ function normalizeSettingResult(res) {
   if (typeof raw === "string") {
     try {
       return JSON.parse(raw);
-    } catch (e) {
+    } catch {
       return {};
     }
   }
@@ -157,6 +170,7 @@ function normalizeSettingResult(res) {
  */
 function getSettingData(name) {
   settingData.value = "";
+  loadError.value = false;
   resolveTabWay();
 
   if (!name) {
@@ -174,13 +188,17 @@ function getSettingData(name) {
       if (requestId !== settingRequestSeq.value) {
         return;
       }
+      if (res && res.success === false) {
+        loadError.value = true;
+        return;
+      }
       settingData.value = JSON.stringify(normalizeSettingResult(res));
     })
     .catch(() => {
       if (requestId !== settingRequestSeq.value) {
         return;
       }
-      settingData.value = "{}";
+      loadError.value = true;
     })
     .finally(() => {
       if (requestId === settingRequestSeq.value) {
@@ -191,11 +209,15 @@ function getSettingData(name) {
 </script>
 
 <style scoped lang="scss">
+.setting-error-alert {
+  margin: 12px 0;
+}
+
 .setting-tabs {
-  :deep(.el-tabs__item:focus),
   :deep(.el-tabs__item:focus-visible) {
-    outline: none !important;
-    box-shadow: none !important;
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: -2px;
+    border-radius: 4px;
   }
 }
 </style>

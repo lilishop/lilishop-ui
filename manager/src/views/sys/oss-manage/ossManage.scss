@@ -117,6 +117,7 @@
         .selection-badge {
           font-size: 13px;
           color: #64748b;
+          font-variant-numeric: tabular-nums;
 
           b {
             color: #ff6a00;
@@ -136,7 +137,7 @@
   .img-box {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
     gap: 16px 14px;
     margin-top: 16px;
     box-sizing: border-box;
@@ -163,10 +164,11 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: border-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         cursor: pointer;
 
-        &:hover {
+        &:hover,
+        &:focus-within {
           border-color: #ffaa66;
           box-shadow: 0 6px 16px -3px rgba(255, 106, 0, 0.16);
 
@@ -227,7 +229,7 @@
             justify-content: center;
             color: #fff;
             backdrop-filter: blur(2px);
-            transition: all 0.2s ease;
+            transition: transform 0.2s ease, background-color 0.2s ease;
             pointer-events: none;
           }
 
@@ -314,22 +316,32 @@
           justify-content: space-around;
           opacity: 0;
           transform: translateY(100%);
-          transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+          transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1), transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 
           .action-btn {
+            border: none;
+            background: transparent;
+            cursor: pointer;
             color: #f1f5f9;
             padding: 3px 5px;
             border-radius: 3px;
-            transition: all 0.15s ease;
+            transition: color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
             font-size: 14px;
             display: flex;
             align-items: center;
             justify-content: center;
+            touch-action: manipulation;
 
-            &:hover {
+            &:hover,
+            &:focus-visible {
               color: #ff6a00;
               background: rgba(255, 255, 255, 0.2);
               transform: scale(1.15);
+            }
+
+            &:focus-visible {
+              outline: 2px solid #fff;
+              outline-offset: 1px;
             }
 
             &.btn-delete:hover {
@@ -363,8 +375,9 @@
         width: 100%;
         max-width: 220px;
         height: 16px;
-        color: #94a3b8;
+        color: #64748b;
         font-size: 11px;
+        font-variant-numeric: tabular-nums;
         line-height: 16px;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -410,7 +423,7 @@
     font-size: 14px;
     line-height: 38px;
     color: #334155;
-    transition: all 0.15s ease;
+    transition: background-color 0.15s ease, color 0.15s ease;
   }
 
   :deep(.el-tree-node__content:hover) {
@@ -440,6 +453,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
+    flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -458,22 +473,47 @@
   }
 
   .oss-tree-more {
+    border: none;
+    background: transparent;
     cursor: pointer;
     color: #94a3b8;
     padding: 2px 6px;
     border-radius: 4px;
     font-size: 14px;
     opacity: 0;
-    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       background: #e2e8f0;
       color: #1e293b;
+      opacity: 1;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--el-color-primary);
+      outline-offset: 1px;
     }
   }
 
-  &:hover .oss-tree-more {
+  &:hover .oss-tree-more,
+  &:focus-within .oss-tree-more {
     opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oss-manage-box .img-box .img-item .card,
+  .oss-manage-box .img-box .img-item .card .card-actions,
+  .oss-manage-box .img-box .img-item .card .card-actions .action-btn,
+  .oss-manage-box .img-box .img-item .card .card-preview-media img,
+  .oss-manage-box .img-box .img-item .card .card-preview-media .video-play-overlay,
+  .oss-group-tree :deep(.el-tree-node__content),
+  .oss-tree-node .oss-tree-more {
+    transition: none;
   }
 }
 

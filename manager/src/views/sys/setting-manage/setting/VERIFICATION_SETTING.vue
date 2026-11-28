@@ -1,13 +1,25 @@
 <template>
   <div class="layout">
-    <el-form ref="formValidateRef" label-width="160px" label-position="right" :model="formValidate" :rules="ruleValidate">
+    <el-form
+      ref="formValidateRef"
+      label-width="160px"
+      label-position="right"
+      :model="formValidate"
+      :rules="ruleValidate"
+      @submit.prevent="submit('formValidateRef')"
+    >
       <el-form-item label="有效时间(秒)" prop="effectiveTime">
         <el-input-number v-model="formValidate.effectiveTime" :min="30" :max="3600" />
         <span class="desc">包含滑块生成及校验结果缓存的有效时间（秒）</span>
       </el-form-item>
 
       <el-form-item label="水印文字" prop="watermark">
-        <el-input class="label-appkey" v-model="formValidate.watermark" placeholder="例如: LILI-SHOP" />
+        <el-input
+          class="label-appkey"
+          v-model.trim="formValidate.watermark"
+          placeholder="例如: LILI-SHOP"
+          autocomplete="off"
+        />
         <span class="desc">滑块背景图水印文本</span>
       </el-form-item>
 
@@ -22,12 +34,17 @@
       </el-form-item>
 
       <el-form-item label="登录免验证码" prop="loginBypassEnabled">
-        <el-switch v-model="formValidate.loginBypassEnabled" active-text="开启" inactive-text="关闭" />
+        <el-switch
+          v-model="formValidate.loginBypassEnabled"
+          active-text="开启"
+          inactive-text="关闭"
+          aria-label="登录免验证码"
+        />
         <span class="desc">开启后登录流程跳过滑块校验，仅建议本地或测试验收环境开启</span>
       </el-form-item>
 
       <div class="label-btns">
-        <el-button type="primary" @click="submit('formValidateRef')">保存</el-button>
+        <el-button type="primary" native-type="submit" :loading="saving" :disabled="saving">保存</el-button>
       </div>
     </el-form>
   </div>
@@ -43,6 +60,7 @@ const props = defineProps(["res", "type"]);
 const { proxy } = getCurrentInstance();
 
 const formValidateRef = ref(null);
+const saving = ref(false);
 const formValidate = ref({
   effectiveTime: 300,
   watermark: "LILI-SHOP",
@@ -53,20 +71,21 @@ const formValidate = ref({
 
 const ruleValidate = reactive({
   effectiveTime: [
-    { required: true, message: "请输入有效时间", trigger: "blur" }
+    { required: true, type: "number", message: "请输入有效时间", trigger: ["blur", "change"] },
   ],
   watermark: [
-    { required: true, message: "请输入水印文字", trigger: "blur" }
+    { required: true, message: "请输入水印文字", trigger: "blur" },
   ],
   interfereNum: [
-    { required: true, message: "请输入干扰块数量", trigger: "blur" }
+    { required: true, type: "number", message: "请输入干扰块数量", trigger: ["blur", "change"] },
   ],
   faultTolerant: [
-    { required: true, message: "请输入容错像素", trigger: "blur" }
+    { required: true, type: "number", message: "请输入容错像素", trigger: ["blur", "change"] },
   ],
 });
 
 function submit(name) {
+  if (saving.value) return;
   handleSubmit(proxy, name)
     .then(() => {
       setupSetting();
@@ -75,13 +94,22 @@ function submit(name) {
 }
 
 function setupSetting() {
-  setSetting(props.type, formValidate.value).then((res) => {
-    if (res.success) {
-      ElMessage.success("保存成功!");
-    } else {
-      ElMessage.error(res.message || "保存失败!");
-    }
-  });
+  if (saving.value) return;
+  saving.value = true;
+  setSetting(props.type, formValidate.value)
+    .then((res) => {
+      if (res.success) {
+        ElMessage.success("保存成功!");
+      } else {
+        ElMessage.error(res.message || "保存失败!");
+      }
+    })
+    .catch(() => {
+      ElMessage.error("保存失败，请稍后重试");
+    })
+    .finally(() => {
+      saving.value = false;
+    });
 }
 
 function init() {
@@ -93,7 +121,7 @@ function init() {
         watermark: String(parsed.watermark ?? "LILI-SHOP"),
         interfereNum: Number(parsed.interfereNum ?? 0),
         faultTolerant: Number(parsed.faultTolerant ?? 3),
-        loginBypassEnabled: Boolean(parsed.loginBypassEnabled ?? false),
+        loginBypassEnabled: parsed.loginBypassEnabled === true || parsed.loginBypassEnabled === "true",
       };
     } catch (e) {
       console.error("解析验证码设置失败", e);
@@ -114,8 +142,8 @@ init();
 :deep(.el-form-item__content) {
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  gap: 8px 0;
   padding-bottom: 5px;
 }
 
@@ -123,6 +151,6 @@ init();
   margin-left: 10px;
   color: #999;
   font-size: 12px;
-  white-space: nowrap;
+  line-height: 1.5;
 }
 </style>
