@@ -422,7 +422,7 @@ export const COMPONENT_DEFINITIONS = [
       showArrow: true,
       effect: 'fade',
       showIndicator: true,
-      fitMode: 'contain',
+      fitMode: 'cover',
       aspectRatio: '2.5:1',
       height:  420,
       list: [
@@ -1142,7 +1142,7 @@ export const COMPONENT_DEFINITIONS = [
     defaultComponentStyle: {
       widthRatio: '16.67%',
       margin: [0, 0, 0, 0],
-      padding: [16, 14, 16, 14],
+      padding: [0, 0, 0, 0],
       radius: [8, 8, 8, 8],
       backgroundColor: '#ffffff'
     }

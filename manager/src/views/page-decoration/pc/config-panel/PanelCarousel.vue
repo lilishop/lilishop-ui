@@ -212,7 +212,7 @@ if (props.options.interval === undefined) props.options.interval = 4000;
 if (props.options.showArrow === undefined) props.options.showArrow = true;
 if (props.options.showIndicator === undefined) props.options.showIndicator = true;
 if (!props.options.effect) props.options.effect = 'fade';
-if (!props.options.fitMode) props.options.fitMode = 'contain';
+if (!props.options.fitMode) props.options.fitMode = 'cover';
 if (!props.options.aspectRatio) props.options.aspectRatio = '2.5:1';
 if (props.options.height === undefined) props.options.height = 420;
 if (!Array.isArray(props.options.list)) {
