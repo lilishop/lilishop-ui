@@ -31,7 +31,7 @@
         ref="table"
         v-loading="loading"
         :data="data"
-        empty-text="暂无会员分组数据"
+        empty-text="暂无客户分组数据"
         border
         stripe
         row-key="id"
@@ -223,7 +223,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, reactive, ref } from "vue";
+import { nextTick, onActivated, onMounted, reactive, ref } from "vue";
 import * as API_Member from "@/api/member.js";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ListActionBar from "@/components/list-action-bar.vue";
@@ -298,8 +298,8 @@ function getData() {
         data.value = records;
         total.value = res.result.total || 0;
 
-        // 异步获取各分组的会员总数
-        records.forEach((row) => {
+        // 遍历响应式代理 data.value，确保异步回填 memberCount 触发 Vue 3 视图更新
+        data.value.forEach((row) => {
           if (row.memberCount == null) {
             API_Member.getMemberGroupUsers(row.id, { pageNumber: 1, pageSize: 1 })
               .then((userRes) => {
@@ -471,8 +471,13 @@ function remove(row) {
     .catch(() => {});
 }
 
+let hasMounted = false;
 onMounted(() => {
+  hasMounted = true;
   getData();
+});
+onActivated(() => {
+  if (hasMounted) getData();
 });
 </script>
 

@@ -214,9 +214,12 @@ export const otherRouter = {
       name: "member-detail",
       component: () => import("@/views/member/list/memberDetail.vue")
     },
+    { path: "member-tags", title: "客户标签", name: "member-tags", component: () => import("@/views/member/classification/TagManage.vue") },
+    { path: "member-segments", title: "客户分群", name: "member-segments", component: () => import("@/views/member/classification/SegmentManage.vue") },
+    { path: "member-operations", title: "客户运营", name: "member-operations", component: () => import("@/views/member/classification/OperationManage.vue") },
     {
       path: "member-group",
-      title: "会员分组",
+      title: "客户分组",
       name: "member-group",
       component: () => import("@/views/member/group/index.vue")
     },

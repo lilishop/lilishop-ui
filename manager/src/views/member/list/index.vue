@@ -35,12 +35,12 @@
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :lg="8">
-            <el-form-item label="会员昵称" prop="nickName">
+            <el-form-item label="客户昵称" prop="nickName">
               <el-input
                 v-model="searchForm.nickName"
                 name="member-search-nickname"
                 autocomplete="off"
-                placeholder="请输入会员昵称"
+                placeholder="请输入客户昵称"
                 clearable
               />
             </el-form-item>
@@ -60,7 +60,7 @@
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :lg="8">
-            <el-form-item label="会员分组" prop="groupId">
+            <el-form-item label="客户分组" prop="groupId">
               <el-select v-model="searchForm.groupId" placeholder="全部分组" clearable filterable>
                 <el-option
                   v-for="item in memberGroupList"
@@ -71,8 +71,9 @@
               </el-select>
             </el-form-item>
           </el-col>
+          <el-col :xs="24" :sm="12" :lg="8"><el-form-item label="客户标签"><el-select v-model="searchForm.tagId" clearable filterable placeholder="全部标签" @visible-change="loadClassificationChoices"><el-option v-for="item in classificationChoices.tags||[]" :key="item.id" :label="item.name" :value="String(item.id)" /></el-select></el-form-item></el-col>
           <el-col :xs="24" :sm="12" :lg="8">
-            <el-form-item label="会员等级" prop="gradeId">
+            <el-form-item label="客户等级" prop="gradeId">
               <el-select v-model="searchForm.gradeId" placeholder="全部等级" clearable filterable>
                 <el-option
                   v-for="item in memberGradeList"
@@ -99,6 +100,12 @@
       </el-tabs>
       <list-action-bar v-if="!selectedMember">
         <el-button type="primary" @click="addMember">添加会员</el-button>
+        <el-button :disabled="!selectMember.length" @click="operateSelected">运营选中客户（{{selectMember.length}}）</el-button>
+        <el-button @click="advancedOpen=true">高级筛选</el-button>
+        <el-button :disabled="!searchForm.classificationRule" @click="operateFiltered">运营全部高级筛选结果</el-button>
+        <template #right>
+          <el-button @click="recordsOpen=true">批量操作记录</el-button>
+        </template>
       </list-action-bar>
 
       <el-table
@@ -112,13 +119,13 @@
         @selection-change="onSelectionChange"
       >
         <el-table-column
-          v-if="selectedMember && checkboxSelect"
+          v-if="!selectedMember || checkboxSelect"
           type="selection"
           width="52"
           align="center"
-          :reserve-selection="checkboxSelect"
+          :reserve-selection="!selectedMember || checkboxSelect"
         />
-        <el-table-column label="会员信息" min-width="240">
+        <el-table-column label="客户信息" min-width="240">
           <template #default="{ row }">
             <div v-if="row" class="member-identity">
               <img
@@ -152,6 +159,29 @@
         <el-table-column label="联系方式" min-width="130">
           <template #default="{ row }">
             <span v-if="row" class="tabular-num">{{ row.mobile || "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="客户标签" min-width="190">
+          <template #default="{ row }">
+            <div v-if="row?.tagNames?.length" class="member-tag-pills">
+              <el-tag
+                v-for="(tag, idx) in row.tagNames.slice(0, 2)"
+                :key="`${row.id}-tag-${idx}`"
+                size="small"
+                type="info"
+                effect="light"
+                class="member-tag-pill"
+                :title="tag"
+              >
+                {{ tag }}
+              </el-tag>
+              <el-tooltip v-if="row.tagNames.length > 2" :content="row.tagNames.join('、')" placement="top" :show-after="250">
+                <el-tag size="small" type="info" effect="plain" class="member-tag-more">
+                  +{{ row.tagNames.length - 2 }}
+                </el-tag>
+              </el-tooltip>
+            </div>
+            <span v-else class="member-tag-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="注册时间" min-width="160">
@@ -388,11 +418,17 @@
       <ossManage ref="ossManageRef" @callback="callbackSelected" :isComponent="true" :initialize="picModelFlag" />
     </el-dialog>
     <multipleMap ref="map" @callback="selectedRegion" />
+    <OperationDrawer v-if="!selectedMember" v-model="operationOpen" :initial-source="operationSource" @created="getData" />
+    <OperationRecordsDrawer v-if="!selectedMember" v-model="recordsOpen" />
+    <el-drawer v-model="advancedOpen" title="客户高级筛选" size="min(900px,100vw)" append-to-body :close-on-click-modal="false">
+      <RuleEditor v-model="advancedRule" :choices="classificationChoices" />
+      <template #footer><el-button @click="clearAdvanced">清除高级筛选</el-button><el-button @click="advancedOpen=false">取消</el-button><el-button type="primary" @click="applyAdvanced">应用筛选</el-button></template>
+    </el-drawer>
   </div>
 </template>
 
 <script setup>
-import { ref, watch, nextTick, onMounted } from "vue";
+import { ref, watch, nextTick, onMounted, defineAsyncComponent } from "vue";
 import { useRoute } from "vue-router";
 import { ArrowDown } from "@element-plus/icons-vue";
 import multipleMap from "@/components/map/multiple-map";
@@ -405,11 +441,18 @@ import { md5 } from "@/utils/md5.js";
 import defaultPic from "@/assets/default.png";
 import ListActionBar from "@/components/list-action-bar.vue";
 
+const OperationDrawer=defineAsyncComponent(()=>import("@/views/member/classification/OperationDrawer.vue"));
+const OperationRecordsDrawer=defineAsyncComponent(()=>import("@/views/member/classification/OperationRecordsDrawer.vue"));
+const recordsOpen = ref(false);
+import RuleEditor from "@/views/member/classification/RuleEditor.vue";
+import * as Classification from "@/api/member-classification";
 defineOptions({ name: "member" });
 
 const route = useRoute();
 
 const props = defineProps({
+  snapshotId: { type: String, default: "" },
+  initialRule: { type: String, default: "" },
   selectedMember: {
     type: Boolean,
     default: false,
@@ -459,6 +502,9 @@ const searchForm = ref({
   disabled: props.selectedMember ? "OPEN" : "",
   groupId: "",
   gradeId: "",
+  tagId: "",
+  snapshotId: props.snapshotId || "",
+  classificationRule: props.initialRule || "",
 });
 const picModelFlag = ref(false);
 const form = ref({});
@@ -520,6 +566,16 @@ const ruleValidate = ref({});
 const data = ref([]);
 const total = ref(0);
 const selectMember = ref([]);
+const operationOpen=ref(false),operationSource=ref({type:"IDS",ids:[]}),advancedOpen=ref(false),advancedRule=ref({match:"AND",conditions:[]}),classificationChoices=ref({});
+/** 共用运营入口，手选名单和全部高级筛选结果明确区分。 */
+function operateSelected(){operationSource.value={type:"IDS",ids:selectMember.value.map(item=>String(item.id))};operationOpen.value=true;}
+function operateFiltered(){operationSource.value={type:"FILTER",rule:JSON.parse(searchForm.value.classificationRule),filter:{...searchForm.value}};operationOpen.value=true;}
+function applyAdvanced(){searchForm.value.classificationRule=JSON.stringify(advancedRule.value);advancedOpen.value=false;handleSearch();}
+function clearAdvanced(){searchForm.value.classificationRule="";advancedRule.value={match:"AND",conditions:[]};advancedOpen.value=false;handleSearch();}
+async function loadClassificationChoices(visible){if(!visible)return;try{classificationChoices.value=await Classification.options();}catch(e){ElMessage.error(e.message);}}
+watch(advancedOpen,async value=>{if(value){try{classificationChoices.value=await Classification.options();}catch(e){ElMessage.error(e.message);}}});
+watch(()=>props.snapshotId,value=>{searchForm.value.snapshotId=value;handleSearch();});
+watch(()=>[route.query.tagId,route.query.snapshotId],()=>{if(props.selectedMember)return;searchForm.value.tagId=String(route.query.tagId||"");searchForm.value.snapshotId=props.snapshotId||String(route.query.snapshotId||"");handleSearch();});
 
 watch(
   () => props.selectedList,
@@ -537,26 +593,17 @@ function handleMoreCommand(name, row) {
   if (name === "updatePoint") openMemberPoint(row);
 }
 /** 仅在复用为多选会员选择器时更新选中数据，管理页不再提供批量选择。 */
+let syncingClassificationSelection=false;
+/** 跨页保留已选项，仅替换当前页勾选状态；程序回显不修改确认名单。 */
 function onSelectionChange(selection) {
-  if (props.selectedMember && props.checkboxSelect) {
-    selectMember.value = selection || [];
-  }
+  if(syncingClassificationSelection || (props.selectedMember && !props.checkboxSelect))return;
+  const pageIds=new Set(data.value.map(item=>String(item.id)));
+  selectMember.value=[...selectMember.value.filter(item=>!pageIds.has(String(item.id))),...(selection||[]).filter(item=>pageIds.has(String(item.id)))];
 }
-function getSelection() {
-  return selectMember.value || [];
-}
-function syncTableSelection() {
-  if (!props.selectedMember || !props.checkboxSelect) {
-    return;
-  }
-  nextTick(() => {
-    clearSelection();
-    data.value.forEach((row) => {
-      if (selectMember.value.some((member) => member.id === row.id)) {
-        table.value?.toggleRowSelection(row, true);
-      }
-    });
-  });
+function getSelection(){return selectMember.value||[];}
+function syncTableSelection(){
+  if(props.selectedMember&&!props.checkboxSelect)return;
+  nextTick(()=>{syncingClassificationSelection=true;try{table.value?.clearSelection();for(const row of data.value)if(selectMember.value.some(member=>String(member.id)===String(row.id)))table.value?.toggleRowSelection(row,true);}finally{syncingClassificationSelection=false;}});
 }
 function loadMemberGroupList() {
   API_Member.getMemberGroupByPage({ pageNumber: 1, pageSize: 1000 }).then((res) => {
@@ -914,6 +961,7 @@ function handleSubmitModal() {
 }
 
 onMounted(() => {
+  if(!props.selectedMember){searchForm.value.tagId=String(route.query.tagId||"");searchForm.value.snapshotId=props.snapshotId||String(route.query.snapshotId||"");}
   if (route.query && route.query.groupId) {
     searchForm.value.groupId = String(route.query.groupId);
   }
@@ -1036,6 +1084,38 @@ defineExpose({ getSelection });
 .op-split {
   margin: 0 8px;
   color: #dcdee2;
+}
+
+.member-tag-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.member-tag-pill {
+  max-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background-color: #eef4ff;
+  border-color: #c8dcff;
+  color: #2b5ce6;
+  font-weight: 500;
+}
+
+.member-tag-more {
+  flex-shrink: 0;
+  cursor: default;
+  background-color: #f5f8ff;
+  border-color: #c8dcff;
+  color: #2b5ce6;
+  font-weight: 500;
+}
+
+.member-tag-empty {
+  color: var(--el-text-color-placeholder);
 }
 
 .member-dialog {

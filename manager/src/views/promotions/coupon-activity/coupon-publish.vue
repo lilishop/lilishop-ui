@@ -1,5 +1,7 @@
 <template>
   <div class="coupon-publish-page">
+    <div class="classification-grant-entry"><el-button @click="classificationGrantOpen=true">按分组、标签或分群发券</el-button></div>
+    <OperationDrawer v-model="classificationGrantOpen" initial-action="COUPON" />
     <el-card shadow="never" class="header-card">
       <div class="page-header-row">
         <div class="header-left">
@@ -250,6 +252,7 @@
 </template>
 
 <script setup>
+import OperationDrawer from "@/views/member/classification/OperationDrawer.vue";
 import { ref, reactive, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import couponTemplate from "@/views/promotions/coupon/coupon";
@@ -264,6 +267,7 @@ defineOptions({ name: "add-coupon-activity" });
 
 const router = useRouter();
 const route = useRoute();
+const classificationGrantOpen=ref(false);
 const appStore = useAppStore();
 
 const options = reactive({

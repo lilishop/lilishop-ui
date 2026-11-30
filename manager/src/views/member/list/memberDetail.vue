@@ -74,6 +74,7 @@
       </div>
     </el-card>
 
+    <el-card v-if="id" shadow="never" class="mt_10"><MemberClassificationPanel :member-id="id" /></el-card>
     <!-- 明细 Tabs 卡片 -->
     <el-card shadow="never" class="tabs-card mt_10">
       <div class="tabs-header-bar">
@@ -621,6 +622,7 @@
 </template>
 
 <script setup>
+import MemberClassificationPanel from "@/views/member/classification/MemberClassificationPanel.vue";
 import { computed, ref, reactive, nextTick, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import * as API_Member from "@/api/member.js";
