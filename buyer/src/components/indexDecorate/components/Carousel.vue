@@ -69,7 +69,8 @@ const slidesList = computed(() => {
 
 const customStyle = computed(() => {
   const s = props.componentStyle || {};
-  const fit = props.options.fitMode || 'cover';
+  // 轮播图统一按 cover 铺满容器，避免已保存的旧配置 contain 导致上下留白
+  const fit = 'cover';
   const hasRowHeight = Boolean(props.rowStyle?.height && Number(props.rowStyle.height) > 0);
 
   const styleObj = {

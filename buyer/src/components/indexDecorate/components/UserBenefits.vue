@@ -1,42 +1,44 @@
 <template>
   <div class="decor-user-benefits" :style="customStyle">
-    <!-- 1. 用户头像与信息区 -->
-    <div class="user-main-info">
-      <div class="avatar-box">
-        <img v-if="displayAvatar" :src="displayAvatar" alt="用户头像" />
-        <div v-else class="avatar-placeholder">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="#ffffff">
-            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-          </svg>
+    <!-- 1. 顶部会员信息与主操作区 -->
+    <div class="user-header-section">
+      <div class="user-main-info">
+        <div class="avatar-box">
+          <img v-if="displayAvatar" :src="displayAvatar" alt="用户头像" />
+          <div v-else class="avatar-placeholder">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="#ffffff">
+              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="user-greeting">
+          <div v-if="!isLoggedIn" class="badge-tag">{{ options.badgeText || '请登录' }}</div>
+          <div class="welcome-text" :title="welcomeText">
+            {{ welcomeText }}
+          </div>
+          <div class="sub-text" :title="subtitle">
+            {{ subtitle }}
+          </div>
         </div>
       </div>
 
-      <div class="user-greeting">
-        <div class="badge-tag">{{ isLoggedIn ? '已登录' : (options.badgeText || '请登录') }}</div>
-        <div class="welcome-text" :title="welcomeText">
-          {{ welcomeText }}
-        </div>
-        <div class="sub-text" :title="subtitle">
-          {{ subtitle }}
-        </div>
+      <!-- 已登录时提供会员入口，装修中的登录与注册文案仅用于游客。 -->
+      <div v-if="isLoggedIn" class="action-btn-row">
+        <router-link to="/home" class="action-btn login-btn">会员中心</router-link>
+        <router-link to="/home/MyOrder" class="action-btn register-btn">我的订单</router-link>
+      </div>
+      <div v-else class="action-btn-row">
+        <a href="javascript:;" class="action-btn login-btn" @click="handleNavigate(options.loginUrl || '/login')">
+          {{ options.loginText || '登录' }}
+        </a>
+        <a href="javascript:;" class="action-btn register-btn" @click="handleNavigate(options.registerUrl || '/signUp')">
+          {{ options.registerText || '注册' }}
+        </a>
       </div>
     </div>
 
-    <!-- 已登录时提供会员入口，装修中的登录与注册文案仅用于游客。 -->
-    <div v-if="isLoggedIn" class="action-btn-row">
-      <router-link to="/home" class="action-btn login-btn">会员中心</router-link>
-      <router-link to="/home/MyOrder" class="action-btn register-btn">我的订单</router-link>
-    </div>
-    <div v-else class="action-btn-row">
-      <a href="javascript:;" class="action-btn login-btn" @click="handleNavigate(options.loginUrl || '/login')">
-        {{ options.loginText || '登录' }}
-      </a>
-      <a href="javascript:;" class="action-btn register-btn" @click="handleNavigate(options.registerUrl || '/signUp')">
-        {{ options.registerText || '注册' }}
-      </a>
-    </div>
-
-    <!-- 3. 指标数据卡 (购物车 / 优惠券 / 订单) -->
+    <!-- 2. 指标数据卡 (购物车 / 优惠券 / 订单) -->
     <div class="metrics-cards-row">
       <a href="javascript:;" class="metric-card" v-if="options.showCart !== false" @click="handleNavigate(options.cartUrl || '/cart')">
         <div class="metric-val">{{ metricText('cart') }}</div>
@@ -56,7 +58,7 @@
       数量加载失败，点击重试
     </button>
 
-    <!-- 4. 快捷便民服务入口（底部图标排） -->
+    <!-- 3. 快捷便民服务入口（2×2 宫格） -->
     <div class="quick-service-row">
       <a
         v-for="(srv, sIdx) in displayServices"
@@ -65,7 +67,9 @@
         class="service-item"
         @click="handleNavigate(srv.url)"
       >
-        <el-icon class="service-icon"><component :is="getServiceIcon(srv.icon)" /></el-icon>
+        <span class="service-icon-wrap">
+          <el-icon class="service-icon"><component :is="getServiceIcon(srv.icon)" /></el-icon>
+        </span>
         <span class="service-name">{{ srv.name }}</span>
       </a>
     </div>
@@ -286,36 +290,46 @@ const customStyle = computed(() => {
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
-  padding: 24px 16px 20px;
-  gap: 12px;
+  padding: 0 0 14px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   overflow: hidden;
 
+  .user-header-section {
+    background: linear-gradient(180deg, #eff6ff 0%, #f8fbff 55%, #ffffff 100%);
+    padding: 16px 14px 12px;
+    flex-shrink: 0;
+  }
+
   .user-main-info {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 8px;
+    text-align: center;
+    gap: 6px;
 
     .avatar-box {
-      width: 48px;
-      height: 48px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       overflow: hidden;
       flex-shrink: 0;
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(64, 158, 255, 0.18);
+      background: #e2e8f0;
 
       img {
         width: 100%;
         height: 100%;
         object-fit: cover;
+        display: block;
       }
 
       .avatar-placeholder {
         width: 100%;
         height: 100%;
-        background: #cbd5e1;
+        background: linear-gradient(135deg, #93c5fd 0%, #60a5fa 100%);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -323,38 +337,39 @@ const customStyle = computed(() => {
     }
 
     .user-greeting {
-      flex: 1;
+      width: 100%;
       min-width: 0;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      align-items: center;
+      gap: 3px;
 
       .badge-tag {
-        align-self: flex-start;
-        padding: 1px 6px;
-        background: #ecf5ff;
-        color: #409EFF;
-        font-size: 10px;
-        font-weight: 700;
-        border-radius: 8px;
-        line-height: 1.2;
-        margin-bottom: 2px;
+        padding: 1px 8px;
+        background: #dbeafe;
+        color: #2563eb;
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 10px;
+        line-height: 1.4;
       }
 
       .welcome-text {
-        font-size: 13px;
-        font-weight: 700;
-        color: #111827;
-        line-height: 1.25;
+        max-width: 100%;
+        font-size: 14px;
+        font-weight: 600;
+        color: #0f172a;
+        line-height: 1.3;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
 
       .sub-text {
-        font-size: 11px;
-        color: #94a3b8;
-        line-height: 1.25;
+        max-width: 100%;
+        font-size: 12px;
+        color: #64748b;
+        line-height: 1.3;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -365,16 +380,16 @@ const customStyle = computed(() => {
   .action-btn-row {
     display: flex;
     gap: 8px;
-    margin-top: 8px;
+    margin-top: 10px;
 
     .action-btn {
       flex: 1;
       height: 32px;
-      line-height: 32px;
+      line-height: 30px;
       font-size: 12px;
       font-weight: 500;
       text-align: center;
-      border-radius: 14px;
+      border-radius: 16px;
       cursor: pointer;
       text-decoration: none;
       box-sizing: border-box;
@@ -383,20 +398,23 @@ const customStyle = computed(() => {
       &.login-btn {
         background: #409EFF;
         color: #ffffff;
-        box-shadow: 0 2px 6px rgba(64, 158, 255, 0.25);
+        border: 1px solid #409EFF;
+        box-shadow: 0 2px 6px rgba(64, 158, 255, 0.24);
 
         &:hover {
-          background: #66b1ff;
+          background: #338ce8;
+          border-color: #338ce8;
         }
       }
 
       &.register-btn {
         background: #ffffff;
         color: #409EFF;
-        border: 1px solid #409EFF;
+        border: 1px solid #bfdbfe;
 
         &:hover {
-          background: #ecf5ff;
+          background: #eff6ff;
+          border-color: #409EFF;
         }
       }
     }
@@ -405,66 +423,109 @@ const customStyle = computed(() => {
   .metrics-cards-row {
     display: flex;
     align-items: center;
-    justify-content: space-around;
-    padding: 12px 0;
-    margin-top: 6px;
+    margin: 0 14px;
+    padding: 10px 4px;
     background: #f8fafc;
-    border-radius: 6px;
+    border-radius: 8px;
+    flex-shrink: 0;
 
     .metric-card {
+      flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-decoration: none;
       cursor: pointer;
+      position: relative;
+
+      & + .metric-card::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 1px;
+        height: 22px;
+        background: #e2e8f0;
+      }
 
       .metric-val {
-        font-size: 15px;
+        font-size: 17px;
         font-weight: 700;
-        color: #409EFF;
+        color: #0f172a;
         line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+        transition: color 0.15s ease;
       }
 
       .metric-label {
-        font-size: 11px;
+        font-size: 12px;
         color: #64748b;
-        margin-top: 2px;
+        margin-top: 4px;
+      }
+
+      &:hover .metric-val {
+        color: #409EFF;
       }
     }
   }
 
   .quick-service-row {
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
-    padding-top: 14px;
-    border-top: 1px dashed #f1f5f9;
-    margin-top: 6px;
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 14px 0;
 
     .service-item {
+      min-height: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid transparent;
       cursor: pointer;
-      color: #64748b;
+      color: #334155;
       text-decoration: none;
-      transition: color 0.15s ease;
+      transition: all 0.15s ease;
+
+      .service-icon-wrap {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #eff6ff;
+        color: #409EFF;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.15s ease, background 0.15s ease;
+      }
 
       .service-icon {
-        font-size: 20px;
-        transition: transform 0.15s ease;
+        font-size: 15px;
       }
 
       .service-name {
-        font-size: 11px;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.2;
       }
 
       &:hover {
+        background: #eff6ff;
+        border-color: #bfdbfe;
         color: #409EFF;
 
-        .service-icon {
-          transform: translateY(-2px);
+        .service-icon-wrap {
+          background: #dbeafe;
+          transform: translateY(-1px);
         }
       }
     }

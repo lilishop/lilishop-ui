@@ -349,23 +349,27 @@ const customStyle = computed(() => {
     flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: space-evenly;
-    padding: 4px 0 8px;
+    padding: 4px 0;
     box-sizing: border-box;
     min-height: 0;
-    overflow-y: auto;
+    overflow: hidden;
 
     .cat-item {
+      flex: 1 1 0;
+      min-height: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 16px;
+      padding: 0 16px;
+      box-sizing: border-box;
       cursor: pointer;
       text-decoration: none;
       transition: all 0.15s ease;
 
       .cat-name {
+        min-width: 0;
         font-size: var(--font-size, 13px);
+        line-height: 1.2;
         color: var(--text-color, #334155);
         font-weight: 500;
         white-space: nowrap;
@@ -403,7 +407,6 @@ const customStyle = computed(() => {
     left: 100%;
     width: 780px;
     min-height: 100%;
-    max-height: 520px;
     background: #ffffff;
     z-index: 1100;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04);
@@ -455,21 +458,12 @@ const customStyle = computed(() => {
 
     .flyout-content-scroll {
       flex: 1;
-      overflow-y: auto;
-      padding-right: 6px;
-
-      &::-webkit-scrollbar {
-        width: 4px;
-      }
-      &::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
-        border-radius: 4px;
-      }
+      overflow: visible;
 
       .cat-row {
         display: flex;
         align-items: flex-start;
-        padding: 10px 0;
+        padding: 8px 0;
         border-bottom: 1px dashed #f1f5f9;
 
         &:last-child {

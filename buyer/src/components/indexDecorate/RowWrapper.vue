@@ -238,7 +238,8 @@ function getComponentCellStyle(style, rowStyle = {}, totalComps = 1, compType = 
 
 
 
-  if (Array.isArray(style.padding)) {
+  // userBenefits 组件自身已带卡片外框与内边距，避免外层 padding 挤压导致与同行组件不等高
+  if (Array.isArray(style.padding) && compType !== 'userBenefits') {
 
     s.paddingTop = `${style.padding[0] || 0}px`;
 

@@ -311,7 +311,7 @@ export const DOUBLE11_PAGE_DOCUMENT = {
                 "url": "/goodsList"
               }
             ],
-            "fitMode": "contain"
+            "fitMode": "cover"
           }
         },
         {
