@@ -1,0 +1,81 @@
+# Lilishop Web 前端 CI：四端并行执行 ESLint 9、Vite 5 生产构建与单元测试
+# @author Bulbasaur
+# @since 2026-12-03
+
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  pull_request:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-build-test:
+    name: ${{ matrix.app.name }} (Node 22)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - name: buyer
+            has_test: true
+          - name: seller
+            has_test: false
+          - name: manager
+            has_test: true
+          - name: im
+            has_test: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        working-directory: ${{ matrix.app.name }}
+        run: yarn install
+
+      - name: Run ESLint 9 check
+        working-directory: ${{ matrix.app.name }}
+        run: npm run lint -- --quiet
+
+      - name: Build production bundle (Vite 5)
+        working-directory: ${{ matrix.app.name }}
+        run: npm run build
+
+      - name: Run unit tests
+        if: matrix.app.has_test
+        working-directory: ${{ matrix.app.name }}
+        run: npm test
+
+  shared-tests:
+    name: shared regression tests (Node 22)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run shared regression tests
+        run: |
+          node --test shared/test-goods-arrival-management.cjs
+          node --test shared/test-goods-audit-merge.cjs

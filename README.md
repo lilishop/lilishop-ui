@@ -5,8 +5,10 @@
   <p>
     <a href="https://github.com/lilishop/lilishop"><img src="https://img.shields.io/github/stars/lilishop/lilishop.svg?style=social&logo=github" alt="GitHub Stars" /></a>
     <a href="https://gitee.com/beijing_hongye_huicheng/lilishop"><img src="https://gitee.com/beijing_hongye_huicheng/lilishop/badge/star.svg?theme=dark" alt="Gitee Stars" /></a>
+    <a href="https://github.com/lilishop/lilishop-ui/actions/workflows/ci.yml"><img src="https://github.com/lilishop/lilishop-ui/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License" /></a>
     <a href="https://vuejs.org/"><img src="https://img.shields.io/badge/Vue-3.5-brightgreen.svg" alt="Vue 3" /></a>
+    <a href="https://vite.dev/"><img src="https://img.shields.io/badge/Vite-5-646CFF.svg" alt="Vite 5" /></a>
     <a href="https://element-plus.org/"><img src="https://img.shields.io/badge/Element%20Plus-2.x-409EFF.svg" alt="Element Plus" /></a>
     <a href="https://pinia.vuejs.org/"><img src="https://img.shields.io/badge/Pinia-4.x-yellow.svg" alt="Pinia" /></a>
   </p>
@@ -29,7 +31,7 @@
 
 ### ✨ 为什么选择 Lilishop
 - 🟢 **真 Apache-2.0 协议**：支持免费商用与私有化闭源二开，无版权后顾之忧。
-- 🚀 **Vue 3 全新栈**：全面基于 `Vue 3.5 + Pinia 4 + Vue Router 4 + Element Plus` 构建，告别老旧 Vue 2 架构。
+- 🚀 **Vue 3 全新栈**：全面基于 `Vue 3.5 + Vite 5 + Pinia 4 + Vue Router 4 + Element Plus` 构建，告别老旧 Vue 2 / Webpack 架构。
 - 🧩 **四端合一生产级闭环**：完整覆盖 **PC 买家端 (`buyer`)**、**商家端 (`seller`)**、**平台运营管理端 (`manager`)** 与 **在线客服端 (`im`)**，支持拖拽式可视化楼层装修与多维数据统计报表。
 
 ---

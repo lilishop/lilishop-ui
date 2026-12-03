@@ -10,7 +10,7 @@ const path = require('node:path');
 const { createRequire } = require('node:module');
 const projectRequire = createRequire(path.resolve(__dirname, '../buyer/package.json'));
 const { parse, compileScript } = projectRequire('@vue/compiler-sfc');
-const { transformSync } = projectRequire('@babel/core');
+const { transformSync } = projectRequire('esbuild');
 const { createSSRApp, h } = projectRequire('vue');
 const { createRouter, createMemoryHistory } = projectRequire('vue-router');
 const { renderToString } = projectRequire('@vue/server-renderer');
@@ -26,7 +26,7 @@ function load(file) {
     assert.deepEqual(errors, []);
     source = compileScript(descriptor, { id: file, inlineTemplate: true }).content;
   }
-  const code = transformSync(source, { configFile: false, babelrc: false, plugins: [projectRequire('@babel/plugin-transform-modules-commonjs')] }).code;
+  const code = transformSync(source, { loader: 'js', format: 'cjs' }).code;
   const module = { exports: {} };
   const localRequire = name => {
     if (name.startsWith('@/')) return load(path.join(__dirname, '../manager/src', `${name.slice(2)}.js`));
