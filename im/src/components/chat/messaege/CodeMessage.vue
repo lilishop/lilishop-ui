@@ -22,8 +22,7 @@
 </template>
 <script setup>
 import { ref } from 'vue'
-import Prism from 'prismjs'
-import 'prismjs/themes/prism-okaidia.css'
+import Prism from '@/plugins/prism'
 
 defineOptions({ name: 'CodeMessage' })
 

@@ -39,7 +39,7 @@
 
     <!-- 语音消息提示 -->
     <audio id="audio" preload="auto">
-      <source src="~@/assets/image/1701.mp3" type="audio/mp3" />
+      <source src="@/assets/image/1701.mp3" type="audio/mp3" />
     </audio>
   </div>
 </template>
