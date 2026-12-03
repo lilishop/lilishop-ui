@@ -9,8 +9,9 @@
 <script setup>
 import { onMounted, ref } from "vue";
 import { loadSiteSettings } from "@/composables/useSiteSettings";
+import defaultLogo from "@/assets/logo-lilishop.png";
 
-const storeSideLogo = ref(require("@/assets/logo-lilishop.png"));
+const storeSideLogo = ref(defaultLogo);
 
 function init() {
   getSite();

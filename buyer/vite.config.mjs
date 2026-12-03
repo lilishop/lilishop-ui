@@ -12,29 +12,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
+import { createResolveSharedDepsPlugin } from "../shared/vite-shared-plugin.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const sharedDir = path.resolve(__dirname, "../shared");
-const appEntry = path.resolve(__dirname, "src/main.js");
-
-/**
- * 将 ../shared 目录内组件的裸模块导入（如 vue、vue-router）重定向到当前子工程 node_modules 解析
- */
-function resolveSharedDepsPlugin() {
-  return {
-    name: "lilishop-resolve-shared-deps",
-    async resolveId(source, importer, options) {
-      if (!importer || !source || source.startsWith(".") || source.startsWith("/") || source.startsWith("@/") || source.startsWith("\0")) {
-        return null;
-      }
-      const normalizedImporter = path.normalize(importer);
-      if (!normalizedImporter.startsWith(sharedDir)) {
-        return null;
-      }
-      return this.resolve(source, appEntry, { ...options, skipSelf: true });
-    },
-  };
-}
 
 export default defineConfig(({ mode }) => {
   const isProd = mode === "production";
@@ -42,7 +22,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: process.env.VITE_PUBLIC_PATH || process.env.VUE_APP_PUBLIC_PATH || "/",
     envPrefix: ["VITE_", "VUE_APP_"],
-    plugins: [resolveSharedDepsPlugin(), vue()],
+    plugins: [createResolveSharedDepsPlugin({ appDir: __dirname }), vue()],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "src"),

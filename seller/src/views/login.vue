@@ -133,13 +133,13 @@ import Header from "@/views/main-components/header";
 import verify from "@/views/my-components/verify";
 import Cookies from "js-cookie";
 import { useAppStore } from "@/stores/app";
+import loginBg from "@/assets/login-bg.jpg";
+import loginLogo from "@/assets/logo-lilishop.png";
 
 const route = useRoute();
 const router = useRouter();
 const appStore = useAppStore();
 
-const loginBg = require("@/assets/login-bg.jpg");
-const loginLogo = require("@/assets/logo-lilishop.png");
 const saveLogin = ref(true);
 const sendCodeLoading = ref(false);
 const loading = ref(false);

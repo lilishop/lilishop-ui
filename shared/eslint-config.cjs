@@ -88,16 +88,26 @@ function createVueEslintConfig({
   })
 
   if (includeNodeConfigFiles) {
-    configs.push({
-      files: ['*.config.js', 'scripts/**/*.{js,cjs}', 'tests/**/*.{js,cjs}'],
-      languageOptions: {
-        sourceType: 'commonjs',
-        globals: { ...globals.node },
+    configs.push(
+      {
+        files: ['*.config.js', 'scripts/**/*.{js,cjs}', 'tests/**/*.{js,cjs}'],
+        languageOptions: {
+          sourceType: 'commonjs',
+          globals: { ...globals.node },
+        },
+        rules: {
+          'no-unused-vars': 'off',
+        },
       },
-      rules: {
-        'no-unused-vars': 'off',
+      {
+        files: ['*.config.mjs'],
+        languageOptions: {
+          ecmaVersion: 'latest',
+          sourceType: 'module',
+          globals: { ...globals.node },
+        },
       },
-    })
+    )
   }
 
   if (extraConfigs.length > 0) {

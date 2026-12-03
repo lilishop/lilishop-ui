@@ -1,18 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name='description' content='在线购物平台'>
-    <!-- <meta name="viewport" content="width=device-width,initial-scale=1.0"> -->
-    <link rel="icon" href="./logo.ico" type="image/x-icon" />
+    <meta name="description" content="在线购物平台" />
+    <link rel="icon" href="/logo.ico" type="image/x-icon" />
     <title>store</title>
     <meta name="keywords" content="keywords" />
-    <meta name="description" content="description" />
-    <!-- built files will be auto injected -->
-    <% for(var css of htmlWebpackPlugin.options.cdn.css) { %>
-    <link rel="stylesheet" href="<%=css%>" />
-    <% } %>
+    <script src="/config.js"></script>
     <style>
       .tox-promotion {
         display: none;
@@ -68,15 +63,8 @@
     </style>
   </head>
   <body>
-    <% for(var js of htmlWebpackPlugin.options.cdn.js) { %>
-    <script src="<%=js%>"></script>
-    <% } %>
-    <script src="<%= BASE_URL %>config.js"></script>
     <noscript>
-      <strong
-        >We're sorry  doesn't work properly without JavaScript
-        enabled. Please enable it to continue.</strong
-      >
+      <strong>We're sorry store doesn't work properly without JavaScript enabled. Please enable it to continue.</strong>
     </noscript>
     <div id="app">
       <div class="page-loading-wrap">
@@ -84,8 +72,9 @@
           <div class="circle circle-1"></div>
           <div class="circle circle-2"></div>
         </div>
-        <h4 style="margin-top:20px;">正在加载资源...</h4>
+        <h4 style="margin-top: 20px">正在加载资源...</h4>
       </div>
     </div>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>

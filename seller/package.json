@@ -5,12 +5,13 @@
   "description": "lilishop-ui",
   "author": "lili-platform",
   "engines": {
-    "node": ">=16"
+    "node": ">=18"
   },
   "scripts": {
-    "serve": "vue-cli-service serve",
-    "dev": "vue-cli-service serve",
-    "build": "vue-cli-service build",
+    "serve": "vite",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },
@@ -19,13 +20,11 @@
     "@antv/g2": "^4.1.14",
     "@element-plus/icons-vue": "^2.3.2",
     "axios": "^1.7.9",
-    "core-js": "^3.49.0",
     "dplayer": "^1.27.1",
     "element-plus": "^2.14.1",
     "js-cookie": "^2.2.1",
     "nprogress": "^0.2.0",
     "pinia": "^4.0.3",
-    "sass": "^1.63.6",
     "swiper": "^6.3.5",
     "uuid": "^8.3.2",
     "vue": "^3.5.35",
@@ -36,25 +35,14 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@vue/cli-plugin-babel": "^5.0.9",
-    "@vue/cli-plugin-router": "^5.0.9",
-    "@vue/cli-service": "^5.0.9",
+    "@vitejs/plugin-vue": "^5.2.4",
     "@vue/compiler-sfc": "^3.5.35",
-    "compression-webpack-plugin": "^10.0.0",
-    "css-loader": "^6.10.0",
     "eslint": "^9",
     "eslint-plugin-vue": "^10",
     "globals": "^17.13.0",
-    "sass-loader": "^10.4.1",
-    "style-loader": "^3.3.4",
-    "style-resources-loader": "^1.5.0",
+    "sass": "^1.63.6",
     "unplugin-vue-components": "0.27.5",
-    "vue-cli-plugin-style-resources-loader": "^0.1.5",
-    "vue-eslint-parser": "^10",
-    "webpack": "^5.95.0"
-  },
-  "resolutions": {
-    "@achrinza/node-ipc": "9.2.2",
-    "unplugin-vue-components/minimatch": "^9.0.5"
+    "vite": "^5.4.21",
+    "vue-eslint-parser": "^10"
   }
 }

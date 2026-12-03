@@ -1,6 +1,6 @@
 import plugins from "./plugins";
 import toobar from "./toolbar";
-const localCDN = window.location.origin + process.env.BASE_URL + "tinymce"; //本地引入，兼容子路径部署（publicPath）
+const localCDN = window.location.origin + import.meta.env.BASE_URL + "tinymce"; //本地引入，兼容子路径部署（base）
 export const initEditor = {
   base_url: localCDN,
   height: "400px",
