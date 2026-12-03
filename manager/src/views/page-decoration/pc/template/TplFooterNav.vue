@@ -21,7 +21,7 @@
       </div>
 
       <!-- 2. 帮助与指南分组列表 -->
-      <div class="guide-groups" v-if="options.guideGroups && options.guideGroups.length">
+      <div class="guide-groups" v-if="options.showGuides !== false && options.guideGroups && options.guideGroups.length">
         <div v-for="(group, gIdx) in options.guideGroups" :key="gIdx" class="guide-col">
           <div class="guide-title">{{ group.title }}</div>
           <div class="guide-links" v-if="group.links && group.links.length">
@@ -38,16 +38,21 @@
         </div>
       </div>
 
-      <!-- 3. 版权与 ICP 备案 -->
-      <div class="copyright">
+      <!-- 3. 关于链接、版权与 ICP 备案 -->
+      <div class="copyright" v-if="options.showAbout !== false">
+        <div class="about-links" v-if="options.aboutLinks?.length">
+          <template v-for="(about, aIdx) in options.aboutLinks" :key="aIdx">
+            <a class="about-link" :href="about.url || 'javascript:;'" @click.prevent>{{ about.text }}</a>
+            <span class="about-sep" v-if="aIdx < options.aboutLinks.length - 1">|</span>
+          </template>
+        </div>
+
         <template v-if="options.icpText">
           <a
             v-if="options.icpLink"
             class="footer-link"
             :href="options.icpLink"
-            target="_blank"
-            rel="noopener noreferrer"
-            @click.stop
+            @click.prevent
           >{{ options.icpText }}</a>
           <span v-else>{{ options.icpText }}</span>
           <span class="divider"> | </span>
@@ -56,11 +61,17 @@
           v-if="options.copyrightLink"
           class="footer-link"
           :href="options.copyrightLink"
-          target="_blank"
-          rel="noopener noreferrer"
-          @click.stop
+          @click.prevent
         >{{ options.copyright || 'Copyright © 2026 Lilishop. All Rights Reserved.' }}</a>
         <span v-else>{{ options.copyright || 'Copyright © 2026 Lilishop. All Rights Reserved.' }}</span>
+      </div>
+
+      <!-- 4. 资质图片区 -->
+      <div class="certs-row" v-if="options.showCerts !== false && options.certs?.length">
+        <div v-for="(cert, cIdx) in options.certs" :key="cIdx" class="cert-chip">
+          <img v-if="cert.img" :src="cert.img" :alt="cert.text || ''" class="cert-img" />
+          <span v-if="cert.text" class="cert-text">{{ cert.text }}</span>
+        </div>
       </div>
     </div>
   </div>
@@ -82,12 +93,9 @@ const props = defineProps({
 
 const customStyle = computed(() => {
   const s = props.componentStyle || {};
-  let bg = s.backgroundColor;
-  if (bg && /^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*0\s*\)$/.test(bg.trim())) {
-    bg = bg.trim().replace(/,\s*0\s*\)$/, ', 1)');
-  }
+  const hasOuterBg = Boolean(s.backgroundColor && s.backgroundColor !== 'transparent');
   return {
-    backgroundColor: (bg && bg !== 'transparent') ? bg : 'transparent'
+    backgroundColor: hasOuterBg ? 'transparent' : '#f1f5f9'
   };
 });
 </script>
@@ -204,6 +212,24 @@ const customStyle = computed(() => {
       color: #94a3b8;
       line-height: 1.6;
 
+      .about-links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+
+        .about-link {
+          color: #64748b;
+          text-decoration: none;
+        }
+
+        .about-sep {
+          color: #cbd5e1;
+        }
+      }
+
       .footer-link {
         color: inherit;
         text-decoration: none;
@@ -217,6 +243,33 @@ const customStyle = computed(() => {
 
       .divider {
         margin: 0 4px;
+      }
+    }
+
+    .certs-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+
+      .cert-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border: 1px solid #e2e8f0;
+        border-radius: 4px;
+        background: #ffffff;
+        color: #64748b;
+        font-size: 12px;
+
+        .cert-img {
+          height: 18px;
+          width: auto;
+          object-fit: contain;
+        }
       }
     }
   }

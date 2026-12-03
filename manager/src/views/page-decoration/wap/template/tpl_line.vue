@@ -8,6 +8,7 @@
     }"
   >
     <div
+      class="tpl-line-bar"
       :style="{
         borderTop: `${Math.max(1, (Number(res.lineHeight ?? 1) || 1) / 2)}px ${res.lineStyle ?? 'dashed'} ${res.lineColor ?? '#979797'}`,
       }"
@@ -39,3 +40,15 @@ export default {
   },
 };
 </script>
+
+<style scoped lang="scss">
+.tpl-line {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+.tpl-line-bar {
+  width: 100%;
+}
+</style>

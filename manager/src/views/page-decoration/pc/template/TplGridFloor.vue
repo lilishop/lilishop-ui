@@ -32,12 +32,8 @@
         <div class="poster-inner">
           <img :src="posterImg" alt="floor poster" class="poster-img" />
           <div class="poster-overlay">
-            <div class="poster-top-badge">{{ options.floorNum || '1F' }} 甄选</div>
             <h4 class="poster-headline">{{ options.posterTitle || '数码潮电 酷玩季' }}</h4>
             <p class="poster-subline">{{ options.posterSub || '领券最高立减 600 元' }}</p>
-            <div class="poster-pill-tags" v-if="posterTags.length">
-              <span v-for="(pt, pIdx) in posterTags" :key="pIdx" class="pill-tag">{{ pt }}</span>
-            </div>
             <div class="poster-action-btn">
               <span>立即抢购 &gt;</span>
             </div>
@@ -56,22 +52,27 @@
           :key="g.id || idx"
           class="floor-goods-card"
         >
-          <div class="card-thumb-wrap">
-            <img :src="g.thumbnail || defaultThumb" :alt="g.goodsName" class="goods-img" />
-            <span class="corner-badge" v-if="idx < 3">HOT</span>
+          <div class="card-thumb-wrap" :class="{ 'is-logo-placeholder': g._placeholder }">
+            <img v-if="g._placeholder" :src="platformLogo" alt="平台 Logo" class="placeholder-logo" />
+            <img v-else :src="g.thumbnail || defaultThumb" :alt="g.goodsName" class="goods-img" />
           </div>
 
           <div class="card-detail">
-            <div class="goods-name-line">{{ g.goodsName }}</div>
-            <div class="goods-tag-row">
-              <span class="mini-tag">官方直营</span>
-              <span class="mini-tag light">免息</span>
-            </div>
+            <template v-if="g._placeholder">
+              <div class="skeleton-line long"></div>
+              <div class="skeleton-line short"></div>
+            </template>
+            <template v-else>
+              <div class="goods-name-line">{{ g.goodsName }}</div>
+              <div class="goods-tag-row" v-if="g.selfOperated">
+                <span class="mini-tag">自营</span>
+              </div>
+            </template>
             <div class="price-action-row">
-              <div class="price-group">
+              <div class="price-group" :class="{ 'is-placeholder-price': g._placeholder }">
                 <span class="currency">￥</span>
                 <span class="amount">{{ g.price }}</span>
-                <span class="orig-amount" v-if="g.originalPrice">￥{{ g.originalPrice }}</span>
+                <span class="orig-amount" v-if="!g._placeholder && g.originalPrice && Number(g.originalPrice) > Number(g.price)">￥{{ g.originalPrice }}</span>
               </div>
               <button type="button" class="buy-action-btn" title="查看商品">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
@@ -105,6 +106,8 @@ const props = defineProps({
 });
 
 const defaultThumb = 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png';
+/** 平台 Logo：未选择商品时在编辑器画布中展示居中低透明度灰度 Logo 占位 */
+const platformLogo = 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/logo/logo.png';
 const activeTagIdx = ref(0);
 
 const subCategories = computed(() => {
@@ -159,17 +162,22 @@ const displayGoods = computed(() => {
   if (Array.isArray(props.options?.goods) && props.options.goods.length > 0) {
     return props.options.goods;
   }
+  // 未选品时按网格容量展示平台 Logo 骨架占位卡
   const count = (rightColumns.value * 2) || 8;
-  return defaultFloorGoods.slice(0, count);
+  return Array.from({ length: count }, (_, i) => ({
+    id: `gf_placeholder_${i + 1}`,
+    _placeholder: true,
+    goodsName: '待配置商品',
+    price: '--.--',
+    originalPrice: '',
+    thumbnail: ''
+  }));
 });
 
 const customStyle = computed(() => {
   const s = props.componentStyle || {};
   return {
     backgroundColor: s.backgroundColor || '#ffffff',
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '16px 20px',
     borderRadius: Array.isArray(s.radius)
       ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
       : '12px'
@@ -282,9 +290,11 @@ const customStyle = computed(() => {
       }
     }
 
-    /* 左侧竖向海报 */
+    /* 左侧竖向海报：对齐魔方建站 1:2 比例（约占 1/3 宽），仅底部加柔和暗渐变以完整展示海报主视觉 */
     .floor-left-poster {
-      width: 240px;
+      width: 32%;
+      min-width: 280px;
+      max-width: 440px;
       flex-shrink: 0;
       border-radius: 10px;
       overflow: hidden;
@@ -295,14 +305,13 @@ const customStyle = computed(() => {
         position: relative;
         width: 100%;
         height: 100%;
-        min-height: 520px;
+        min-height: 460px;
 
         .poster-img {
           width: 100%;
           height: 100%;
           object-fit: cover;
           display: block;
-          filter: brightness(0.85);
           transition: transform 0.4s ease;
         }
 
@@ -313,65 +322,37 @@ const customStyle = computed(() => {
         .poster-overlay {
           position: absolute;
           inset: 0;
-          padding: 24px 18px;
+          padding: 26px 24px;
           display: flex;
           flex-direction: column;
-          background: linear-gradient(180deg, rgba(15, 23, 42, 0.75) 0%, rgba(15, 23, 42, 0.2) 40%, rgba(15, 23, 42, 0.85) 100%);
+          justify-content: flex-end;
+          background: linear-gradient(180deg, rgba(15, 23, 42, 0) 48%, rgba(15, 23, 42, 0.78) 100%);
           color: #ffffff;
 
-          .poster-top-badge {
-            align-self: flex-start;
-            font-size: 11px;
-            font-weight: 700;
-            background: rgba(255, 255, 255, 0.25);
-            backdrop-filter: blur(4px);
-            padding: 3px 8px;
-            border-radius: 4px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 12px;
-          }
-
           .poster-headline {
-            font-size: 22px;
+            font-size: 26px;
             font-weight: 800;
             line-height: 1.3;
             margin: 0 0 6px 0;
-            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
           }
 
           .poster-subline {
-            font-size: 13px;
-            color: rgba(255, 255, 255, 0.85);
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.9);
             margin: 0 0 16px 0;
             line-height: 1.4;
           }
 
-          .poster-pill-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-bottom: auto;
-
-            .pill-tag {
-              font-size: 11px;
-              padding: 3px 8px;
-              background: rgba(255, 255, 255, 0.18);
-              border-radius: 10px;
-              backdrop-filter: blur(4px);
-            }
-          }
-
           .poster-action-btn {
             align-self: flex-start;
-            margin-top: auto;
-            background: #ffffff;
+            background: rgba(255, 255, 255, 0.94);
             color: #0f172a;
             font-size: 13px;
             font-weight: 700;
-            padding: 8px 16px;
+            padding: 8px 18px;
             border-radius: 20px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
             transition: all 0.2s;
             cursor: pointer;
 
@@ -531,4 +512,46 @@ const customStyle = computed(() => {
     }
   }
 }
+
+  .is-logo-placeholder {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    background: #f6f4ef !important;
+
+    .placeholder-logo {
+      width: 52% !important;
+      height: auto !important;
+      max-height: 44%;
+      object-fit: contain !important;
+      opacity: 0.34;
+      filter: grayscale(100%);
+    }
+  }
+
+  .skeleton-line {
+    height: 12px;
+    border-radius: 4px;
+    background: #efeae0;
+    margin-bottom: 8px;
+
+    &.long {
+      width: 88%;
+    }
+
+    &.short {
+      width: 56%;
+      margin-bottom: 10px;
+    }
+  }
+
+  .is-placeholder-price {
+    color: #a8a29e !important;
+
+    * {
+      color: #a8a29e !important;
+      font-weight: 600 !important;
+    }
+  }
+
 </style>

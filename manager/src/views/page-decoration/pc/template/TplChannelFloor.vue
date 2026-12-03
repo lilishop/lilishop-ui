@@ -64,18 +64,23 @@
           :key="g.id || idx"
           class="scene-goods-card"
         >
-          <div class="card-thumb-wrap">
-            <img :src="g.thumbnail || defaultThumb" :alt="g.goodsName" class="goods-img" />
-            <span class="scene-tag">场景精选</span>
+          <div class="card-thumb-wrap" :class="{ 'is-logo-placeholder': g._placeholder }">
+            <img v-if="g._placeholder" :src="platformLogo" alt="平台 Logo" class="placeholder-logo" />
+            <img v-else :src="g.thumbnail || defaultThumb" :alt="g.goodsName" class="goods-img" />
+            <span class="scene-tag" v-if="!g._placeholder">场景精选</span>
           </div>
 
           <div class="card-info">
-            <div class="goods-name">{{ g.goodsName }}</div>
+            <template v-if="g._placeholder">
+              <div class="skeleton-line long"></div>
+              <div class="skeleton-line short"></div>
+            </template>
+            <div v-else class="goods-name">{{ g.goodsName }}</div>
             <div class="price-action-row">
-              <div class="price-box">
+              <div class="price-box" :class="{ 'is-placeholder-price': g._placeholder }">
                 <span class="sym">￥</span>
                 <span class="val">{{ g.price }}</span>
-                <span class="orig" v-if="g.originalPrice">￥{{ g.originalPrice }}</span>
+                <span class="orig" v-if="!g._placeholder && g.originalPrice">￥{{ g.originalPrice }}</span>
               </div>
               <button type="button" class="cart-btn" title="立即加购">+</button>
             </div>
@@ -105,6 +110,8 @@ const props = defineProps({
 });
 
 const defaultThumb = 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png';
+/** 平台 Logo：未选择商品时在编辑器画布中展示居中低透明度灰度 Logo 占位 */
+const platformLogo = 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/logo/logo.png';
 
 const heroImg = computed(() => {
   return props.options?.heroImage || 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/banner-floor/floor_banner_1.png';
@@ -150,17 +157,22 @@ const displayGoods = computed(() => {
   if (Array.isArray(props.options?.goods) && props.options.goods.length > 0) {
     return props.options.goods;
   }
-  const count = props.options?.goodsCount || 6;
-  return defaultGoods.slice(0, count);
+  // 未选品时按商品数量展示平台 Logo 骨架占位卡
+  const count = Math.max(1, Number(props.options?.goodsCount) || 6);
+  return Array.from({ length: count }, (_, i) => ({
+    id: `cf_placeholder_${i + 1}`,
+    _placeholder: true,
+    goodsName: '待配置商品',
+    price: '--.--',
+    originalPrice: '',
+    thumbnail: ''
+  }));
 });
 
 const customStyle = computed(() => {
   const s = props.componentStyle || {};
   return {
     backgroundColor: s.backgroundColor || '#ffffff',
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '16px 20px',
     borderRadius: Array.isArray(s.radius)
       ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
       : '12px'
@@ -532,4 +544,46 @@ const customStyle = computed(() => {
     }
   }
 }
+
+  .is-logo-placeholder {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    background: #f6f4ef !important;
+
+    .placeholder-logo {
+      width: 52% !important;
+      height: auto !important;
+      max-height: 44%;
+      object-fit: contain !important;
+      opacity: 0.34;
+      filter: grayscale(100%);
+    }
+  }
+
+  .skeleton-line {
+    height: 12px;
+    border-radius: 4px;
+    background: #efeae0;
+    margin-bottom: 8px;
+
+    &.long {
+      width: 88%;
+    }
+
+    &.short {
+      width: 56%;
+      margin-bottom: 10px;
+    }
+  }
+
+  .is-placeholder-price {
+    color: #a8a29e !important;
+
+    * {
+      color: #a8a29e !important;
+      font-weight: 600 !important;
+    }
+  }
+
 </style>

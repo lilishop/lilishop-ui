@@ -223,8 +223,6 @@ const compStyle = computed(() => {
   }
   if (s.backgroundColor === undefined) {
     s.backgroundColor = '';
-  } else if (s.backgroundColor && /^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*0\s*\)$/.test(s.backgroundColor.trim())) {
-    s.backgroundColor = s.backgroundColor.trim().replace(/,\s*0\s*\)$/, ', 1)');
   }
   return s;
 });
@@ -242,10 +240,13 @@ const predefineColors = [
   '#0f172a'
 ];
 
+/**
+ * 颜色选择器清空或选为透明时，保留透明状态
+ * @param {string|null} val 颜色值
+ */
 function handleColorChange(val) {
-  if (!val) return;
-  if (/^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*0\s*\)$/.test(val)) {
-    compStyle.value.backgroundColor = val.replace(/,\s*0\s*\)$/, ', 1)');
+  if (!val) {
+    compStyle.value.backgroundColor = 'transparent';
   }
 }
 

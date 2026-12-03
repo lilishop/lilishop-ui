@@ -7,9 +7,9 @@
         <h3 class="title-text">{{ options.title }}</h3>
         <span class="subtitle-text" v-if="options.subtitle">{{ options.subtitle }}</span>
       </div>
-      <router-link :to="options.heroHref || '/goods'" class="header-more">
+      <a href="javascript:;" class="header-more" @click.prevent="handleNavigate(options.moreUrl || options.heroHref)">
         探索更多场景 &gt;
-      </router-link>
+      </a>
     </div>
 
     <!-- 2. 场景频道组合布局：左侧主视觉+活动入口 + 右侧商品网格 -->
@@ -28,21 +28,22 @@
 
         <div class="hero-image-wrap">
           <img :src="heroImg" alt="channel hero" class="hero-img" />
-          <router-link :to="options.heroHref || '/goods'" class="hero-cta-btn">
+          <a href="javascript:;" class="hero-cta-btn" @click.prevent="handleNavigate(options.heroHref)">
             <span>{{ options.heroButtonText || '进入频道' }}</span>
             <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
               <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/>
             </svg>
-          </router-link>
+          </a>
         </div>
 
         <!-- 专属活动入口 (Promos) -->
         <div class="hero-promos-wrap" v-if="promosList.length">
-          <router-link
+          <a
             v-for="(p, pIdx) in promosList"
             :key="pIdx"
-            :to="p.url || '/goods'"
+            href="javascript:;"
             class="hero-promo-item"
+            @click.prevent="handleNavigate(p.url)"
           >
             <span class="promo-tag" v-if="p.tag">{{ p.tag }}</span>
             <div class="promo-text-box">
@@ -50,7 +51,7 @@
               <span class="promo-desc">{{ p.desc }}</span>
             </div>
             <span class="promo-arrow">&gt;</span>
-          </router-link>
+          </a>
         </div>
       </div>
 
@@ -65,14 +66,14 @@
           :key="g.id || idx"
           class="scene-goods-card"
         >
-          <router-link :to="`/goods/${g.id || 1}`" class="card-thumb-wrap">
+          <a href="javascript:;" class="card-thumb-wrap" @click.prevent="handleGoodsClick(g)">
             <img :src="g.thumbnail || defaultThumb" :alt="g.goodsName" class="goods-img" />
             <span class="scene-tag">场景精选</span>
-          </router-link>
+          </a>
 
           <div class="card-info">
             <h4 class="goods-name">
-              <router-link :to="`/goods/${g.id || 1}`">{{ g.goodsName }}</router-link>
+              <a href="javascript:;" @click.prevent="handleGoodsClick(g)">{{ g.goodsName }}</a>
             </h4>
             <div class="price-action-row">
               <div class="price-box">
@@ -97,20 +98,32 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
+import { useAppStore } from '@/stores/app';
+import { fetchLiveGoodsByConfigured, addGoodsToCart } from '../decorateCart.js';
+import { DEFAULT_GOODS_LIST_PATH, navigateDecorateLink, navigateGoods } from '../decorateLink.js';
 
 const router = useRouter();
+const appStore = useAppStore();
+const liveGoods = ref([]);
+const addingSkuId = ref('');
+let reqVersion = 0;
 
+/**
+ * 按装修链接跳转，空链接回退商品列表页
+ * @param {string} url 装修配置的链接
+ */
 function handleNavigate(url) {
-  const target = url ? String(url).trim() : '/goods';
-  if (!target) return;
-  if (/^https?:\/\//i.test(target)) {
-    window.open(target, '_blank');
-  } else {
-    router.push(target);
-  }
+  navigateDecorateLink(router, url, DEFAULT_GOODS_LIST_PATH);
+}
+
+/**
+ * 商品卡片跳转（配置自定义链接走链接，否则进商品详情）
+ * @param {Object} g 商品对象
+ */
+function handleGoodsClick(g) {
+  navigateGoods(router, g);
 }
 
 const props = defineProps({
@@ -156,8 +169,8 @@ const promosList = computed(() => {
     return props.options.promos;
   }
   return [
-    { title: '大牌补贴', desc: '领券最高减100', tag: '限时', url: '/goods' },
-    { title: '新品驾到', desc: '官方正品首发', tag: '新品', url: '/goods' }
+    { title: '大牌补贴', desc: '领券最高减100', tag: '限时', url: DEFAULT_GOODS_LIST_PATH },
+    { title: '新品驾到', desc: '官方正品首发', tag: '新品', url: DEFAULT_GOODS_LIST_PATH }
   ];
 });
 
@@ -170,29 +183,46 @@ const defaultGoods = [
   { id: '6', goodsName: '奢宠酵母焕活修护精华露 50ml 紧致淡纹抗皱滋养', price: '680.00', originalPrice: '890.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_5.png' }
 ];
 
-const displayGoods = computed(() => {
-  if (Array.isArray(props.options?.goods) && props.options.goods.length > 0) {
-    return props.options.goods;
+/**
+ * 拉取频道楼层配置商品的实时数据（价格、库存与上下架以服务端为准）
+ */
+async function loadLiveGoods() {
+  const version = ++reqVersion;
+  try {
+    const list = await fetchLiveGoodsByConfigured(props.options?.goods || []);
+    if (version === reqVersion) liveGoods.value = list;
+  } catch (e) {
+    if (version === reqVersion) liveGoods.value = [];
   }
-  const count = props.options?.goodsCount || 6;
-  return defaultGoods.slice(0, count);
-});
+}
+
+onMounted(loadLiveGoods);
+watch(() => JSON.stringify(props.options?.goods || []), loadLiveGoods);
+
+const displayGoods = computed(() => liveGoods.value);
 
 const customStyle = computed(() => {
   const s = props.componentStyle || {};
   return {
     backgroundColor: s.backgroundColor || '#ffffff',
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '16px 20px',
     borderRadius: Array.isArray(s.radius)
       ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
       : '12px'
   };
 });
 
-function addToCart(item) {
-  ElMessage.success(`已将 "${item.goodsName?.slice(0, 10)}..." 加入购物车`);
+/**
+ * 调用真实加购接口
+ * @param {Object} item 商品对象
+ */
+async function addToCart(item) {
+  if (!item?.id || addingSkuId.value) return;
+  addingSkuId.value = item.id;
+  try {
+    await addGoodsToCart(item.id, appStore);
+  } finally {
+    addingSkuId.value = '';
+  }
 }
 </script>
 

@@ -1,25 +1,40 @@
 <template>
-  <div class="decor-coupon-list" :class="`skin-${options.skin || 'red'}`" :style="customStyle">
+  <!-- 优惠券装修组件：展示后端可领取的免费券，领取走真实接口；无可领券时不渲染 -->
+  <div
+    v-if="coupons.length > 0"
+    class="decor-coupon-list"
+    :class="`skin-${options.skin || 'red'}`"
+    :style="customStyle"
+  >
     <div
       class="coupon-grid"
       :style="{ gridTemplateColumns: `repeat(${actualColumns}, 1fr)` }"
     >
       <div
-        v-for="(cp, idx) in coupons"
-        :key="idx"
+        v-for="cp in coupons"
+        :key="cp.id"
         class="coupon-card"
       >
         <div class="card-left">
-          <div class="amount-wrap">
+          <div class="amount-wrap" v-if="cp.couponType === 'DISCOUNT'">
+            <span class="amount">{{ cp.couponDiscount || cp.discount }}</span>
+            <span class="symbol">折</span>
+          </div>
+          <div class="amount-wrap" v-else>
             <span class="symbol">￥</span>
             <span class="amount">{{ cp.price }}</span>
           </div>
-          <span class="threshold">{{ cp.consumeThreshold ? `满 ${cp.consumeThreshold} 可用` : '无门槛' }}</span>
+          <span class="threshold">{{ thresholdText(cp) }}</span>
         </div>
         <div class="card-right">
-          <span class="scope">{{ cp.title }}</span>
-          <button type="button" class="claim-btn" @click="handleClaim(cp)">
-            立即领取
+          <span class="scope">{{ cp.couponName }}</span>
+          <button
+            type="button"
+            class="claim-btn"
+            :disabled="isFinished(cp) || claimingId === cp.id"
+            @click="handleClaim(cp)"
+          >
+            {{ isFinished(cp) ? '已领完' : (claimingId === cp.id ? '领取中...' : '立即领取') }}
           </button>
         </div>
       </div>
@@ -28,8 +43,12 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
+import { Modal } from '@/utils/message';
+import storage from '@/plugins/storage';
+import { couponList, receiveCoupon } from '@/api/member.js';
 
 const props = defineProps({
   options: {
@@ -42,12 +61,15 @@ const props = defineProps({
   }
 });
 
-const defaultCoupons = [
-  { id: '1', price: 20, consumeThreshold: 199, title: '全品类通用券', limitText: '全场通用 无门槛限制' },
-  { id: '2', price: 50, consumeThreshold: 399, title: '数码家电专享券', limitText: '数码/手机/家电可用' },
-  { id: '3', price: 100, consumeThreshold: 699, title: '大牌美妆特惠券', limitText: '美妆奢护专区可用' },
-  { id: '4', price: 10, consumeThreshold: 99, title: '新客首单立减券', limitText: '首次下单专享福利' }
-];
+const route = useRoute();
+const router = useRouter();
+
+/** 后端返回的可领取免费券（与领券中心同一接口，getType=FREE） */
+const coupons = ref([]);
+/** 正在领取的券 ID，防止重复点击产生重复请求 */
+const claimingId = ref('');
+/** 请求序号，丢弃过期的列表响应 */
+let couponRequest = 0;
 
 const actualColumns = computed(() => {
   const baseCols = Number(props.options?.columns) || 4;
@@ -71,26 +93,99 @@ const customStyle = computed(() => {
   const s = props.componentStyle || {};
   return {
     backgroundColor: s.backgroundColor || 'transparent',
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '10px 0',
     borderRadius: Array.isArray(s.radius)
       ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
       : '0'
   };
 });
 
-const coupons = computed(() => {
-  if (Array.isArray(props.options?.coupons) && props.options.coupons.length > 0) {
-    return props.options.coupons;
+/**
+ * 拉取可领取的免费优惠券，数量按列数展示一行。
+ * 装修配置中的演示券数据不再展示给买家，接口失败或无券时组件不渲染，避免出现无法领取的假券。
+ */
+async function fetchCoupons() {
+  const version = ++couponRequest;
+  try {
+    const pageSize = Math.max(1, Number(props.options?.columns) || 4);
+    const res = await couponList({ getType: 'FREE', pageNumber: 1, pageSize });
+    if (version !== couponRequest) return;
+    coupons.value = res?.success && Array.isArray(res.result?.records) ? res.result.records : [];
+  } catch (error) {
+    if (version === couponRequest) coupons.value = [];
   }
-  const count = props.options?.columns || 4;
-  return defaultCoupons.slice(0, count);
+}
+
+/**
+ * 使用门槛文案，与领券中心保持一致
+ * @param {Object} cp 优惠券
+ * @returns {string} 门槛说明
+ */
+function thresholdText(cp) {
+  const threshold = Number(cp.consumeThreshold);
+  if (!threshold) return '无使用门槛';
+  return `满${cp.consumeThreshold}元可用`;
+}
+
+/**
+ * 发行量已领完（publishNum 为 0 表示不限量）
+ * @param {Object} cp 优惠券
+ * @returns {boolean} 是否已领完
+ */
+function isFinished(cp) {
+  return Number(cp.publishNum) > 0 && Number(cp.receivedNum) >= Number(cp.publishNum);
+}
+
+/**
+ * 领取优惠券：未登录引导登录；调用后端领取接口，只有接口返回成功才提示领取成功。
+ * 领取资格、限领次数、库存均由后端校验，失败信息由请求拦截器统一提示。
+ * @param {Object} cp 优惠券
+ */
+function handleClaim(cp) {
+  if (isFinished(cp) || claimingId.value) return;
+  const userInfo = storage.getItem('userInfo');
+  let isLogin = false;
+  try {
+    isLogin = Boolean(userInfo && JSON.parse(userInfo).username);
+  } catch (error) {
+    isLogin = false;
+  }
+  if (!isLogin) {
+    Modal.confirm({
+      title: '温馨提示',
+      content: '请登录后领取优惠券',
+      okText: '立即登录',
+      cancelText: '取消',
+      onOk: () => {
+        router.push({
+          path: '/login',
+          query: { rePath: route.path, query: JSON.stringify(route.query) }
+        });
+      }
+    });
+    return;
+  }
+  claimingId.value = cp.id;
+  receiveCoupon(cp.id)
+    .then((res) => {
+      if (!res || !res.success) return;
+      ElMessage.success('优惠券领取成功，可到“我的优惠券”查看');
+      fetchCoupons();
+    })
+    .catch((err) => {
+      console.warn('领取优惠券失败', err);
+    })
+    .finally(() => {
+      claimingId.value = '';
+    });
+}
+
+onMounted(() => {
+  fetchCoupons();
 });
 
-function handleClaim(cp) {
-  ElMessage.success(`领取成功！￥${cp.price} 优惠券已放入您的卡券包`);
-}
+watch(() => props.options?.columns, () => {
+  fetchCoupons();
+});
 </script>
 
 <style lang="scss" scoped>
@@ -161,6 +256,11 @@ function handleClaim(cp) {
           transition: opacity 0.2s;
 
           &:hover { opacity: 0.85; }
+
+          &:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+          }
         }
       }
     }

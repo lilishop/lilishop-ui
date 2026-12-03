@@ -40,13 +40,22 @@
         <el-switch v-model="options.showArrow" size="small" />
       </div>
 
+      <!-- 3.1 切换按钮样式 -->
+      <div class="form-row flex-col mt-12" v-if="options.showArrow !== false">
+        <span class="row-label">切换按钮样式</span>
+        <el-radio-group v-model="options.arrowStyle" size="small">
+          <el-radio-button label="dark">深色圆形</el-radio-button>
+          <el-radio-button label="outline">浅色描边</el-radio-button>
+          <el-radio-button label="solid">实心按钮</el-radio-button>
+        </el-radio-group>
+      </div>
+
       <!-- 4. 切换动效 -->
       <div class="form-row flex-col mt-12">
         <span class="row-label">切换动效</span>
         <el-select v-model="options.effect" size="small" class="full-select">
           <el-option label="淡入淡出" value="fade" />
           <el-option label="平滑滚动" value="slide" />
-          <el-option label="卡片式" value="card" />
         </el-select>
       </div>
 
@@ -69,6 +78,9 @@
           <el-option label="3 : 1 (超宽细长条海报)" value="3:1" />
           <el-option label="固定高度模式 (不随宽度等比缩放)" value="custom" />
         </el-select>
+        <div class="field-tip">
+          所在行设置了固定行高时，轮播图填满行高，宽高比/固定高度不生效；将行高清空后，按宽高比自适应高度或使用固定高度。
+        </div>
       </div>
 
       <!-- 固定高度输入 (仅在 custom 模式下显示) -->
@@ -179,6 +191,8 @@
         </div>
       </div>
 
+      <div class="empty-list-tip" v-if="!(options.list || []).length">暂无轮播图，点击下方“添加图片”</div>
+
       <!-- 添加图片大按钮 -->
       <el-button
         class="add-slide-full-btn"
@@ -211,17 +225,18 @@ if (props.options.autoPlay === undefined) props.options.autoPlay = true;
 if (props.options.interval === undefined) props.options.interval = 4000;
 if (props.options.showArrow === undefined) props.options.showArrow = true;
 if (props.options.showIndicator === undefined) props.options.showIndicator = true;
+if (!props.options.arrowStyle) props.options.arrowStyle = 'dark';
+// 卡片式动效已下线，旧值兼容为平滑滚动
 if (!props.options.effect) props.options.effect = 'fade';
+else if (props.options.effect === 'card') props.options.effect = 'slide';
 if (!props.options.fitMode) props.options.fitMode = 'cover';
 if (!props.options.aspectRatio) props.options.aspectRatio = '2.5:1';
 if (props.options.height === undefined) props.options.height = 420;
 if (!Array.isArray(props.options.list)) {
-  props.options.list = [
-    { title: '出游囤好货', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/carousel/banner_1.png', url: '/goodsList?seckill=1' },
-    { title: '科技新品', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/carousel/banner_2.png', url: '/goodsList?category=1' },
-    { title: '原产地直采', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/carousel/banner_3.png', url: '/goodsList?category=2' },
-    { title: '大牌美妆', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/carousel/banner_4.png', url: '/goodsList?category=3' }
-  ];
+  // 兼容旧字段 banners：迁移为 list；无数据时为空列表，不写入演示图
+  props.options.list = Array.isArray(props.options.banners)
+    ? props.options.banners.map(b => ({ title: b.title || '', img: b.image || b.img || '', url: b.link || b.url || '' }))
+    : [];
 }
 
 // 注入全局选择器
@@ -278,13 +293,14 @@ function moveSlide(idx, dir) {
   list[target] = temp;
 }
 
+/**
+ * 添加空轮播项：选择图片后才会在画布与买家端展示（无图项两端均不渲染）
+ */
 function handleAddSlide() {
-  const nextNum = (props.options.list?.length || 0) + 1;
-  const iconIdx = ((nextNum - 1) % 4) + 1;
   props.options.list.push({
-    title: `轮播图 ${nextNum}`,
-    img: `https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/carousel/banner_${iconIdx}.png`,
-    url: '/goodsList'
+    title: '',
+    img: '',
+    url: ''
   });
 }
 </script>
@@ -357,6 +373,19 @@ function handleAddSlide() {
       .full-num-input, .full-select {
         width: 100%;
       }
+
+      .field-tip {
+        font-size: 11px;
+        line-height: 1.5;
+        color: #94a3b8;
+      }
+    }
+
+    .empty-list-tip {
+      font-size: 12px;
+      color: #94a3b8;
+      text-align: center;
+      padding: 8px 0 12px;
     }
 
     .slides-cards-list {

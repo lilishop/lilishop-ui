@@ -28,7 +28,7 @@
       href="javascript:;"
       class="more-link"
       v-if="options.showMore"
-      @click="handleNavigate(options.moreUrl || '/goods')"
+      @click="handleNavigate(options.moreUrl || '/goodsList')"
     >
       {{ options.moreText || '查看更多 >' }}
     </a>

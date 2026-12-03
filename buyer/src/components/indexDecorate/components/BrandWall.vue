@@ -1,5 +1,5 @@
 <template>
-  <div class="decor-brand-wall" :style="customStyle">
+  <div v-if="brandList.length > 0" class="decor-brand-wall" :style="customStyle">
     <div
       class="brand-grid"
       :style="{
@@ -7,11 +7,12 @@
         gap: `${options.gap ?? 12}px`
       }"
     >
-      <router-link
+      <a
         v-for="(item, idx) in brandList"
         :key="idx"
-        :to="item.url || '/goods'"
+        href="javascript:;"
         class="brand-card"
+        @click.prevent="handleLink(item.url)"
       >
         <img
           v-if="item.img"
@@ -22,13 +23,15 @@
         <div v-else class="brand-placeholder">
           <span>{{ item.title || item.name || '品牌' }}</span>
         </div>
-      </router-link>
+      </a>
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue';
+import { useRouter } from 'vue-router';
+import { DEFAULT_GOODS_LIST_PATH, navigateDecorateLink } from '../decorateLink.js';
 
 const props = defineProps({
   options: {
@@ -41,16 +44,19 @@ const props = defineProps({
   }
 });
 
+const router = useRouter();
+
+/**
+ * 品牌卡片跳转（支持外链新窗口打开）
+ * @param {string} url 品牌链接
+ */
+function handleLink(url) {
+  navigateDecorateLink(router, url, DEFAULT_GOODS_LIST_PATH);
+}
+
+// 买家端不再用演示品牌兜底，运营清空列表后前台隐藏
 const brandList = computed(() => {
-  if (Array.isArray(props.options.items) && props.options.items.length > 0) {
-    return props.options.items;
-  }
-  return [
-    { title: '数码潮玩 · 爆款立减500', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/brand-wall/brand_1.png', url: '/goodsList?category=1' },
-    { title: '美妆奢宠 · 每满300减50', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/brand-wall/brand_2.png', url: '/goodsList?category=2' },
-    { title: '运动潮品 · 爆款低至5折', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/brand-wall/brand_3.png', url: '/goodsList?category=3' },
-    { title: '品质生活 · 精选好物', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/brand-wall/brand_4.png', url: '/goodsList?category=4' }
-  ];
+  return Array.isArray(props.options?.items) ? props.options.items : [];
 });
 
 const actualColumns = computed(() => {
@@ -72,9 +78,6 @@ const customStyle = computed(() => {
   const s = props.componentStyle || {};
   return {
     backgroundColor: s.backgroundColor || 'transparent',
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '10px 0'
   };
 });
 </script>

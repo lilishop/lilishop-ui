@@ -22,44 +22,22 @@
       <!-- 左侧精选特大卡片 (Featured Hero Card) -->
       <div class="featured-big-card" v-if="featuredGoods">
         <div class="big-card-badge">为你特别甄选</div>
-        <div class="big-card-thumb">
-          <img :src="featuredGoods.thumbnail || defaultThumb" :alt="featuredGoods.goodsName" />
+        <div class="big-card-thumb" :class="{ 'is-logo-placeholder': featuredGoods._placeholder }">
+          <img
+            v-if="featuredGoods._placeholder"
+            :src="platformLogo"
+            alt="平台 Logo"
+            class="placeholder-logo"
+          />
+          <img v-else :src="featuredGoods.thumbnail || defaultThumb" :alt="featuredGoods.goodsName" />
         </div>
         <div class="big-card-info">
-          <div class="big-title">{{ featuredGoods.goodsName }}</div>
-          <div class="big-reason">官方甄选 · 猜你对这款高人气商品感兴趣</div>
-
-          <!-- 核心特色标签 -->
-          <div class="big-tags-row">
-            <span class="feat-tag highlight">🔥 镇店爆品</span>
-            <span class="feat-tag">🛡️ 官方正品</span>
-            <span class="feat-tag">⚡ 极速发货</span>
-            <span class="feat-tag">🏷️ 售后无忧</span>
+          <div class="big-title" :class="{ 'is-placeholder-text': featuredGoods._placeholder }">
+            {{ featuredGoods.goodsName }}
           </div>
+          <div class="big-reason">猜你喜欢 · 根据热门商品为你推荐</div>
 
-          <!-- 权威热度指标 -->
-          <div class="big-stats-bar">
-            <div class="stat-cell">
-              <span class="stat-val">100%</span>
-              <span class="stat-lbl">品质正品</span>
-            </div>
-            <div class="stat-line"></div>
-            <div class="stat-cell">
-              <span class="stat-val">极速达</span>
-              <span class="stat-lbl">顺丰速运</span>
-            </div>
-            <div class="stat-line"></div>
-            <div class="stat-cell">
-              <span class="stat-val">TOP 1</span>
-              <span class="stat-lbl">品类热榜</span>
-            </div>
-          </div>
-
-          <!-- 服务保障权益 -->
-          <div class="big-guarantees">
-            <div class="guar-item"><span class="guar-icon">✓</span> 7天无理由退换货</div>
-            <div class="guar-item"><span class="guar-icon">✓</span> 赠运费险 · 破损包赔</div>
-          </div>
+          <!-- 不展示写死的正品、物流、售后、排行等承诺：这些需以商品/店铺真实服务数据为准，避免虚假宣传 -->
 
           <div class="big-price-row">
             <div class="big-price">
@@ -79,17 +57,29 @@
           :key="item.id || idx"
           class="recommend-card"
         >
-          <div class="card-thumb">
-            <img :src="item.thumbnail || defaultThumb" :alt="item.goodsName" />
-            <span class="rec-tag">推荐</span>
+          <div class="card-thumb" :class="{ 'is-logo-placeholder': item._placeholder }">
+            <img
+              v-if="item._placeholder"
+              :src="platformLogo"
+              alt="平台 Logo"
+              class="placeholder-logo"
+            />
+            <img v-else :src="item.thumbnail || defaultThumb" :alt="item.goodsName" />
+            <span class="rec-tag" :class="{ 'is-auto-tag': item._placeholder }">{{ item._placeholder ? '自动推荐' : '推荐' }}</span>
           </div>
           <div class="card-body">
-            <div class="goods-title">{{ item.goodsName }}</div>
-            <div class="recommend-meta">
-              <span class="reason-tag">同品类热度榜</span>
-            </div>
+            <template v-if="item._placeholder">
+              <div class="skeleton-line long"></div>
+              <div class="skeleton-line short"></div>
+            </template>
+            <template v-else>
+              <div class="goods-title">{{ item.goodsName }}</div>
+              <div class="recommend-meta">
+                <span class="reason-tag">同品类热度榜</span>
+              </div>
+            </template>
             <div class="price-row">
-              <div class="price-box">
+              <div class="price-box" :class="{ 'is-placeholder-price': item._placeholder }">
                 <span class="sym">￥</span>
                 <span class="val">{{ item.price }}</span>
               </div>
@@ -112,17 +102,29 @@
         :key="item.id || idx"
         class="recommend-card"
       >
-        <div class="card-thumb">
-          <img :src="item.thumbnail || defaultThumb" :alt="item.goodsName" />
-          <span class="rec-tag">为你推荐</span>
+        <div class="card-thumb" :class="{ 'is-logo-placeholder': item._placeholder }">
+          <img
+            v-if="item._placeholder"
+            :src="platformLogo"
+            alt="平台 Logo"
+            class="placeholder-logo"
+          />
+          <img v-else :src="item.thumbnail || defaultThumb" :alt="item.goodsName" />
+          <span class="rec-tag" :class="{ 'is-auto-tag': item._placeholder }">{{ item._placeholder ? '自动推荐' : '为你推荐' }}</span>
         </div>
         <div class="card-body">
-          <div class="goods-title">{{ item.goodsName }}</div>
-          <div class="recommend-meta">
-            <span class="reason-tag">甄选推荐</span>
-          </div>
+          <template v-if="item._placeholder">
+            <div class="skeleton-line long"></div>
+            <div class="skeleton-line short"></div>
+          </template>
+          <template v-else>
+            <div class="goods-title">{{ item.goodsName }}</div>
+            <div class="recommend-meta">
+              <span class="reason-tag">甄选推荐</span>
+            </div>
+          </template>
           <div class="price-row">
-            <div class="price-box">
+            <div class="price-box" :class="{ 'is-placeholder-price': item._placeholder }">
               <span class="sym">￥</span>
               <span class="val">{{ item.price }}</span>
             </div>
@@ -163,6 +165,8 @@ const props = defineProps({
 });
 
 const defaultThumb = 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png';
+/** 平台 Logo：未手动选品（系统自动推荐）时在编辑器画布中展示克制的居中 Logo 占位 */
+const platformLogo = 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/logo/logo.png';
 
 const defaultPool = [
   { id: '1', goodsName: '旗舰 5G 智能手机 12GB+256GB 超光影影像系统', price: '3999.00', originalPrice: '4599.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png' },
@@ -177,11 +181,19 @@ const defaultPool = [
 ];
 
 const displayGoods = computed(() => {
+  // 按配置的每页数量展示：手动池按 pageSize 截断；未手动选品时展示平台 Logo 占位卡，明确区分自动推荐与手选商品
+  const count = Math.max(1, Number(props.options?.pageSize) || 8);
   if (Array.isArray(props.options?.goods) && props.options.goods.length > 0) {
-    return props.options.goods;
+    return props.options.goods.slice(0, count);
   }
-  const count = props.options?.pageSize || 8;
-  return defaultPool.slice(0, count);
+  return Array.from({ length: count }, (_, i) => ({
+    id: `auto_placeholder_${i + 1}`,
+    _placeholder: true,
+    goodsName: '系统自动推荐商品（前台实时加载）',
+    price: '--.--',
+    originalPrice: '',
+    thumbnail: ''
+  }));
 });
 
 const featuredGoods = computed(() => {
@@ -206,9 +218,6 @@ const customStyle = computed(() => {
   const bg = props.options?.backgroundColor || s.backgroundColor || '#f8fafc';
   return {
     backgroundColor: bg,
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '24px 20px',
     borderRadius: Array.isArray(s.radius)
       ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
       : '12px'
@@ -655,4 +664,54 @@ const customStyle = computed(() => {
     }
   }
 }
+
+  .is-logo-placeholder {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    background: #f6f4ef !important;
+
+    .placeholder-logo {
+      width: 52% !important;
+      height: auto !important;
+      max-height: 44%;
+      object-fit: contain !important;
+      opacity: 0.34;
+      filter: grayscale(100%);
+    }
+  }
+
+  .is-auto-tag {
+    background: #e7e2d8 !important;
+    color: #57534e !important;
+  }
+
+  .skeleton-line {
+    height: 12px;
+    border-radius: 4px;
+    background: #efeae0;
+    margin-bottom: 8px;
+
+    &.long {
+      width: 88%;
+    }
+
+    &.short {
+      width: 56%;
+      margin-bottom: 12px;
+    }
+  }
+
+  .is-placeholder-text {
+    color: #78716c !important;
+    font-weight: 500 !important;
+  }
+
+  .is-placeholder-price {
+    .sym,
+    .val {
+      color: #a8a29e !important;
+      font-weight: 600 !important;
+    }
+  }
 </style>

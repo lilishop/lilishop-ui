@@ -1,9 +1,9 @@
 <template>
-  <div class="decor-search-header" :style="customStyle">
+  <div class="decor-search-header" :class="{ 'is-standalone': isStandalone }">
     <div class="header-inner">
-      <!-- 1. 商城 Logo 区域 -->
+      <!-- 1. 商城 Logo 区域：点击按 options.logoLink 跳转，未配置时回首页 -->
       <div class="logo-area">
-        <router-link to="/">
+        <a :href="logoHref" class="logo-link" @click.prevent="handleLogoClick">
           <img
             v-if="logoSrc"
             :src="logoSrc"
@@ -11,10 +11,10 @@
             class="site-logo"
           />
           <span v-else class="text-logo">LiliShop</span>
-        </router-link>
+        </a>
       </div>
 
-      <!-- 2. 搜索核心区（紧凑居中，含商品/店铺 Tab、搜索框和热门推荐词） -->
+      <!-- 2. 搜索核心区（含商品/店铺 Tab、搜索框和热门推荐词） -->
       <div class="search-main">
         <!-- 搜索类型切换：商品 / 店铺 -->
         <div class="search-tabs" v-if="options.showSearchTypes !== false">
@@ -35,7 +35,7 @@
         </div>
 
         <!-- 搜索输入框与按钮 -->
-        <div class="search-box" :class="{ 'tab-store-active': currentSearchType === 'store' }">
+        <div class="search-box" :class="{ 'tab-store-active': currentSearchType === 'store' || options.showSearchTypes === false }">
           <input
             v-model="keyword"
             type="text"
@@ -49,25 +49,25 @@
           </button>
         </div>
 
-        <!-- 热门推荐词 -->
+        <!-- 热门推荐词：配置为空时不渲染 -->
         <div class="hot-words" v-if="options.showHotWords !== false && currentSearchType === 'goods' && hotWordsList.length">
           <span
             v-for="(word, idx) in hotWordsList"
             :key="idx"
             class="hot-w"
-            @click="quickSearch(word)"
+            @click="handleHotWordClick(word)"
           >
-            {{ word }}
+            {{ word.text }}
           </span>
         </div>
       </div>
 
-      <!-- 3. 购物车入口（紧凑跟随在搜索框右侧，带数量徽标） -->
-      <div class="cart-entry" v-if="options.showCart !== false">
-        <router-link to="/cart" class="cart-btn" :style="cartBtnStyle">
+      <!-- 3. 购物车入口（带数量徽标） -->
+      <div class="cart-entry">
+        <router-link v-if="options.showCart !== false" to="/cart" class="cart-btn" :style="cartBtnStyle">
           <el-icon class="cart-icon"><ShoppingCart /></el-icon>
           <span class="cart-text">{{ options.cartText || '购物车' }}</span>
-          <span class="cart-count">{{ cartCount }}</span>
+          <span class="cart-count" :style="cartBadgeStyle">{{ cartCount }}</span>
         </router-link>
       </div>
     </div>
@@ -81,8 +81,16 @@ import { Search, ShoppingCart } from '@element-plus/icons-vue';
 import { useAppStore } from '@/stores/app.js';
 import { cartCount as fetchCartCount } from '@/api/cart.js';
 import storage from '@/plugins/storage.js';
+import { navigateDecorateLink } from '../decorateLink.js';
+
+/** 独立页面（未传装修数据）使用的内置热门词，装修数据中热词为空时不使用 */
+const STANDALONE_HOT_WORDS = ['iPhone 16 Pro', '小棕瓶', '戴森吹风机', '华为Mate 70', '五粮液', '跑鞋'];
 
 const props = defineProps({
+  component: {
+    type: Object,
+    default: null
+  },
   options: {
     type: Object,
     default: () => ({})
@@ -98,6 +106,9 @@ const emit = defineEmits(['search']);
 const router = useRouter();
 const route = useRoute();
 const appStore = useAppStore();
+
+/** 是否独立页面使用（商品列表、购物车等页面直接引用，未由装修行渲染） */
+const isStandalone = computed(() => !props.component);
 
 const currentSearchType = ref(
   route.path === '/storeList'
@@ -116,6 +127,10 @@ watch(
   }
 );
 
+/**
+ * 切换搜索类型
+ * @param {string} type 搜索类型：goods 商品 / store 店铺
+ */
 function switchSearchType(type) {
   currentSearchType.value = type;
 }
@@ -130,30 +145,57 @@ const logoSrc = computed(() => {
   return props.options?.logoUrl || appStore.logoImg || '';
 });
 
+/** Logo 跳转地址：未配置或为空时回到首页 */
+const logoTarget = computed(() => {
+  const link = props.options?.logoLink;
+  return link && String(link).trim() ? String(link).trim() : '/';
+});
+
+/** Logo 链接的 href，用于鼠标悬停展示与新标签打开 */
+const logoHref = computed(() => {
+  const target = logoTarget.value;
+  if (/^https?:\/\//i.test(target)) return target;
+  try {
+    return router.resolve(target).href;
+  } catch (e) {
+    return target;
+  }
+});
+
+/**
+ * 点击 Logo：外链新窗口打开，站内地址路由跳转
+ */
+function handleLogoClick() {
+  navigateDecorateLink(router, logoTarget.value, '/');
+}
+
+/** 搜索占位文案：字段未定义时使用默认文案，用户清空为空串时保持为空 */
 const placeholderText = computed(() => {
   if (currentSearchType.value === 'store') {
     const sph = props.options?.storePlaceholder;
-    if (!sph || sph === '请输入店铺名称、品牌或经营范围') return '请输入店铺名称';
-    return sph;
+    return sph === undefined || sph === null ? '请输入店铺名称' : sph;
   }
   const ph = props.options?.placeholder;
-  if (!ph || ph === '搜索品牌或商品' || ph === '请输入商品名称、品牌或型号') {
-    return '请输入商品名称';
-  }
-  return ph;
+  return ph === undefined || ph === null ? '请输入商品名称' : ph;
 });
 
+/**
+ * 热门词统一为 { text, link }：兼容旧版字符串数组与新版对象数组。
+ * 装修数据中热词为空数组时不显示；仅独立页面未传 hotWords 时使用内置热词。
+ */
 const hotWordsList = computed(() => {
-  if (Array.isArray(props.options?.hotWords) && props.options.hotWords.length) {
-    return props.options.hotWords;
-  }
-  return ['iPhone 16 Pro', '小棕瓶', '戴森吹风机', '华为Mate 70', '五粮液', '跑鞋'];
+  const raw = props.options?.hotWords;
+  const source = Array.isArray(raw) ? raw : (isStandalone.value ? STANDALONE_HOT_WORDS : []);
+  return source.map(normalizeHotWord).filter((w) => w.text);
 });
 
 const cartCount = computed(() => {
   return appStore.cartNum || 0;
 });
 
+/**
+ * 执行搜索：按当前搜索类型跳转商品列表或店铺列表，并保留当前列表页的其他筛选参数
+ */
 function handleSearch() {
   const kw = (keyword.value || '').trim();
   emit('search', kw);
@@ -184,11 +226,22 @@ function handleSearch() {
   }
 }
 
-function quickSearch(word) {
-  keyword.value = word;
+/**
+ * 点击热门词：配置了链接时按链接跳转，否则以热词文案搜索商品
+ * @param {{text: string, link: string}} word 规范化后的热门词
+ */
+function handleHotWordClick(word) {
+  if (word.link) {
+    navigateDecorateLink(router, word.link);
+    return;
+  }
+  keyword.value = word.text;
   handleSearch();
 }
 
+/**
+ * 获取购物车数量（仅登录用户）
+ */
 function getCartList() {
   if (storage.getItem('userInfo')) {
     fetchCartCount().then((res) => {
@@ -202,14 +255,6 @@ onMounted(() => {
   getCartList();
 });
 
-const customStyle = computed(() => {
-  const s = props.componentStyle || {};
-  return {
-    backgroundColor: s.backgroundColor || '#ffffff',
-    minHeight: `${s.height || 120}px`
-  };
-});
-
 const cartBtnStyle = computed(() => {
   const o = props.options || {};
   return {
@@ -218,43 +263,71 @@ const cartBtnStyle = computed(() => {
     color: o.cartTextColor || '#334155'
   };
 });
+
+/** 购物车数量徽标颜色：options.cartBadgeColor，未配置时使用主题蓝 */
+const cartBadgeStyle = computed(() => ({
+  backgroundColor: props.options?.cartBadgeColor || '#409EFF'
+}));
+
+/**
+ * 规范化单个热门词
+ * @param {string|Object} word 旧版为字符串，新版为 { text, link }
+ * @returns {{text: string, link: string}} 显示文案与跳转链接
+ */
+function normalizeHotWord(word) {
+  if (word && typeof word === 'object') {
+    return {
+      text: String(word.text ?? word.title ?? word.name ?? '').trim(),
+      link: String(word.link ?? word.url ?? '').trim()
+    };
+  }
+  return { text: String(word ?? '').trim(), link: '' };
+}
 </script>
 
 <style lang="scss" scoped>
 .decor-search-header {
   width: 100%;
+  min-height: 120px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
-  border-bottom: 1px solid #f1f5f9;
+  box-sizing: border-box;
+
+  /* 独立页面使用时自带白底与分隔线；装修行内由外层格子套用组件背景 */
+  &.is-standalone {
+    background: #ffffff;
+    border-bottom: 1px solid #f1f5f9;
+  }
 
   .header-inner {
     width: 1200px;
     max-width: 100%;
     margin: 0 auto;
-    padding: 16px 0 14px 0;
     box-sizing: border-box;
-    display: flex;
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) 156px;
+    column-gap: 30px;
     align-items: center;
-    justify-content: space-between;
 
     .logo-area {
       height: 40px;
       display: flex;
       align-items: center;
-      flex-shrink: 0;
+      min-width: 0;
 
-      a {
+      .logo-link {
         display: flex;
         align-items: center;
+        max-width: 100%;
         text-decoration: none;
       }
 
       .site-logo {
         max-height: 40px;
-        max-width: 180px;
+        max-width: 220px;
         object-fit: contain;
+        display: block;
       }
 
       .text-logo {
@@ -262,12 +335,12 @@ const cartBtnStyle = computed(() => {
         font-weight: 800;
         color: #409EFF;
         letter-spacing: -0.5px;
+        line-height: 1;
       }
     }
 
     .search-main {
-      width: 580px;
-      max-width: 50%;
+      min-width: 0;
       display: flex;
       flex-direction: column;
 
@@ -275,8 +348,6 @@ const cartBtnStyle = computed(() => {
         display: flex;
         align-items: flex-end;
         gap: 4px;
-        margin-bottom: 0px;
-        padding-left: 0;
         z-index: 2;
 
         .tab-item {
@@ -316,6 +387,7 @@ const cartBtnStyle = computed(() => {
 
         .search-input {
           flex: 1;
+          min-width: 0;
           border: none;
           padding: 0 14px;
           font-size: 14px;
@@ -351,11 +423,13 @@ const cartBtnStyle = computed(() => {
       .hot-words {
         margin-top: 6px;
         display: flex;
-        flex-wrap: wrap;
+        align-items: center;
         gap: 12px;
         font-size: 12px;
         color: #94a3b8;
         line-height: 1.4;
+        white-space: nowrap;
+        overflow: hidden;
 
         .hot-w {
           cursor: pointer;
@@ -369,14 +443,18 @@ const cartBtnStyle = computed(() => {
     }
 
     .cart-entry {
-      flex-shrink: 0;
+      display: flex;
+      justify-content: flex-end;
+      min-width: 0;
 
       .cart-btn {
+        width: 100%;
         height: 40px;
         display: flex;
         align-items: center;
+        justify-content: center;
         gap: 8px;
-        padding: 0 18px;
+        padding: 0 12px;
         border: 1px solid #e2e8f0;
         border-radius: 4px;
         font-size: 13px;
@@ -385,17 +463,20 @@ const cartBtnStyle = computed(() => {
         text-decoration: none;
         cursor: pointer;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-        transition: all 0.2s ease;
+        transition: box-shadow 0.2s ease;
         box-sizing: border-box;
 
         .cart-icon {
           font-size: 18px;
           color: #409EFF;
+          flex-shrink: 0;
         }
 
         .cart-text {
           font-weight: 500;
           white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
         .cart-count {
@@ -407,11 +488,10 @@ const cartBtnStyle = computed(() => {
           height: 18px;
           line-height: 18px;
           border-radius: 9px;
+          flex-shrink: 0;
         }
 
         &:hover {
-          border-color: #409EFF;
-          color: #409EFF;
           box-shadow: 0 2px 6px rgba(64, 158, 255, 0.15);
         }
       }

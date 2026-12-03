@@ -112,8 +112,10 @@ const aspectPadding = computed(() => getAspectPadding(item.value.aspectRatio));
   display: flex;
   align-items: center;
   justify-content: center;
+  padding-top: 68px;
+  box-sizing: border-box;
   color: #999;
-  font-size: 14px;
+  font-size: 13px;
   background: #f5f5f5;
 }
 

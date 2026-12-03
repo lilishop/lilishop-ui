@@ -42,6 +42,10 @@ const props = defineProps({
     type: String,
     default: "500px",
   },
+  compact: {
+    type: Boolean,
+    default: false,
+  },
 });
 const emit = defineEmits(["update:modelValue", "input"]);
 const { formItem } = useFormItem();
@@ -97,7 +101,7 @@ function initTinymce() {
       }
       hasInit.value = true;
       // 监听编辑器内容的变化
-      editor.on("NodeChange Change KeyUp  SetContent", () => {
+      editor.on("Input NodeChange Change KeyUp SetContent", () => {
         hasChange.value = true;
         // Vue3 v-model 使用 update:modelValue，同时保留 input 兼容旧用法
         emitContent(editor.getContent());
@@ -110,6 +114,15 @@ function initTinymce() {
       });
     },
     ...initEditor,
+    ...(props.compact
+      ? {
+          menubar: false,
+          statusbar: false,
+          toolbar:
+            "bold italic underline forecolor backcolor | alignleft aligncenter alignright | bullist numlist | removeformat",
+          toolbar_mode: "wrap",
+        }
+      : {}),
 
     height: props.height,
   });

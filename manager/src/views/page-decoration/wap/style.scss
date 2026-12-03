@@ -3,8 +3,8 @@
   gap: 12px;
   height: calc(100vh - 96px);
   .model-view-menu {
-    flex: 1.5;
-    min-width: 250px;
+    flex: 0 0 230px;
+    min-width: 220px;
     overflow-y: auto;
     background: #ffffff;
     border-radius: 8px;
@@ -40,10 +40,13 @@
     }
   }
   .model-config {
-    flex: 2.5;
+    flex: 0 0 380px;
+    min-width: 360px;
+    overflow: hidden;
   }
   .model-view-content {
-    flex: 6;
+    flex: 1;
+    min-width: 460px;
   }
   .model-item {
     line-height: 1.4;
@@ -138,13 +141,14 @@
 .floor-name {
   position: absolute;
   right: calc(100% + 8px);
-  top: 8px;
+  top: 4px;
   z-index: 60;
   background: #ffffff;
   border: 1px solid #ebeef5;
   border-radius: 4px;
-  padding: 2px 8px;
-  font-size: 14px;
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 18px;
   color: #606266;
   white-space: nowrap;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
@@ -152,9 +156,8 @@
 }
 .floor-tools {
   position: absolute;
-  right: -56px;
-  top: 50%;
-  transform: translateY(-50%);
+  right: -52px;
+  top: 0;
   z-index: 100;
   display: flex;
   flex-direction: column;

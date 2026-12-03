@@ -302,8 +302,8 @@ const customStyle = computed(() => {
   const hasRowHeight = Boolean(props.rowStyle?.height && Number(props.rowStyle.height) > 0);
   return {
     backgroundColor: (s.backgroundColor && s.backgroundColor !== 'transparent') ? s.backgroundColor : '#ffffff',
-    borderRadius: Array.isArray(s.radius) && s.radius.some(r => r > 0)
-      ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
+    borderRadius: Array.isArray(s.radius)
+      ? `${s.radius[0] || 0}px ${s.radius[1] || 0}px ${s.radius[2] || 0}px ${s.radius[3] || 0}px`
       : '8px',
     height: '100%',
     minHeight: hasRowHeight ? '0' : '420px'

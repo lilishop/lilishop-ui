@@ -1,11 +1,15 @@
 <template>
   <div class="panel-goods-commerce">
-    <!-- 1. 楼层标题设置 (部分包含标题的商品楼层可用，如商品条 goodsBar、网格楼层等) -->
+    <!-- 1. 楼层标题设置（商品列表/商品条等可用） -->
     <div class="panel-section" v-if="hasTitleConfig">
-      <div class="section-title">楼层主副标题</div>
+      <div class="section-title flex-between">
+        <span>标题区设置</span>
+        <el-switch v-model="options.showTitleBar" size="small" />
+      </div>
+      <template v-if="options.showTitleBar !== false">
       <div class="form-item">
         <span class="item-label">主标题</span>
-        <el-input v-model="options.title" size="small" placeholder="如：热门推荐 / 限时秒杀" clearable />
+        <el-input v-model="options.title" size="small" placeholder="如：为你推荐 / 热门推荐" clearable />
       </div>
       <div class="form-item">
         <span class="item-label">副标题</span>
@@ -40,6 +44,11 @@
           <span class="tag-val" :title="options.moreUrl">{{ options.moreUrl }}</span>
         </div>
       </div>
+      <div class="form-item flex-row">
+        <span class="item-label">显示查看更多</span>
+        <el-switch v-model="options.showMoreLink" size="small" />
+      </div>
+      </template>
     </div>
 
     <!-- 2. 横幅楼层专属横幅海报 (bannerFloor) -->
@@ -163,13 +172,14 @@
         <span class="item-label">数据源模式</span>
         <el-radio-group v-model="options.dataSource" size="small">
           <el-radio-button label="manual">手动选品</el-radio-button>
-          <el-radio-button label="category">分类自动拉取</el-radio-button>
+          <el-radio-button label="category">关联类目</el-radio-button>
+          <el-radio-button label="latest">最新商品</el-radio-button>
         </el-radio-group>
       </div>
 
-      <!-- A. 分类自动拉取区 -->
-      <div class="category-pick-wrap" v-if="options.dataSource === 'category'">
-        <div class="form-item">
+      <!-- A. 类目/最新商品自动拉取区 -->
+      <div class="category-pick-wrap" v-if="options.dataSource === 'category' || options.dataSource === 'latest'">
+        <div class="form-item" v-if="options.dataSource === 'category'">
           <span class="item-label">商品分类选择器</span>
           <div class="category-select-row">
             <el-cascader
@@ -189,7 +199,7 @@
         </div>
 
         <!-- 已选分类路径徽章 -->
-        <div class="form-item" v-if="selectedCategoryLabel">
+        <div class="form-item" v-if="options.dataSource === 'category' && selectedCategoryLabel">
           <span class="item-label">已选分类</span>
           <div class="category-badge">
             <span class="badge-icon">🏷️</span>
@@ -220,8 +230,22 @@
           </el-select>
         </div>
 
+        <div class="form-item">
+          <span class="item-label">分页加载方式</span>
+          <el-select v-model="options.loadMode" size="small" style="width: 100%;">
+            <el-option label="不分页（仅展示首屏数量）" value="none" />
+            <el-option label="按钮点击加载更多" value="button" />
+            <el-option label="滚动触底自动加载" value="scroll" />
+          </el-select>
+        </div>
+
+        <div class="form-item flex-row" v-if="options.loadMode && options.loadMode !== 'none'">
+          <span class="item-label">最多加载页数</span>
+          <el-input-number v-model="options.maxPages" :min="1" :max="10" size="small" controls-position="right" />
+        </div>
+
         <div class="category-hint">
-          <span>💡 提示：买家前台将根据所选分类与排序规则自动加载最新商品；若分类无商品将展示精选推荐商品。</span>
+          <span>💡 提示：买家前台将按实时商品接口拉取，价格、库存与上下架状态以服务端为准。</span>
         </div>
       </div>
 
@@ -318,8 +342,24 @@
           <el-switch v-model="options.showCartBtn" size="small" />
         </div>
         <div class="switch-item" v-if="options.showTags !== undefined">
-          <span>促销标签</span>
+          <span>自营/标签</span>
           <el-switch v-model="options.showTags" size="small" />
+        </div>
+        <div class="switch-item" v-if="options.showSales !== undefined">
+          <span>销量</span>
+          <el-switch v-model="options.showSales" size="small" />
+        </div>
+        <div class="switch-item" v-if="options.showComment !== undefined">
+          <span>评价数</span>
+          <el-switch v-model="options.showComment" size="small" />
+        </div>
+        <div class="switch-item" v-if="options.showGoodRate !== undefined">
+          <span>好评率</span>
+          <el-switch v-model="options.showGoodRate" size="small" />
+        </div>
+        <div class="switch-item" v-if="options.showStore !== undefined">
+          <span>店铺名</span>
+          <el-switch v-model="options.showStore" size="small" />
         </div>
       </div>
     </div>
@@ -402,18 +442,36 @@ if (!props.options.sortType) {
   props.options.sortType = 'default';
 }
 if (props.options.goodsCount === undefined) {
-  props.options.goodsCount = props.component?.type === 'goodsCard' ? 1 : 6;
-}
-if (props.component?.type === 'goodsCard') {
-  props.options.showSales = false;
+  props.options.goodsCount = 6;
 }
 
-if (props.component?.type === 'goodsList' && (props.options.columns === undefined || props.options.columns === 4)) {
-  props.options.columns = 6;
+// 兼容旧字段 categoryIds -> categoryId，避免字段名不一致
+if (!props.options.categoryId && Array.isArray(props.options.categoryIds) && props.options.categoryIds.length > 0) {
+  props.options.categoryId = String(props.options.categoryIds[0]);
+}
+if (!props.options.loadMode) {
+  props.options.loadMode = 'none';
+}
+if (props.options.maxPages === undefined) {
+  props.options.maxPages = 3;
+}
+if (props.options.showTitleBar === undefined) {
+  props.options.showTitleBar = Boolean(props.options.title);
+}
+if (props.options.showMoreLink === undefined) {
+  props.options.showMoreLink = true;
+}
+if (props.component?.type === 'goodsList') {
+  if (props.options.columns === undefined) props.options.columns = 6;
+  if (props.options.showSales === undefined) props.options.showSales = false;
+  if (props.options.showComment === undefined) props.options.showComment = false;
+  if (props.options.showGoodRate === undefined) props.options.showGoodRate = false;
+  if (props.options.showStore === undefined) props.options.showStore = false;
+  if (props.options.showTags === undefined) props.options.showTags = true;
 }
 
 const hasTitleConfig = computed(() => {
-  return ['gridFloor', 'bannerFloor', 'goodsBar', 'channelFloor', 'recommendFeed'].includes(props.component.type);
+  return ['goodsList', 'gridFloor', 'bannerFloor', 'goodsBar', 'channelFloor', 'recommendFeed'].includes(props.component.type);
 });
 
 // 分类树与级联配置

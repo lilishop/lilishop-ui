@@ -4,8 +4,10 @@
     :width="width"
     :close-on-click-modal="false"
     title="绘制热区"
-    top="120px"
+    top="6vh"
+    append-to-body
     destroy-on-close
+    class="hotzone-dialog"
     @close="clickClose"
   >
     <template v-if="flag && hotzoneRes">
@@ -74,14 +76,15 @@ function close() {
 // decorate.vue 通过 hotzoneRef.value.open(val) 调用
 defineExpose({ open, close });
 </script>
-<style scoped lang="scss">
-:deep(.el-dialog) {
+<style lang="scss">
+.hotzone-dialog.el-dialog {
   overflow: hidden;
-  height: 650px !important;
-}
-:deep(.el-dialog__body) {
-  width: 100%;
-  height: 500px;
-  overflow: hidden;
+  background: #ffffff;
+  .el-dialog__body {
+    width: 100%;
+    height: 500px;
+    overflow: hidden;
+    background: #ffffff;
+  }
 }
 </style>

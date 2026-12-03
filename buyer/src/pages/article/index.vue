@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="article-page">
     <TopBar></TopBar>
     <SearchHeader></SearchHeader>
 
@@ -12,7 +12,6 @@
             分类加载失败，可先浏览全部文章。
             <el-button link type="primary" :loading="categoryLoading" @click="getCateList">重试分类</el-button>
           </p>
-          <el-button link type="primary" @click="onSelect('')">全部文章</el-button>
           <el-menu
             class="side-menu"
             :key="menuKey"
@@ -20,10 +19,15 @@
             :default-openeds="openName"
             @select="onSelect"
           >
+            <el-menu-item :index="ALL_CATEGORY_KEY">全部文章</el-menu-item>
             <template v-for="(menu, index) in list" :key="menu.id || index">
-              <el-sub-menu v-if="menu.children && menu.children.length" :index="String(menu.id)">
+              <el-sub-menu
+                v-if="menu.children && menu.children.length"
+                :index="String(menu.id)"
+                :class="{ 'is-selected': activeName === String(menu.id) }"
+              >
                 <template #title>
-                  <span @click="onSelect(menu.id)">{{ menu.articleCategoryName }}</span>
+                  <span class="sub-menu-label" @click.stop="onSelect(menu.id)">{{ menu.articleCategoryName }}</span>
                 </template>
                 <el-menu-item
                   v-for="(child, i) in menu.children"
@@ -43,39 +47,60 @@
           <el-skeleton v-if="contentLoading" :rows="5" animated />
           <ul class="article-list" v-show="showList && !contentLoading && !contentError">
             <li v-if="!articleList.length" class="article-empty">暂无文章</li>
-            <li v-for="(article, index) in articleList" :key="article.id || index" @click="getDetail(article.id)">
-              {{ article.title }}
+            <li
+              v-for="(article, index) in articleList"
+              :key="article.id || index"
+              class="article-item"
+              @click="openDetail(article.id)"
+            >
+              <span class="article-item-title">{{ decodeHtmlEntities(article.title) }}</span>
+              <span v-if="article.articleCategoryName" class="article-item-cate">{{ article.articleCategoryName }}</span>
             </li>
           </ul>
-          <el-pagination v-if="showList && !contentLoading && !contentError && total > params.pageSize"
-            :current-page="params.pageNumber" :page-size="params.pageSize" :total="total"
-            layout="prev, pager, next" @current-change="changePage" />
+          <div
+            v-if="showList && !contentLoading && !contentError && total > params.pageSize"
+            class="article-pagination"
+          >
+            <el-pagination
+              :current-page="params.pageNumber"
+              :page-size="params.pageSize"
+              :total="total"
+              layout="prev, pager, next"
+              @current-change="changePage"
+            />
+          </div>
           <div v-show="!showList && !contentLoading && !contentError" class="article-detail">
-            <button type="button" class="back-btn" @click="getList()">返回列表</button>
-            <h2>{{ detail.title }}</h2>
+            <button type="button" class="back-btn" @click="backToList">返回列表</button>
+            <h2>{{ decodeHtmlEntities(detail.title) }}</h2>
             <div class="article-html" v-html="detail.content"></div>
           </div>
         </el-main>
       </div>
     </div>
+
+    <BaseFooter></BaseFooter>
   </div>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
-import TopBar from '@/components/indexDecorate/components/TopBar.vue';
-import SearchHeader from '@/components/indexDecorate/components/SearchHeader.vue';
-import { useRoute } from 'vue-router'
+import { onMounted, reactive, ref, watch } from 'vue'
+import TopBar from '@/components/indexDecorate/components/TopBar.vue'
+import SearchHeader from '@/components/indexDecorate/components/SearchHeader.vue'
+import { useRoute, useRouter } from 'vue-router'
 import { articleCateList, articleDetail, articleList as fetchArticleList } from '@/api/common.js'
+import { decodeHtmlEntities } from '@/utils/htmlEntity.js'
 
 defineOptions({ name: 'ArticleIndex' })
 
+const ALL_CATEGORY_KEY = '__ALL__'
+
 const route = useRoute()
+const router = useRouter()
 
 const list = ref([])
 const detail = ref({})
 const articleList = ref([])
-const activeName = ref('')
+const activeName = ref(ALL_CATEGORY_KEY)
 const openName = ref([])
 const menuKey = ref(0)
 const params = reactive({ pageNumber: 1, pageSize: 20, categoryId: '', sort: 'sort' })
@@ -88,11 +113,45 @@ const contentLoading = ref(false)
 const detailId = ref('')
 let contentRequestId = 0
 
-/** 切换分类时重置分页，并使之前的列表或正文请求失效。 */
+/** 将菜单 key 规范化为后端查询用的 categoryId。 */
+function resolveCategoryId(key) {
+  if (!key || key === ALL_CATEGORY_KEY) return ''
+  return String(key)
+}
+
+/** 同步文章详情 ID 到 URL 查询参数，支持刷新保留与链接分享。 */
+function syncRouteArticleId(id) {
+  const currentId = route.query.id ? String(route.query.id) : ''
+  const nextId = id ? String(id) : ''
+  if (currentId === nextId) return
+  const nextQuery = { ...route.query }
+  if (nextId) {
+    nextQuery.id = nextId
+  } else {
+    delete nextQuery.id
+  }
+  router.replace({ path: route.path, query: nextQuery })
+}
+
+/** 切换分类时重置分页、清理正文参数，并使之前的列表或正文请求失效。 */
 function onSelect(id) {
-  activeName.value = id
+  const normalizedKey = id ? String(id) : ALL_CATEGORY_KEY
+  activeName.value = normalizedKey
   params.pageNumber = 1
-  return getList(id)
+  syncRouteArticleId('')
+  return getList(resolveCategoryId(normalizedKey))
+}
+
+/** 从列表点击文章进入正文，同时更新 URL 参数。 */
+function openDetail(id) {
+  syncRouteArticleId(id)
+  return getDetail(id)
+}
+
+/** 从正文返回文章列表，并清理 URL 中的文章 ID。 */
+function backToList() {
+  syncRouteArticleId('')
+  return getList()
 }
 
 /** 独立加载分类；分类服务不可用时保留全部文章入口，不阻断正文和列表。 */
@@ -115,7 +174,7 @@ async function getCateList() {
 }
 
 /** 按分类分页查询公开文章；只接收最新一次请求结果，失败不冒充空列表。 */
-async function getList(id = activeName.value) {
+async function getList(id = resolveCategoryId(activeName.value)) {
   const requestId = ++contentRequestId
   showList.value = true
   contentLoading.value = true
@@ -137,7 +196,7 @@ async function getList(id = activeName.value) {
 /** 加载指定文章；失败可原地重试，过时的正文响应不得覆盖用户新选择。 */
 async function getDetail(id) {
   const requestId = ++contentRequestId
-  detailId.value = id
+  detailId.value = String(id)
   showList.value = false
   contentLoading.value = true
   contentError.value = ''
@@ -164,6 +223,19 @@ function changePage(page) {
   return getList()
 }
 
+watch(
+  () => route.query.id,
+  (newId) => {
+    if (newId) {
+      if (showList.value || String(newId) !== detailId.value) {
+        getDetail(newId)
+      }
+    } else if (!showList.value) {
+      getList()
+    }
+  }
+)
+
 onMounted(() => {
   getCateList()
   if (route.query.id) getDetail(route.query.id)
@@ -172,6 +244,12 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+.article-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
 .load-message {
   padding: 12px;
   color: #64748b;
@@ -179,6 +257,7 @@ onMounted(() => {
 }
 
 .container {
+  flex: 1;
   margin: 0 auto;
   padding: 20px 0 40px;
 }
@@ -226,6 +305,15 @@ onMounted(() => {
   border-right: none;
   padding: 8px 0 12px;
 
+  .sub-menu-label {
+    display: inline-block;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   :deep(.el-sub-menu__title),
   :deep(.el-menu-item) {
     height: 40px;
@@ -241,16 +329,17 @@ onMounted(() => {
   }
 
   :deep(.el-menu-item.is-active),
-  :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
-    background: #fff5f4;
+  :deep(.el-sub-menu.is-selected > .el-sub-menu__title) {
+    background: var(--el-color-primary-light-9, #fff5f4);
     color: $theme_color;
+    font-weight: 500;
   }
 }
 
 .content {
   flex: 1;
   min-width: 0;
-  padding: 4px 28px 12px;
+  padding: 4px 28px 16px;
 }
 
 .article-list {
@@ -278,13 +367,45 @@ onMounted(() => {
   }
 }
 
+.article-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.article-item-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.article-item-cate {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: #f5f7fa;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 18px;
+}
+
 .article-empty {
   color: #999 !important;
   cursor: default !important;
 
   &:hover {
+    background: transparent !important;
     color: #999 !important;
   }
+}
+
+.article-pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px 0 4px;
 }
 
 .back-btn {

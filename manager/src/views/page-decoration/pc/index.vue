@@ -56,11 +56,21 @@
 
           </el-radio-group>
 
+          <!-- 画布始终按中间区域宽度等比缩放；放大预览时隐藏左右面板，让画布占满宽度 -->
+
+          <span class="zoom-value">{{ Math.round(canvasZoom * 100) }}%</span>
+
+          <el-button size="small" :type="previewExpanded ? 'primary' : 'default'" @click="togglePreviewExpanded">
+            <el-icon><FullScreen /></el-icon>
+            <span>{{ previewExpanded ? '退出预览' : '放大预览' }}</span>
+          </el-button>
+
         </div>
 
       </div>
 
       <div class="header-right">
+
 
         <el-button
 
@@ -84,7 +94,7 @@
 
     <!-- 三栏主工作区 -->
 
-    <main class="pc-editor-main">
+    <main class="pc-editor-main" :class="{ 'is-preview-expanded': previewExpanded }">
 
       <!-- 1. 左侧组件库面板 -->
 
@@ -165,13 +175,13 @@
 
       <!-- 2. 中间可视化仿真画布 -->
 
-      <section class="center-canvas-area" @click.self="clearSelection">
+      <section ref="canvasAreaRef" class="center-canvas-area" @click.self="clearSelection">
 
         <div
 
           class="canvas-container"
 
-          :style="{ width: `${canvasWidth}px`, backgroundColor: pageDocument.pageStyle?.backgroundColor || '#ffffff' }"
+          :style="{ width: `${Math.round(canvasWidth * canvasZoom)}px`, backgroundColor: pageDocument.pageStyle?.backgroundColor || '#ffffff' }"
 
         >
 
@@ -191,11 +201,15 @@
 
             <div class="address-bar">
 
-              https://shop.example.com/magic/page_pc (仿真视口 {{ canvasWidth }}px)
+              {{ previewAddressText }}
 
             </div>
 
           </div>
+
+          <!-- 缩放舞台：内部按真实视口宽度排版并整体 zoom 等比缩放；浏览器外壳头部在舞台外保持原始尺寸 -->
+
+          <div class="canvas-stage" :style="{ width: `${canvasWidth}px`, zoom: canvasZoom }">
 
           <!-- 行容器拖拽区域 -->
 
@@ -374,6 +388,8 @@
 
           </draggable>
 
+          </div>
+
           <!-- 空白画布引导 -->
 
           <div v-if="!pageDocument.list || pageDocument.list.length === 0" class="empty-canvas-guide">
@@ -499,6 +515,9 @@ import {
   DEFAULT_ROW_STYLE,
 
   createRow,
+  getDefaultRowWidth,
+  AUTO_HEIGHT_COMPONENT_TYPES,
+  LEGACY_DEFAULT_ROW_HEIGHTS,
 
   createComponent
 
@@ -527,6 +546,45 @@ const iconMap = {
 // 画布视口宽度 (默认 1920px，可选 1280px / 1600px)
 
 const canvasWidth = ref(1920);
+
+// 画布缩放：始终按中间区域可用宽度等比缩放（不超过 100%），避免 1920px 视口被裁切
+// 放大预览：隐藏左右面板让画布占满宽度，缩放比例由 ResizeObserver 自动重新计算
+const previewExpanded = ref(false);
+
+// 仿真地址栏文案：买家端 PC 域名取自 public/config.js 的 BASE.PC_URL（随部署配置变化），附当前页面名称与视口宽度，仅用于展示
+const previewAddressText = computed(() => {
+  const pcUrl = String(window.BASE?.PC_URL || '').replace(/\/+$/, '');
+  const pageName = pageInfo.name || '未命名页面';
+  return [pcUrl, `${pageName}（${canvasWidth.value}px）`].filter(Boolean).join('  ·  ');
+});
+const canvasAreaRef = ref(null);
+const canvasAreaWidth = ref(0);
+// 中间画布区域左右 padding 合计（px），需与 .center-canvas-area 样式保持一致
+const CANVAS_AREA_PADDING_X = 40;
+let canvasAreaObserver = null;
+
+/**
+ * 切换放大预览状态（隐藏/恢复左右面板）
+ */
+function togglePreviewExpanded() {
+  previewExpanded.value = !previewExpanded.value;
+}
+
+/**
+ * 放大预览时按 Esc 退出
+ * @param {KeyboardEvent} e 键盘事件
+ */
+function handlePreviewKeydown(e) {
+  if (e.key === 'Escape' && previewExpanded.value) {
+    previewExpanded.value = false;
+  }
+}
+
+const canvasZoom = computed(() => {
+  if (!canvasAreaWidth.value) return 1;
+  const available = canvasAreaWidth.value - CANVAS_AREA_PADDING_X;
+  return Math.min(1, Math.max(0.3, available / canvasWidth.value));
+});
 
 const activeCollapseGroups = ref(COMPONENT_GROUPS.map(g => g.key));
 
@@ -800,8 +858,9 @@ function clearSelection() {
 
 function normalizeRows(list) {
   if (!Array.isArray(list)) return [];
-  const autoCompTypes = ['goodsGrid', 'gridFloor', 'bannerFloor', 'goodsBar', 'channelFloor', 'goodsList', 'recommendFeed', 'articleContent', 'brandWall', 'channelGrid', 'couponList'];
-  const legacyHeights = [40, '40', 280, '280', 420, '420', 560, '560', 620, '620', 980, '980', 1270, '1270'];
+  const autoCompTypes = AUTO_HEIGHT_COMPONENT_TYPES;
+  // 360 为商品卡片旧版默认行高，固定后内容溢出会压住下一行，加载时统一改为自适应
+  const legacyHeights = [40, '40', 280, '280', 360, '360', 420, '420', 560, '560', 620, '620', 980, '980', 1270, '1270'];
   const normalized = [];
   list.forEach(r => {
     if (!r) return;
@@ -811,6 +870,11 @@ function normalizeRows(list) {
       }
       const hasAutoComp = Array.isArray(r.components) && r.components.some(c => autoCompTypes.includes(c?.type));
       if (hasAutoComp && legacyHeights.includes(r.rowStyle.height)) {
+        r.rowStyle.height = "";
+      }
+      // 单组件行：行高等于该组件旧版固定默认行高时清空为自适应（旧默认值会导致内容溢出）
+      const onlyType = Array.isArray(r.components) && r.components.length === 1 ? r.components[0]?.type : '';
+      if (onlyType && (LEGACY_DEFAULT_ROW_HEIGHTS[onlyType] || []).includes(Number(r.rowStyle.height))) {
         r.rowStyle.height = "";
       }
     }
@@ -841,6 +905,8 @@ function handleAppendComponent(def) {
 
   if (selectedRow.value && (!selectedRow.value.components || selectedRow.value.components.length === 0)) {
     selectedRow.value.components = [newComp];
+    // 空白行放入组件时按组件类型设置默认行宽（通栏 1920 / 版心 1400）
+    selectedRow.value.rowStyle.width = getDefaultRowWidth(def.type);
     if (def.defaultRowHeight !== undefined && def.defaultRowHeight !== null && def.defaultRowHeight !== '' && (!selectedRow.value.rowStyle.height || selectedRow.value.rowStyle.height === '')) {
       selectedRow.value.rowStyle.height = def.defaultRowHeight;
     }
@@ -1261,7 +1327,7 @@ function getCompIcon(type) {
 // 计算行样式
 
 function getRowWrapperStyle(style, components = []) {
-  const hasAutoComp = Array.isArray(components) && components.some(c => ['goodsGrid', 'gridFloor', 'bannerFloor', 'goodsBar', 'channelFloor', 'goodsList', 'recommendFeed', 'articleContent', 'brandWall', 'channelGrid', 'couponList'].includes(c?.type));
+  const hasAutoComp = Array.isArray(components) && components.some(c => AUTO_HEIGHT_COMPONENT_TYPES.includes(c?.type));
   if (!style) return { width: '100%' };
 
   const s = {};
@@ -1276,6 +1342,8 @@ function getRowWrapperStyle(style, components = []) {
       } else {
         s.width = /^\d+$/.test(w) ? `${w}px` : w;
         s.maxWidth = '100%';
+        // 版心行（宽度 < 1920）最小宽度 1280px（不超过自身宽度），与魔方建站一致，避免窄视口下主体内容被过度压缩
+        if (/^\d+$/.test(w)) s.minWidth = `${Math.min(num, 1280)}px`;
       }
     } else {
       s.width = '100%';
@@ -1326,22 +1394,47 @@ function getRowWrapperStyle(style, components = []) {
     s.borderBottomLeftRadius = `${style.radius[3] || 0}px`;
   }
 
-// 行背景由内部组件配置统一管理
+  // 6. 行背景色与背景图（支持透明）
+  if (style.backgroundColor && style.backgroundColor !== 'transparent') {
+    s.backgroundColor = style.backgroundColor;
+  }
+  if (style.backgroundImage) {
+    s.backgroundImage = `url(${style.backgroundImage})`;
+    s.backgroundSize = 'cover';
+    s.backgroundRepeat = 'no-repeat';
+    s.backgroundPosition = 'center';
+  }
 
   return s;
 }
 
+/**
+ * 行内栅格列数：行按 6 列 CSS Grid 排版（与魔方建站一致），组件按 widthRatio 占用列数。
+ * @param {string} widthRatio 组件宽度占比
+ * @param {number} totalComps 同行组件数量
+ * @returns {number} 占用列数 1~6
+ */
+function getGridSpan(widthRatio, totalComps = 1) {
+  const pct = parseFloat(widthRatio);
+  if (!widthRatio || widthRatio === 'auto' || Number.isNaN(pct)) {
+    return Math.max(1, Math.floor(6 / Math.max(1, totalComps)));
+  }
+  return Math.min(6, Math.max(1, Math.round((pct / 100) * 6)));
+}
+
+/**
+ * 行内组件容器样式：6 列 CSS Grid，行内间距作为列间距
+ * @param {Object} style 行样式 rowStyle
+ * @param {Array} components 行内组件
+ * @returns {Object} 内联样式
+ */
 function getRowFlexStyle(style, components = []) {
-  const hasAutoComp = Array.isArray(components) && components.some(c => ['goodsGrid', 'gridFloor', 'bannerFloor', 'goodsBar', 'channelFloor', 'goodsList', 'recommendFeed', 'articleContent', 'brandWall', 'channelGrid', 'couponList'].includes(c?.type));
-  if (!style) return { display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', width: '100%', height: '100%' };
+  const hasAutoComp = Array.isArray(components) && components.some(c => AUTO_HEIGHT_COMPONENT_TYPES.includes(c?.type));
+  const gridBase = { display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', width: '100%', height: '100%' };
+  if (!style) return { ...gridBase, alignItems: 'stretch' };
   const s = {
-    display: 'flex',
-    flexDirection: 'row',
-    flexWrap: 'nowrap',
-    alignItems: style.alignItems || 'stretch',
-    justifyContent: style.justifyContent || 'flex-start',
-    width: '100%',
-    height: '100%'
+    ...gridBase,
+    alignItems: style.alignItems || 'stretch'
   };
   if (style.height !== undefined && style.height !== '') {
     const h = String(style.height).trim();
@@ -1358,7 +1451,8 @@ function getRowFlexStyle(style, components = []) {
   if (style.gap !== undefined && style.gap !== '') {
     const g = String(style.gap).trim();
     if (g && Number(g) > 0) {
-      s.gap = /^\d+$/.test(g) ? `${g}px` : g;
+      s.columnGap = /^\d+$/.test(g) ? `${g}px` : g;
+      s.rowGap = s.columnGap;
     }
   }
   return s;
@@ -1367,7 +1461,7 @@ function getRowFlexStyle(style, components = []) {
 // 计算组件外层样式
 
 function getCompWrapperStyle(style, rowStyle = {}, totalComps = 1, compType = '') {
-  const isAutoHeightComp = compType && ['goodsGrid', 'gridFloor', 'bannerFloor', 'goodsBar', 'channelFloor', 'goodsList', 'recommendFeed', 'articleContent', 'brandWall', 'channelGrid', 'couponList'].includes(compType);
+  const isAutoHeightComp = compType && AUTO_HEIGHT_COMPONENT_TYPES.includes(compType);
 
   if (!style) return {};
 
@@ -1385,37 +1479,10 @@ function getCompWrapperStyle(style, rowStyle = {}, totalComps = 1, compType = ''
       }
     }
   }
-  const gap = Number(rowStyle?.gap) || 0;
-  const totalGap = (totalComps > 1 && gap > 0) ? gap * (totalComps - 1) : 0;
-
-  if (style.widthRatio && style.widthRatio !== 'auto') {
-    let w = style.widthRatio;
-    if (w === '16.67%' || w === '16.6%' || w === '16.7%') {
-      w = totalGap > 0 ? `calc((100% - ${totalGap}px) / 6)` : 'calc(100% / 6)';
-    } else if (w === '66.67%' || w === '66.6%' || w === '66.7%') {
-      w = totalGap > 0 ? `calc((100% - ${totalGap}px) * 2 / 3)` : 'calc(100% * 2 / 3)';
-    } else if (w === '33.33%' || w === '33.3%') {
-      w = totalGap > 0 ? `calc((100% - ${totalGap}px) / 3)` : 'calc(100% / 3)';
-    } else if (w === '50%') {
-      w = totalGap > 0 ? `calc((100% - ${totalGap}px) / 2)` : '50%';
-    }
-    s.flex = `0 0 ${w}`;
-    s.minWidth = '0';
-
-    s.width = w;
-
-    s.maxWidth = w;
-
-    s.boxSizing = 'border-box';
-
-  } else {
-
-    s.flex = '1 1 0%';
-    s.minWidth = '0';
-
-    s.boxSizing = 'border-box';
-
-  }
+  // 6 列栅格占位，列间距由行容器 column-gap 处理
+  s.gridColumn = `span ${getGridSpan(style.widthRatio, totalComps)}`;
+  s.minWidth = '0';
+  s.boxSizing = 'border-box';
 
   if (Array.isArray(style.margin)) {
 
@@ -1454,11 +1521,7 @@ function getCompWrapperStyle(style, rowStyle = {}, totalComps = 1, compType = ''
   }
 
   if (style.backgroundColor && style.backgroundColor !== 'transparent') {
-    let bg = style.backgroundColor;
-    if (/^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*0\s*\)$/.test(bg.trim())) {
-      bg = bg.trim().replace(/,\s*0\s*\)$/, ', 1)');
-    }
-    s.backgroundColor = bg;
+    s.backgroundColor = style.backgroundColor;
   }
 
   if (style.backgroundImage) {
@@ -1673,6 +1736,18 @@ function goBack() {
 let autoSaveTimer = null;
 
 onMounted(() => {
+  // 监听中间画布区域宽度变化（窗口缩放、侧栏变化），实时计算适应宽度的缩放比例
+  if (canvasAreaRef.value && typeof ResizeObserver !== 'undefined') {
+    canvasAreaObserver = new ResizeObserver(entries => {
+      const width = entries[0].contentRect.width + CANVAS_AREA_PADDING_X;
+      // 延迟到下一帧更新，避免在同一帧内改变布局触发 ResizeObserver loop 告警
+      requestAnimationFrame(() => {
+        canvasAreaWidth.value = width;
+      });
+    });
+    canvasAreaObserver.observe(canvasAreaRef.value);
+  }
+  window.addEventListener('keydown', handlePreviewKeydown);
 
   const id = route.query.id;
 
@@ -1704,6 +1779,11 @@ onUnmounted(() => {
     clearInterval(autoSaveTimer);
     autoSaveTimer = null;
   }
+  if (canvasAreaObserver) {
+    canvasAreaObserver.disconnect();
+    canvasAreaObserver = null;
+  }
+  window.removeEventListener('keydown', handlePreviewKeydown);
 
 });
 
@@ -1785,6 +1865,11 @@ onUnmounted(() => {
 
       color: #475569;
 
+      .zoom-value {
+        min-width: 40px;
+        color: #64748b;
+      }
+
     }
 
   }
@@ -1792,6 +1877,15 @@ onUnmounted(() => {
   /* 主工作区 */
 
   .pc-editor-main {
+
+    /* 放大预览：隐藏左右面板，画布区域占满宽度 */
+    &.is-preview-expanded {
+      .left-palette,
+      .right-inspector {
+        display: none;
+      }
+    }
+
 
     flex: 1;
 
@@ -1991,7 +2085,8 @@ onUnmounted(() => {
       overflow-x: auto;
       padding: 30px 20px 60px 20px;
       display: flex;
-      justify-content: center;
+      /* 不使用 justify-content:center：画布宽于区域时左侧会溢出到不可滚动区域，改由画布 margin auto 安全居中 */
+      justify-content: flex-start;
       align-items: flex-start;
       background: #e2e8f0;
 
@@ -1999,6 +2094,9 @@ onUnmounted(() => {
         min-height: 800px;
         height: fit-content;
         align-self: flex-start;
+        flex-shrink: 0;
+        margin-left: auto;
+        margin-right: auto;
         margin-bottom: 40px;
         background: #ffffff;
 
@@ -2010,7 +2108,6 @@ onUnmounted(() => {
 
         flex-direction: column;
 
-        transition: width 0.3s ease;
 
         .browser-bar {
 
@@ -2231,6 +2328,7 @@ onUnmounted(() => {
               min-height: 60px;
 
               .empty-row-tip {
+                grid-column: 1 / -1;
 
                 display: flex;
 

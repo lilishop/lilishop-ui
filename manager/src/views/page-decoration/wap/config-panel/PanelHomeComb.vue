@@ -788,8 +788,8 @@ export default {
 }
 
 .img-thumb {
-  width: 132px;
-  height: 62px;
+  width: 108px;
+  height: 56px;
   border: 1px dashed #dcdfe6;
   border-radius: 6px;
   padding: 3px;
@@ -823,7 +823,12 @@ export default {
 
 .btn-row {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+  .el-button {
+    margin: 0;
+    padding: 6px 10px;
+  }
 }
 
 .link-view {

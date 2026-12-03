@@ -555,6 +555,8 @@
   .oss-manage-box {
     .file-list {
       padding: 0 10px 10px 0;
+      max-height: calc(100vh - 260px);
+      overflow-y: auto;
     }
     .pic-list {
       padding: 0 0 0 10px;
@@ -566,6 +568,9 @@
     .img-box {
       margin-top: 8px;
       gap: 10px 12px;
+      max-height: calc(100vh - 360px);
+      overflow-y: auto;
+      padding-right: 4px;
 
       .img-item {
         .card {

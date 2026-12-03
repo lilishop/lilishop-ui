@@ -7,15 +7,21 @@
   <nav v-if="items.length || preview" class="top-navigation" :style="navStyle" aria-label="顶部导航">
     <ul v-if="items.length" class="navigation-items">
       <li v-for="(item, index) in items" :key="index">
-        <span v-if="preview || !item.target" class="navigation-link" :class="{ 'is-disabled': !item.target }">{{ item.title }}</span>
+        <span v-if="preview || !item.target" class="navigation-link" :class="{ 'is-disabled': !item.target }">
+          <img v-if="item.img" :src="item.img" alt="" class="navigation-icon" />{{ item.title }}
+        </span>
         <a v-else-if="item.target.external" class="navigation-link" :href="item.target.url"
           :aria-label="item.newWindow ? `${item.title}（新窗口打开）` : undefined"
-          :target="item.newWindow ? '_blank' : undefined" :rel="item.newWindow ? 'noopener noreferrer' : undefined">{{ item.title }}</a>
+          :target="item.newWindow ? '_blank' : undefined" :rel="item.newWindow ? 'noopener noreferrer' : undefined">
+          <img v-if="item.img" :src="item.img" alt="" class="navigation-icon" />{{ item.title }}
+        </a>
         <router-link v-else :to="item.target.url" custom v-slot="{ href, navigate }">
           <a :href="href" class="navigation-link" :class="{ 'is-current': currentIndex === index }"
             :aria-current="currentIndex === index ? 'page' : undefined" :target="item.newWindow ? '_blank' : undefined"
             :aria-label="item.newWindow ? `${item.title}（新窗口打开）` : undefined"
-            :rel="item.newWindow ? 'noopener noreferrer' : undefined" @click="navigate">{{ item.title }}</a>
+            :rel="item.newWindow ? 'noopener noreferrer' : undefined" @click="navigate">
+            <img v-if="item.img" :src="item.img" alt="" class="navigation-icon" />{{ item.title }}
+          </a>
         </router-link>
       </li>
     </ul>
@@ -45,22 +51,28 @@ const items = computed(() => visibleNavigationItems(props.options.navItems).map(
   };
 }));
 const currentIndex = computed(() => activeNavigationIndex(items.value.map(item => item.resolved), route));
-const navStyle = computed(() => ({
-  '--nav-color': props.options.textColor || '#334155',
-  '--nav-active': props.options.activeColor || '#2563eb',
-  '--nav-gap': `${navigationSize(props.options.gap, 32, 8, 80)}px`,
-  fontSize: `${navigationSize(props.options.fontSize, 16, 12, 24)}px`,
-  height: `${navigationSize(props.options.height, 48, 40, 96)}px`,
-  backgroundColor: props.componentStyle.backgroundColor || '#ffffff'
-}));
+const navStyle = computed(() => {
+  const h = `${navigationSize(props.options.height, 48, 40, 96)}px`;
+  return {
+    '--nav-color': props.options.textColor || '#334155',
+    '--nav-active': props.options.activeColor || '#2563eb',
+    '--nav-gap': `${navigationSize(props.options.gap, 32, 8, 80)}px`,
+    fontSize: `${navigationSize(props.options.fontSize, 16, 12, 24)}px`,
+    height: h,
+    // 防止外层 column flex（flex: 1 / flex-basis: 0%）把导航高度压缩成内容高度
+    minHeight: h,
+    backgroundColor: props.componentStyle.backgroundColor || '#ffffff'
+  };
+});
 
 </script>
 
 <style scoped>
-.top-navigation { width: 100%; min-width: 0; display: flex; align-items: center; box-sizing: border-box; color: var(--nav-color); }
-.navigation-items { display: flex; align-items: center; gap: var(--nav-gap); width: 100%; height: 100%; min-width: 0; margin: 0; padding: 4px 16px; box-sizing: border-box; overflow-x: auto; list-style: none; scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+.top-navigation { width: 100%; min-width: 0; display: flex; align-items: center; justify-content: center; box-sizing: border-box; color: var(--nav-color); border-top: 1px solid #ece7de; border-bottom: 1px solid #e7e2d8; }
+.navigation-items { display: flex; align-items: center; gap: var(--nav-gap); width: 100%; max-width: 1400px; height: 100%; min-width: 0; margin: 0 auto; padding: 4px 0; box-sizing: border-box; overflow-x: auto; list-style: none; scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
 .navigation-items li { flex: 0 0 auto; height: 100%; }
-.navigation-link { display: inline-flex; align-items: center; height: 100%; box-sizing: border-box; color: var(--nav-color); font: inherit; line-height: 1.25; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.navigation-link { display: inline-flex; align-items: center; gap: 6px; height: 100%; box-sizing: border-box; color: var(--nav-color); font: inherit; line-height: 1.25; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.navigation-icon { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 a.navigation-link:hover, .navigation-link.is-current { color: var(--nav-active); }
 .navigation-link.is-current { font-weight: 700; }
 a.navigation-link:focus-visible { outline: 2px solid var(--nav-active); outline-offset: 2px; border-radius: 2px; }

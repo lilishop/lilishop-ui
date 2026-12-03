@@ -55,7 +55,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 
 const props = defineProps({
   component: {
@@ -115,6 +115,11 @@ function stopTimer() {
   }
 }
 
+watch(() => noticeList.value.length, () => {
+  currentIndex.value = 0;
+  startTimer();
+});
+
 onMounted(() => {
   startTimer();
 });
@@ -134,9 +139,6 @@ const customStyle = computed(() => {
   const s = props.componentStyle || {};
   return {
     backgroundColor: s.backgroundColor || '#ffffff',
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '0 16px',
     borderRadius: Array.isArray(s.radius)
       ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
       : '8px'
@@ -147,7 +149,7 @@ const customStyle = computed(() => {
 <style lang="scss" scoped>
 .tpl-notice-bar {
   width: 100%;
-  height: 44px;
+  height: 40px;
   display: flex;
   align-items: center;
   box-sizing: border-box;

@@ -7,15 +7,16 @@
         gap: `${options.gap ?? 12}px`
       }"
     >
-      <router-link
+      <a
         v-for="(item, idx) in options.items"
         :key="idx"
-        :to="item.url || '/goods'"
+        href="javascript:;"
         class="channel-card"
         :class="[
           `is-${layoutMode}`,
           { 'is-compact': isCompact }
         ]"
+        @click.prevent="handleLink(item.url)"
       >
         <!-- 图标/图片 -->
         <div
@@ -38,13 +39,15 @@
           <div class="card-title">{{ item.title || '频道名称' }}</div>
           <div class="card-sub">{{ item.subtitle || '副标题文案' }}</div>
         </div>
-      </router-link>
+      </a>
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue';
+import { useRouter } from 'vue-router';
+import { DEFAULT_GOODS_LIST_PATH, navigateDecorateLink } from '../decorateLink.js';
 
 const props = defineProps({
   options: {
@@ -62,13 +65,24 @@ const widthRatio = computed(() => {
   return props.componentStyle?.widthRatio || '100%';
 });
 
-// 响应式列数：50%、33.33%、16.67% 为 2 列；100%、66.67% 为 4 列
+const router = useRouter();
+
+/**
+ * 频道宫格卡片跳转（支持外链新窗口打开）
+ * @param {string} url 频道链接
+ */
+function handleLink(url) {
+  navigateDecorateLink(router, url, DEFAULT_GOODS_LIST_PATH);
+}
+
+// 响应式列数：优先取配置的 columns，窄宽度下按宽度上限约束避免过挤
 const gridColumns = computed(() => {
+  const configured = Number(props.options?.columns) || 4;
   const w = widthRatio.value;
-  if (w === '50%' || w === '33.33%' || w === '33.3%' || w === '16.67%' || w === '16.6%') {
-    return 2;
-  }
-  return 4;
+  if (w === '16.67%' || w === '16.6%') return Math.min(configured, 2);
+  if (w === '33.33%' || w === '33.3%' || w === '50%') return Math.min(configured, 2);
+  if (w === '66.67%' || w === '66.6%') return Math.min(configured, 4);
+  return Math.max(1, Math.min(configured, 8));
 });
 
 // 卡片内部排布方式：
@@ -92,9 +106,6 @@ const customStyle = computed(() => {
   const s = props.componentStyle || {};
   return {
     backgroundColor: s.backgroundColor || 'transparent',
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '10px 0'
   };
 });
 </script>

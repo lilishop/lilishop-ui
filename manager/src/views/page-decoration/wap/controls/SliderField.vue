@@ -47,11 +47,12 @@ export default {
 
 .ctrl-slider {
   flex: 1;
-  min-width: 0;
+  min-width: 60px;
+  padding-left: 6px;
 }
 
 .ctrl-number {
-  width: 130px;
+  width: 108px;
   flex-shrink: 0;
 }
 </style>

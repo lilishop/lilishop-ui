@@ -261,6 +261,7 @@ import PanelPromoGroup from './PanelPromoGroup.vue';
 import PanelVideo from './PanelVideo.vue';
 
 import PanelGoods from './PanelGoods.vue';
+import PanelGoodsCard from './PanelGoodsCard.vue';
 import PanelGridFloor from './PanelGridFloor.vue';
 import PanelGoodsGrid from './PanelGoodsGrid.vue';
 import PanelChannelFloor from './PanelChannelFloor.vue';
@@ -432,7 +433,7 @@ const panelMap = {
 
   goodsGrid: PanelGoodsGrid,
 
-  goodsCard: PanelGoods,
+  goodsCard: PanelGoodsCard,
 
   bannerFloor: PanelGridFloor,
 

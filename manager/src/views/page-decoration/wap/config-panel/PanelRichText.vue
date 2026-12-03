@@ -18,7 +18,7 @@
     <template v-if="activeTab === 'content'">
       <div class="panel-card panel-card-fill">
         <div class="section-title">富文本内容</div>
-        <editor v-model="res.options.content" height="300px" />
+        <editor v-model="res.options.content" height="380px" compact />
       </div>
     </template>
 

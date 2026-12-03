@@ -411,10 +411,12 @@ export default {
 }
 .btn-row {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 6px;
   .el-button {
     flex: 1;
     margin: 0;
+    padding: 6px 8px;
   }
 }
 .link-view {

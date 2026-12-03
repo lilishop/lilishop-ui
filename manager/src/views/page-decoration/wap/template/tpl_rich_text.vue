@@ -9,7 +9,8 @@
       overflow: 'hidden',
     }"
   >
-    <div class="rich-content" v-html="res.content ?? ''"></div>
+    <div v-if="hasContent" class="rich-content" v-html="res.content"></div>
+    <div v-else class="rich-empty">富文本区域（点击在右侧编辑内容）</div>
   </div>
 </template>
 
@@ -25,6 +26,9 @@ export default {
     px,
   },
   computed: {
+    hasContent() {
+      return !!(this.res && typeof this.res.content === "string" && this.res.content.trim());
+    },
     richBg() {
       const res = this.res || {};
       if (res.bgColor1 !== undefined) {
@@ -44,5 +48,13 @@ export default {
     max-width: 100%;
     height: auto;
   }
+}
+.rich-empty {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #909399;
 }
 </style>

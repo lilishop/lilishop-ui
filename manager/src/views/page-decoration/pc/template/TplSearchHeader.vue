@@ -1,8 +1,8 @@
 <template>
-  <div class="tpl-search-header" :style="customStyle">
+  <div class="tpl-search-header">
     <div class="header-inner">
-      <!-- 1. 商城 Logo 区域 -->
-      <div class="logo-area">
+      <!-- 1. 商城 Logo 区域（编辑器预览只展示 Logo 链接，不跳转） -->
+      <div class="logo-area" :title="`Logo 链接：${logoTarget}`">
         <img
           v-if="options.logoUrl"
           :src="options.logoUrl"
@@ -12,20 +12,20 @@
         <span v-else class="text-logo">LiliShop</span>
       </div>
 
-      <!-- 2. 搜索核心区（紧凑居中，含商品/店铺 Tab、搜索框和热门推荐词） -->
+      <!-- 2. 搜索核心区（含商品/店铺 Tab、搜索框和热门推荐词） -->
       <div class="search-main">
         <!-- 搜索类型切换：商品 / 店铺 -->
         <div class="search-tabs" v-if="options.showSearchTypes !== false">
           <span
             class="tab-item"
-            :class="{ active: (activeTab || options.defaultSearchType || 'goods') === 'goods' }"
+            :class="{ active: currentType === 'goods' }"
             @click.stop="activeTab = 'goods'"
           >
             商品
           </span>
           <span
             class="tab-item"
-            :class="{ active: (activeTab || options.defaultSearchType || 'goods') === 'store' }"
+            :class="{ active: currentType === 'store' }"
             @click.stop="activeTab = 'store'"
           >
             店铺
@@ -33,7 +33,7 @@
         </div>
 
         <!-- 搜索输入框与按钮 -->
-        <div class="search-box" :class="{ 'tab-store-active': (activeTab || options.defaultSearchType || 'goods') === 'store' }">
+        <div class="search-box" :class="{ 'tab-store-active': currentType === 'store' || options.showSearchTypes === false }">
           <input
             type="text"
             class="mock-input"
@@ -46,27 +46,30 @@
           </button>
         </div>
 
-        <!-- 热门推荐词 -->
-        <div class="hot-words" v-if="options.showHotWords !== false && (activeTab || options.defaultSearchType || 'goods') === 'goods' && hotWordsList.length">
+        <!-- 热门推荐词：配置为空时不渲染 -->
+        <div class="hot-words" v-if="options.showHotWords !== false && currentType === 'goods' && hotWordsList.length">
           <span
             v-for="(w, idx) in hotWordsList"
             :key="idx"
             class="hot-w"
+            :title="w.link ? `链接：${w.link}` : `搜索：${w.text}`"
           >
-            {{ w }}
+            {{ w.text }}
           </span>
         </div>
       </div>
 
-      <!-- 3. 购物车入口（紧凑跟随在搜索框右侧，带数量徽标） -->
-      <div
-        class="cart-btn"
-        v-if="options.showCart !== false"
-        :style="cartBtnStyle"
-      >
-        <el-icon class="cart-icon"><ShoppingCart /></el-icon>
-        <span class="cart-text">{{ options.cartText || '购物车' }}</span>
-        <span class="cart-count">0</span>
+      <!-- 3. 购物车入口（带数量徽标） -->
+      <div class="cart-entry">
+        <div
+          class="cart-btn"
+          v-if="options.showCart !== false"
+          :style="cartBtnStyle"
+        >
+          <el-icon class="cart-icon"><ShoppingCart /></el-icon>
+          <span class="cart-text">{{ options.cartText || '购物车' }}</span>
+          <span class="cart-count" :style="cartBadgeStyle">0</span>
+        </div>
       </div>
     </div>
   </div>
@@ -96,33 +99,30 @@ watch(
   }
 );
 
+/** 当前预览的搜索类型：goods 商品 / store 店铺 */
+const currentType = computed(() => activeTab.value || props.options?.defaultSearchType || 'goods');
+
+/** Logo 跳转地址：未配置或为空时为首页 */
+const logoTarget = computed(() => {
+  const link = props.options?.logoLink;
+  return link && String(link).trim() ? String(link).trim() : '/';
+});
+
+/** 搜索占位文案：字段未定义时使用默认文案，用户清空为空串时保持为空 */
 const placeholderText = computed(() => {
-  const currentType = activeTab.value || props.options?.defaultSearchType || 'goods';
-  if (currentType === 'store') {
+  if (currentType.value === 'store') {
     const sph = props.options?.storePlaceholder;
-    if (!sph || sph === '请输入店铺名称、品牌或经营范围') return '请输入店铺名称';
-    return sph;
+    return sph === undefined || sph === null ? '请输入店铺名称' : sph;
   }
   const ph = props.options?.placeholder;
-  if (!ph || ph === '搜索品牌或商品' || ph === '请输入商品名称、品牌或型号') {
-    return '请输入商品名称';
-  }
-  return ph;
+  return ph === undefined || ph === null ? '请输入商品名称' : ph;
 });
 
+/** 热门词统一为 { text, link }，兼容旧版字符串数组；为空时不回退演示热词 */
 const hotWordsList = computed(() => {
-  if (Array.isArray(props.options?.hotWords) && props.options.hotWords.length) {
-    return props.options.hotWords;
-  }
-  return ['iPhone 16 Pro', '小棕瓶', '戴森吹风机', '华为Mate 70', '五粮液', '跑鞋'];
-});
-
-const customStyle = computed(() => {
-  const s = props.componentStyle || {};
-  return {
-    backgroundColor: s.backgroundColor || '#ffffff',
-    minHeight: `${s.height || 120}px`
-  };
+  const raw = props.options?.hotWords;
+  if (!Array.isArray(raw)) return [];
+  return raw.map(normalizeHotWord).filter((w) => w.text);
 });
 
 const cartBtnStyle = computed(() => {
@@ -133,37 +133,57 @@ const cartBtnStyle = computed(() => {
     color: o.cartTextColor || '#334155'
   };
 });
+
+/** 购物车数量徽标颜色：options.cartBadgeColor，未配置时使用主题蓝（与买家端一致） */
+const cartBadgeStyle = computed(() => ({
+  backgroundColor: props.options?.cartBadgeColor || '#409EFF'
+}));
+
+/**
+ * 规范化单个热门词
+ * @param {string|Object} word 旧版为字符串，新版为 { text, link }
+ * @returns {{text: string, link: string}} 显示文案与跳转链接
+ */
+function normalizeHotWord(word) {
+  if (word && typeof word === 'object') {
+    return {
+      text: String(word.text ?? word.title ?? word.name ?? '').trim(),
+      link: String(word.link ?? word.url ?? '').trim()
+    };
+  }
+  return { text: String(word ?? '').trim(), link: '' };
+}
 </script>
 
 <style lang="scss" scoped>
 .tpl-search-header {
   width: 100%;
+  min-height: 120px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
+  box-sizing: border-box;
   user-select: none;
 
   .header-inner {
     width: 1200px;
     max-width: 100%;
     margin: 0 auto;
-    padding: 16px 0 14px 0;
     box-sizing: border-box;
-    display: flex;
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) 156px;
+    column-gap: 30px;
     align-items: center;
-    justify-content: space-between;
 
     .logo-area {
       height: 40px;
       display: flex;
       align-items: center;
-      flex-shrink: 0;
-      cursor: pointer;
+      min-width: 0;
 
       .logo-img {
         max-height: 40px;
-        max-width: 200px;
+        max-width: 220px;
         object-fit: contain;
         display: block;
       }
@@ -178,16 +198,14 @@ const cartBtnStyle = computed(() => {
     }
 
     .search-main {
-      width: 580px;
-      flex-shrink: 0;
-      margin: 0 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
 
       .search-tabs {
         display: flex;
         align-items: flex-end;
         gap: 4px;
-        margin-bottom: 0px;
-        padding-left: 2px;
         z-index: 2;
 
         .tab-item {
@@ -218,6 +236,7 @@ const cartBtnStyle = computed(() => {
         border-radius: 0 4px 4px 4px;
         overflow: hidden;
         height: 40px;
+        background: #ffffff;
         box-sizing: border-box;
 
         &.tab-store-active {
@@ -226,9 +245,10 @@ const cartBtnStyle = computed(() => {
 
         .mock-input {
           flex: 1;
+          min-width: 0;
           border: none;
           padding: 0 14px;
-          font-size: 13px;
+          font-size: 14px;
           color: #334155;
           outline: none;
           background: #ffffff;
@@ -246,10 +266,11 @@ const cartBtnStyle = computed(() => {
           display: flex;
           align-items: center;
           gap: 4px;
-          font-size: 14px;
+          font-size: 15px;
           font-weight: 600;
           cursor: pointer;
-          transition: background 0.15s;
+          transition: background 0.2s;
+          flex-shrink: 0;
 
           &:hover {
             background: #66b1ff;
@@ -263,12 +284,12 @@ const cartBtnStyle = computed(() => {
         align-items: center;
         gap: 12px;
         font-size: 12px;
+        color: #94a3b8;
+        line-height: 1.4;
         white-space: nowrap;
         overflow: hidden;
-        text-overflow: ellipsis;
 
         .hot-w {
-          color: #94a3b8;
           cursor: pointer;
           transition: color 0.15s;
 
@@ -279,46 +300,57 @@ const cartBtnStyle = computed(() => {
       }
     }
 
-    .cart-btn {
-      height: 40px;
+    .cart-entry {
       display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 0 16px;
-      border: 1px solid #e2e8f0;
-      border-radius: 4px;
-      font-size: 13px;
-      color: #334155;
-      background: #ffffff;
-      cursor: pointer;
-      flex-shrink: 0;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-      transition: all 0.15s ease;
-      box-sizing: border-box;
+      justify-content: flex-end;
+      min-width: 0;
 
-      .cart-icon {
-        font-size: 16px;
-        color: #409EFF;
-      }
+      .cart-btn {
+        width: 100%;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 4px;
+        font-size: 13px;
+        color: #334155;
+        background: #ffffff;
+        cursor: pointer;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+        transition: box-shadow 0.2s ease;
+        box-sizing: border-box;
 
-      .cart-text {
-        font-weight: 500;
-      }
+        .cart-icon {
+          font-size: 18px;
+          color: #409EFF;
+          flex-shrink: 0;
+        }
 
-      .cart-count {
-        background: #409EFF;
-        color: #ffffff;
-        font-size: 11px;
-        font-weight: 700;
-        padding: 0 6px;
-        height: 18px;
-        line-height: 18px;
-        border-radius: 9px;
-      }
+        .cart-text {
+          font-weight: 500;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
 
-      &:hover {
-        border-color: #409EFF;
-        color: #409EFF;
+        .cart-count {
+          background: #409EFF;
+          color: #ffffff;
+          font-size: 11px;
+          font-weight: 700;
+          padding: 0 6px;
+          height: 18px;
+          line-height: 18px;
+          border-radius: 9px;
+          flex-shrink: 0;
+        }
+
+        &:hover {
+          box-shadow: 0 2px 6px rgba(64, 158, 255, 0.15);
+        }
       }
     }
   }

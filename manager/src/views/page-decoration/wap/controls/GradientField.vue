@@ -58,8 +58,15 @@ export default {
 .gradient-row {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 8px;
+  min-width: 0;
   position: relative;
+
+  :deep(.el-color-picker),
+  :deep(.el-button) {
+    flex-shrink: 0;
+  }
 
   // 两个色板之间的连接线（对齐色板中心）
   & + .gradient-row::before {

@@ -69,8 +69,19 @@ const props = defineProps({
 
 
 
+/**
+ * 行高自适应组件（与管理端 config.js AUTO_HEIGHT_COMPONENT_TYPES 保持一致）：行高只作最小高度，内容超出时随内容撑开。
+ * 轮播图、商品分类、用户权益按固定行高铺满，不在此列表。
+ */
+const AUTO_HEIGHT_COMPONENT_TYPES = [
+  'topBar', 'searchHeader', 'footerNav', 'topNav', 'categoryNav', 'channelGrid',
+  'brandWall', 'hotZone', 'freeLayout', 'promoGroup', 'video',
+  'goodsList', 'gridFloor', 'goodsGrid', 'goodsCard', 'bannerFloor', 'goodsBar', 'channelFloor', 'recommendFeed',
+  'couponList', 'titleBar', 'articleContent', 'noticeBar'
+];
+
 const hasAutoComp = computed(() => {
-  return Array.isArray(props.row.components) && props.row.components.some(c => ['goodsGrid', 'gridFloor', 'bannerFloor', 'goodsBar', 'channelFloor', 'goodsList', 'recommendFeed', 'articleContent', 'brandWall', 'channelGrid', 'couponList'].includes(c?.type));
+  return Array.isArray(props.row.components) && props.row.components.some(c => AUTO_HEIGHT_COMPONENT_TYPES.includes(c?.type));
 });
 
 const rowWrapperStyle = computed(() => {
@@ -87,6 +98,8 @@ const rowWrapperStyle = computed(() => {
       } else {
         style.width = /^\d+$/.test(w) ? `${w}px` : w;
         style.maxWidth = '100%';
+        // 版心行（宽度 < 1920）最小宽度 1280px（不超过自身宽度），与魔方建站一致，避免窄视口下主体内容被过度压缩
+        if (/^\d+$/.test(w)) style.minWidth = `min(100%, ${Math.min(num, 1280)}px)`;
       }
     } else {
       style.width = '100%';
@@ -137,34 +150,60 @@ const rowWrapperStyle = computed(() => {
     style.borderBottomLeftRadius = `${s.radius[3] || 0}px`;
   }
 
-// 行背景由各组件配置统一管理
+  // 行背景色与背景图（支持透明）
+  if (s.backgroundColor && s.backgroundColor !== 'transparent') {
+    style.backgroundColor = s.backgroundColor;
+  }
+  if (s.backgroundImage) {
+    style.backgroundImage = `url(${s.backgroundImage})`;
+    style.backgroundSize = 'cover';
+    style.backgroundRepeat = 'no-repeat';
+    style.backgroundPosition = 'center';
+  }
 
   return style;
 });
 
 
 
+/**
+ * 行内栅格列数：行按 6 列 CSS Grid 排版（与魔方建站一致），组件按 widthRatio 占用列数。
+ * 100%→6、66.67%→4、50%→3、33.33%→2、16.67%→1；auto/未设置时按同行组件数均分。
+ * 保存的数据仍是 widthRatio 百分比，旧页面无需迁移。
+ * @param {string} widthRatio 组件宽度占比，如 '50%'、'auto'
+ * @param {number} totalComps 同行组件数量
+ * @returns {number} 占用列数 1~6
+ */
+function getGridSpan(widthRatio, totalComps = 1) {
+  const pct = parseFloat(widthRatio);
+  if (!widthRatio || widthRatio === 'auto' || Number.isNaN(pct)) {
+    return Math.max(1, Math.floor(6 / Math.max(1, totalComps)));
+  }
+  return Math.min(6, Math.max(1, Math.round((pct / 100) * 6)));
+}
+
+// 行内组件容器：6 列 CSS Grid，行内间距作为行/列间距（与装修编辑器画布一致）
 const rowInnerFlexStyle = computed(() => {
 
   const s = props.row.rowStyle || {};
 
+  const gap = `${Number(s.gap) || 0}px`;
+
   const styleObj = {
 
-    display: 'flex',
+    display: 'grid',
 
-    flexDirection: 'row',
-
-    flexWrap: 'nowrap',
+    gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
 
     alignItems: s.alignItems || 'stretch',
-
-    justifyContent: s.justifyContent || 'flex-start',
 
     width: '100%',
 
     height: '100%',
 
-    gap: `${s.gap || 0}px`
+    columnGap: gap,
+
+    rowGap: gap
 
   };
 
@@ -188,9 +227,9 @@ const rowInnerFlexStyle = computed(() => {
 
 
 function getComponentCellStyle(style, rowStyle = {}, totalComps = 1, compType = '') {
-  const isAutoHeightComp = compType && ['goodsGrid', 'gridFloor', 'bannerFloor', 'goodsBar', 'channelFloor', 'goodsList', 'recommendFeed', 'articleContent', 'brandWall', 'channelGrid', 'couponList'].includes(compType);
+  const isAutoHeightComp = compType && AUTO_HEIGHT_COMPONENT_TYPES.includes(compType);
 
-  if (!style) return { flex: '1 1 0%' };
+  if (!style) return { gridColumn: `span ${getGridSpan('', totalComps)}`, minWidth: '0' };
 
   const s = {};
 
@@ -206,40 +245,14 @@ function getComponentCellStyle(style, rowStyle = {}, totalComps = 1, compType = 
       }
     }
   }
-  const gap = Number(rowStyle?.gap) || 0;
-  const totalGap = (totalComps > 1 && gap > 0) ? gap * (totalComps - 1) : 0;
+  // 6 列栅格占位，列间距由行容器 column-gap 处理
+  s.gridColumn = `span ${getGridSpan(style.widthRatio, totalComps)}`;
 
-  if (style.widthRatio && style.widthRatio !== 'auto') {
-    let w = style.widthRatio;
-    if (w === '16.67%' || w === '16.6%' || w === '16.7%') {
-      w = totalGap > 0 ? `calc((100% - ${totalGap}px) / 6)` : 'calc(100% / 6)';
-    } else if (w === '66.67%' || w === '66.6%' || w === '66.7%') {
-      w = totalGap > 0 ? `calc((100% - ${totalGap}px) * 2 / 3)` : 'calc(100% * 2 / 3)';
-    } else if (w === '33.33%' || w === '33.3%') {
-      w = totalGap > 0 ? `calc((100% - ${totalGap}px) / 3)` : 'calc(100% / 3)';
-    } else if (w === '50%') {
-      w = totalGap > 0 ? `calc((100% - ${totalGap}px) / 2)` : '50%';
-    }
-    s.flex = `0 0 ${w}`;
-
-    s.width = w;
-
-    s.maxWidth = w;
-
-    s.minWidth = '0';
-
-  } else {
-
-    s.flex = '1 1 0%';
-
-    s.minWidth = '0';
-
-  }
+  s.minWidth = '0';
 
 
 
-  // userBenefits 组件自身已带卡片外框与内边距，避免外层 padding 挤压导致与同行组件不等高
-  if (Array.isArray(style.padding) && compType !== 'userBenefits') {
+  if (Array.isArray(style.padding)) {
 
     s.paddingTop = `${style.padding[0] || 0}px`;
 
@@ -282,11 +295,7 @@ function getComponentCellStyle(style, rowStyle = {}, totalComps = 1, compType = 
 
 
   if (style.backgroundColor && style.backgroundColor !== 'transparent') {
-    let bg = style.backgroundColor;
-    if (/^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*0\s*\)$/.test(bg.trim())) {
-      bg = bg.trim().replace(/,\s*0\s*\)$/, ', 1)');
-    }
-    s.backgroundColor = bg;
+    s.backgroundColor = style.backgroundColor;
   }
 
 

@@ -117,6 +117,51 @@
         </div>
       </div>
     </div>
+
+    <!-- 3. 背景设置 -->
+    <div class="setting-collapse-card">
+      <div class="collapse-header" @click="expandBg = !expandBg">
+        <div class="header-left">
+          <el-icon class="arrow-icon" :class="{ 'is-expanded': expandBg }"><ArrowRight /></el-icon>
+          <span class="header-title">背景设置</span>
+          <el-tooltip content="设置整行的背景颜色（支持透明）与背景图片" placement="top">
+            <el-icon class="help-icon"><QuestionFilled /></el-icon>
+          </el-tooltip>
+        </div>
+      </div>
+
+      <div class="collapse-body" v-show="expandBg">
+        <div class="bg-row">
+          <span class="bg-label">背景色</span>
+          <div class="bg-color-control">
+            <el-color-picker v-model="row.rowStyle.backgroundColor" show-alpha size="small" />
+            <el-input
+              v-model="row.rowStyle.backgroundColor"
+              size="small"
+              placeholder="透明"
+              clearable
+              style="flex: 1"
+            />
+          </div>
+        </div>
+        <div class="bg-row" style="margin-top: 10px">
+          <span class="bg-label">背景图片</span>
+          <div class="bg-img-btns">
+            <el-button size="small" @click="handleSelectRowBgImg">选择图片</el-button>
+            <el-button
+              size="small"
+              :disabled="!row.rowStyle.backgroundImage"
+              @click="row.rowStyle.backgroundImage = ''"
+            >
+              {{ row.rowStyle.backgroundImage ? '清除背景图' : '未选择行背景图' }}
+            </el-button>
+          </div>
+        </div>
+        <div v-if="row.rowStyle.backgroundImage" class="bg-preview">
+          <img :src="row.rowStyle.backgroundImage" alt="行背景预览" />
+        </div>
+      </div>
+    </div>
   </div>
   <div v-else class="empty-panel">
     请在画布中选中一行以进行行配置
@@ -124,7 +169,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, inject } from 'vue';
 import { ArrowRight, QuestionFilled } from '@element-plus/icons-vue';
 import NestedBoxModel from '../controls/NestedBoxModel.vue';
 
@@ -162,6 +207,18 @@ const emit = defineEmits([
 
 const expandOrder = ref(true);
 const expandBox = ref(true);
+const expandBg = ref(true);
+const openImagePicker = inject('openImagePicker', null);
+
+/**
+ * 为当前行选择背景图片
+ */
+function handleSelectRowBgImg() {
+  if (!props.row?.rowStyle || !openImagePicker) return;
+  openImagePicker((url) => {
+    props.row.rowStyle.backgroundImage = url;
+  });
+}
 </script>
 
 <style lang="scss" scoped>
@@ -366,4 +423,36 @@ const expandBox = ref(true);
   color: #909399;
   font-size: 13px;
 }
+
+  .bg-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    .bg-label {
+      font-size: 12px;
+      color: #475569;
+    }
+
+    .bg-color-control,
+    .bg-img-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  }
+
+  .bg-preview {
+    margin-top: 8px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+
+    img {
+      display: block;
+      width: 100%;
+      max-height: 90px;
+      object-fit: cover;
+    }
+  }
 </style>

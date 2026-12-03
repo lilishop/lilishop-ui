@@ -4,7 +4,7 @@
     <template v-if="articleList.length">
       <div class="article-item" v-for="item in articleList" :key="item.id">
         <div class="article-text">
-          <div class="article-name" :style="nameStyle">{{ item.title }}</div>
+          <div class="article-name" :style="nameStyle">{{ decodeTitle(item.title) }}</div>
           <div class="article-time" v-if="item.createTime">{{ item.createTime }}</div>
         </div>
       </div>
@@ -93,6 +93,22 @@ export default {
     this.loadArticles();
   },
   methods: {
+    // 安全解码后端文章标题中的 HTML 实体（如 &#xff1f;），避免使用 v-html
+    decodeTitle(val) {
+      if (!val || typeof val !== "string") return "";
+      const named = {
+        "&amp;": "&",
+        "&lt;": "<",
+        "&gt;": ">",
+        "&quot;": '"',
+        "&#39;": "'",
+        "&nbsp;": " ",
+      };
+      return val
+        .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+        .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+        .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m) => named[m] || m);
+    },
     loadArticles() {
       const params = { pageNumber: 1, pageSize: this.count };
       if (this.categoryId) params.categoryId = this.categoryId;

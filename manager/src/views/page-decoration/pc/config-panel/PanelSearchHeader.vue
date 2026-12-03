@@ -59,7 +59,7 @@
       </div>
 
       <div class="form-row mt-10 flex-between">
-        <span class="row-label">商品/店铺搜索切换</span>
+        <span class="row-label">启用店铺搜索（商品/店铺切换）</span>
         <el-switch v-model="options.showSearchTypes" size="small" />
       </div>
 
@@ -89,7 +89,15 @@
       </div>
       <div class="hot-words-list" v-if="options.hotWords && options.hotWords.length">
         <div v-for="(word, idx) in options.hotWords" :key="idx" class="hot-word-item">
-          <el-input v-model="options.hotWords[idx]" size="small" class="word-edit-input" />
+          <div class="word-fields">
+            <el-input v-model="word.text" size="small" placeholder="显示文案" class="word-edit-input" />
+            <div class="link-input-group">
+              <el-input v-model="word.link" size="small" placeholder="链接，留空则按文案搜索商品" class="link-input" />
+              <el-button size="small" class="link-btn" @click="handleSetHotWordLink(word)" title="选择跳转链接">
+                <el-icon><Link /></el-icon>
+              </el-button>
+            </div>
+          </div>
           <div class="word-actions">
             <el-button link size="small" :disabled="idx === 0" @click="moveHotWord(idx, -1)">
               <el-icon><Top /></el-icon>
@@ -171,7 +179,8 @@ if (props.options.showSearchTypes === undefined) {
 if (!props.options.defaultSearchType) {
   props.options.defaultSearchType = 'goods';
 }
-if (!props.options.storePlaceholder) {
+// 仅字段未定义时补默认文案，用户清空为空串时保持为空
+if (props.options.storePlaceholder === undefined) {
   props.options.storePlaceholder = '请输入店铺名称';
 }
 
@@ -186,7 +195,10 @@ if (props.options.cartBorderColor === undefined) props.options.cartBorderColor =
 if (props.options.cartTextColor === undefined) props.options.cartTextColor = '#111827';
 if (props.options.cartBadgeColor === undefined) props.options.cartBadgeColor = '#e05644';
 if (!Array.isArray(props.options.hotWords)) {
-  props.options.hotWords = ['工业品', '进口好物', '综合特惠', '企业采购'];
+  props.options.hotWords = [];
+} else if (props.options.hotWords.some((w) => !w || typeof w !== 'object')) {
+  // 旧版热词为字符串数组，转换为 { text, link } 以支持配置跳转链接（模板与买家端均兼容两种格式）
+  props.options.hotWords = props.options.hotWords.map(normalizeHotWord);
 }
 
 const openImagePicker = inject('openImagePicker', null);
@@ -239,7 +251,29 @@ function handleSetLogoLink() {
 }
 
 function handleAddHotWord() {
-  props.options.hotWords.push('新品推荐');
+  props.options.hotWords.push({ text: '新品推荐', link: '' });
+}
+
+/**
+ * 设置热门词跳转链接，未注入链接选择器时使用输入框
+ * @param {{text: string, link: string}} word 热门词配置项
+ */
+function handleSetHotWordLink(word) {
+  if (openLinkPicker) {
+    openLinkPicker(({ url }) => {
+      word.link = url || '';
+    });
+  } else {
+    ElMessageBox.prompt('请输入跳转链接（留空则按文案搜索商品）：', '设置热词链接', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      inputValue: word.link || ''
+    })
+      .then(({ value }) => {
+        word.link = (value || '').trim();
+      })
+      .catch(() => {});
+  }
 }
 
 function handleRemoveHotWord(idx) {
@@ -251,6 +285,18 @@ function moveHotWord(idx, offset) {
   if (target < 0 || target >= props.options.hotWords.length) return;
   const item = props.options.hotWords.splice(idx, 1)[0];
   props.options.hotWords.splice(target, 0, item);
+}
+
+/**
+ * 规范化单个热门词
+ * @param {string|Object} word 旧版为字符串，新版为 { text, link }
+ * @returns {{text: string, link: string}} 显示文案与跳转链接
+ */
+function normalizeHotWord(word) {
+  if (word && typeof word === 'object') {
+    return { text: word.text ?? word.title ?? word.name ?? '', link: word.link ?? word.url ?? '' };
+  }
+  return { text: word == null ? '' : String(word), link: '' };
 }
 </script>
 
@@ -443,8 +489,16 @@ function moveHotWord(idx, offset) {
         border-radius: 4px;
         border: 1px solid #e2e8f0;
 
-        .word-edit-input {
+        .word-fields {
           flex: 1;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+
+        .word-edit-input {
+          width: 100%;
         }
 
         .word-actions {

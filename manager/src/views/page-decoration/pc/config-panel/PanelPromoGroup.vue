@@ -1,25 +1,9 @@
 <template>
   <div class="panel-promo-group">
-    <!-- 1. 排版列数 -->
-    <div class="panel-section">
-      <div class="section-title">排版列数</div>
-      <div class="form-item">
-        <span class="item-label">卡片列数</span>
-        <el-radio-group v-model="options.columns" size="small">
-          <el-radio-button :label="2">2 列</el-radio-button>
-          <el-radio-button :label="3">3 列</el-radio-button>
-          <el-radio-button :label="4">4 列</el-radio-button>
-        </el-radio-group>
-      </div>
-    </div>
-
-    <!-- 2. 活动卡片列表 -->
+    <!-- 1. 活动卡片列表 -->
     <div class="panel-section">
       <div class="section-title flex-between">
-        <span>活动卡片列表 ({{ options.cards?.length || 0 }})</span>
-        <el-button link type="primary" size="small" @click="handleAddCard">
-          <el-icon><Plus /></el-icon> 添加卡片
-        </el-button>
+        <span>活动卡片 ({{ options.cards?.length || 0 }})</span>
       </div>
 
       <div class="cards-list" v-if="Array.isArray(options.cards) && options.cards.length">
@@ -30,7 +14,7 @@
         >
           <!-- 顶部序号与工具按钮 -->
           <div class="card-header">
-            <span class="card-idx-badge">卡片 {{ idx + 1 }}{{ card.title ? ` · ${card.title}` : '' }}</span>
+            <span class="card-idx-badge">活动卡 {{ idx + 1 }}{{ card.title ? ` · ${card.title}` : '' }}</span>
             <div class="card-actions">
               <el-button
                 link
@@ -55,7 +39,7 @@
                 type="danger"
                 size="small"
                 @click="options.cards.splice(idx, 1)"
-                title="删除卡片"
+                title="删除活动卡"
               >
                 <el-icon><Delete /></el-icon>
               </el-button>
@@ -64,31 +48,21 @@
 
           <!-- 卡片属性输入 -->
           <div class="card-inputs">
-            <!-- 标题行 -->
-            <div class="input-row">
-              <span class="field-label">主标题</span>
-              <el-input v-model="card.title" size="small" placeholder="如：限时秒杀" clearable />
-            </div>
-
-            <!-- 副标题行 -->
-            <div class="input-row">
-              <span class="field-label">副标题</span>
-              <el-input v-model="card.subtitle" size="small" placeholder="如：抢券立减50元 · 爆款直降" clearable />
-            </div>
-
-            <!-- 卡片底图 (图片选择器) -->
-            <div class="input-row">
-              <span class="field-label">卡片底图</span>
+            <div
+              v-for="field in IMAGE_FIELDS"
+              :key="field.key"
+              class="input-row"
+            >
+              <span class="field-label">{{ field.label }}</span>
               <div class="picker-flex-wrap">
-                <!-- 缩略图预览与快捷替换 -->
                 <div
                   class="thumb-preview-box"
-                  @click="handleSelectImage(card)"
-                  :title="card.bgImg ? '点击更换底图' : '点击上传底图'"
+                  @click="handleSelectImage(card, field)"
+                  :title="card[field.key] ? '点击更换图片' : '点击选择图片'"
                 >
-                  <template v-if="card.bgImg">
-                    <img :src="card.bgImg" alt="底图" class="preview-img" />
-                    <span class="thumb-clear-btn" @click.stop="card.bgImg = ''" title="清除图片">
+                  <template v-if="card[field.key]">
+                    <img :src="card[field.key]" :alt="field.label" class="preview-img" />
+                    <span class="thumb-clear-btn" @click.stop="card[field.key] = ''" title="清除图片">
                       <el-icon><Close /></el-icon>
                     </span>
                   </template>
@@ -98,18 +72,17 @@
                   </template>
                 </div>
 
-                <!-- URL 输入框与选择图片按钮 -->
                 <div class="input-with-action">
                   <el-input
-                    v-model="card.bgImg"
+                    v-model="card[field.key]"
                     size="small"
-                    placeholder="底图 URL，可直接粘贴或选择"
+                    placeholder="图片 URL，可直接粘贴或选择"
                     clearable
                   />
                   <el-button
                     size="small"
                     class="action-picker-btn"
-                    @click="handleSelectImage(card)"
+                    @click="handleSelectImage(card, field)"
                   >
                     <el-icon class="mr-4"><Picture /></el-icon>
                     <span>选择图片</span>
@@ -118,14 +91,36 @@
               </div>
             </div>
 
-            <!-- 跳转链接 (链接选择器) -->
             <div class="input-row">
-              <span class="field-label">跳转链接</span>
+              <span class="field-label">活动标题</span>
+              <el-input v-model="card.title" size="small" placeholder="如：新品首发" maxlength="20" clearable />
+            </div>
+
+            <div class="input-row">
+              <span class="field-label">角标</span>
+              <el-input v-model="card.tag" size="small" placeholder="如：抢先体验、HOT（为空不显示）" maxlength="8" clearable />
+            </div>
+
+            <div class="input-row">
+              <span class="field-label">活动说明</span>
+              <el-input v-model="card.desc" size="small" placeholder="如：首单专享特惠" maxlength="30" clearable />
+            </div>
+
+            <div class="input-row inline">
+              <span class="field-label">主题色</span>
+              <div class="color-wrap">
+                <el-color-picker v-model="card.themeColor" size="small" :predefine="PREDEFINE_COLORS" />
+                <span class="color-val">{{ card.themeColor || DEFAULT_PROMO_THEME_COLOR }}</span>
+              </div>
+            </div>
+
+            <div class="input-row">
+              <span class="field-label">链接</span>
               <div class="link-picker-wrap">
                 <el-input
                   v-model="card.url"
                   size="small"
-                  placeholder="跳转链接（如 /goodsList?seckill=1）"
+                  placeholder="跳转链接（如 /goodsList?keyword=新品）"
                   clearable
                 >
                   <template #prefix>
@@ -143,26 +138,66 @@
                   <span>选择链接</span>
                 </el-button>
               </div>
-              <div class="link-current-tag" v-if="card.url">
-                <span class="tag-label">当前链接:</span>
-                <span class="tag-val" :title="card.url">{{ card.url }}</span>
-              </div>
             </div>
           </div>
         </div>
       </div>
 
       <div class="empty-cards-tip" v-else>
-        <span>暂无活动卡片，请点击上方“添加卡片”</span>
+        <span>暂无活动卡，请点击下方“添加活动卡”</span>
       </div>
+
+      <el-button class="add-card-btn" size="small" @click="handleAddCard">
+        <el-icon class="mr-4"><Plus /></el-icon> 添加活动卡
+      </el-button>
+    </div>
+
+    <!-- 2. 卡片样式 -->
+    <div class="panel-section">
+      <div class="section-title">卡片样式</div>
+      <div class="form-item">
+        <span class="item-label">图片圆角</span>
+        <el-input-number
+          v-model="options.radius"
+          :min="0"
+          :max="50"
+          size="small"
+          controls-position="right"
+        />
+      </div>
+      <div class="form-item">
+        <span class="item-label">间距</span>
+        <el-input-number
+          v-model="options.gap"
+          :min="0"
+          :max="60"
+          size="small"
+          controls-position="right"
+        />
+      </div>
+      <div class="form-item">
+        <span class="item-label">每行最多</span>
+        <el-radio-group :model-value="options.columns || 0" size="small" @change="handleColumnsChange">
+          <el-radio-button :label="0">自动</el-radio-button>
+          <el-radio-button :label="2">2</el-radio-button>
+          <el-radio-button :label="3">3</el-radio-button>
+          <el-radio-button :label="4">4</el-radio-button>
+        </el-radio-group>
+      </div>
+      <div class="form-tip">按卡片数量自动排列，每行最多 4 张；组件宽度较窄时自动减少列数并换行。</div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { inject } from 'vue';
+import { inject, watch } from 'vue';
 import { Plus, Delete, Link, Picture, Close, Top, Bottom } from '@element-plus/icons-vue';
 import { ElMessageBox } from 'element-plus';
+import {
+  DEFAULT_PROMO_GAP,
+  DEFAULT_PROMO_RADIUS,
+  DEFAULT_PROMO_THEME_COLOR
+} from '../template/promoGroupUtils';
 
 const props = defineProps({
   component: {
@@ -175,74 +210,134 @@ const props = defineProps({
   }
 });
 
-// 注入来自 pc/index.vue 的全局选择器
+/** 卡片图片类字段：活动图片与可选的卡片背景图 */
+const IMAGE_FIELDS = [
+  { key: 'image', label: '图片' },
+  { key: 'bgImg', label: '卡片背景图（可选）' }
+];
+
+/** 主题色预设 */
+const PREDEFINE_COLORS = ['#FF6600', '#FF3B30', '#F5A623', '#22C55E', '#2F80ED', '#7B61FF', '#EC4899'];
+
+/** 全局图片选择器（来自 pc/index.vue） */
 const openImagePicker = inject('openImagePicker', null);
+/** 全局链接选择器（来自 pc/index.vue） */
 const openLinkPicker = inject('openLinkPicker', null);
 
-// 1. 选择卡片背景图片
-function handleSelectImage(card) {
+watch(() => props.options, migrateOptions, { immediate: true });
+
+/**
+ * 兼容旧数据：subtitle 迁移为活动说明 desc，补齐角标、主题色、图片、圆角与间距缺省值。
+ * 旧 columns 保留，作为每行最多列数上限。
+ * @param {Object} options 组件业务配置
+ */
+function migrateOptions(options) {
+  if (!options) return;
+  if (options.radius === undefined || options.radius === null) options.radius = DEFAULT_PROMO_RADIUS;
+  if (options.gap === undefined || options.gap === null) options.gap = DEFAULT_PROMO_GAP;
+  if (!Array.isArray(options.cards)) return;
+  options.cards.forEach((card) => {
+    if (!card) return;
+    if (card.desc === undefined) {
+      card.desc = card.subtitle || '';
+      delete card.subtitle;
+    }
+    if (card.tag === undefined) card.tag = '';
+    if (card.image === undefined) card.image = '';
+    if (card.bgImg === undefined) card.bgImg = '';
+    if (!card.themeColor) card.themeColor = DEFAULT_PROMO_THEME_COLOR;
+  });
+}
+
+/**
+ * 选择卡片图片（活动图片或卡片背景图）
+ * @param {Object} card 当前卡片
+ * @param {{key: string, label: string}} field 图片字段
+ */
+function handleSelectImage(card, field) {
   if (openImagePicker) {
     openImagePicker((url) => {
-      if (url) card.bgImg = url;
+      if (url) card[field.key] = url;
     });
-  } else {
-    ElMessageBox.prompt('请输入卡片背景图 URL 地址：', '选择卡片底图', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      inputValue: card.bgImg || '',
-      inputPattern: /^\S+$/,
-      inputErrorMessage: '图片地址不能为空'
-    })
-      .then(({ value }) => {
-        card.bgImg = value.trim();
-      })
-      .catch(() => {});
+    return;
   }
+  ElMessageBox.prompt(`请输入${field.label} URL 地址：`, `选择${field.label}`, {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    inputValue: card[field.key] || '',
+    inputPattern: /^\S+$/,
+    inputErrorMessage: '图片地址不能为空'
+  })
+    .then(({ value }) => {
+      card[field.key] = value.trim();
+    })
+    .catch(() => {});
 }
 
-// 2. 选择跳转链接
+/**
+ * 选择跳转链接，卡片无标题时使用链接标题回填
+ * @param {Object} card 当前卡片
+ */
 function handleSelectLink(card) {
   if (openLinkPicker) {
-    openLinkPicker(({ url, title, raw }) => {
+    openLinkPicker(({ url, title }) => {
       if (url) card.url = url;
-      if (!card.title && title) {
-        card.title = title;
-      }
+      if (!card.title && title) card.title = title;
     });
-  } else {
-    ElMessageBox.prompt('请输入跳转链接（如 /goodsList?seckill=1 或完整网址）：', '设置跳转链接', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      inputValue: card.url || '',
-      inputPattern: /^\S+$/,
-      inputErrorMessage: '链接不能为空'
-    })
-      .then(({ value }) => {
-        card.url = value.trim();
-      })
-      .catch(() => {});
+    return;
   }
+  ElMessageBox.prompt('请输入跳转链接（如 /goodsList 或完整网址）：', '设置跳转链接', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    inputValue: card.url || '',
+    inputPattern: /^\S+$/,
+    inputErrorMessage: '链接不能为空'
+  })
+    .then(({ value }) => {
+      card.url = value.trim();
+    })
+    .catch(() => {});
 }
 
-// 3. 上移/下移卡片
+/**
+ * 上移/下移卡片
+ * @param {number} index 当前下标
+ * @param {number} direction -1 上移，1 下移
+ */
 function moveCard(index, direction) {
+  const cards = props.options.cards;
   const newIdx = index + direction;
-  if (!Array.isArray(props.options.cards)) return;
-  if (newIdx < 0 || newIdx >= props.options.cards.length) return;
-  const temp = props.options.cards[index];
-  props.options.cards[index] = props.options.cards[newIdx];
-  props.options.cards[newIdx] = temp;
+  if (!Array.isArray(cards) || newIdx < 0 || newIdx >= cards.length) return;
+  const [item] = cards.splice(index, 1);
+  cards.splice(newIdx, 0, item);
 }
 
-// 4. 添加卡片
+/**
+ * 添加一张空白活动卡
+ */
 function handleAddCard() {
   if (!Array.isArray(props.options.cards)) props.options.cards = [];
   props.options.cards.push({
-    title: '大促专场',
-    subtitle: '限量特惠抢购',
+    image: '',
     bgImg: '',
-    url: '/goodsList'
+    title: '活动标题',
+    tag: '',
+    desc: '活动说明',
+    themeColor: DEFAULT_PROMO_THEME_COLOR,
+    url: ''
   });
+}
+
+/**
+ * 设置每行最多列数：0 表示自动（删除 columns，最多 4 列）
+ * @param {number} value 列数
+ */
+function handleColumnsChange(value) {
+  if (value) {
+    props.options.columns = value;
+  } else {
+    delete props.options.columns;
+  }
 }
 </script>
 
@@ -475,6 +570,41 @@ function handleAddCard() {
     border: 1px dashed #cbd5e1;
     border-radius: 6px;
     background: #f8fafc;
+  }
+
+  .form-item + .form-item {
+    margin-top: 10px;
+  }
+
+  .form-tip {
+    margin-top: 8px;
+    font-size: 11px;
+    line-height: 16px;
+    color: #94a3b8;
+  }
+
+  .input-row.inline {
+    flex-direction: row !important;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .color-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    .color-val {
+      font-size: 11px;
+      color: #64748b;
+      font-family: monospace;
+    }
+  }
+
+  .add-card-btn {
+    width: 100%;
+    margin-top: 10px;
+    border-style: dashed;
   }
 
   .mr-4 {

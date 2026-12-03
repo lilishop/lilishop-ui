@@ -356,22 +356,16 @@ function handleContentlEnd(evt) {
 // 关闭楼层装修
 function closeComponent(index) {
   nextTick(() => {
-    decorateData.value = "";
+    contentData.value.list.splice(index, 1);
 
-    // 如果当前楼层不为一
-    if (contentData.value.list.length > 1) {
-      // 如果当前最底层 给下一层赋值
-
-      if (index - 1 == -1) {
-        handleComponent(contentData.value.list[index], index);
-      } else {
-        // 如果不是最底层给上一层赋值
-        handleComponent(contentData.value.list[index - 1], index - 1);
-      }
-      contentData.value.list.splice(index, 1);
-    } else {
-      contentData.value.list.splice(index, 1);
+    if (contentData.value.list.length === 0) {
+      selected.value = -1;
+      decorateData.value = "";
+      return;
     }
+
+    const nextIndex = Math.min(index, contentData.value.list.length - 1);
+    handleComponent(contentData.value.list[nextIndex], nextIndex);
   });
 }
 
@@ -504,6 +498,7 @@ function packageModel(val, newIndex) {
 // 拖动
 function handleContentlAdd(evt) {
   const { newIndex } = evt;
+  if (!contentData.value.list[newIndex]) return;
 
   packageModel(contentData.value.list[newIndex], newIndex);
   handleComponent(contentData.value.list[newIndex], newIndex);

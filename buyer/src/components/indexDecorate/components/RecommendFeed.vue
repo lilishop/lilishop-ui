@@ -31,39 +31,9 @@
               {{ featuredGoods.goodsName }}
             </router-link>
           </h4>
-          <div class="big-reason">官方甄选 · 猜你对这款高人气商品感兴趣</div>
+          <div class="big-reason">猜你喜欢 · 根据热门商品为你推荐</div>
 
-          <!-- 核心特色标签 -->
-          <div class="big-tags-row">
-            <span class="feat-tag highlight">🔥 镇店爆品</span>
-            <span class="feat-tag">🛡️ 官方正品</span>
-            <span class="feat-tag">⚡ 极速发货</span>
-            <span class="feat-tag">🏷️ 售后无忧</span>
-          </div>
-
-          <!-- 权威热度指标 -->
-          <div class="big-stats-bar">
-            <div class="stat-cell">
-              <span class="stat-val">100%</span>
-              <span class="stat-lbl">品质正品</span>
-            </div>
-            <div class="stat-line"></div>
-            <div class="stat-cell">
-              <span class="stat-val">极速达</span>
-              <span class="stat-lbl">顺丰速运</span>
-            </div>
-            <div class="stat-line"></div>
-            <div class="stat-cell">
-              <span class="stat-val">TOP 1</span>
-              <span class="stat-lbl">品类热榜</span>
-            </div>
-          </div>
-
-          <!-- 服务保障权益 -->
-          <div class="big-guarantees">
-            <div class="guar-item"><span class="guar-icon">✓</span> 7天无理由退换货</div>
-            <div class="guar-item"><span class="guar-icon">✓</span> 赠运费险 · 破损包赔</div>
-          </div>
+          <!-- 不展示写死的正品、物流、售后、排行等承诺：这些需以商品/店铺真实服务数据为准，避免虚假宣传 -->
 
           <div class="big-price-row">
             <div class="big-price">
@@ -153,8 +123,10 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ref, computed, onMounted, watch } from 'vue';
+import { goodsList } from '@/api/goods';
+import { useAppStore } from '@/stores/app';
+import { normalizeLiveGoods, extractGoodsRecords, fetchLiveGoodsByConfigured, addGoodsToCart } from '../decorateCart.js';
 
 const props = defineProps({
   component: {
@@ -185,17 +157,59 @@ const defaultPool = [
   { id: '9', goodsName: '智能降噪AI翻译蓝牙墨镜 超轻防紫外线偏光太阳镜', price: '599.00', originalPrice: '799.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png' }
 ];
 
-const displayGoods = computed(() => {
-  if (Array.isArray(props.options?.goods) && props.options.goods.length > 0) {
-    return props.options.goods;
+const appStore = useAppStore();
+const liveGoods = ref([]);
+const currentPage = ref(1);
+const usingAutoFeed = ref(false);
+const addingSkuId = ref('');
+let reqVersion = 0;
+
+/**
+ * 拉取推荐商品实时数据：优先按手动商品池 SKU 实时查询；
+ * 若未配置手动池，或手动池商品已全部下架/不存在，则自动降级为服务端热销推荐分页，避免出现空白猜你喜欢。
+ */
+async function loadRecommendGoods() {
+  const version = ++reqVersion;
+  const pageSize = Math.max(1, Number(props.options?.pageSize) || 8);
+  try {
+    if (!usingAutoFeed.value && Array.isArray(props.options?.goods) && props.options.goods.length > 0) {
+      const list = await fetchLiveGoodsByConfigured(props.options.goods);
+      if (version !== reqVersion) return;
+      if (list.length > 0) {
+        liveGoods.value = list;
+        return;
+      }
+      // 手动池无有效在售 SKU 时自动切到服务端实时推荐流
+      usingAutoFeed.value = true;
+    } else {
+      usingAutoFeed.value = true;
+    }
+    const res = await goodsList({ pageNumber: currentPage.value, pageSize, sort: 'buyCount', order: 'desc' });
+    if (version !== reqVersion) return;
+    liveGoods.value = extractGoodsRecords(res).map(normalizeLiveGoods);
+  } catch (e) {
+    if (version === reqVersion) liveGoods.value = [];
   }
-  const count = props.options?.pageSize || 8;
-  return defaultPool.slice(0, count);
+}
+
+onMounted(loadRecommendGoods);
+watch(() => [props.options?.pageSize, JSON.stringify(props.options?.goods || [])], () => {
+  currentPage.value = 1;
+  usingAutoFeed.value = false;
+  loadRecommendGoods();
 });
 
-const featuredGoods = computed(() => {
-  return displayGoods.value[0] || defaultPool[0];
+const displayGoods = computed(() => {
+  const pageSize = Math.max(1, Number(props.options?.pageSize) || 8);
+  if (usingAutoFeed.value) {
+    return liveGoods.value.slice(0, pageSize);
+  }
+  // 手动商品池按每页数量分页展示，由“换一批”在页间切换
+  const start = (currentPage.value - 1) * pageSize;
+  return liveGoods.value.slice(start, start + pageSize);
 });
+
+const featuredGoods = computed(() => displayGoods.value[0] || null);
 
 const regularGoods = computed(() => {
   return displayGoods.value.slice(1, 7);
@@ -215,21 +229,39 @@ const customStyle = computed(() => {
   const bg = props.options?.backgroundColor || s.backgroundColor || '#f8fafc';
   return {
     backgroundColor: bg,
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '24px 20px',
     borderRadius: Array.isArray(s.radius)
       ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
       : '12px'
   };
 });
 
-function addToCart(item) {
-  ElMessage.success(`已将 "${item.goodsName?.slice(0, 10)}..." 加入购物车`);
+/**
+ * 调用真实加购接口
+ * @param {Object} item 商品对象
+ */
+async function addToCart(item) {
+  if (!item?.id || addingSkuId.value) return;
+  addingSkuId.value = item.id;
+  try {
+    await addGoodsToCart(item.id, appStore);
+  } finally {
+    addingSkuId.value = '';
+  }
 }
 
+/**
+ * 换一批：服务端推荐模式下循环翻页（1 ~ maxPages），手动商品池模式下按每页数量翻页
+ */
 function handleRefresh() {
-  ElMessage.info('已刷新为您推荐的专属商品');
+  const maxPages = Math.max(1, Number(props.options?.maxPages) || 3);
+  if (!usingAutoFeed.value && Array.isArray(props.options?.goods) && props.options.goods.length > 0) {
+    const pageSize = Math.max(1, Number(props.options?.pageSize) || 8);
+    const totalPages = Math.max(1, Math.min(maxPages, Math.ceil(liveGoods.value.length / pageSize)));
+    currentPage.value = currentPage.value >= totalPages ? 1 : currentPage.value + 1;
+    return;
+  }
+  currentPage.value = currentPage.value >= maxPages ? 1 : currentPage.value + 1;
+  loadRecommendGoods();
 }
 </script>
 

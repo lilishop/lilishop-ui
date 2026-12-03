@@ -13,6 +13,7 @@ import TplFreeLayout from './TplFreeLayout.vue';
 import TplPromoGroup from './TplPromoGroup.vue';
 import TplVideo from './TplVideo.vue';
 import TplGoods from './TplGoods.vue';
+import TplGoodsCard from './TplGoodsCard.vue';
 import TplGridFloor from './TplGridFloor.vue';
 import TplGoodsGrid from './TplGoodsGrid.vue';
 import TplChannelFloor from './TplChannelFloor.vue';
@@ -46,7 +47,7 @@ export const CANVAS_TEMPLATE_MAP = {
   goodsList: TplGoods,
   gridFloor: TplGridFloor,
   goodsGrid: TplGoodsGrid,
-  goodsCard: TplGoods,
+  goodsCard: TplGoodsCard,
   bannerFloor: TplGridFloor,
   goodsBar: TplGoods,
   channelFloor: TplChannelFloor,

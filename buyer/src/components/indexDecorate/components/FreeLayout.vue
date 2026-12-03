@@ -1,24 +1,53 @@
 <template>
-  <div class="decor-free-layout" :style="customStyle">
-    <div
-      v-for="(el, idx) in options.elements"
-      :key="idx"
-      class="free-element"
-      :style="{
-        top: `${el.top || 0}px`,
-        left: `${el.left || 0}px`,
-        width: el.width ? `${el.width}px` : 'auto',
-        height: el.height ? `${el.height}px` : 'auto'
-      }"
-    >
-      <img v-if="el.type === 'image'" :src="el.src" alt="" style="width:100%;height:100%;object-fit:cover;" />
-      <span v-else-if="el.type === 'text'">{{ el.text }}</span>
+  <!-- 自由布局（买家端）：与管理端 TplFreeLayout 同构，按设计稿宽度（默认 1226px）等比缩放渲染；无元素且无背景时不渲染 -->
+  <div v-if="hasContent" class="decor-free-layout">
+    <div ref="frameRef" class="free-layout-frame" :style="frameStyle">
+      <div class="free-layout-canvas" :style="canvasStyle">
+        <div
+          v-for="el in layout.elements"
+          :key="el.key"
+          class="free-layout-element"
+          :class="[`is-${el.type}`, { 'is-clickable': Boolean(el.link) }]"
+          :style="buildFreeLayoutElementStyle(el)"
+          @click="handleElementClick(el)"
+        >
+          <div class="free-layout-element__content" :style="buildFreeLayoutContentStyle(el)">
+            <img
+              v-if="el.type === 'image' && el.src"
+              :src="el.src"
+              alt=""
+              class="free-layout-element__img"
+              :style="{ objectFit: el.fit }"
+            />
+            <div v-else-if="el.type === 'line'" :style="buildFreeLayoutLineStyle(el)"></div>
+            <span v-else-if="isTextType(el.type)">{{ el.content }}</span>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+/**
+ * 自由布局（买家端渲染）：共用 shared/free-layout/free-layout-core.js 规范化与样式计算，
+ * 兼容旧版 left/top/width/height/text 字段；外层格子已处理 componentStyle 的内边距/圆角/背景，此处不再重复套用。
+ * @author Bulbasaur
+ * @since 2026-12-02
+ */
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { navigateDecorateLink } from '../decorateLink.js';
+import {
+  FREE_LAYOUT_TEXT_TYPES,
+  normalizeFreeLayoutOptions,
+  hasFreeLayoutContent,
+  buildFreeLayoutFrameStyle,
+  buildFreeLayoutCanvasStyle,
+  buildFreeLayoutElementStyle,
+  buildFreeLayoutContentStyle,
+  buildFreeLayoutLineStyle
+} from '../../../../../shared/free-layout/free-layout-core.js';
 
 const props = defineProps({
   options: {
@@ -31,30 +60,64 @@ const props = defineProps({
   }
 });
 
-const customStyle = computed(() => {
-  const s = props.componentStyle || {};
-  return {
-    height: `${props.options?.height || 320}px`,
-    backgroundColor: s.backgroundColor || 'transparent',
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '0',
-    borderRadius: Array.isArray(s.radius)
-      ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
-      : '0'
-  };
+const router = useRouter();
+const frameRef = ref(null);
+const scale = ref(1);
+let resizeObserver = null;
+
+const layout = computed(() => normalizeFreeLayoutOptions(props.options));
+const hasContent = computed(() => hasFreeLayoutContent(layout.value));
+const frameStyle = computed(() => buildFreeLayoutFrameStyle(layout.value));
+const canvasStyle = computed(() => buildFreeLayoutCanvasStyle(layout.value, scale.value));
+
+onMounted(() => {
+  updateScale();
+  if (typeof ResizeObserver !== 'undefined' && frameRef.value) {
+    resizeObserver = new ResizeObserver(updateScale);
+    resizeObserver.observe(frameRef.value);
+  }
 });
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+});
+
+/**
+ * 按容器实际宽度与设计稿宽度（默认 1226px）之比计算缩放比例
+ */
+function updateScale() {
+  const width = frameRef.value?.clientWidth || 0;
+  if (width > 0) scale.value = width / layout.value.designWidth;
+}
+
+/**
+ * 判断元素类型是否承载文字内容（text / button / icon）
+ * @param {string} type 元素类型
+ * @returns {boolean} 是否文字类元素
+ */
+function isTextType(type) {
+  return FREE_LAYOUT_TEXT_TYPES.includes(type);
+}
+
+/**
+ * 点击配置了链接的元素时按装修链接规则跳转，空链接不跳转
+ * @param {Object} el 规范化后的元素
+ */
+function handleElementClick(el) {
+  if (!el?.link) return;
+  navigateDecorateLink(router, el.link, '');
+}
 </script>
 
 <style lang="scss" scoped>
 .decor-free-layout {
   position: relative;
   width: 100%;
-  overflow: hidden;
-  box-sizing: border-box;
+}
 
-  .free-element {
-    position: absolute;
-  }
+.free-layout-element__img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 </style>

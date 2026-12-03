@@ -242,6 +242,9 @@ export default {
   },
   created() {
     this.res.options = Object.assign({}, DEFAULTS, this.res.options);
+    ["swiperStyle", "indicatorStyle", "indicatorPosition", "indicatorColorMode"].forEach((k) => {
+      if (!this.res.options[k]) this.res.options[k] = DEFAULTS[k];
+    });
     if (!Array.isArray(this.res.options.list)) {
       this.res.options.list = [];
     }
@@ -410,8 +413,8 @@ export default {
   gap: 10px;
 }
 .img-thumb {
-  width: 132px;
-  height: 62px;
+  width: 108px;
+  height: 56px;
   border: 1px dashed #dcdfe6;
   border-radius: 6px;
   padding: 3px;
@@ -445,7 +448,12 @@ export default {
 }
 .btn-row {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 6px;
+  .el-button {
+    margin: 0;
+    padding: 6px 10px;
+  }
 }
 .link-view {
   margin-top: 8px;

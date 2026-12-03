@@ -28,7 +28,7 @@
         <div class="shop-card-badge" v-if="isSelf(shop)">自营</div>
         <div class="shop-card-body">
           <img v-if="showLogo" class="shop-card-logo" :src="shop.logo" alt="" />
-          <div v-if="showName" class="shop-card-name" :style="nameStyle">{{ shop.name }}</div>
+          <div v-if="showName" class="shop-card-name" :style="cardNameStyle">{{ shop.name }}</div>
         </div>
       </div>
     </div>
@@ -166,6 +166,14 @@ export default {
       return this.styled && this.res.nameColor
         ? { color: this.res.nameColor }
         : {};
+    },
+    // 样式一卡片底部为深色渐变遮罩，默认深色 #282828 自动转为白色以保证可读性
+    cardNameStyle() {
+      const c = this.res && this.res.nameColor;
+      if (!c || c.toLowerCase() === "#282828") {
+        return { color: "#FFFFFF", textShadow: "0 1px 2px rgba(0, 0, 0, 0.5)" };
+      }
+      return { color: c, textShadow: "0 1px 2px rgba(0, 0, 0, 0.35)" };
     },
     moreStyle() {
       return this.styled && this.res.moreColor

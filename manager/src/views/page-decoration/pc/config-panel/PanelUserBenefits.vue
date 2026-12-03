@@ -4,7 +4,7 @@
     <div class="panel-section">
       <div class="section-title">问候与头像设置</div>
       <div class="form-item">
-        <span class="item-label">状态标签</span>
+        <span class="item-label">状态标签（未登录头像文字）</span>
         <el-input v-model="options.badgeText" size="small" placeholder="如：请登录" clearable />
       </div>
       <div class="form-item mt-10">
@@ -18,9 +18,9 @@
 
       <!-- 头像图片选择器 -->
       <div class="form-item mt-10">
-        <span class="item-label">用户头像</span>
+        <span class="item-label">未登录头像</span>
         <div class="avatar-upload-box">
-          <div class="avatar-preview-wrap" @click="handleSelectAvatar" title="点击选择/更换头像">
+          <div class="avatar-preview-wrap" @click="pickImage(options, 'avatar')" title="点击选择/更换头像">
             <img v-if="options.avatar" :src="options.avatar" alt="avatar" class="avatar-img" />
             <div v-else class="avatar-empty">
               <el-icon><Picture /></el-icon>
@@ -30,26 +30,21 @@
           </div>
           <div class="avatar-right-controls">
             <div class="avatar-input-row">
-              <el-input
-                v-model="options.avatar"
-                size="small"
-                placeholder="留空展示系统默认头像"
-                clearable
-              />
-              <el-button size="small" class="action-picker-btn" @click="handleSelectAvatar">
+              <el-input v-model="options.avatar" size="small" placeholder="留空展示系统默认头像" clearable />
+              <el-button size="small" class="action-picker-btn" @click="pickImage(options, 'avatar')">
                 <el-icon class="mr-4"><Picture /></el-icon>
                 <span>选择图片</span>
               </el-button>
             </div>
-            <div class="sub-tip-text">推荐比例 1:1 圆形头像，建议尺寸 100x100px</div>
+            <div class="sub-tip-text">推荐比例 1:1 圆形头像，建议尺寸 100x100px；登录后展示会员头像</div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 2. 登录与注册按钮 -->
+    <!-- 2. 登录 / 注册 / 退出按钮 -->
     <div class="panel-section">
-      <div class="section-title">登录 / 注册按钮配置</div>
+      <div class="section-title">登录 / 注册 / 退出按钮</div>
       <div class="form-item">
         <span class="item-label">登录按钮文案</span>
         <el-input v-model="options.loginText" size="small" placeholder="登录" />
@@ -58,25 +53,26 @@
         <span class="item-label">登录跳转链接</span>
         <div class="link-picker-wrap">
           <el-input v-model="options.loginUrl" size="small" placeholder="/login" clearable>
-            <template #prefix>
-              <el-icon class="link-input-icon"><Link /></el-icon>
-            </template>
+            <template #prefix><el-icon class="link-input-icon"><Link /></el-icon></template>
           </el-input>
-          <el-button
-            type="primary"
-            plain
-            size="small"
-            class="action-picker-btn link-btn"
-            @click="handleSelectLink('loginUrl', '登录跳转链接')"
-          >
+          <el-button type="primary" plain size="small" class="action-picker-btn link-btn" @click="pickLink(options, 'loginUrl', '登录跳转链接')">
             <el-icon class="mr-4"><Link /></el-icon>
             <span>选择链接</span>
           </el-button>
         </div>
-        <div class="link-current-tag" v-if="options.loginUrl">
-          <span class="tag-label">当前链接:</span>
-          <span class="tag-val" :title="options.loginUrl">{{ options.loginUrl }}</span>
-          <el-icon class="url-clear-icon" title="清除链接" @click.stop="options.loginUrl = ''"><Close /></el-icon>
+      </div>
+      <div class="style-grid mt-10">
+        <div class="style-cell">
+          <span class="sub-label">登录文字色</span>
+          <el-color-picker v-model="options.loginBtnColor" size="small" show-alpha />
+        </div>
+        <div class="style-cell">
+          <span class="sub-label">登录背景色</span>
+          <el-color-picker v-model="options.loginBtnBgColor" size="small" show-alpha />
+        </div>
+        <div class="style-cell">
+          <span class="sub-label">登录字号(px)</span>
+          <el-input-number v-model="options.loginBtnFontSize" size="small" :min="10" :max="24" controls-position="right" />
         </div>
       </div>
 
@@ -88,200 +84,216 @@
         <span class="item-label">注册跳转链接</span>
         <div class="link-picker-wrap">
           <el-input v-model="options.registerUrl" size="small" placeholder="/signUp" clearable>
-            <template #prefix>
-              <el-icon class="link-input-icon"><Link /></el-icon>
-            </template>
+            <template #prefix><el-icon class="link-input-icon"><Link /></el-icon></template>
           </el-input>
-          <el-button
-            type="primary"
-            plain
-            size="small"
-            class="action-picker-btn link-btn"
-            @click="handleSelectLink('registerUrl', '注册跳转链接')"
-          >
+          <el-button type="primary" plain size="small" class="action-picker-btn link-btn" @click="pickLink(options, 'registerUrl', '注册跳转链接')">
             <el-icon class="mr-4"><Link /></el-icon>
             <span>选择链接</span>
           </el-button>
         </div>
-        <div class="link-current-tag" v-if="options.registerUrl">
-          <span class="tag-label">当前链接:</span>
-          <span class="tag-val" :title="options.registerUrl">{{ options.registerUrl }}</span>
-          <el-icon class="url-clear-icon" title="清除链接" @click.stop="options.registerUrl = ''"><Close /></el-icon>
+      </div>
+      <div class="style-grid mt-10">
+        <div class="style-cell">
+          <span class="sub-label">注册文字色</span>
+          <el-color-picker v-model="options.registerBtnColor" size="small" show-alpha />
         </div>
+        <div class="style-cell">
+          <span class="sub-label">注册背景色</span>
+          <el-color-picker v-model="options.registerBtnBgColor" size="small" show-alpha />
+        </div>
+        <div class="style-cell">
+          <span class="sub-label">注册字号(px)</span>
+          <el-input-number v-model="options.registerBtnFontSize" size="small" :min="10" :max="24" controls-position="right" />
+        </div>
+      </div>
+
+      <div class="form-item mt-10">
+        <span class="item-label">退出按钮文案</span>
+        <el-input v-model="options.logoutText" size="small" placeholder="退出登录" />
+        <div class="sub-tip-text">买家登录后，左按钮为“会员中心”（登录按钮样式），右按钮为退出（注册按钮样式）</div>
       </div>
     </div>
 
-    <!-- 3. 指标节点展示 (购物车 / 优惠券 / 订单) -->
+    <!-- 3. 权益入口（有序指标） -->
     <div class="panel-section">
-      <div class="section-title">指标节点展示</div>
-
-      <!-- 购物车 -->
-      <div class="metric-config-card">
+      <div class="section-title">权益入口</div>
+      <div v-if="!options.metrics.length" class="empty-tip">暂无权益入口，可在下方添加</div>
+      <div v-for="(metric, mIdx) in options.metrics" :key="metric.key" class="metric-config-card" :class="{ 'mt-10': mIdx > 0 }">
         <div class="metric-config-head">
-          <span class="metric-title">购物车</span>
-          <el-switch v-model="options.showCart" size="small" />
+          <span class="metric-title">{{ metricName(metric.key) }}</span>
+          <div class="head-actions">
+            <el-switch v-model="metric.enabled" size="small" />
+            <el-button link size="small" :disabled="mIdx === 0" title="上移" @click="moveItem(options.metrics, mIdx, -1)">
+              <el-icon><ArrowUp /></el-icon>
+            </el-button>
+            <el-button link size="small" :disabled="mIdx === options.metrics.length - 1" title="下移" @click="moveItem(options.metrics, mIdx, 1)">
+              <el-icon><ArrowDown /></el-icon>
+            </el-button>
+            <el-button link size="small" type="danger" title="删除" @click="options.metrics.splice(mIdx, 1)">
+              <el-icon><Delete /></el-icon>
+            </el-button>
+          </div>
         </div>
-        <div class="metric-inputs" v-if="options.showCart !== false">
+        <div class="metric-inputs" v-if="metric.enabled !== false">
           <div class="sub-field">
             <span class="sub-label">展示文案</span>
-            <el-input v-model="options.cartText" size="small" placeholder="购物车" />
+            <el-input v-model="metric.label" size="small" :placeholder="metricName(metric.key)" />
           </div>
           <div class="sub-field mt-6">
             <span class="sub-label">跳转链接</span>
             <div class="link-picker-wrap">
-              <el-input v-model="options.cartUrl" size="small" placeholder="/cart" clearable>
-                <template #prefix>
-                  <el-icon class="link-input-icon"><Link /></el-icon>
-                </template>
+              <el-input v-model="metric.url" size="small" :placeholder="metricDefaultUrl(metric.key)" clearable>
+                <template #prefix><el-icon class="link-input-icon"><Link /></el-icon></template>
               </el-input>
-              <el-button
-                type="primary"
-                plain
-                size="small"
-                class="action-picker-btn link-btn"
-                @click="handleSelectLink('cartUrl', '购物车跳转链接')"
-              >
+              <el-button type="primary" plain size="small" class="action-picker-btn link-btn" @click="pickLink(metric, 'url', `${metricName(metric.key)}跳转链接`)">
                 <el-icon class="mr-4"><Link /></el-icon>
                 <span>选择链接</span>
               </el-button>
             </div>
-            <div class="link-current-tag" v-if="options.cartUrl">
-              <span class="tag-label">当前链接:</span>
-              <span class="tag-val" :title="options.cartUrl">{{ options.cartUrl }}</span>
-              <el-icon class="url-clear-icon" title="清除链接" @click.stop="options.cartUrl = ''"><Close /></el-icon>
+          </div>
+          <div class="style-grid mt-6">
+            <div class="style-cell">
+              <span class="sub-label">背景色</span>
+              <el-color-picker v-model="metric.bgColor" size="small" show-alpha />
+            </div>
+            <div class="style-cell">
+              <span class="sub-label">边框色</span>
+              <el-color-picker v-model="metric.borderColor" size="small" show-alpha />
             </div>
           </div>
         </div>
       </div>
-
-      <!-- 优惠券 -->
-      <div class="metric-config-card mt-10">
-        <div class="metric-config-head">
-          <span class="metric-title">优惠券</span>
-          <el-switch v-model="options.showCoupons" size="small" />
-        </div>
-        <div class="metric-inputs" v-if="options.showCoupons !== false">
-          <div class="sub-field">
-            <span class="sub-label">展示文案</span>
-            <el-input v-model="options.couponText" size="small" placeholder="优惠券" />
-          </div>
-          <div class="sub-field mt-6">
-            <span class="sub-label">跳转链接</span>
-            <div class="link-picker-wrap">
-              <el-input v-model="options.couponUrl" size="small" placeholder="/member/coupon" clearable>
-                <template #prefix>
-                  <el-icon class="link-input-icon"><Link /></el-icon>
-                </template>
-              </el-input>
-              <el-button
-                type="primary"
-                plain
-                size="small"
-                class="action-picker-btn link-btn"
-                @click="handleSelectLink('couponUrl', '优惠券跳转链接')"
-              >
-                <el-icon class="mr-4"><Link /></el-icon>
-                <span>选择链接</span>
-              </el-button>
-            </div>
-            <div class="link-current-tag" v-if="options.couponUrl">
-              <span class="tag-label">当前链接:</span>
-              <span class="tag-val" :title="options.couponUrl">{{ options.couponUrl }}</span>
-              <el-icon class="url-clear-icon" title="清除链接" @click.stop="options.couponUrl = ''"><Close /></el-icon>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 订单 -->
-      <div class="metric-config-card mt-10">
-        <div class="metric-config-head">
-          <span class="metric-title">订单</span>
-          <el-switch v-model="options.showOrders" size="small" />
-        </div>
-        <div class="metric-inputs" v-if="options.showOrders !== false">
-          <div class="sub-field">
-            <span class="sub-label">展示文案</span>
-            <el-input v-model="options.orderText" size="small" placeholder="订单" />
-          </div>
-          <div class="sub-field mt-6">
-            <span class="sub-label">跳转链接</span>
-            <div class="link-picker-wrap">
-              <el-input v-model="options.orderUrl" size="small" placeholder="/member/order" clearable>
-                <template #prefix>
-                  <el-icon class="link-input-icon"><Link /></el-icon>
-                </template>
-              </el-input>
-              <el-button
-                type="primary"
-                plain
-                size="small"
-                class="action-picker-btn link-btn"
-                @click="handleSelectLink('orderUrl', '订单跳转链接')"
-              >
-                <el-icon class="mr-4"><Link /></el-icon>
-                <span>选择链接</span>
-              </el-button>
-            </div>
-            <div class="link-current-tag" v-if="options.orderUrl">
-              <span class="tag-label">当前链接:</span>
-              <span class="tag-val" :title="options.orderUrl">{{ options.orderUrl }}</span>
-              <el-icon class="url-clear-icon" title="清除链接" @click.stop="options.orderUrl = ''"><Close /></el-icon>
-            </div>
-          </div>
-        </div>
+      <div v-if="missingMetricKeys.length" class="add-row mt-10">
+        <el-button v-for="key in missingMetricKeys" :key="key" size="small" plain @click="addMetric(key)">
+          <el-icon class="mr-4"><Plus /></el-icon>{{ metricName(key) }}
+        </el-button>
       </div>
     </div>
 
-    <!-- 4. 底部快捷便民服务入口 -->
+    <!-- 4. 用户服务入口 -->
     <div class="panel-section">
-      <div class="section-title">底部便民服务入口</div>
+      <div class="section-title">用户服务入口</div>
+      <div v-if="!options.services.length" class="empty-tip">已全部删除，前台不展示服务入口</div>
       <div class="services-list">
-        <div v-for="(srv, sIdx) in ensureServices" :key="sIdx" class="service-config-item">
+        <div v-for="(srv, sIdx) in options.services" :key="sIdx" class="service-config-item">
           <div class="service-header-row">
             <span class="service-idx">{{ sIdx + 1 }}.</span>
             <el-input v-model="srv.name" size="small" placeholder="名称" style="width: 80px;" />
-            <el-select v-model="srv.icon" size="small" style="width: 90px;">
+            <el-select v-model="srv.icon" size="small" style="width: 80px;">
               <el-option label="收藏" value="Star" />
               <el-option label="足迹" value="Clock" />
               <el-option label="红包" value="Present" />
               <el-option label="客服" value="Service" />
             </el-select>
+            <div class="head-actions">
+              <el-button link size="small" :disabled="sIdx === 0" title="上移" @click="moveItem(options.services, sIdx, -1)">
+                <el-icon><ArrowUp /></el-icon>
+              </el-button>
+              <el-button link size="small" :disabled="sIdx === options.services.length - 1" title="下移" @click="moveItem(options.services, sIdx, 1)">
+                <el-icon><ArrowDown /></el-icon>
+              </el-button>
+              <el-button link size="small" type="danger" title="删除" @click="options.services.splice(sIdx, 1)">
+                <el-icon><Delete /></el-icon>
+              </el-button>
+            </div>
           </div>
           <div class="service-link-row mt-6">
             <div class="link-picker-wrap flex-1">
               <el-input v-model="srv.url" size="small" placeholder="跳转路径" clearable>
-                <template #prefix>
-                  <el-icon class="link-input-icon"><Link /></el-icon>
-                </template>
+                <template #prefix><el-icon class="link-input-icon"><Link /></el-icon></template>
               </el-input>
-              <el-button
-                type="primary"
-                plain
-                size="small"
-                class="action-picker-btn link-btn"
-                @click="handleSelectServiceLink(srv)"
-              >
+              <el-button type="primary" plain size="small" class="action-picker-btn link-btn" @click="pickLink(srv, 'url', `【${srv.name || '服务入口'}】跳转链接`)">
                 <el-icon class="mr-4"><Link /></el-icon>
                 <span>选链接</span>
               </el-button>
             </div>
           </div>
-          <div class="link-current-tag" v-if="srv.url">
-            <span class="tag-label">当前链接:</span>
-            <span class="tag-val" :title="srv.url">{{ srv.url }}</span>
-            <el-icon class="url-clear-icon" title="清除链接" @click.stop="srv.url = ''"><Close /></el-icon>
-          </div>
         </div>
       </div>
+      <el-button class="mt-10 full-btn" size="small" plain @click="addService">
+        <el-icon class="mr-4"><Plus /></el-icon>添加服务入口
+      </el-button>
+    </div>
+
+    <!-- 5. 底部扩展卡片 -->
+    <div class="panel-section">
+      <div class="section-title section-title-row">
+        <span>底部扩展卡片</span>
+        <el-switch v-model="options.extCard.enabled" size="small" />
+      </div>
+      <template v-if="options.extCard.enabled">
+        <div class="form-item">
+          <span class="item-label">卡片图片</span>
+          <div class="avatar-upload-box">
+            <div class="avatar-preview-wrap square" @click="pickImage(options.extCard, 'image')" title="点击选择/更换图片">
+              <img v-if="options.extCard.image" :src="options.extCard.image" alt="" class="avatar-img" />
+              <div v-else class="avatar-empty">
+                <el-icon><Picture /></el-icon>
+                <span>选图片</span>
+              </div>
+            </div>
+            <div class="avatar-right-controls">
+              <div class="avatar-input-row">
+                <el-input v-model="options.extCard.image" size="small" placeholder="留空展示默认图标" clearable />
+              </div>
+              <div class="sub-tip-text">建议 1:1，尺寸 80x80px</div>
+            </div>
+          </div>
+        </div>
+        <div class="form-item mt-10">
+          <span class="item-label">卡片标题</span>
+          <el-input v-model="options.extCard.title" size="small" placeholder="品牌团" />
+        </div>
+        <div class="form-item mt-10">
+          <span class="item-label">副标题</span>
+          <el-input v-model="options.extCard.subtitle" size="small" placeholder="精选品牌权益专区" clearable />
+        </div>
+        <div class="form-item mt-10">
+          <span class="item-label">角标（留空不显示）</span>
+          <el-input v-model="options.extCard.badge" size="small" placeholder="HOT" clearable />
+        </div>
+        <div class="form-item mt-10">
+          <span class="item-label">右侧文案（留空不显示）</span>
+          <el-input v-model="options.extCard.moreText" size="small" placeholder="查看全部" clearable />
+        </div>
+        <div class="style-grid mt-10">
+          <div class="style-cell">
+            <span class="sub-label">背景色</span>
+            <el-color-picker v-model="options.extCard.bgColor" size="small" show-alpha />
+          </div>
+        </div>
+        <div class="form-item mt-10">
+          <span class="item-label">跳转链接（留空跳转商品列表）</span>
+          <div class="link-picker-wrap">
+            <el-input v-model="options.extCard.url" size="small" placeholder="/goodsList" clearable>
+              <template #prefix><el-icon class="link-input-icon"><Link /></el-icon></template>
+            </el-input>
+            <el-button type="primary" plain size="small" class="action-picker-btn link-btn" @click="pickLink(options.extCard, 'url', '扩展卡片跳转链接')">
+              <el-icon class="mr-4"><Link /></el-icon>
+              <span>选择链接</span>
+            </el-button>
+          </div>
+        </div>
+      </template>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, inject } from 'vue';
-import { Picture, Link, Close } from '@element-plus/icons-vue';
+import { computed, inject, watch } from 'vue';
+import { Picture, Link, ArrowUp, ArrowDown, Delete, Plus } from '@element-plus/icons-vue';
 import { ElMessageBox } from 'element-plus';
+import {
+  METRIC_KEYS,
+  METRIC_META,
+  LEGACY_METRIC_URLS,
+  DEFAULT_SERVICES,
+  DEFAULT_EXT_CARD,
+  DEFAULT_BUTTON_STYLE,
+  createMetric,
+  legacyMetrics,
+  normalizeService
+} from '../template/userBenefitsOptions';
 
 const props = defineProps({
   component: {
@@ -298,102 +310,141 @@ const props = defineProps({
 const openImagePicker = inject('openImagePicker', null);
 const openLinkPicker = inject('openLinkPicker', null);
 
-// 初始化缺省配置
-if (props.options.badgeText === undefined) props.options.badgeText = '请登录';
-if (props.options.welcomeText === undefined) props.options.welcomeText = '欢迎来到商城';
-if (props.options.subtitle === undefined) props.options.subtitle = '登录后查看专属权益';
-if (props.options.loginText === undefined) props.options.loginText = '登录';
-if (props.options.registerText === undefined) props.options.registerText = '注册';
-if (props.options.loginUrl === undefined) props.options.loginUrl = '/login';
-if (props.options.registerUrl === undefined) props.options.registerUrl = '/signUp';
-
-if (props.options.showCart === undefined) props.options.showCart = true;
-if (props.options.showCoupons === undefined) props.options.showCoupons = true;
-if (props.options.showOrders === undefined) props.options.showOrders = true;
-
-if (props.options.cartText === undefined) props.options.cartText = '购物车';
-if (props.options.couponText === undefined) props.options.couponText = '优惠券';
-if (props.options.orderText === undefined) props.options.orderText = '订单';
-
-if (props.options.cartUrl === undefined) props.options.cartUrl = '/cart';
-if (props.options.couponUrl === undefined) props.options.couponUrl = '/member/coupon';
-if (props.options.orderUrl === undefined) props.options.orderUrl = '/member/order';
-
-const defaultServices = [
-  { name: '收藏', url: '/home/Favorites', icon: 'Star' },
-  { name: '足迹', url: '/home/MyTracks', icon: 'Clock' },
-  { name: '领券', url: '/coupon', icon: 'Present' },
-  { name: '帮助', url: '/article', icon: 'Service' }
-];
-
-const ensureServices = computed(() => {
-  if (!Array.isArray(props.options.services) || props.options.services.length === 0) {
-    props.options.services = JSON.parse(JSON.stringify(defaultServices));
+/**
+ * 补齐面板编辑所需字段；旧数据的 showCart/cartText 等分散字段迁移为有序 metrics（旧字段保留但不再读取），
+ * services 缺失时写入默认入口，已有空数组表示商家主动删光，不再回填
+ */
+function ensureOptions() {
+  const o = props.options;
+  const textDefaults = {
+    badgeText: '请登录',
+    welcomeText: '欢迎来到商城',
+    subtitle: '登录后查看专属权益',
+    loginText: '登录',
+    registerText: '注册',
+    logoutText: '退出登录',
+    loginUrl: '/login',
+    registerUrl: '/signUp',
+    ...DEFAULT_BUTTON_STYLE
+  };
+  Object.keys(textDefaults).forEach(key => {
+    if (o[key] === undefined) o[key] = textDefaults[key];
+  });
+  if (!Array.isArray(o.metrics)) {
+    o.metrics = legacyMetrics(o).map(item => ({ ...item, url: LEGACY_METRIC_URLS[item.url] || item.url }));
   }
-  return props.options.services;
-});
+  if (!Array.isArray(o.services)) {
+    o.services = DEFAULT_SERVICES.map(normalizeService);
+  }
+  if (!o.extCard || typeof o.extCard !== 'object') {
+    o.extCard = { ...DEFAULT_EXT_CARD };
+  } else {
+    Object.keys(DEFAULT_EXT_CARD).forEach(key => {
+      if (o.extCard[key] === undefined) o.extCard[key] = DEFAULT_EXT_CARD[key];
+    });
+  }
+}
 
-// 1. 选择头像
-function handleSelectAvatar() {
+ensureOptions();
+// 面板实例被复用到另一个用户权益组件时重新补齐字段
+watch(() => props.options, ensureOptions);
+
+const missingMetricKeys = computed(() => METRIC_KEYS.filter(key => !props.options.metrics.some(item => item.key === key)));
+
+/**
+ * 指标默认名称
+ * @param {string} key 指标类型
+ * @returns {string} 名称
+ */
+function metricName(key) {
+  return (METRIC_META[key] || {}).label || key;
+}
+
+/**
+ * 指标默认跳转地址，用于输入框占位提示
+ * @param {string} key 指标类型
+ * @returns {string} 默认路由
+ */
+function metricDefaultUrl(key) {
+  return (METRIC_META[key] || {}).url || '';
+}
+
+/**
+ * 添加一个已删除的指标到列表末尾（每种指标最多一个）
+ * @param {string} key 指标类型
+ */
+function addMetric(key) {
+  if (props.options.metrics.some(item => item.key === key)) return;
+  props.options.metrics.push(createMetric(key));
+}
+
+/** 添加一个空白服务入口 */
+function addService() {
+  props.options.services.push({ name: '入口', url: '', icon: 'Star' });
+}
+
+/**
+ * 列表项上移/下移
+ * @param {Array} list 目标列表
+ * @param {number} index 当前下标
+ * @param {number} step -1 上移，1 下移
+ */
+function moveItem(list, index, step) {
+  const target = index + step;
+  if (target < 0 || target >= list.length) return;
+  const [item] = list.splice(index, 1);
+  list.splice(target, 0, item);
+}
+
+/**
+ * 选择图片写入目标对象字段，无全局图片选择器时退化为输入地址
+ * @param {Object} target 目标对象
+ * @param {string} key 字段名
+ */
+function pickImage(target, key) {
   if (openImagePicker) {
     openImagePicker((url) => {
-      if (url) props.options.avatar = url;
+      if (url) target[key] = url;
     });
-  } else {
-    ElMessageBox.prompt('请输入用户头像图片 URL 地址：', '选择头像', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      inputValue: props.options.avatar || '',
-      inputPattern: /^\S+$/,
-      inputErrorMessage: '图片地址不能为空'
-    })
-      .then(({ value }) => {
-        props.options.avatar = value.trim();
-      })
-      .catch(() => {});
+    return;
   }
+  ElMessageBox.prompt('请输入图片 URL 地址：', '选择图片', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    inputValue: target[key] || '',
+    inputPattern: /^\S+$/,
+    inputErrorMessage: '图片地址不能为空'
+  })
+    .then(({ value }) => {
+      target[key] = value.trim();
+    })
+    .catch(() => {});
 }
 
-// 2. 通用选择链接
-function handleSelectLink(key, title) {
+/**
+ * 选择链接写入目标对象字段，无全局链接选择器时退化为输入地址
+ * @param {Object} target 目标对象
+ * @param {string} key 字段名
+ * @param {string} title 弹窗标题
+ */
+function pickLink(target, key, title) {
   if (openLinkPicker) {
     openLinkPicker(({ url }) => {
-      if (url) props.options[key] = url;
+      if (url) target[key] = url;
     });
-  } else {
-    ElMessageBox.prompt(`请输入${title}（如 /member 或外部网址）：`, `设置${title}`, {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      inputValue: props.options[key] || '',
-      inputPattern: /^\S+$/,
-      inputErrorMessage: '链接不能为空'
-    })
-      .then(({ value }) => {
-        props.options[key] = value.trim();
-      })
-      .catch(() => {});
+    return;
   }
-}
-
-// 3. 服务项链接选择
-function handleSelectServiceLink(srv) {
-  if (openLinkPicker) {
-    openLinkPicker(({ url }) => {
-      if (url) srv.url = url;
-    });
-  } else {
-    ElMessageBox.prompt(`请输入【${srv.name}】跳转链接：`, '设置便民服务链接', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      inputValue: srv.url || '',
-      inputPattern: /^\S+$/,
-      inputErrorMessage: '链接不能为空'
+  ElMessageBox.prompt(`请输入${title}（如 /home 或外部网址）：`, `设置${title}`, {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    inputValue: target[key] || '',
+    inputPattern: /^\S+$/,
+    inputErrorMessage: '链接不能为空'
+  })
+    .then(({ value }) => {
+      target[key] = value.trim();
     })
-      .then(({ value }) => {
-        srv.url = value.trim();
-      })
-      .catch(() => {});
-  }
+    .catch(() => {});
 }
 </script>
 
@@ -640,6 +691,78 @@ function handleSelectServiceLink(srv) {
         }
       }
     }
+  }
+
+  .sub-tip-text {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+
+  .section-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .style-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+
+    .style-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+
+      .sub-label {
+        font-size: 11px;
+        color: #64748b;
+      }
+
+      :deep(.el-input-number) {
+        width: 90px;
+      }
+    }
+  }
+
+  .head-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+
+    .el-button {
+      margin-left: 4px;
+      padding: 0 2px;
+    }
+  }
+
+  .add-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    .el-button {
+      margin-left: 0;
+    }
+  }
+
+  .full-btn {
+    width: 100%;
+  }
+
+  .empty-tip {
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #94a3b8;
+    text-align: center;
+  }
+
+  .avatar-preview-wrap.square {
+    border-radius: 6px;
   }
 }
 </style>

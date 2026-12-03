@@ -39,4 +39,12 @@ export default {
 
 <style scoped lang="scss">
 @import "./field-common.scss";
+
+.ctrl-body {
+  flex-wrap: nowrap;
+  :deep(.el-color-picker),
+  :deep(.el-button) {
+    flex-shrink: 0;
+  }
+}
 </style>

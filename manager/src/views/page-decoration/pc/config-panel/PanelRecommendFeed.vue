@@ -58,7 +58,7 @@
 
       <div class="goods-list-preview" v-if="options.goods?.length">
         <div v-for="(g, idx) in options.goods" :key="g.id || idx" class="goods-item-row">
-          <span class="idx-tag">{{ idx === 0 ? '精选' : idx + 1 }}</span>
+          <span class="idx-tag">{{ idx === 0 && options.layoutStyle !== 'grid' ? '精选' : idx + 1 }}</span>
           <img :src="g.thumbnail || defaultThumb" class="g-thumb" alt="" />
           <div class="g-info">
             <span class="g-name" :title="g.goodsName">{{ g.goodsName }}</span>

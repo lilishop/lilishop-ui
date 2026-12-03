@@ -37,7 +37,7 @@ const props = defineProps({
 });
 
 const defaultZones = [
-  { title: '大促主会场 · 领券中心', url: '/couponCenter', left: 3.5, top: 12, width: 28.5, height: 76 },
+  { title: '大促主会场 · 领券中心', url: '/coupon', left: 3.5, top: 12, width: 28.5, height: 76 },
   { title: '数码潮电馆 · 爆款直降', url: '/goodsList?category=1', left: 35.5, top: 12, width: 28.5, height: 76 },
   { title: '美妆奢品馆 · 5折特惠', url: '/goodsList?category=2', left: 67.5, top: 12, width: 29, height: 76 }
 ];
@@ -57,9 +57,6 @@ const customStyle = computed(() => {
   const s = props.componentStyle || {};
   return {
     backgroundColor: s.backgroundColor || 'transparent',
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '10px 0',
     borderRadius: Array.isArray(s.radius)
       ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
       : '8px',
@@ -90,35 +87,40 @@ const customStyle = computed(() => {
 
     .zone-mask {
       position: absolute;
-      background: rgba(37, 99, 235, 0.22);
-      border: 1.5px dashed #2563eb;
+      /* 常态下不加蓝色底色蒙层，保持底图原色；仅保留轻描边，悬停时高亮热区范围与名称 */
+      background: transparent;
+      border: 1px dashed rgba(255, 255, 255, 0.55);
       color: #ffffff;
-      border-radius: 6px;
+      border-radius: 8px;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      backdrop-filter: blur(1px);
-      box-shadow: 0 0 10px rgba(37, 99, 235, 0.35);
-      transition: all 0.2s ease;
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding: 8px;
+      box-sizing: border-box;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
 
       &:hover {
-        background: rgba(37, 99, 235, 0.35);
-        border-color: #3b82f6;
+        background: rgba(37, 99, 235, 0.14);
+        border: 1.5px dashed #3b82f6;
+
+        .zone-label {
+          opacity: 1;
+        }
       }
 
       .zone-label {
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 600;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
-        padding: 3px 6px;
-        background: rgba(15, 23, 42, 0.65);
-        border-radius: 4px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 2px 8px;
+        background: rgba(15, 23, 42, 0.72);
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
         max-width: 90%;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        text-align: center;
+        opacity: 0;
+        transition: opacity 0.2s ease;
       }
     }
   }

@@ -25,14 +25,15 @@
           :key="idx"
           class="nav-li"
         >
-          <router-link
-            :to="item.url || '/'"
+          <a
+            href="javascript:;"
             class="nav-link"
+            :class="{ 'is-active': isActive(item.url) }"
             :style="{
               '--text-color': options.textColor || '#334155',
               '--active-color': options.activeColor || '#e11d48'
             }"
-            active-class="is-active"
+            @click.prevent="handleLink(item.url)"
           >
             <img v-if="item.img" :src="item.img" class="cat-icon" alt="cat-icon" />
             <span class="cat-title">{{ item.title }}</span>
@@ -43,7 +44,7 @@
             >
               {{ item.badge }}
             </span>
-          </router-link>
+          </a>
         </li>
       </ul>
     </div>
@@ -52,7 +53,29 @@
 
 <script setup>
 import { computed } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { navigateDecorateLink } from '../decorateLink.js';
 import { Menu, ArrowDown } from '@element-plus/icons-vue';
+
+const route = useRoute();
+const router = useRouter();
+
+/**
+ * 判断类目导航项是否命中当前路由
+ * @param {string} url 导航链接
+ * @returns {boolean} 是否高亮
+ */
+function isActive(url) {
+  return Boolean(url && !/^https?:\/\//i.test(url) && route.fullPath === url);
+}
+
+/**
+ * 类目导航链接跳转（支持外链新窗口打开）
+ * @param {string} url 导航链接
+ */
+function handleLink(url) {
+  navigateDecorateLink(router, url, '/');
+}
 
 const props = defineProps({
   options: {

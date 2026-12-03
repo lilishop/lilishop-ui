@@ -2,15 +2,15 @@
   display: flex;
   align-items: flex-start;
   margin-bottom: 16px;
-  gap: 12px;
+  gap: 8px;
 }
 
 .ctrl-label {
-  width: 90px;
+  width: 78px;
   flex-shrink: 0;
   line-height: 32px;
   color: #606266;
-  font-size: 14px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -24,5 +24,7 @@
 }
 
 .ctrl-color-input {
-  width: 110px;
+  flex: 1;
+  min-width: 0;
+  max-width: 112px;
 }

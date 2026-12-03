@@ -276,12 +276,16 @@ export default {
   flex-shrink: 0;
 }
 .seg {
-  display: inline-flex;
+  display: flex;
+  width: 100%;
   border: 1px solid #dcdfe6;
   border-radius: 6px;
   overflow: hidden;
   .seg-item {
-    padding: 6px 14px;
+    flex: 1;
+    padding: 6px 0;
+    text-align: center;
+    white-space: nowrap;
     font-size: 13px;
     color: #606266;
     cursor: pointer;

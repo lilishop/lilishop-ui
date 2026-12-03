@@ -1,5 +1,5 @@
 <template>
-  <div class="decor-article-content" :style="customStyle">
+  <div v-if="hasArticleContent" class="decor-article-content" :style="customStyle">
     <!-- 文章顶部标题区 -->
     <div class="article-header" v-if="options.showTitle !== false && options.title">
       <h2 class="article-main-title">{{ options.title }}</h2>
@@ -9,7 +9,6 @@
         <span class="meta-tag">{{ options.tag || '品牌专栏' }}</span>
         <span class="meta-item author" v-if="options.author">作者：{{ options.author }}</span>
         <span class="meta-item date" v-if="options.date">发布于 {{ options.date }}</span>
-        <span class="meta-item views">阅读 2.4k+</span>
       </div>
     </div>
 
@@ -25,6 +24,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { sanitizeHtml } from '@/utils/sanitizeHtml.js';
 
 const props = defineProps({
   component: {
@@ -55,17 +55,21 @@ const defaultArticleHtml = `
 <p>感谢一路相伴的每一位朋友，未来我们将持续探索更多优质生活场景，与您共同见证品质生活的美好绽放。</p>
 `.trim();
 
+// 买家端不再回退含服务承诺的演示文章，正文与标题均为空时隐藏组件
+const hasArticleContent = computed(() => {
+  const hasTitle = props.options?.showTitle !== false && Boolean(props.options?.title);
+  return hasTitle || Boolean(props.options?.content);
+});
+
 const renderedContent = computed(() => {
-  return props.options?.content || defaultArticleHtml;
+  // 运营配置的富文本需清洗后再用 v-html 渲染，防止脚本注入（XSS）
+  return sanitizeHtml(props.options?.content || '');
 });
 
 const customStyle = computed(() => {
   const s = props.componentStyle || {};
   return {
     backgroundColor: s.backgroundColor || '#ffffff',
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '24px 28px',
     borderRadius: Array.isArray(s.radius)
       ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
       : '12px'

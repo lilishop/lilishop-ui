@@ -7,7 +7,7 @@
         <h3 class="grid-main-title">{{ options.title }}</h3>
         <span class="grid-sub-title" v-if="options.subtitle">{{ options.subtitle }}</span>
       </div>
-      <a href="javascript:;" class="grid-more" v-if="options.showMoreLink !== false" @click="handleNavigate(options.moreUrl || '/goods')">
+      <a href="javascript:;" class="grid-more" v-if="options.showMoreLink !== false" @click="handleNavigate(options.moreUrl)">
         {{ options.moreText || '查看全部' }} &gt;
       </a>
     </div>
@@ -23,21 +23,15 @@
         :key="item.id || idx"
         class="matrix-grid-cell"
       >
-        <div class="cell-rank-tag" v-if="idx < 5">
-          <span class="rank-num">TOP {{ idx + 1 }}</span>
-        </div>
 
-        <a href="javascript:;" class="cell-thumb-box" @click="handleNavigate(item.url || `/goods/${item.id || 1}`)">
+        <a href="javascript:;" class="cell-thumb-box" @click="handleGoodsClick(item)">
           <img :src="item.thumbnail || defaultThumb" :alt="item.goodsName" class="cell-thumb" />
         </a>
 
         <div class="cell-body">
           <h4 class="cell-name">
-            <a href="javascript:;" @click="handleNavigate(item.url || `/goods/${item.id || 1}`)">{{ item.goodsName }}</a>
+            <a href="javascript:;" @click="handleGoodsClick(item)">{{ item.goodsName }}</a>
           </h4>
-          <div class="cell-meta">
-            <span class="badge-label">热卖好物</span>
-          </div>
           <div class="cell-bottom-row">
             <div class="price-box">
               <span class="sym">￥</span>
@@ -53,9 +47,33 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
+import { useAppStore } from '@/stores/app';
+import { fetchLiveGoodsByConfigured, addGoodsToCart } from '../decorateCart.js';
+import { DEFAULT_GOODS_LIST_PATH, navigateDecorateLink, navigateGoods } from '../decorateLink.js';
+
+const router = useRouter();
+const appStore = useAppStore();
+const liveGoods = ref([]);
+const addingSkuId = ref('');
+let reqVersion = 0;
+
+/**
+ * 按装修链接跳转，空链接回退商品列表页
+ * @param {string} url 装修配置的链接
+ */
+function handleNavigate(url) {
+  navigateDecorateLink(router, url, DEFAULT_GOODS_LIST_PATH);
+}
+
+/**
+ * 商品点击：配置了自定义链接按链接跳转，否则进入商品详情
+ * @param {Object} item 装修商品快照
+ */
+function handleGoodsClick(item) {
+  navigateGoods(router, item);
+}
 
 const props = defineProps({
   component: {
@@ -97,29 +115,46 @@ const defaultGridGoods = [
   { id: '10', goodsName: '15.6英寸 4K超高清便携式显示器 Type-C一线直连高色域', price: '1299.00', originalPrice: '1699.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_3.png' }
 ];
 
-const displayGoods = computed(() => {
-  if (Array.isArray(props.options?.goods) && props.options.goods.length > 0) {
-    return props.options.goods;
+/**
+ * 拉取商品宫格配置商品的实时数据（价格、库存与上下架以服务端为准）
+ */
+async function loadLiveGoods() {
+  const version = ++reqVersion;
+  try {
+    const list = await fetchLiveGoodsByConfigured(props.options?.goods || []);
+    if (version === reqVersion) liveGoods.value = list;
+  } catch (e) {
+    if (version === reqVersion) liveGoods.value = [];
   }
-  const count = (actualColumns.value * 2) || 10;
-  return defaultGridGoods.slice(0, count);
-});
+}
+
+onMounted(loadLiveGoods);
+watch(() => JSON.stringify(props.options?.goods || []), loadLiveGoods);
+
+const displayGoods = computed(() => liveGoods.value);
 
 const customStyle = computed(() => {
   const s = props.componentStyle || {};
   return {
     backgroundColor: s.backgroundColor || '#ffffff',
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '18px 20px',
     borderRadius: Array.isArray(s.radius)
       ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
       : '12px'
   };
 });
 
-function addToCart(item) {
-  ElMessage.success(`已将 "${item.goodsName?.slice(0, 10)}..." 加入购物车`);
+/**
+ * 调用真实加购接口
+ * @param {Object} item 商品对象
+ */
+async function addToCart(item) {
+  if (!item?.id || addingSkuId.value) return;
+  addingSkuId.value = item.id;
+  try {
+    await addGoodsToCart(item.id, appStore);
+  } finally {
+    addingSkuId.value = '';
+  }
 }
 </script>
 

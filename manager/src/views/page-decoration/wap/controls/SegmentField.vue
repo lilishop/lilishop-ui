@@ -39,4 +39,19 @@ export default {
 
 <style scoped lang="scss">
 @import "./field-common.scss";
+
+.ctrl-body {
+  :deep(.el-radio-group) {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+  :deep(.el-radio-button) {
+    flex: 1;
+  }
+  :deep(.el-radio-button__inner) {
+    width: 100%;
+    padding: 8px 6px;
+  }
+}
 </style>

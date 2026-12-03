@@ -1,5 +1,6 @@
 <template>
   <div
+    v-if="noticeList.length > 0"
     class="decor-notice-bar"
     :class="[
       isMini ? 'is-mini' : (isCompact ? 'is-compact' : '')
@@ -67,7 +68,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 
 const router = useRouter();
@@ -113,12 +114,10 @@ const defaultItems = [
   { tag: '热议', title: '品质生活馆场景专区火热来袭，领券最高减100', time: '10-25', url: '/article' }
 ];
 
+// 买家端不再回退演示公告，运营清空列表后隐藏组件
 const noticeList = computed(() => {
   const list = props.options?.items || props.options?.notices;
-  if (Array.isArray(list) && list.length > 0) {
-    return list;
-  }
-  return defaultItems;
+  return Array.isArray(list) ? list : [];
 });
 
 const currentIndex = ref(0);
@@ -139,6 +138,11 @@ function stopTimer() {
   }
 }
 
+watch(() => noticeList.value.length, () => {
+  currentIndex.value = 0;
+  startTimer();
+});
+
 onMounted(() => {
   startTimer();
 });
@@ -158,9 +162,6 @@ const customStyle = computed(() => {
   const s = props.componentStyle || {};
   return {
     backgroundColor: s.backgroundColor || '#ffffff',
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '0 16px',
     borderRadius: Array.isArray(s.radius)
       ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
       : '8px'
@@ -171,7 +172,7 @@ const customStyle = computed(() => {
 <style lang="scss" scoped>
 .decor-notice-bar {
   width: 100%;
-  height: 44px;
+  height: 40px;
   display: flex;
   align-items: center;
   box-sizing: border-box;

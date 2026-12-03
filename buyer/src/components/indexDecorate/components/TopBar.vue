@@ -4,31 +4,32 @@
       <div class="bar-left">
         <span class="welcome-txt">{{ options.welcomeText || '欢迎来到商城' }}</span>
         <span class="auth-links" v-if="!username">
-          <router-link :to="options.loginUrl || '/login'" class="auth-item">
+          <a href="javascript:;" class="auth-item" @click.prevent="handleLink(options.loginUrl, '/login')">
             [{{ options.loginText || '登录' }}]
-          </router-link>
-          <router-link :to="options.registerUrl || '/signUp'" class="auth-item">
+          </a>
+          <a href="javascript:;" class="auth-item" @click.prevent="handleLink(options.registerUrl, '/signUp')">
             [{{ options.registerText || '免费注册' }}]
-          </router-link>
+          </a>
         </span>
         <span class="auth-links user-logged" v-else>
-          <router-link :to="options.userCenterUrl || '/home/MyOrder'" class="user-name">
+          <a href="javascript:;" class="user-name" @click.prevent="handleLink(options.userCenterUrl, '/home/MyOrder')">
             欢迎，{{ username }}
-          </router-link>
+          </a>
           <span class="sep">|</span>
           <a class="auth-item" @click="handleLogout">{{ options.logoutText || '退出' }}</a>
         </span>
       </div>
 
       <div class="bar-right">
-        <router-link
+        <a
           v-for="(menu, idx) in (options.rightMenus || defaultMenus)"
           :key="idx"
-          :to="menu.url || '/'"
+          href="javascript:;"
           class="bar-link"
+          @click.prevent="handleLink(menu.url, '/')"
         >
           {{ menu.title }}
-        </router-link>
+        </a>
       </div>
     </div>
   </div>
@@ -36,9 +37,22 @@
 
 <script setup>
 import { computed } from 'vue';
+import { useRouter } from 'vue-router';
+import { navigateDecorateLink } from '../decorateLink.js';
 import Cookies from 'js-cookie';
 import storage from '@/plugins/storage';
 import { logout } from '@/api/account';
+
+const router = useRouter();
+
+/**
+ * 快捷栏链接统一走 decorateLink，支持站内路由与外链新窗口打开
+ * @param {string} url 目标链接
+ * @param {string} fallback 兜底地址
+ */
+function handleLink(url, fallback = '/') {
+  navigateDecorateLink(router, url, fallback);
+}
 
 const props = defineProps({
   options: {

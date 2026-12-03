@@ -78,12 +78,11 @@
               />
             </div>
 
-            <!-- 右侧图标上传框 -->
+            <!-- 右侧图标上传框（顶部导航与类目导航均可选配图标） -->
             <div
-              v-if="!topNavigation"
               class="right-thumb-col"
               @click="handleSelectIcon(item)"
-              :title="item.img ? '点击更换分类图标' : '点击上传分类图标'"
+              :title="item.img ? '点击更换导航图标' : '点击上传导航图标（可选）'"
             >
               <template v-if="item.img">
                 <img :src="item.img" alt="分类图标" class="cat-thumb" />

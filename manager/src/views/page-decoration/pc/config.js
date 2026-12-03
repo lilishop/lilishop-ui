@@ -93,7 +93,7 @@ export const COMPONENT_DEFINITIONS = [
   {
 
     type: 'topBar',
-    defaultRowHeight: 40,
+    defaultRowHeight: '',
 
     name: '快捷栏',
 
@@ -138,63 +138,45 @@ export const COMPONENT_DEFINITIONS = [
   },
 
   {
-
     type: 'searchHeader',
-    defaultRowHeight: 120,
-
+    defaultRowHeight: '',
     name: '搜索头部',
-
     group: 'structure',
-
     icon: 'Search',
-
     description: 'Logo、搜索框、热门搜索词与购物车悬浮按钮',
-
     defaultOptions: {
-
       logoUrl: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/logo/logo.png',
-
+      logoLink: '/',
       placeholder: '请输入商品名称',
       showSearchTypes: true,
       defaultSearchType: 'goods',
       storePlaceholder: '请输入店铺名称',
-
-      hotWords: ['手机', '数码家电', '秋季上新', '电脑整机', '智能手表'],
-
+      hotWords: [
+        { text: '手机', link: '' },
+        { text: '数码家电', link: '' },
+        { text: '秋季上新', link: '' },
+        { text: '电脑整机', link: '' },
+        { text: '智能手表', link: '' }
+      ],
       showCart: true,
-
       showHotWords: true,
-
       cartText: '我的购物车',
-
       cartBgColor: '#ffffff',
-
       cartBorderColor: '#e2e8f0',
-
       cartTextColor: '#111827',
-
       cartBadgeColor: '#e05644'
-
     },
-
     defaultComponentStyle: {
-
       backgroundColor: '#ffffff',
-
-      height: 90,
-
       radius: [0, 0, 0, 0],
-
-      padding: [16, 0, 16, 0]
-
+      padding: [0, 0, 0, 0]
     }
-
   },
 
   {
 
     type: 'footerNav',
-    defaultRowHeight: 450,
+    defaultRowHeight: '',
 
     name: '页脚导航',
 
@@ -291,7 +273,7 @@ export const COMPONENT_DEFINITIONS = [
   {
 
     type: 'categoryNav',
-    defaultRowHeight: 48,
+    defaultRowHeight: '',
     name: '类目导航',
     group: 'navigation',
     icon: 'List',
@@ -338,7 +320,7 @@ export const COMPONENT_DEFINITIONS = [
       gap: 12,
       items: [
         { title: '企业采购', subtitle: '批量省心', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/channel-grid/channel_1.png', url: '/goodsList?channel=1' },
-        { title: '领券中心', subtitle: '先领再买', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/channel-grid/channel_2.png', url: '/couponCenter' },
+        { title: '领券中心', subtitle: '先领再买', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/channel-grid/channel_2.png', url: '/coupon' },
         { title: '新品首发', subtitle: '每月上新', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/channel-grid/channel_3.png', url: '/goodsList?channel=3' },
         { title: '品牌馆', subtitle: '精选好店', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/channel-grid/channel_4.png', url: '/brand' }
       ]
@@ -420,6 +402,7 @@ export const COMPONENT_DEFINITIONS = [
       autoPlay: true,
       interval: 4000,
       showArrow: true,
+      arrowStyle: 'dark',
       effect: 'fade',
       showIndicator: true,
       fitMode: 'cover',
@@ -484,7 +467,7 @@ export const COMPONENT_DEFINITIONS = [
 
   {
     type: 'hotZone',
-    defaultRowHeight: 750,
+    defaultRowHeight: '',
     name: '热区图',
     group: 'media',
     icon: 'Aim',
@@ -494,7 +477,7 @@ export const COMPONENT_DEFINITIONS = [
       zones: [
         {
           title: '大促主会场 · 领券中心',
-          url: '/couponCenter',
+          url: '/coupon',
           left: 3.5,
           top: 12,
           width: 28.5,
@@ -527,75 +510,101 @@ export const COMPONENT_DEFINITIONS = [
   },
 
   {
-
     type: 'freeLayout',
-    defaultRowHeight: 450,
-
+    defaultRowHeight: '',
     name: '自由布局',
-
     group: 'media',
-
     icon: 'FullScreen',
-
-    description: '在固定高度容器内绝对定位自由拖放组件',
-
+    description: '按 1226 设计宽等比缩放的自由画布，支持拖拽定位与多种元素组合',
     defaultOptions: {
-
-      height: 450,
-
-      elements: []
-
+      height: 160,
+      designWidth: 1226,
+      background: {
+        color: '#ffffff',
+        image: '',
+        fit: 'cover'
+      },
+      elements: [
+        {
+          id: 'fl_init_title',
+          type: 'text',
+          name: '文字 1',
+          x: 24,
+          y: 56,
+          w: 240,
+          h: 48,
+          zIndex: 1,
+          content: '补贴专区',
+          fontSize: 28,
+          color: '#111827',
+          align: 'left',
+          fontWeight: 700,
+          lineHeight: 1.4,
+          radius: 0,
+          bgColor: '',
+          opacity: 1,
+          rotate: 0,
+          shadow: 'none',
+          link: ''
+        },
+        {
+          id: 'fl_init_more',
+          type: 'text',
+          name: '文字 2',
+          x: 1110,
+          y: 62,
+          w: 92,
+          h: 36,
+          zIndex: 2,
+          content: '更多 >',
+          fontSize: 15,
+          color: '#64748b',
+          align: 'right',
+          fontWeight: 400,
+          lineHeight: 1.4,
+          radius: 0,
+          bgColor: '',
+          opacity: 1,
+          rotate: 0,
+          shadow: 'none',
+          link: '/goodsList'
+        }
+      ]
     },
-
     defaultComponentStyle: {
-
-      backgroundColor: '#ffffff',
-
-      radius: [12, 12, 12, 12]
-
+      backgroundColor: 'transparent',
+      radius: [12, 12, 12, 12],
+      padding: [0, 0, 0, 0]
     }
-
   },
 
   {
-
     type: 'promoGroup',
-    defaultRowHeight: 220,
-
+    defaultRowHeight: '',
     name: '活动卡组',
-
     group: 'media',
-
     icon: 'Files',
-
-    description: '2~4 列自适应大促卡片矩阵',
-
+    description: '横向等宽活动卡片，按数量与宽度自动排列',
     defaultOptions: {
-
-      columns: 3,
-
+      radius: 10,
+      gap: 12,
       cards: [
-        { title: '限时秒杀', subtitle: '抢券立减50元 · 爆款直降', bgImg: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/promo-group/promo_1.png', url: '/goodsList?seckill=1' },
-        { title: '品牌特惠', subtitle: '大牌买一送一 · 领百元神券', bgImg: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/promo-group/promo_2.png', url: '/goodsList?brand=1' },
-        { title: '新品首发', subtitle: '首单专享特惠 · 1元起尝鲜', bgImg: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/promo-group/promo_3.png', url: '/goodsList?new=1' }
+        { image: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png', bgImg: '', title: '新品首发', tag: '抢先体验', desc: '首单专享特惠 · 1元起尝鲜', themeColor: '#FF6600', url: '/goodsList' },
+        { image: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_2.png', bgImg: '', title: '限时秒杀', tag: 'HOT', desc: '爆款直降 · 每日10点开抢', themeColor: '#FF3B30', url: '/goodsList' },
+        { image: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_3.png', bgImg: '', title: '品牌特惠', tag: '大牌', desc: '大牌好物 · 领券再减', themeColor: '#2F80ED', url: '/goodsList' },
+        { image: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_4.png', bgImg: '', title: '会员专享', tag: 'VIP', desc: '会员价购 · 积分翻倍', themeColor: '#7B61FF', url: '/goodsList' }
       ]
-
     },
-
     defaultComponentStyle: {
-
       backgroundColor: 'transparent',
-
       radius: [12, 12, 12, 12]
-
     }
-
   },
 
   {
 
     type: 'video',
-    defaultRowHeight: 450,
+    defaultRowHeight: '',
     name: '视频',
     group: 'media',
     icon: 'VideoCamera',
@@ -640,96 +649,23 @@ export const COMPONENT_DEFINITIONS = [
 
       dataSource: 'manual', // 'manual' | 'category'
 
-      categoryIds: [],
+      categoryId: '',
+      showTitleBar: false,
+      title: '',
+      subtitle: '',
+      showMoreLink: true,
+      moreText: '查看更多',
+      moreUrl: '/goodsList',
+      loadMode: 'none',
+      maxPages: 3,
+      showSales: false,
+      showComment: false,
+      showGoodRate: false,
+      showStore: false,
 
       goodsCount: 12,
 
-      goods: [
-        {
-          id: '1',
-          goodsName: '旗舰 5G 智能手机 12GB+256GB 超光影影像系统',
-          price: '3999.00',
-          originalPrice: '4599.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png'
-        },
-        {
-          id: '2',
-          goodsName: '无线头戴式深度主动降噪蓝牙耳机 空间音频Hi-Res',
-          price: '1099.00',
-          originalPrice: '1499.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_2.png'
-        },
-        {
-          id: '3',
-          goodsName: '14英寸 全面屏轻薄商务笔记本电脑 酷睿i7 高刷防眩光',
-          price: '5699.00',
-          originalPrice: '6299.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_3.png'
-        },
-        {
-          id: '4',
-          goodsName: '运动健康专业监测智能手表 心率血氧长续航50米防水',
-          price: '899.00',
-          originalPrice: '1199.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_4.png'
-        },
-        {
-          id: '5',
-          goodsName: '奢宠酵母焕活修护精华露 50ml 紧致淡纹抗皱滋养',
-          price: '680.00',
-          originalPrice: '890.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_5.png'
-        },
-        {
-          id: '6',
-          goodsName: '意式半自动家用复古咖啡机 20Bar高压恒温萃取蒸汽奶泡',
-          price: '899.00',
-          originalPrice: '1280.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_6.png'
-        },
-        {
-          id: '7',
-          goodsName: '碳板专业竞速轻量缓震跑步鞋 透气防滑男女同款潮鞋',
-          price: '459.00',
-          originalPrice: '699.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_7.png'
-        },
-        {
-          id: '8',
-          goodsName: '极简静音无雾负离子香薰加湿器 大容量客厅卧室通用',
-          price: '299.00',
-          originalPrice: '399.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_8.png'
-        },
-        {
-          id: '9',
-          goodsName: '智能降噪AI翻译蓝牙墨镜 超轻防紫外线偏光太阳镜',
-          price: '599.00',
-          originalPrice: '799.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png'
-        },
-        {
-          id: '10',
-          goodsName: '15.6英寸 4K超高清便携式显示器 Type-C一线直连高色域',
-          price: '1299.00',
-          originalPrice: '1699.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_3.png'
-        },
-        {
-          id: '11',
-          goodsName: '国AA级减蓝光润眼长臂台灯 智能感光多档色温无极调光',
-          price: '249.00',
-          originalPrice: '359.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_4.png'
-        },
-        {
-          id: '12',
-          goodsName: '航空级铝镁合金静音万向轮拉杆登机箱 20英寸防刮耐磨',
-          price: '499.00',
-          originalPrice: '699.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_7.png'
-        }
-      ],
+      goods: [],
 
       columns: 6,
 
@@ -796,64 +732,7 @@ export const COMPONENT_DEFINITIONS = [
 
       goodsCount: 8,
 
-      goods: [
-        {
-          id: '101',
-          goodsName: '旗舰 5G 智能手机 12GB+256GB 超光影影像系统',
-          price: '3999.00',
-          originalPrice: '4599.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png'
-        },
-        {
-          id: '102',
-          goodsName: '无线头戴式深度主动降噪蓝牙耳机 空间音频Hi-Res',
-          price: '1099.00',
-          originalPrice: '1499.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_2.png'
-        },
-        {
-          id: '103',
-          goodsName: '14英寸 全面屏轻薄商务笔记本电脑 酷睿i7 高刷防眩光',
-          price: '5699.00',
-          originalPrice: '6299.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_3.png'
-        },
-        {
-          id: '104',
-          goodsName: '运动健康专业监测智能手表 心率血氧长续航50米防水',
-          price: '899.00',
-          originalPrice: '1199.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_4.png'
-        },
-        {
-          id: '105',
-          goodsName: '奢宠酵母焕活修护精华露 50ml 紧致淡纹抗皱滋养',
-          price: '680.00',
-          originalPrice: '890.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_5.png'
-        },
-        {
-          id: '106',
-          goodsName: '意式半自动家用复古咖啡机 20Bar高压恒温萃取蒸汽奶泡',
-          price: '899.00',
-          originalPrice: '1280.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_6.png'
-        },
-        {
-          id: '107',
-          goodsName: '碳板专业竞速轻量缓震跑步鞋 透气防滑男女同款潮鞋',
-          price: '459.00',
-          originalPrice: '699.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_7.png'
-        },
-        {
-          id: '108',
-          goodsName: '极简静音无雾负离子香薰加湿器 大容量客厅卧室通用',
-          price: '299.00',
-          originalPrice: '399.00',
-          thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_8.png'
-        }
-      ]
+      goods: []
 
     },
 
@@ -884,18 +763,7 @@ export const COMPONENT_DEFINITIONS = [
       showMoreLink: true,
       moreText: '查看全部',
       columns: 5,
-      goods: [
-        { id: '1', goodsName: '旗舰 5G 智能手机 12GB+256GB 超光影影像系统', price: '3999.00', originalPrice: '4599.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png' },
-        { id: '2', goodsName: '无线头戴式深度主动降噪蓝牙耳机 空间音频Hi-Res', price: '1099.00', originalPrice: '1499.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_2.png' },
-        { id: '3', goodsName: '14英寸 全面屏轻薄商务笔记本电脑 酷睿i7 高刷防眩光', price: '5699.00', originalPrice: '6299.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_3.png' },
-        { id: '4', goodsName: '运动健康专业监测智能手表 心率血氧长续航50米防水', price: '899.00', originalPrice: '1199.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_4.png' },
-        { id: '5', goodsName: '奢宠酵母焕活修护精华露 50ml 紧致淡纹抗皱滋养', price: '680.00', originalPrice: '890.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_5.png' },
-        { id: '6', goodsName: '意式半自动家用复古咖啡机 20Bar高压恒温萃取蒸汽奶泡', price: '899.00', originalPrice: '1280.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_6.png' },
-        { id: '7', goodsName: '碳板专业竞速轻量缓震跑步鞋 透气防滑男女同款潮鞋', price: '459.00', originalPrice: '699.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_7.png' },
-        { id: '8', goodsName: '极简静音无雾负离子香薰加湿器 大容量客厅卧室通用', price: '299.00', originalPrice: '399.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_8.png' },
-        { id: '9', goodsName: '折叠屏旗舰手机 典藏陶瓷白 悬停双旋水滴铰链', price: '6999.00', originalPrice: '7999.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png' },
-        { id: '10', goodsName: '真无线触控降噪蓝牙耳机 超低延迟游戏降噪', price: '599.00', originalPrice: '799.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_2.png' }
-      ]
+      goods: []
     },
 
     defaultComponentStyle: {
@@ -911,41 +779,40 @@ export const COMPONENT_DEFINITIONS = [
   },
 
   {
-
     type: 'goodsCard',
-    defaultRowHeight: 360,
-
+    defaultRowHeight: '',
     name: '商品卡片',
-
     group: 'commerce',
-
     icon: 'Postcard',
-
-    description: '精选单品爆款特写大卡片',
-
+    description: '横向商品小卡片网格，支持自选商品位、展示字段开关与自动列数',
     defaultOptions: {
       type: 'goodsCard',
-      showSales: false,
-      goodsId: '1',
-      goodsInfo: { id: '1', goodsName: '旗舰 5G 智能手机 12GB+256GB 超光影影像系统', price: '3999.00', originalPrice: '4599.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png' },
-      customTitle: '年度年度旗舰 · 科技美学',
-      customDesc: '搭载新一代旗舰处理器，超光影三主摄影像，120Hz高刷原色护眼屏，重磅直降立减600元。',
-      badge: '重磅首发',
-      goods: [
-        { id: '1', goodsName: '旗舰 5G 智能手机 12GB+256GB 超光影影像系统', price: '3999.00', originalPrice: '4599.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png' }
+      columns: 0,
+      imageRadius: 10,
+      gap: 12,
+      showFields: {
+        price: true,
+        originalPrice: false,
+        sales: false,
+        comment: false,
+        goodRate: false,
+        store: false,
+        tag: true,
+        promotion: true,
+        cart: false
+      },
+      items: [
+        { key: 'gc_init_1', skuId: '', goodsId: '', goodsName: '', thumbnail: '', price: '', originalPrice: '', title: '', priceText: '', tag: '', url: '' },
+        { key: 'gc_init_2', skuId: '', goodsId: '', goodsName: '', thumbnail: '', price: '', originalPrice: '', title: '', priceText: '', tag: '', url: '' },
+        { key: 'gc_init_3', skuId: '', goodsId: '', goodsName: '', thumbnail: '', price: '', originalPrice: '', title: '', priceText: '', tag: '', url: '' },
+        { key: 'gc_init_4', skuId: '', goodsId: '', goodsName: '', thumbnail: '', price: '', originalPrice: '', title: '', priceText: '', tag: '', url: '' }
       ]
     },
-
     defaultComponentStyle: {
-
-      backgroundColor: '#ffffff',
-
-      radius: [12, 12, 12, 12],
-
-      padding: [24, 24, 24, 24]
-
+      backgroundColor: 'transparent',
+      radius: [0, 0, 0, 0],
+      padding: [0, 0, 0, 0]
     }
-
   },
 
   {
@@ -968,14 +835,7 @@ export const COMPONENT_DEFINITIONS = [
       bannerUrl: '/goodsList?category=1',
       goodsCount: 6,
       columns: 3,
-      goods: [
-        { id: '1', goodsName: '旗舰 5G 智能手机 12GB+256GB 超光影影像系统', price: '3999.00', originalPrice: '4599.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png' },
-        { id: '2', goodsName: '无线头戴式深度主动降噪蓝牙耳机 空间音频Hi-Res', price: '1099.00', originalPrice: '1499.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_2.png' },
-        { id: '3', goodsName: '14英寸 全面屏轻薄商务笔记本电脑 酷睿i7 高刷防眩光', price: '5699.00', originalPrice: '6299.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_3.png' },
-        { id: '4', goodsName: '运动健康专业监测智能手表 心率血氧长续航50米防水', price: '899.00', originalPrice: '1199.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_4.png' },
-        { id: '5', goodsName: '奢宠酵母焕活修护精华露 50ml 紧致淡纹抗皱滋养', price: '680.00', originalPrice: '890.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_5.png' },
-        { id: '6', goodsName: '意式半自动家用复古咖啡机 20Bar高压恒温萃取蒸汽奶泡', price: '899.00', originalPrice: '1280.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_6.png' }
-      ]
+      goods: []
     },
 
     defaultComponentStyle: {
@@ -1007,14 +867,7 @@ export const COMPONENT_DEFINITIONS = [
       title: '限时好物推荐',
       subtitle: '每日人气尖货爆款直降',
       columns: 6,
-      goods: [
-        { id: '1', goodsName: '旗舰 5G 智能手机 12GB+256GB 超光影影像系统', price: '3999.00', originalPrice: '4599.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png' },
-        { id: '2', goodsName: '无线头戴式深度主动降噪蓝牙耳机 空间音频Hi-Res', price: '1099.00', originalPrice: '1499.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_2.png' },
-        { id: '3', goodsName: '14英寸 全面屏轻薄商务笔记本电脑 酷睿i7 高刷防眩光', price: '5699.00', originalPrice: '6299.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_3.png' },
-        { id: '4', goodsName: '运动健康专业监测智能手表 心率血氧长续航50米防水', price: '899.00', originalPrice: '1199.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_4.png' },
-        { id: '5', goodsName: '奢宠酵母焕活修护精华露 50ml 紧致淡纹抗皱滋养', price: '680.00', originalPrice: '890.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_5.png' },
-        { id: '6', goodsName: '意式半自动家用复古咖啡机 20Bar高压恒温萃取蒸汽奶泡', price: '899.00', originalPrice: '1280.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_6.png' }
-      ]
+      goods: []
     },
 
     defaultComponentStyle: {
@@ -1055,14 +908,7 @@ export const COMPONENT_DEFINITIONS = [
         { title: '新品驾到', desc: '官方正品首发', tag: '新品', url: '/goods' }
       ],
       goodsCount: 6,
-      goods: [
-        { id: '1', goodsName: '旗舰 5G 智能手机 12GB+256GB 超光影影像系统', price: '3999.00', originalPrice: '4599.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png' },
-        { id: '2', goodsName: '无线头戴式深度主动降噪蓝牙耳机 空间音频Hi-Res', price: '1099.00', originalPrice: '1499.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_2.png' },
-        { id: '3', goodsName: '14英寸 全面屏轻薄商务笔记本电脑 酷睿i7 高刷防眩光', price: '5699.00', originalPrice: '6299.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_3.png' },
-        { id: '4', goodsName: '运动健康专业监测智能手表 心率血氧长续航50米防水', price: '899.00', originalPrice: '1199.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_4.png' },
-        { id: '5', goodsName: '意式半自动家用复古咖啡机 20Bar高压恒温萃取蒸汽奶泡', price: '899.00', originalPrice: '1280.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_6.png' },
-        { id: '6', goodsName: '奢宠酵母焕活修护精华露 50ml 紧致淡纹抗皱滋养', price: '680.00', originalPrice: '890.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_5.png' }
-      ]
+      goods: []
     },
 
     defaultComponentStyle: {
@@ -1075,15 +921,10 @@ export const COMPONENT_DEFINITIONS = [
   {
     type: 'recommendFeed',
     defaultRowHeight: '',
-
     name: '推荐商品',
-
     group: 'commerce',
-
     icon: 'Star',
-
     description: '猜你喜欢：精选大卡+瀑布网格推荐流',
-
     defaultOptions: {
       title: '猜你喜欢',
       subtitle: '真实推荐商品流',
@@ -1093,18 +934,8 @@ export const COMPONENT_DEFINITIONS = [
       backgroundColor: '#f8fafc',
       imageRadius: 10,
       gap: 12,
-      goods: [
-        { id: '1', goodsName: '旗舰 5G 智能手机 12GB+256GB 超光影影像系统', price: '3999.00', originalPrice: '4599.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_1.png' },
-        { id: '2', goodsName: '无线头戴式深度主动降噪蓝牙耳机 空间音频Hi-Res', price: '1099.00', originalPrice: '1499.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_2.png' },
-        { id: '3', goodsName: '14英寸 全面屏轻薄商务笔记本电脑 酷睿i7 高刷防眩光', price: '5699.00', originalPrice: '6299.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_3.png' },
-        { id: '4', goodsName: '运动健康专业监测智能手表 心率血氧长续航50米防水', price: '899.00', originalPrice: '1199.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_4.png' },
-        { id: '5', goodsName: '奢宠酵母焕活修护精华露 50ml 紧致淡纹抗皱滋养', price: '680.00', originalPrice: '890.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_5.png' },
-        { id: '6', goodsName: '意式半自动家用复古咖啡机 20Bar高压恒温萃取蒸汽奶泡', price: '899.00', originalPrice: '1280.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_6.png' },
-        { id: '7', goodsName: '碳板专业竞速轻量缓震跑步鞋 透气防滑男女同款潮鞋', price: '459.00', originalPrice: '699.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_7.png' },
-        { id: '8', goodsName: '极简静音无雾负离子香薰加湿器 大容量客厅卧室通用', price: '299.00', originalPrice: '399.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_8.png' }
-      ]
+      goods: []
     },
-
     defaultComponentStyle: {
       backgroundColor: '#f8fafc',
       radius: [12, 12, 12, 12],
@@ -1113,13 +944,13 @@ export const COMPONENT_DEFINITIONS = [
   },
 
   // 5. 营销 (2个)
-    {
+  {
     type: 'userBenefits',
-    defaultRowHeight: 320,
+    defaultRowHeight: 420,
     name: '用户权益',
     group: 'marketing',
     icon: 'User',
-    description: '展示会员信息、登录/注册引导与购物车、优惠券、订单指标',
+    description: '展示会员信息、登录/注册/退出、可排序权益入口、服务入口与底部扩展卡片',
     defaultOptions: {
       badgeText: '请登录',
       welcomeText: '欢迎来到商城',
@@ -1127,17 +958,36 @@ export const COMPONENT_DEFINITIONS = [
       avatar: '',
       loginText: '登录',
       registerText: '注册',
+      logoutText: '退出登录',
       loginUrl: '/login',
       registerUrl: '/signUp',
-      showCart: true,
-      showCoupons: true,
-      showOrders: true,
-      cartText: '购物车',
-      couponText: '优惠券',
-      orderText: '订单',
-      cartUrl: '/cart',
-      couponUrl: '/member/coupon',
-      orderUrl: '/member/order'
+      loginBtnColor: '#ffffff',
+      loginBtnBgColor: '#409EFF',
+      loginBtnFontSize: 12,
+      registerBtnColor: '#409EFF',
+      registerBtnBgColor: '#ffffff',
+      registerBtnFontSize: 12,
+      metrics: [
+        { key: 'cart', enabled: true, label: '购物车', url: '/cart', bgColor: '#f8fafc', borderColor: '#eef2f7' },
+        { key: 'coupon', enabled: true, label: '优惠券', url: '/home/Coupons', bgColor: '#f8fafc', borderColor: '#eef2f7' },
+        { key: 'order', enabled: true, label: '订单', url: '/home/MyOrder', bgColor: '#f8fafc', borderColor: '#eef2f7' }
+      ],
+      services: [
+        { name: '收藏', url: '/home/Favorites', icon: 'Star' },
+        { name: '足迹', url: '/home/MyTracks', icon: 'Clock' },
+        { name: '领券', url: '/coupon', icon: 'Present' },
+        { name: '帮助', url: '/article', icon: 'Service' }
+      ],
+      extCard: {
+        enabled: true,
+        image: '',
+        title: '品牌团',
+        subtitle: '精选品牌权益专区',
+        badge: 'HOT',
+        moreText: '查看全部',
+        bgColor: '#fff7ed',
+        url: ''
+      }
     },
     defaultComponentStyle: {
       widthRatio: '16.67%',
@@ -1189,7 +1039,7 @@ export const COMPONENT_DEFINITIONS = [
   {
 
     type: 'titleBar',
-    defaultRowHeight: 48,
+    defaultRowHeight: '',
 
     name: '标题栏',
 
@@ -1261,7 +1111,7 @@ export const COMPONENT_DEFINITIONS = [
 
   {
     type: 'noticeBar',
-    defaultRowHeight: 40,
+    defaultRowHeight: '',
 
     name: '公告快讯',
 
@@ -1293,6 +1143,25 @@ export const COMPONENT_DEFINITIONS = [
   }
 ];
 
+/**
+ * 行高自适应组件：行高仅作为最小高度（min-height），内容超出时行随内容撑开，避免溢出压住下一行。
+ * 仅轮播图、商品分类、用户权益需要按固定行高铺满（同行等高的首屏三件套），不在此列表中。
+ */
+export const AUTO_HEIGHT_COMPONENT_TYPES = [
+  'topBar', 'searchHeader', 'footerNav', 'topNav', 'categoryNav', 'channelGrid',
+  'brandWall', 'hotZone', 'freeLayout', 'promoGroup', 'video',
+  'goodsList', 'gridFloor', 'goodsGrid', 'goodsCard', 'bannerFloor', 'goodsBar', 'channelFloor', 'recommendFeed',
+  'couponList', 'titleBar', 'articleContent', 'noticeBar'
+];
+
+/**
+ * 各组件旧版默认行高（px）。旧默认值为固定高度，加载已保存页面时若行高等于旧默认值则清空为自适应。
+ */
+export const LEGACY_DEFAULT_ROW_HEIGHTS = {
+  topBar: [40], searchHeader: [120], footerNav: [450], categoryNav: [48], hotZone: [750],
+  freeLayout: [450], promoGroup: [220], video: [450], titleBar: [48], noticeBar: [40], goodsCard: [360]
+};
+
 export const DEFAULT_ROW_STYLE = {
   width: 1920,
   height: '',
@@ -1310,21 +1179,40 @@ export const DEFAULT_ROW_STYLE = {
 
  */
 
+/** 通栏组件类型：页头、导航、页脚默认铺满 1920，其余主体组件默认 1400 版心（与魔方建站一致） */
+export const FULL_WIDTH_COMPONENT_TYPES = ['topBar', 'searchHeader', 'footerNav', 'topNav', 'categoryNav'];
+
+/** 主体行默认版心宽度（px） */
+export const CONTENT_ROW_WIDTH = 1400;
+
+/**
+ * 按组件类型获取新建行的默认宽度
+ * @param {string} type 组件类型
+ * @returns {number} 行宽度（px），1920 表示通栏
+ */
+export function getDefaultRowWidth(type) {
+  return FULL_WIDTH_COMPONENT_TYPES.includes(type) ? DEFAULT_ROW_STYLE.width : CONTENT_ROW_WIDTH;
+}
+
 export function createRow(component = null) {
   const rowId = `row_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   const components = [];
   let rowHeight = '';
+  // 空白行默认使用主体版心宽度；放入通栏组件时再调整
+  let rowWidth = CONTENT_ROW_WIDTH;
 
   if (component) {
     if (component.type && !component.componentStyle) {
       // 传入的是组件定义 def
       components.push(createComponent(component));
+      rowWidth = getDefaultRowWidth(component.type);
       if (component.defaultRowHeight !== undefined && component.defaultRowHeight !== null) {
         rowHeight = component.defaultRowHeight;
       }
     } else {
       // 传入的是已有组件实例
       components.push(component);
+      rowWidth = getDefaultRowWidth(component.type);
       const def = COMPONENT_DEFINITIONS.find(d => d.type === component.type);
       if (def?.defaultRowHeight !== undefined && def?.defaultRowHeight !== null) {
         rowHeight = def.defaultRowHeight;
@@ -1334,7 +1222,7 @@ export function createRow(component = null) {
 
   return {
     id: rowId,
-    rowStyle: { ...DEFAULT_ROW_STYLE, height: rowHeight },
+    rowStyle: { ...DEFAULT_ROW_STYLE, width: rowWidth, height: rowHeight },
     components
   };
 }

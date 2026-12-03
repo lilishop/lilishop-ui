@@ -14,7 +14,7 @@
           <router-link
             v-for="(tag, idx) in subCategories"
             :key="idx"
-            to="/goods"
+            to="/goodsList"
             class="tag-item"
             :class="{ active: activeTagIdx === idx }"
             @click.prevent="activeTagIdx = idx"
@@ -22,7 +22,7 @@
             {{ tag }}
           </router-link>
         </div>
-        <a href="javascript:;" class="more-link" @click="handleNavigate(options.moreUrl || '/goods')">
+        <a href="javascript:;" class="more-link" @click="handleNavigate(options.moreUrl)">
           查看更多 &gt;
         </a>
       </div>
@@ -32,15 +32,11 @@
     <div class="floor-main-body" :class="{ 'no-poster': !showPoster }">
       <!-- 左侧营销大促海报 -->
       <div class="floor-left-poster" v-if="showPoster">
-        <div class="poster-link" @click="handleNavigate(options.bannerUrl || options.posterUrl || '/goods')">
+        <div class="poster-link" @click="handleNavigate(options.bannerUrl || options.posterUrl)">
           <img :src="posterImg" alt="floor poster" class="poster-img" />
           <div class="poster-overlay">
-            <div class="poster-top-badge">{{ options.floorNum || '1F' }} 甄选</div>
             <h4 class="poster-headline">{{ options.posterTitle || '数码潮电 酷玩季' }}</h4>
             <p class="poster-subline">{{ options.posterSub || '领券最高立减 600 元' }}</p>
-            <div class="poster-pill-tags" v-if="posterTags.length">
-              <span v-for="(pt, pIdx) in posterTags" :key="pIdx" class="pill-tag">{{ pt }}</span>
-            </div>
             <div class="poster-action-btn">
               <span>立即抢购 &gt;</span>
             </div>
@@ -59,24 +55,22 @@
           :key="g.id || idx"
           class="floor-goods-card"
         >
-          <a href="javascript:;" class="card-thumb-wrap" @click="handleNavigate(g.url || `/goods/${g.id || 1}`)">
+          <a href="javascript:;" class="card-thumb-wrap" @click="handleNavigateGoods(g)">
             <img :src="g.thumbnail || defaultThumb" :alt="g.goodsName" class="goods-img" />
-            <span class="corner-badge" v-if="idx < 3">HOT</span>
           </a>
 
           <div class="card-detail">
             <h4 class="goods-name-line">
-              <a href="javascript:;" @click="handleNavigate(g.url || `/goods/${g.id || 1}`)">{{ g.goodsName }}</a>
+              <a href="javascript:;" @click="handleNavigateGoods(g)">{{ g.goodsName }}</a>
             </h4>
-            <div class="goods-tag-row">
-              <span class="mini-tag">官方直营</span>
-              <span class="mini-tag light">免息</span>
+            <div class="goods-tag-row" v-if="g.selfOperated">
+              <span class="mini-tag">自营</span>
             </div>
             <div class="price-action-row">
               <div class="price-group">
                 <span class="currency">￥</span>
                 <span class="amount">{{ g.price }}</span>
-                <span class="orig-amount" v-if="g.originalPrice">￥{{ g.originalPrice }}</span>
+                <span class="orig-amount" v-if="g.originalPrice && Number(g.originalPrice) > Number(g.price)">￥{{ g.originalPrice }}</span>
               </div>
               <button
                 type="button"
@@ -97,28 +91,32 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
+import { useAppStore } from '@/stores/app';
+import { fetchLiveGoodsByConfigured, addGoodsToCart } from '../decorateCart.js';
+import { DEFAULT_GOODS_LIST_PATH, navigateDecorateLink, navigateGoods } from '../decorateLink.js';
 
 const router = useRouter();
+const appStore = useAppStore();
+const liveGoods = ref([]);
+const addingSkuId = ref('');
+let reqVersion = 0;
 
+/**
+ * 按装修链接跳转，空链接回退商品列表页
+ * @param {string} url 装修配置的链接
+ */
 function handleNavigate(url) {
-  const target = url ? String(url).trim() : '/goods';
-  if (!target) return;
-  if (/^https?:\/\//i.test(target)) {
-    window.open(target, '_blank');
-  } else {
-    router.push(target);
-  }
+  navigateDecorateLink(router, url, DEFAULT_GOODS_LIST_PATH);
 }
 
+/**
+ * 商品点击：配置了自定义链接按链接跳转，否则进入商品详情
+ * @param {Object} g 装修商品快照
+ */
 function handleNavigateGoods(g) {
-  if (g.url) {
-    handleNavigate(g.url);
-    return;
-  }
-  router.push(`/goods/${g.id || 1}`);
+  navigateGoods(router, g);
 }
 
 const props = defineProps({
@@ -154,7 +152,7 @@ const posterTags = computed(() => {
 });
 
 const posterImg = computed(() => {
-  return props.options?.posterImg || 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/banner-floor/floor_banner_1.png';
+  return props.options?.posterImg || props.options?.bannerImg || 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/banner-floor/floor_banner_1.png';
 });
 
 const showPoster = computed(() => {
@@ -186,29 +184,46 @@ const defaultFloorGoods = [
   { id: '108', goodsName: '极简静音无雾负离子香薰加湿器 大容量客厅卧室通用', price: '299.00', originalPrice: '399.00', thumbnail: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/goods/goods_8.png' }
 ];
 
-const displayGoods = computed(() => {
-  if (Array.isArray(props.options?.goods) && props.options.goods.length > 0) {
-    return props.options.goods;
+/**
+ * 拉取楼层配置商品的实时数据（价格、库存与上下架以服务端为准）
+ */
+async function loadLiveGoods() {
+  const version = ++reqVersion;
+  try {
+    const list = await fetchLiveGoodsByConfigured(props.options?.goods || []);
+    if (version === reqVersion) liveGoods.value = list;
+  } catch (e) {
+    if (version === reqVersion) liveGoods.value = [];
   }
-  const count = (rightColumns.value * 2) || 8;
-  return defaultFloorGoods.slice(0, count);
-});
+}
+
+onMounted(loadLiveGoods);
+watch(() => JSON.stringify(props.options?.goods || []), loadLiveGoods);
+
+const displayGoods = computed(() => liveGoods.value);
 
 const customStyle = computed(() => {
   const s = props.componentStyle || {};
   return {
     backgroundColor: s.backgroundColor || '#ffffff',
-    padding: Array.isArray(s.padding)
-      ? `${s.padding[0]}px ${s.padding[1]}px ${s.padding[2]}px ${s.padding[3]}px`
-      : '16px 20px',
     borderRadius: Array.isArray(s.radius)
       ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
       : '12px'
   };
 });
 
-function addToCart(item) {
-  ElMessage.success(`已将 "${item.goodsName?.slice(0, 10)}..." 加入购物车`);
+/**
+ * 调用真实加购接口
+ * @param {Object} item 商品对象
+ */
+async function addToCart(item) {
+  if (!item?.id || addingSkuId.value) return;
+  addingSkuId.value = item.id;
+  try {
+    await addGoodsToCart(item.id, appStore);
+  } finally {
+    addingSkuId.value = '';
+  }
 }
 </script>
 
@@ -316,8 +331,11 @@ function addToCart(item) {
       }
     }
 
+    /* 左侧竖向海报：对齐魔方建站 1:2 比例（约占 1/3 宽），仅底部加柔和暗渐变以完整展示海报主视觉 */
     .floor-left-poster {
-      width: 240px;
+      width: 32%;
+      min-width: 280px;
+      max-width: 440px;
       flex-shrink: 0;
       border-radius: 10px;
       overflow: hidden;
@@ -330,7 +348,7 @@ function addToCart(item) {
         position: relative;
         width: 100%;
         height: 100%;
-        min-height: 520px;
+        min-height: 460px;
         text-decoration: none;
 
         .poster-img {
@@ -338,7 +356,6 @@ function addToCart(item) {
           height: 100%;
           object-fit: cover;
           display: block;
-          filter: brightness(0.85);
           transition: transform 0.4s ease;
         }
 
@@ -349,65 +366,37 @@ function addToCart(item) {
         .poster-overlay {
           position: absolute;
           inset: 0;
-          padding: 24px 18px;
+          padding: 26px 24px;
           display: flex;
           flex-direction: column;
-          background: linear-gradient(180deg, rgba(15, 23, 42, 0.75) 0%, rgba(15, 23, 42, 0.2) 40%, rgba(15, 23, 42, 0.85) 100%);
+          justify-content: flex-end;
+          background: linear-gradient(180deg, rgba(15, 23, 42, 0) 48%, rgba(15, 23, 42, 0.78) 100%);
           color: #ffffff;
 
-          .poster-top-badge {
-            align-self: flex-start;
-            font-size: 11px;
-            font-weight: 700;
-            background: rgba(255, 255, 255, 0.25);
-            backdrop-filter: blur(4px);
-            padding: 3px 8px;
-            border-radius: 4px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 12px;
-          }
-
           .poster-headline {
-            font-size: 22px;
+            font-size: 26px;
             font-weight: 800;
             line-height: 1.3;
             margin: 0 0 6px 0;
-            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
           }
 
           .poster-subline {
-            font-size: 13px;
-            color: rgba(255, 255, 255, 0.85);
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.9);
             margin: 0 0 16px 0;
             line-height: 1.4;
           }
 
-          .poster-pill-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-bottom: auto;
-
-            .pill-tag {
-              font-size: 11px;
-              padding: 3px 8px;
-              background: rgba(255, 255, 255, 0.18);
-              border-radius: 10px;
-              backdrop-filter: blur(4px);
-            }
-          }
-
           .poster-action-btn {
             align-self: flex-start;
-            margin-top: auto;
-            background: #ffffff;
+            background: rgba(255, 255, 255, 0.94);
             color: #0f172a;
             font-size: 13px;
             font-weight: 700;
-            padding: 8px 16px;
+            padding: 8px 18px;
             border-radius: 20px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
             transition: all 0.2s;
 
             &:hover {

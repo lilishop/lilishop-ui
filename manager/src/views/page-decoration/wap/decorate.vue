@@ -27,10 +27,11 @@
       >
     </div>
 
-    <!-- 新组件独立配置面板（按 type 分发） -->
+    <!-- 新组件独立配置面板（按 type 分发；绑定 key 确保同类型楼层切换时重建面板状态） -->
     <component
       v-if="panelComponent"
       :is="panelComponent"
+      :key="res.key || res.model || res.type"
       :res="res"
       @handleDrawer="emit('handleDrawer', $event)"
     />
@@ -564,7 +565,7 @@ const picModelFlag = ref(false); //图片选择器
 const linkType = ref("goods"); // dialog弹窗口类型
 const styleFlag = ref(false); //广告魔方开关
 const textAlign = ref(
-  props.res.options.list[0] ? props.res.options.list[0].textAlign : "center"
+  props.res?.options?.list?.[0]?.textAlign || "center"
 ); //文字对齐方式
 const promotionsFlag = ref(false); //广告魔方开关
 const selectedLinkIndex = ref(""); //选择链接的索引

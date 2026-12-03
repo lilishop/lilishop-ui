@@ -2,23 +2,39 @@
   <div
     class="tpl-carousel"
     :class="[
-      isMini ? 'is-mini' : (isCompact ? 'is-compact' : '')
+      isMini ? 'is-mini' : (isCompact ? 'is-compact' : ''),
+      `effect-${effect}`,
+      `arrow-${arrowStyle}`
     ]"
-    :style="customStyle"
+    :style="rootStyle"
+    @mouseenter="stopTimer"
+    @mouseleave="startTimer"
   >
-    <div class="carousel-container">
-      <!-- 轮播图主屏 -->
-      <transition name="carousel-fade" mode="out-in">
-        <div :key="currentIdx" class="slide-view">
-          <img
-            :src="currentSlide.img"
-            :alt="currentSlide.title || 'banner'"
-            class="slide-img"
-          />
-        </div>
-      </transition>
+    <!-- 空态：未配置轮播图时提示，不回退演示图 -->
+    <div v-if="!slidesList.length" class="carousel-empty">
+      <el-icon class="empty-icon"><PictureRounded /></el-icon>
+      <span>请在右侧添加轮播图</span>
+    </div>
 
-      <!-- 左右切换箭头按钮 -->
+    <div v-else class="carousel-container">
+      <!-- 轮播图层：fade 叠放淡入淡出，slide 水平平移 -->
+      <div
+        v-for="(slide, idx) in slidesList"
+        :key="idx"
+        class="slide-view"
+        :class="{ 'is-active': idx === currentIdx }"
+        :style="getSlideStyle(idx)"
+        :title="slide.url ? `链接：${slide.url}` : ''"
+      >
+        <img
+          :src="slide.img"
+          :alt="slide.title || 'banner'"
+          class="slide-img"
+          draggable="false"
+        />
+      </div>
+
+      <!-- 左右切换按钮（样式：dark 深色圆形 / outline 浅色描边 / solid 实心按钮） -->
       <template v-if="options.showArrow !== false && slidesList.length > 1">
         <div class="arrow-btn prev-btn" @click.stop="prevSlide">
           <el-icon><ArrowLeft /></el-icon>
@@ -38,7 +54,7 @@
           :key="idx"
           class="indicator-dot"
           :class="{ active: currentIdx === idx }"
-          @click.stop="currentIdx = idx"
+          @click.stop="goTo(idx)"
         />
       </div>
     </div>
@@ -47,8 +63,12 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
-import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue';
+import { ArrowLeft, ArrowRight, PictureRounded } from '@element-plus/icons-vue';
 
+/**
+ * 轮播图画布预览（与买家端 indexDecorate/components/Carousel.vue 同构实现）。
+ * 高度规则：所在行设置固定行高时填满行高；行高为空时，aspectRatio 非 custom 按宽高比自适应，custom 使用 options.height(px)。
+ */
 const props = defineProps({
   options: {
     type: Object,
@@ -64,80 +84,137 @@ const props = defineProps({
   }
 });
 
+/** 切换动画时长（ms），两端保持一致 */
+const TRANSITION_MS = 500;
+
 const currentIdx = ref(0);
+/** 刚离开的轮播项索引，用于播放离场动画 */
+const leavingIdx = ref(-1);
+/** 切换方向：1 向后，-1 向前 */
+const direction = ref(1);
 let timer = null;
 
 const isMini = computed(() => props.componentStyle?.widthRatio === '16.67%');
 const isCompact = computed(() => props.componentStyle?.widthRatio === '33.33%');
 
+/** 切换动效：fade 淡入淡出 / slide 平移；旧值 card 兼容为 slide */
+const effect = computed(() => (props.options?.effect === 'fade' ? 'fade' : (props.options?.effect ? 'slide' : 'fade')));
+
+/** 切换按钮样式：dark 深色圆形（默认）/ outline 浅色描边 / solid 实心按钮 */
+const arrowStyle = computed(() => (['dark', 'outline', 'solid'].includes(props.options?.arrowStyle) ? props.options.arrowStyle : 'dark'));
+
+/** 有效轮播项：兼容旧字段 banners，过滤未上传图片的项；为空时不回退演示数据 */
 const slidesList = computed(() => {
-  if (Array.isArray(props.options.list) && props.options.list.length > 0) {
-    return props.options.list;
-  }
-  if (Array.isArray(props.options.banners) && props.options.banners.length > 0) {
-    return props.options.banners.map(b => ({
+  let list = [];
+  if (Array.isArray(props.options?.list)) {
+    list = props.options.list;
+  } else if (Array.isArray(props.options?.banners)) {
+    list = props.options.banners.map(b => ({
       title: b.title,
-      img: b.image || b.img || b.url,
-      url: b.url || b.link
+      img: b.image || b.img,
+      url: b.link || b.url
     }));
   }
-  return [
-    { title: '潮流数码', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/carousel/banner_1.png', url: '/goodsList?category=1' },
-    { title: '奢宠美妆', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/carousel/banner_2.png', url: '/goodsList?category=2' },
-    { title: '运动潮流', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/carousel/banner_3.png', url: '/goodsList?category=3' },
-    { title: '居家生活', img: 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/carousel/banner_4.png', url: '/goodsList?category=4' }
-  ];
+  return list.filter(s => s && s.img);
 });
 
-const currentSlide = computed(() => {
-  return slidesList.value[currentIdx.value] || slidesList.value[0];
-});
+/** 所在行是否设置了固定行高（行高优先于宽高比） */
+const hasRowHeight = computed(() => Number(props.rowStyle?.height) > 0);
 
-const customStyle = computed(() => {
-  const s = props.componentStyle || {};
-  const fit = props.options.fitMode || 'cover';
-  const hasRowHeight = Boolean(props.rowStyle?.height && Number(props.rowStyle.height) > 0);
-
-  const styleObj = {
-    borderRadius: Array.isArray(s.radius) && s.radius.some(r => r > 0)
-      ? `${s.radius[0]}px ${s.radius[1]}px ${s.radius[2]}px ${s.radius[3]}px`
-      : '8px',
-    backgroundColor: (s.backgroundColor && s.backgroundColor !== 'transparent') ? s.backgroundColor : '#ffffff',
-    '--carousel-fit': fit,
-    height: '100%',
-    minHeight: hasRowHeight ? '0' : '420px'
+/** 根节点样式：圆角直接读取 componentStyle.radius 原值（0 即直角），高度按行高 / 宽高比 / 固定高度规则计算 */
+const rootStyle = computed(() => {
+  const o = props.options || {};
+  const radius = Array.isArray(props.componentStyle?.radius) ? props.componentStyle.radius : [0, 0, 0, 0];
+  const style = {
+    borderRadius: radius.map(r => `${Number(r) || 0}px`).join(' '),
+    '--carousel-fit': o.fitMode === 'contain' ? 'contain' : 'cover',
+    '--carousel-duration': `${TRANSITION_MS}ms`
   };
-
-  if (props.options.aspectRatio === 'custom' && props.options.height) {
-    styleObj.height = `${props.options.height}px`;
-    styleObj.minHeight = `${props.options.height}px`;
+  if (hasRowHeight.value) {
+    style.height = '100%';
+  } else if (o.aspectRatio === 'custom') {
+    style.height = `${Number(o.height) > 0 ? Number(o.height) : 420}px`;
+  } else {
+    style.aspectRatio = parseAspectRatio(o.aspectRatio);
   }
-  return styleObj;
+  return style;
 });
 
+/**
+ * 计算单个轮播项的定位与过渡样式
+ * @param {number} idx 轮播项索引
+ * @returns {Object} 内联样式
+ */
+function getSlideStyle(idx) {
+  const isActive = idx === currentIdx.value;
+  const isLeaving = idx === leavingIdx.value;
+  if (effect.value === 'fade') {
+    return {
+      opacity: isActive ? 1 : 0,
+      zIndex: isActive ? 2 : (isLeaving ? 1 : 0),
+      transition: isActive || isLeaving ? 'opacity var(--carousel-duration) ease' : 'none'
+    };
+  }
+  let offset = direction.value > 0 ? 100 : -100;
+  if (isActive) offset = 0;
+  else if (isLeaving) offset = direction.value > 0 ? -100 : 100;
+  return {
+    transform: `translateX(${offset}%)`,
+    zIndex: isActive ? 2 : (isLeaving ? 1 : 0),
+    visibility: isActive || isLeaving ? 'visible' : 'hidden',
+    transition: isActive || isLeaving ? 'transform var(--carousel-duration) ease' : 'none'
+  };
+}
+
+/**
+ * 切换到指定轮播项：先确定方向让待入场项无过渡就位，两帧后再切换以确保从正确一侧过渡入场
+ * @param {number} idx 目标索引
+ * @param {number} dir 方向，1 向后 / -1 向前；缺省按索引大小判断
+ */
+function goTo(idx, dir) {
+  const len = slidesList.value.length;
+  if (!len || idx === currentIdx.value) return;
+  direction.value = dir || (idx > currentIdx.value ? 1 : -1);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const target = ((idx % len) + len) % len;
+    if (target === currentIdx.value) return;
+    leavingIdx.value = currentIdx.value;
+    currentIdx.value = target;
+  }));
+}
+
+/**
+ * 上一张（手动切换后重新计时）
+ */
 function prevSlide() {
-  const len = slidesList.value.length;
-  currentIdx.value = (currentIdx.value - 1 + len) % len;
-  resetTimer();
+  goTo((currentIdx.value - 1 + slidesList.value.length) % slidesList.value.length, -1);
+  startTimer();
 }
 
+/**
+ * 下一张（手动切换后重新计时）
+ */
 function nextSlide() {
-  const len = slidesList.value.length;
-  currentIdx.value = (currentIdx.value + 1) % len;
-  resetTimer();
+  goTo((currentIdx.value + 1) % slidesList.value.length, 1);
+  startTimer();
 }
 
+/**
+ * 启动自动轮播：仅在开启自动播放且轮播项多于 1 张时生效
+ */
 function startTimer() {
   stopTimer();
-  if (props.options.autoPlay !== false && slidesList.value.length > 1) {
-    const interval = Number(props.options.interval) || 4000;
+  if (props.options?.autoPlay !== false && slidesList.value.length > 1) {
+    const interval = Math.max(Number(props.options?.interval) || 4000, 1000);
     timer = setInterval(() => {
-      const len = slidesList.value.length;
-      currentIdx.value = (currentIdx.value + 1) % len;
+      goTo((currentIdx.value + 1) % slidesList.value.length, 1);
     }, interval);
   }
 }
 
+/**
+ * 停止自动轮播
+ */
 function stopTimer() {
   if (timer) {
     clearInterval(timer);
@@ -145,13 +222,27 @@ function stopTimer() {
   }
 }
 
-function resetTimer() {
-  stopTimer();
-  startTimer();
+/**
+ * 将宽高比配置转为 CSS aspect-ratio 值
+ * @param {string} ratio 例如 2.5:1、16:9；非法值回退 2.5:1
+ * @returns {string} CSS aspect-ratio，例如 "2.5 / 1"
+ */
+function parseAspectRatio(ratio) {
+  const match = /^\s*(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)\s*$/.exec(String(ratio || ''));
+  if (!match || Number(match[1]) <= 0 || Number(match[2]) <= 0) return '2.5 / 1';
+  return `${match[1]} / ${match[2]}`;
 }
 
 watch(
-  () => [props.options.autoPlay, props.options.interval, slidesList.value.length],
+  () => slidesList.value.length,
+  (len) => {
+    if (currentIdx.value >= len) currentIdx.value = 0;
+    leavingIdx.value = -1;
+  }
+);
+
+watch(
+  () => [props.options?.autoPlay, props.options?.interval, slidesList.value.length],
   () => {
     startTimer();
   }
@@ -169,34 +260,41 @@ onBeforeUnmount(() => {
 <style lang="scss" scoped>
 .tpl-carousel {
   width: 100%;
-  height: 100%;
   position: relative;
   overflow: hidden;
   user-select: none;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
+
+  .carousel-empty {
+    width: 100%;
+    height: 100%;
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #94a3b8;
+    font-size: 13px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    box-sizing: border-box;
+    border-radius: inherit;
+
+    .empty-icon {
+      font-size: 28px;
+    }
+  }
 
   .carousel-container {
     width: 100%;
     height: 100%;
-    flex: 1;
     position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    overflow: hidden;
 
     .slide-view {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #ffffff;
+      position: absolute;
+      inset: 0;
 
       .slide-img {
         width: 100%;
@@ -213,20 +311,14 @@ onBeforeUnmount(() => {
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: rgba(0, 0, 0, 0.35);
-      color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       font-size: 16px;
       z-index: 10;
-      transition: all 0.2s;
-
-      &:hover {
-        background: rgba(0, 0, 0, 0.65);
-        transform: translateY(-50%) scale(1.08);
-      }
+      box-sizing: border-box;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
 
       &.prev-btn {
         left: 12px;
@@ -249,7 +341,6 @@ onBeforeUnmount(() => {
       padding: 3px 8px;
       background: rgba(0, 0, 0, 0.18);
       border-radius: 10px;
-      backdrop-filter: blur(2px);
 
       .indicator-dot {
         width: 6px;
@@ -272,33 +363,66 @@ onBeforeUnmount(() => {
     }
   }
 
+  /* 深色圆形 */
+  &.arrow-dark .arrow-btn {
+    background: rgba(0, 0, 0, 0.35);
+    color: #ffffff;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.6);
+    }
+  }
+
+  /* 浅色描边 */
+  &.arrow-outline .arrow-btn {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    color: #ffffff;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+  }
+
+  /* 实心按钮 */
+  &.arrow-solid .arrow-btn {
+    width: 28px;
+    height: 48px;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #334155;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+
+    &:hover {
+      color: #409EFF;
+    }
+  }
+
   &.is-mini {
     .arrow-btn {
       width: 24px;
       height: 24px;
       font-size: 13px;
     }
+
+    &.arrow-solid .arrow-btn {
+      width: 22px;
+      height: 36px;
+    }
+
     .carousel-indicators {
       bottom: 8px;
       gap: 4px;
+
       .indicator-dot {
         width: 5px;
         height: 5px;
+
         &.active {
           width: 12px;
         }
       }
     }
   }
-}
-
-.carousel-fade-enter-active,
-.carousel-fade-leave-active {
-  transition: opacity 0.35s ease;
-}
-
-.carousel-fade-enter-from,
-.carousel-fade-leave-to {
-  opacity: 0;
 }
 </style>

@@ -3,7 +3,7 @@
     <div class="wrapper">
       <div class="nav" @click="back">
         <img src="@/assets/images/logo2.png" alt="" class="logo" />
-        <div class="title">{{ detail.title }}</div>
+        <div class="title">{{ decodeHtmlEntities(detail.title) }}</div>
       </div>
       <div v-html="detail.content"></div>
     </div>
@@ -15,6 +15,7 @@ import { onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { articleDetail } from "@/api/common.js";
 import config from "@/config/index";
+import { decodeHtmlEntities } from "@/utils/htmlEntity.js";
 
 const route = useRoute();
 const router = useRouter();

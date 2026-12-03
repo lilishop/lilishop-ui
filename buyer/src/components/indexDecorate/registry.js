@@ -16,6 +16,7 @@ import FreeLayout from './components/FreeLayout.vue';
 import PromoGroup from './components/PromoGroup.vue';
 import VideoPlayer from './components/VideoPlayer.vue';
 import GoodsList from './components/GoodsList.vue';
+import GoodsCard from './components/GoodsCard.vue';
 import GridFloor from './components/GridFloor.vue';
 import GoodsGrid from './components/GoodsGrid.vue';
 import ChannelFloor from './components/ChannelFloor.vue';
@@ -50,7 +51,7 @@ export const COMPONENT_MAP = {
   goodsList: GoodsList,
   gridFloor: GridFloor,
   goodsGrid: GoodsGrid,
-  goodsCard: GoodsList,
+  goodsCard: GoodsCard,
   bannerFloor: GridFloor,
   goodsBar: GoodsList,
   channelFloor: ChannelFloor,
