@@ -123,7 +123,7 @@ const DEFAULTS = {
 export default {
   name: "PanelAdCube",
   hideDecorateTitle: true,
-  components: { ossManage, ColorField, GradientField, SliderField },
+  components: { ossManage, GradientField, SliderField },
   props: {
     res: { type: Object, required: true },
   },

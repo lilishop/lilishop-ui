@@ -168,7 +168,7 @@ defineOptions({ name: "mixModel" });
 const props = defineProps({
   data: {
     type: Object,
-    default: {},
+    default: () => ({}),
   },
 });
 

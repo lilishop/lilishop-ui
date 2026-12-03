@@ -228,7 +228,7 @@
 </template>
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue';
-import { ElMessageBox } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { useRouter } from 'vue-router';
 import LotteryForm from './LotteryForm.vue';
 import ListActionBar from '@/components/list-action-bar.vue';

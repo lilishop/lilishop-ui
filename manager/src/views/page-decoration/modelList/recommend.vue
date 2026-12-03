@@ -240,7 +240,7 @@ import { formatLinkType } from "@/utils/filters";
 const props = defineProps({
   data: {
     type: Object,
-    default: {}, // 历史遗留：对象默认值未用工厂函数，原样保留
+    default: () => ({}),
   },
 });
 

@@ -499,7 +499,7 @@ export function getMutipSort (arr) {
  */
 export function textReplaceLink (text, color = "#409eff") {
   let exp =
-    /(\b(https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/gi;
+    /(\b(https?|ftp|file):\/\/[-A-Z0-9+&@#/%?=~_|!:,.;]*[-A-Z0-9+&@#/%~=_|])/gi;
   return text.replace(
     exp,
     `<a href='$1' target="_blank" style="color:${color};text-decoration: revert;">$1</a >`

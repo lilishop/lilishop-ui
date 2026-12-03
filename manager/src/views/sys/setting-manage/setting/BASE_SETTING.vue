@@ -128,7 +128,10 @@ const props = defineProps({
     type: null,
     default: "",
   },
-  type: "",
+  type: {
+    type: String,
+    default: "",
+  },
 });
 
 // validate.js 的 handleSubmit 仍接收组件实例读取 $refs

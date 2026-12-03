@@ -28,7 +28,7 @@ export function formatSkuSpecs(specs, simpleSpecs) {
     try {
       parsed = JSON.parse(text);
     } catch {
-      return /^[\[{]/.test(text) ? "默认规格" : text;
+      return /^[[{]/.test(text) ? "默认规格" : text;
     }
   }
   let values;

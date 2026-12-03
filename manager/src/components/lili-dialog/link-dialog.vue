@@ -60,10 +60,9 @@ onMounted(() => {
     let obj = {};
     wap.value = wap.value.reduce((cur, next) => {
       //对象去重
-      if (next.title != undefined) {
-        obj[next.title]
-          ? ""
-          : (obj[next.title] = true && cur.push(next));
+      if (next.title != undefined && !obj[next.title]) {
+        obj[next.title] = true;
+        cur.push(next);
       }
       return cur;
     }, []);
@@ -78,10 +77,9 @@ onMounted(() => {
     let obj = {};
     wap.value = wap.value.reduce((cur, next) => {
       //对象去重
-      if (next.title != undefined) {
-        obj[next.title]
-          ? ""
-          : (obj[next.title] = true && cur.push(next));
+      if (next.title != undefined && !obj[next.title]) {
+        obj[next.title] = true;
+        cur.push(next);
       }
       return cur;
     }, []);

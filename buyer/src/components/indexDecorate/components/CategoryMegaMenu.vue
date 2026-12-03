@@ -278,7 +278,9 @@ function loadCategories() {
         systemCategories.value = parsed;
       }
     }
-  } catch (e) {}
+  } catch (e) {
+    console.warn('读取分类缓存失败', e);
+  }
 
   // 2. 调接口拉取最新分类
   getCategory(0).then(res => {

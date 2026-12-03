@@ -173,7 +173,7 @@ function str2binl(str) {
   var nblk = ((str.length + 8) >> 6) + 1 // number of 16-word blocks
   var blks = new Array(nblk * 16)
   for (var i = 0; i < nblk * 16; i++) blks[i] = 0
-  for (var i = 0; i < str.length; i++)
+  for (i = 0; i < str.length; i++)
     blks[i >> 2] |= (str.charCodeAt(i) & 0xFF) << ((i % 4) * 8)
   blks[i >> 2] |= 0x80 << ((i % 4) * 8)
   blks[nblk * 16 - 2] = str.length * 8
@@ -188,7 +188,7 @@ function strw2binl(str) {
   var nblk = ((str.length + 4) >> 5) + 1 // number of 16-word blocks
   var blks = new Array(nblk * 16)
   for (var i = 0; i < nblk * 16; i++) blks[i] = 0
-  for (var i = 0; i < str.length; i++)
+  for (i = 0; i < str.length; i++)
     blks[i >> 1] |= str.charCodeAt(i) << ((i % 2) * 16)
   blks[i >> 1] |= 0x80 << ((i % 2) * 16)
   blks[nblk * 16 - 2] = str.length * 16

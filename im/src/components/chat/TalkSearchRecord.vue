@@ -86,6 +86,7 @@
             <el-header height="40px" class="type-items">
               <span
                 v-for="tab in tabType"
+                :key="tab.type"
                 :class="{ active: query.msg_type == tab.type }"
                 @click="triggerLoadType(tab.type)"
                 >{{ tab.name }}
