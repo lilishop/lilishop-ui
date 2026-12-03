@@ -10,7 +10,14 @@ const path = require('node:path');
 const Vue = require('vue');
 const { compile } = require('@vue/compiler-dom');
 const { renderToString } = require('@vue/server-renderer');
-const { ElButton } = require('element-plus');
+
+let elButtonPromise;
+function loadElButton() {
+  if (!elButtonPromise) {
+    elButtonPromise = import('element-plus').then((mod) => mod.ElButton);
+  }
+  return elButtonPromise;
+}
 
 const source = fs.readFileSync(path.join(__dirname, '../src/pages/home/orderCenter/OrderDetail.vue'), 'utf8');
 const start = source.indexOf('<div class="goods-actions">');
@@ -29,7 +36,7 @@ async function actions(orderOverrides = {}, goodsOverrides = {}) {
   const app = Vue.createSSRApp({
     setup: () => ({ order, goods, goodsIndex: 0, ...rules }), render,
   });
-  app.component('el-button', ElButton);
+  app.component('el-button', await loadElButton());
   return renderToString(app);
 }
 

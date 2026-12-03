@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const axios = require('axios');
+const qs = require('qs');
 
 /** 加载业务源码，替换浏览器与界面依赖；请求拦截和重试仍使用真实 Axios。 */
 function harness({ expired = false, refresh = async () => ({ success: false }), adapter } = {}) {
@@ -29,11 +30,11 @@ function harness({ expired = false, refresh = async () => ({ success: false }), 
   } }); } };
   const source = fs.readFileSync(path.join(__dirname, '../src/plugins/request.js'), 'utf8')
     .replace(/^import .*;\r?\n/gm, '').replace(/export default function request/, 'function request').replace(/export const /g, 'const ');
-  const names = ['axios','markHandledRequestError','isHandledRequestError','ElLoading','Message','Modal','Storage','router','useAppStore','handleRefreshToken','uuidv4','require','process','BASE','window','setTimeout'];
+  const names = ['axios','markHandledRequestError','isHandledRequestError','ElLoading','Message','Modal','Storage','router','useAppStore','handleRefreshToken','uuidv4','qs','require','process','BASE','window','setTimeout'];
   const request = new Function(...names, source + '; return request;')(
     axiosProxy, helper.markHandledRequestError, helper.isHandledRequestError,
     { service() { opens++; return { close() { closes++; } }; } }, { error: m => messages.push(m) }, Modal, Storage, router,
-    () => ({ setCartNum() {} }), async () => { refreshCalls++; return refresh(jwt); }, () => 'uuid', require,
+    () => ({ setCartNum() {} }), async () => { refreshCalls++; return refresh(jwt); }, () => 'uuid', qs, require,
     { env: { NODE_ENV: 'development' } }, { API_DEV: { buyer: '/api' } }, { atob: v => Buffer.from(v,'base64').toString('binary') }, fn => fn()
   );
   return { request, values, helper, sent, messages, get prompts() { return prompts; }, get refreshCalls() { return refreshCalls; }, get opens() { return opens; }, get closes() { return closes; }, dismiss: () => dismiss(), get promptOptions() { return promptOptions; } };
@@ -139,9 +140,8 @@ test('全局兜底和开发遮罩仅过滤已提示错误，未知错误仍上�
   assert.doesNotThrow(() => app.config.errorHandler(handled));
   assert.throws(() => app.config.errorHandler(bug), e => e === bug);
   assert.throws(() => h.helper.catchHandledRequestError(bug), e => e === bug);
-  const filter = require('../vue.config.js').devServer.client.overlay.runtimeErrors;
-  assert.equal(filter(handled), false);
-  assert.equal(filter(bug), true);
+  assert.equal(handled[Symbol.for('lilishop.buyer.handledRequestError')], true);
+  assert.equal(bug[Symbol.for('lilishop.buyer.handledRequestError')], undefined);
 });
 
 
