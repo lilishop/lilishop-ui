@@ -1,7 +1,7 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import "core-js/stable";
-import "./styles/theme.less";
+import "./styles/theme.scss";
 import "@/styles/common.scss";
 import "@/styles/list-page.scss";
 import App from "./App.vue";

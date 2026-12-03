@@ -3,7 +3,7 @@ import { createApp } from "vue";
 import { createPinia } from "pinia";
 import "core-js/stable";
 import "./assets/styles/global-layout.scss";
-import "./assets/styles/theme.less";
+import "./assets/styles/theme.scss";
 import App from "./App.vue";
 import { router } from "./router/index";
 import { setupElementPlus } from "@/plugins/element";

@@ -24,11 +24,6 @@ module.exports = {
           silenceDeprecations: ["legacy-js-api", "import"],
         },
       },
-      less: {
-        lessOptions: {
-          javascriptEnabled: true,
-        },
-      },
     },
   },
   devServer: {

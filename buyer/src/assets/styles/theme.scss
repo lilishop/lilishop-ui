@@ -1,0 +1,11 @@
+/**
+ * PC 买家端全局主题补充样式（由原 view-design 遗留 theme.less 迁移而来）
+ *
+ * @author Bulbasaur
+ * @since 2026-12-03
+ */
+
+.el-drawer,
+.drawer {
+  z-index: 2600 !important;
+}

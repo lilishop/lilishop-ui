@@ -17,11 +17,6 @@ module.exports = {
   css: {
     sourceMap: false,
     loaderOptions: {
-      less: {
-        lessOptions: {
-          javascriptEnabled: true,
-        },
-      },
       scss: {
         sassOptions: {
           silenceDeprecations: ["legacy-js-api", "import"],

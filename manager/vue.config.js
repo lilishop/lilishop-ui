@@ -10,11 +10,6 @@ module.exports = {
   publicPath: process.env.VUE_APP_PUBLIC_PATH || "/",
   css: {
     loaderOptions: {
-      less: {
-        lessOptions: {
-          javascriptEnabled: true,
-        },
-      },
       scss: {
         sassOptions: {
           silenceDeprecations: ["legacy-js-api", "import"],
