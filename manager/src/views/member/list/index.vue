@@ -1,6 +1,6 @@
 <template>
   <div class="search member-list-page">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
@@ -9,7 +9,7 @@
         @submit.prevent
         @keyup.enter="handleSearch"
       >
-        <el-row :gutter="24">
+        <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :lg="8">
             <el-form-item label="客户ID" prop="id">
               <el-input
@@ -54,7 +54,7 @@
                 inputmode="tel"
                 autocomplete="off"
                 :spellcheck="false"
-                placeholder="请输入会员联系方式"
+                placeholder="请输入客户手机号"
                 clearable
               />
             </el-form-item>
@@ -71,7 +71,13 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :lg="8"><el-form-item label="客户标签"><el-select v-model="searchForm.tagId" clearable filterable placeholder="全部标签" @visible-change="loadClassificationChoices"><el-option v-for="item in classificationChoices.tags||[]" :key="item.id" :label="item.name" :value="String(item.id)" /></el-select></el-form-item></el-col>
+          <el-col :xs="24" :sm="12" :lg="8">
+            <el-form-item label="客户标签">
+              <el-select v-model="searchForm.tagId" clearable filterable placeholder="全部标签" @visible-change="loadClassificationChoices">
+                <el-option v-for="item in classificationChoices.tags || []" :key="item.id" :label="item.name" :value="String(item.id)" />
+              </el-select>
+            </el-form-item>
+          </el-col>
           <el-col :xs="24" :sm="12" :lg="8">
             <el-form-item label="客户等级" prop="gradeId">
               <el-select v-model="searchForm.gradeId" placeholder="全部等级" clearable filterable>
@@ -84,26 +90,29 @@
               </el-select>
             </el-form-item>
           </el-col>
+          <el-col :xs="24" :sm="12" :lg="16" class="form-actions">
+            <el-form-item label-width="0">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
         </el-row>
-        <div class="member-filter-actions">
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </div>
       </el-form>
     </el-card>
 
-    <el-card>
+    <el-card shadow="never" class="mt_10">
       <el-tabs v-if="!selectedMember" v-model="memberStatus" @tab-change="handleStatusChange">
         <el-tab-pane label="全部" name="ALL" />
         <el-tab-pane label="启用" name="OPEN" />
         <el-tab-pane label="禁用" name="CLOSE" />
       </el-tabs>
       <list-action-bar v-if="!selectedMember">
-        <el-button type="primary" @click="addMember">添加会员</el-button>
+        <el-button type="primary" @click="addMember">添加客户</el-button>
         <el-button :disabled="!selectMember.length" @click="operateSelected">运营选中客户（{{selectMember.length}}）</el-button>
         <el-button @click="advancedOpen=true">高级筛选</el-button>
         <el-button :disabled="!searchForm.classificationRule" @click="operateFiltered">运营全部高级筛选结果</el-button>
         <template #right>
+          <span class="mgmt-total-count" style="margin-right: 12px">共 <span class="mgmt-total-num">{{ total }}</span> 位客户</span>
           <el-button @click="recordsOpen=true">批量操作记录</el-button>
         </template>
       </list-action-bar>
@@ -112,7 +121,9 @@
         ref="table"
         v-loading="loading"
         border
+        stripe
         :data="data"
+        empty-text="暂无客户数据"
         class="mt_10"
         style="width: 100%"
         row-key="id"
@@ -121,16 +132,16 @@
         <el-table-column
           v-if="!selectedMember || checkboxSelect"
           type="selection"
-          width="52"
+          width="48"
           align="center"
           :reserve-selection="!selectedMember || checkboxSelect"
         />
-        <el-table-column label="客户信息" min-width="240">
+        <el-table-column label="客户信息" min-width="230">
           <template #default="{ row }">
             <div v-if="row" class="member-identity">
               <img
                 :src="row.face || defaultPic"
-                alt="会员头像"
+                alt="客户头像"
                 width="36"
                 height="36"
                 loading="lazy"
@@ -141,27 +152,23 @@
                   <span class="member-name" :title="row.nickName || row.username || '—'">{{ row.nickName || row.username || "—" }}</span>
                   <el-tag v-if="row.gradeName" class="member-grade" size="small" type="primary" effect="light" :title="row.gradeName">{{ row.gradeName }}</el-tag>
                 </div>
-                <div class="member-account" :title="row.username || '—'">客户名称：{{ row.username || "—" }}</div>
+                <div class="member-account" :title="row.username || '—'">账号：{{ row.username || "—" }}</div>
+                <div class="member-account tabular-num" :title="row.id ? `客户ID：${row.id}` : '—'">ID：{{ row.id || "—" }}</div>
               </div>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="id" label="客户ID" min-width="165" show-overflow-tooltip>
+        <el-table-column label="联系方式 / 状态" width="136">
           <template #default="{ row }">
-            <span class="tabular-num">{{ row?.id || "—" }}</span>
+            <div v-if="row" class="mgmt-cell-stack">
+              <span class="mgmt-cell-primary tabular-num">{{ row.mobile || "—" }}</span>
+              <div v-if="!selectedMember">
+                <el-tag size="small" effect="light" :type="row.disabled ? 'success' : 'info'">{{ row.disabled ? '启用' : '禁用' }}</el-tag>
+              </div>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column v-if="!selectedMember" label="状态" width="80" align="center">
-          <template #default="{ row }">
-            <el-tag :type="row.disabled ? 'success' : 'info'">{{ row.disabled ? '启用' : '禁用' }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="联系方式" min-width="130">
-          <template #default="{ row }">
-            <span v-if="row" class="tabular-num">{{ row.mobile || "—" }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="客户标签" min-width="190">
+        <el-table-column label="客户标签" min-width="140">
           <template #default="{ row }">
             <div v-if="row?.tagNames?.length" class="member-tag-pills">
               <el-tag
@@ -184,35 +191,34 @@
             <span v-else class="member-tag-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="注册时间" min-width="160">
+        <el-table-column label="资产 / 积分" width="150" align="right">
           <template #default="{ row }">
-            <span class="tabular-num">{{ row?.createTime || "—" }}</span>
+            <div v-if="row" class="mgmt-cell-stack member-asset-stack">
+              <priceColorScheme :value="row.memberWallet" :color="Number(row.memberWallet) === 0 ? '#606266' : $mainColor" />
+              <span class="mgmt-cell-secondary tabular-num">
+                积分 {{ row.point == void 0 ? "0" : row.point }} · 经验 {{ row.experience == null ? "0" : row.experience }}
+              </span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="lastLoginDate" label="最后登录时间" min-width="160">
+        <el-table-column label="注册 / 最后登录" width="186">
           <template #default="{ row }">
-            <span class="tabular-num">{{ row?.lastLoginDate || "—" }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="积分数量" min-width="80" align="right">
-          <template #default="{ row }">
-            <span v-if="row" class="tabular-num">{{ row.point == void 0 ? "0" : row.point }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="经验值" min-width="80" align="right">
-          <template #default="{ row }">
-            <span v-if="row" class="tabular-num">{{ row.experience == null ? "0" : row.experience }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="余额" width="110" align="right">
-          <template #default="{ row }">
-            <priceColorScheme v-if="row" :value="row.memberWallet" :color="Number(row.memberWallet) === 0 ? '#606266' : $mainColor" />
+            <div class="mgmt-time-stack">
+              <div class="mgmt-time-line">
+                <span class="mgmt-time-label">注册</span>
+                <span class="tabular-num">{{ row?.createTime || "—" }}</span>
+              </div>
+              <div class="mgmt-time-line is-sub">
+                <span class="mgmt-time-label">登录</span>
+                <span class="tabular-num">{{ row?.lastLoginDate || "—" }}</span>
+              </div>
+            </div>
           </template>
         </el-table-column>
         <el-table-column
           v-if="!selectedMember || !checkboxSelect"
           label="操作"
-          width="140"
+          width="124"
           align="center"
           fixed="right"
         >
@@ -996,11 +1002,8 @@ defineExpose({ getSelection });
     width: 100%;
   }
 }
-.member-filter-actions {
-  display: flex;
-  justify-content: flex-end;
-  width: 100%;
-  padding-top: 4px;
+.member-asset-stack {
+  align-items: flex-end;
 }
 .member-identity {
   display: flex;

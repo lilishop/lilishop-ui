@@ -25,6 +25,7 @@
   }
 
   .sidebar-menu-con {
+    width: 200px;
     height: calc(100% - 60px);
     position: fixed;
     top: 60px;
@@ -211,6 +212,19 @@
         align-items: center;
       }
 
+      .header-user-avatar {
+        margin-left: 10px;
+        background: #eef4ff;
+        color: #409eff;
+        border: 1px solid #d9ecff;
+        font-weight: 600;
+        font-size: 13px;
+      }
+
+      .header-avatar-initial {
+        line-height: 1;
+      }
+
 
 
       .full-screen-btn-con {
@@ -295,8 +309,12 @@
   background: #fff;
 }
 
-/* 首页：无二级菜单时，内容区跟随侧边栏收缩 */
+/* 首页：无二级菜单时，内容区与侧边栏同步收缩 */
 .main.home-only {
+  .sidebar-menu-con {
+    width: 80px;
+  }
+
   .single-page-con {
     left: 80px;
     right: 0;

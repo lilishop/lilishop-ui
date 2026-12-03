@@ -27,12 +27,12 @@
           <el-input v-model="searchForm.consigneeMobile" placeholder="请输入收货人手机号" clearable />
         </el-form-item>
         <el-form-item label="促销类型" prop="orderPromotionType">
-          <el-select v-model="searchForm.orderPromotionType" placeholder="请选择" clearable>
+          <el-select v-model="searchForm.orderPromotionType" placeholder="请选择促销类型" clearable>
             <el-option v-for="item in promotionOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
         <el-form-item label="订单类型" prop="orderType">
-          <el-select v-model="searchForm.orderType" placeholder="请选择" clearable>
+          <el-select v-model="searchForm.orderType" placeholder="请选择订单类型" clearable>
             <el-option v-for="item in orderTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
@@ -71,67 +71,79 @@
           />
         </el-tabs>
       </div>
-      <div v-if="allowExport">
-        <el-button type="warning" class="export" :loading="exporting" @click="exportOrder">导出订单</el-button>
+      <div class="order-toolbar">
+        <div v-if="allowExport">
+          <el-button class="export" :loading="exporting" @click="exportOrder">导出订单</el-button>
+        </div>
+        <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条订单</span>
       </div>
 
-      <el-alert v-if="loadError" title="订单加载失败，请重试" type="error" :closable="false" show-icon>
+      <el-alert v-if="loadError" title="订单加载失败，请重试" type="error" :closable="false" show-icon class="mt_10">
         <el-button link type="primary" @click="init">重新加载</el-button>
       </el-alert>
-      <el-table v-loading="loading" :data="data" ref="tableRef" border stripe empty-text="暂无订单数据" class="mt_10" style="width: 100%">
-        <el-table-column prop="sn" label="订单号" min-width="200" show-overflow-tooltip />
-        <el-table-column label="商品" min-width="280">
+      <el-table v-loading="loading" :data="data" row-key="sn" ref="tableRef" border stripe empty-text="暂无订单数据" class="mt_10" style="width: 100%">
+        <el-table-column label="订单信息" min-width="205">
+          <template #default="{ row }">
+            <div class="mgmt-cell-stack">
+              <span class="mgmt-sn-primary mgmt-tabular" :title="row.sn">{{ row.sn || "—" }}</span>
+              <div class="order-meta-tags">
+                <el-tag size="small" effect="light" :type="orderPromotionTagType(row.orderPromotionType)">
+                  {{ orderPromotionText(row.orderPromotionType) }}
+                </el-tag>
+                <span class="mgmt-cell-secondary">
+                  {{ orderTypeText(row.orderType) }} · {{ clientTypeText(row.clientType) }}
+                </span>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="商品信息" min-width="230">
           <template #default="{ row }">
             <div v-if="orderGoods(row).length" class="goods-cell">
               <div v-for="(item, index) in orderGoods(row)" :key="item.sn || index" class="goods-line">
                 <img v-if="item.image" class="goods-img" :src="item.image" alt="" />
                 <div class="goods-text">
-                  <div class="goods-name">{{ item.name || "—" }}</div>
+                  <div class="goods-name" :title="item.name || ''">{{ item.name || "—" }}</div>
                   <div class="goods-meta">
                     <span v-if="item.specs">{{ item.specs }}</span>
-                    <span>x{{ item.num || 0 }}</span>
+                    <span class="mgmt-tabular">x{{ item.num || 0 }}</span>
                   </div>
                 </div>
               </div>
             </div>
-            <span v-else>—</span>
+            <span v-else class="mgmt-empty-dash">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="订单来源" width="110">
-          <template #default="{ row }">{{ clientTypeText(row.clientType) }}</template>
-        </el-table-column>
-        <el-table-column label="订单类型" width="110">
-          <template #default="{ row }">{{ orderTypeText(row.orderType) }}</template>
-        </el-table-column>
-        <el-table-column label="促销类型" width="110">
+        <el-table-column label="买家 / 店铺" min-width="165">
           <template #default="{ row }">
-            <el-tag :type="orderPromotionTagType(row.orderPromotionType)">
-              {{ orderPromotionText(row.orderPromotionType) }}
-            </el-tag>
+            <div class="mgmt-cell-stack">
+              <span class="mgmt-cell-primary" :title="row.memberName || ''">{{ row.memberName || "—" }}</span>
+              <span class="mgmt-cell-secondary mgmt-tabular" :title="row.memberId ? `会员ID：${row.memberId}` : ''">ID: {{ row.memberId || "—" }}</span>
+              <span class="mgmt-cell-secondary" :title="row.storeName ? `店铺：${row.storeName}` : ''">店铺: {{ row.storeName || "—" }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="memberName" label="买家名称" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="memberId" label="会员ID" min-width="185" show-overflow-tooltip />
-        <el-table-column prop="storeName" label="店铺名称" min-width="140" show-overflow-tooltip />
-        <el-table-column label="配送方式" width="110">
-          <template #default="{ row }">{{ deliveryMethodText(row.deliveryMethod) }}</template>
-        </el-table-column>
-        <el-table-column label="订单金额" min-width="100">
+        <el-table-column label="金额 / 支付" width="128" align="right">
           <template #default="{ row }">
-            <span :style="{ color: $mainColor }">{{ unitPrice(row.flowPrice, "￥") }}</span>
+            <div class="mgmt-cell-stack order-money-stack">
+              <span class="mgmt-tabular order-amount" :style="{ color: $mainColor }">{{ unitPrice(row.flowPrice, "￥") }}</span>
+              <span class="mgmt-cell-secondary">{{ paymentMethodText(row.paymentMethod) }}</span>
+              <span class="mgmt-cell-secondary">{{ deliveryMethodText(row.deliveryMethod) }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="支付方式" width="110">
-          <template #default="{ row }">{{ paymentMethodText(row.paymentMethod) }}</template>
-        </el-table-column>
-        <el-table-column label="订单状态" min-width="100">
+        <el-table-column label="订单状态" width="94" align="center">
           <template #default="{ row }">
-            <el-tag :type="orderStatusTagType(row.orderStatus)">{{ orderStatusText(row.orderStatus) }}</el-tag>
+            <el-tag size="small" effect="light" :type="orderStatusTagType(row.orderStatus)">{{ orderStatusText(row.orderStatus) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="下单时间" width="170" />
+        <el-table-column prop="createTime" label="下单时间" width="150">
+          <template #default="{ row }">
+            <span class="mgmt-time-text mgmt-tabular">{{ row.createTime || "—" }}</span>
+          </template>
+        </el-table-column>
         <slot name="extra-columns" />
-        <el-table-column label="操作" :width="actionWidth" align="right" fixed="right">
+        <el-table-column label="操作" :width="actionWidth" align="center" fixed="right">
           <template #default="{ row }">
             <div v-if="row" class="mgmt-row-actions">
               <el-button link type="primary" class="mgmt-action-link" @click="detail(row)">查看</el-button>
@@ -554,8 +566,29 @@ onMounted(() => {
   display: flex;
   gap: 8px;
 }
+.order-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
 .export {
-  margin: 10px 20px 10px 0;
+  margin: 0;
+}
+.order-meta-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.order-money-stack {
+  align-items: flex-end;
+}
+.order-amount {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 .order-tab {
   :deep(.el-tabs__item) {

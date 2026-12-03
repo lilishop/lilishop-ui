@@ -30,10 +30,12 @@
                     <span class="main-user-name">{{ userInfo.nickName }}</span>
                     <el-avatar
                       :size="32"
-                      :src="avatarPath"
-                      style="background: #fff; margin-left: 10px"
+                      :src="avatarLoadFailed ? '' : avatarPath"
+                      class="header-user-avatar"
+                      @error="onAvatarError"
                     >
-                      <el-icon><UserFilled /></el-icon>
+                      <span v-if="avatarInitial" class="header-avatar-initial">{{ avatarInitial }}</span>
+                      <el-icon v-else><UserFilled /></el-icon>
                     </el-avatar>
                   </div>
                   <template #dropdown>
@@ -60,6 +62,7 @@
       </div>
     </div>
     <div
+      ref="singlePageConRef"
       class="single-page-con"
       :style="{
         top: setting.isUseTabsRouter ? '106px' : '60px',
@@ -105,12 +108,24 @@ const sliceNum = ref(5);
 const userInfo = ref("");
 const tipsMessage = ref("");
 const domainLogo = ref("");
+const singlePageConRef = ref(null);
+const avatarLoadFailed = ref(false);
 
 const setting = computed(() => settingStore.setting);
 const loading = computed(() => appStore.loading);
 const menuList = computed(() => appStore.menuList || []);
 const pageTagsList = computed(() => appStore.pageOpenedList);
-const avatarPath = computed(() => localStorage.avatorImgPath);
+const avatarPath = computed(() => localStorage.avatorImgPath || "");
+const avatarInitial = computed(() => {
+  const name = String(userInfo.value?.nickName || userInfo.value?.username || "").trim();
+  return name ? name.slice(0, 1) : "";
+});
+
+/** 头像外链加载失败时回退到首字/图标占位，避免白底空白 */
+function onAvatarError() {
+  avatarLoadFailed.value = true;
+  return false;
+}
 
 function init() {
   const userInfoData = JSON.parse(Cookies.get("userInfoManager"));
@@ -179,6 +194,15 @@ watch(
   (name) => {
     checkTag(name);
     localStorage.currentPageName = name;
+  }
+);
+
+watch(
+  () => route.fullPath,
+  () => {
+    if (singlePageConRef.value) {
+      singlePageConRef.value.scrollTop = 0;
+    }
   }
 );
 

@@ -1,7 +1,7 @@
 <template>
   <div class="shrinkable-menu" :class="{ 'no-sub-menu': !menuList.length }">
     <el-menu
-      class="nav-menu-dark"
+      :key="currNav" class="nav-menu-dark"
       :default-active="currNav"
       @select="selectNav"
     >
@@ -159,6 +159,7 @@ watch(
 
 .nav-menu-dark {
   width: 80px;
+  flex-shrink: 0;
   background-color: #191a23;
   border-right: none;
 
@@ -194,11 +195,12 @@ watch(
 
 .sub-menu {
   width: 120px;
+  flex-shrink: 0;
   overflow-y: auto;
   border-right: none;
 
   :deep(.el-menu-item-group__title) {
-    padding-left: 16px;
+    padding-left: 14px;
     line-height: 40px;
   }
 }

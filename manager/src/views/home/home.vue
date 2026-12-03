@@ -211,12 +211,16 @@
       <el-table stripe :data="topHotGoodsData" style="width: 100%">
         <el-table-column type="index" label="排名" width="100" align="center" />
         <el-table-column prop="goodsName" label="商品名称" />
-        <el-table-column prop="price" label="价格">
+        <el-table-column prop="price" label="价格" width="140" align="right">
           <template #default="{ row }">
-            <span :style="{ color: $mainColor }">{{ $filters.unitPrice(row.price, '￥') }}</span>
+            <span class="mgmt-tabular" :style="{ color: $mainColor }">{{ $filters.unitPrice(row.price, '￥') }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="num" label="销量" width="100" sortable />
+        <el-table-column prop="num" label="销量" width="100" align="right" sortable>
+          <template #default="{ row }">
+            <span class="mgmt-tabular">{{ row.num ?? 0 }}</span>
+          </template>
+        </el-table-column>
       </el-table>
     </div>
 
@@ -226,12 +230,16 @@
       <el-table stripe :data="topHotShopsData" style="width: 100%">
         <el-table-column type="index" label="排名" width="100" align="center" />
         <el-table-column prop="storeName" label="店铺名称" />
-        <el-table-column prop="price" label="价格">
+        <el-table-column prop="price" label="销售额" width="140" align="right">
           <template #default="{ row }">
-            <span :style="{ color: $mainColor }">{{ $filters.unitPrice(row.price, '￥') }}</span>
+            <span class="mgmt-tabular" :style="{ color: $mainColor }">{{ $filters.unitPrice(row.price, '￥') }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="num" label="销量" width="100" sortable />
+        <el-table-column prop="num" label="销量" width="100" align="right" sortable>
+          <template #default="{ row }">
+            <span class="mgmt-tabular">{{ row.num ?? 0 }}</span>
+          </template>
+        </el-table-column>
       </el-table>
     </div>
   </div>
