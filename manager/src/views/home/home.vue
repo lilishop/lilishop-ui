@@ -95,7 +95,7 @@
           </div>
           <div class="flow-wrapper">
             <h4>流量概括</h4>
-            <div class="card flow-box flex">
+            <div class="flow-box flex">
               <div class="flow-box-item">
                 <div>今日访客数</div>
                 <div class="counts">
@@ -417,6 +417,32 @@ async function getHomeData() {
   }
 }
 
+/** 生成整数指标 Y 轴刻度配置，避免人数/浏览量出现 0.5 等小数刻度 */
+function buildIntegerAxisScale(values) {
+  const maxVal = values.reduce((max, val) => Math.max(max, Number(val) || 0), 0);
+  if (maxVal <= 0) {
+    return { min: 0, max: 4, tickInterval: 1 };
+  }
+  if (maxVal <= 4) {
+    return { min: 0, max: Math.max(4, Math.ceil(maxVal)), tickInterval: 1 };
+  }
+  return {
+    min: 0,
+    nice: true,
+    tickCount: 5,
+    formatter: (v) => String(Math.round(Number(v) || 0)),
+  };
+}
+
+/** 生成金额指标 Y 轴刻度配置，避免全 0 数据仅渲染单一 0 刻度 */
+function buildAmountAxisScale(values) {
+  const maxVal = values.reduce((max, val) => Math.max(max, Number(val) || 0), 0);
+  if (maxVal <= 0) {
+    return { min: 0, max: 100, tickCount: 5, nice: true };
+  }
+  return { min: 0, nice: true, tickCount: 5 };
+}
+
 // 实例化订单图表
 async function initOrderChartList() {
   orderChart.value ? orderChart.value.clear() : ''
@@ -428,8 +454,8 @@ async function initOrderChartList() {
       orderChart.value = new Chart({
         container: "orderChart",
         autoFit: true,
-        height: 500,
-        padding: [70, 70, 70, 70],
+        height: 340,
+        padding: [32, 36, 64, 56],
       });
     }
 
@@ -444,9 +470,17 @@ function initOrderChart() {
   chartData.forEach((item) => {
     const time = item.createTime ? String(item.createTime) : "";
     item.createTime = time.includes(" ") ? time.split(" ")[0] : time;
+    item.price = Number(item.price) || 0;
     item.title = "交易额";
   });
   orderChart.value.data(chartData);
+  orderChart.value.scale({
+    createTime: { tickCount: 7 },
+    price: buildAmountAxisScale(chartData.map((item) => item.price)),
+  });
+  orderChart.value.axis("createTime", {
+    label: { autoHide: true, autoRotate: false },
+  });
 
   orderChart.value.tooltip({
     showCrosshairs: true,
@@ -456,14 +490,12 @@ function initOrderChart() {
   orderChart.value
     .line()
     .position("createTime*price")
-    .label("price")
     .color("title")
     .shape("smooth");
 
   orderChart.value
     .point()
     .position("createTime*price")
-    .label("price")
     .color("title")
     .shape("circle")
     .style({
@@ -483,15 +515,15 @@ function initPvChart() {
   rows.forEach((item) => {
     uv.push({
       date: item.date,
-      uvNum: item.uvNum,
+      uvNum: Number(item.uvNum) || 0,
       title: "访客数UV",
-      pv: item.uvNum,
+      pv: Number(item.uvNum) || 0,
     });
 
     pv.push({
       date: item.date,
-      pvNum: item.pvNum,
-      pv: item.pvNum,
+      pvNum: Number(item.pvNum) || 0,
+      pv: Number(item.pvNum) || 0,
       title: "浏览量PV",
     });
   });
@@ -499,6 +531,13 @@ function initPvChart() {
   let chartData = [...uv, ...pv];
 
   pvChart.value.data(chartData);
+  pvChart.value.scale({
+    date: { tickCount: 7 },
+    pv: buildIntegerAxisScale(chartData.map((item) => item.pv)),
+  });
+  pvChart.value.axis("date", {
+    label: { autoHide: true, autoRotate: false },
+  });
 
   pvChart.value.tooltip({
     showCrosshairs: true,
@@ -509,14 +548,12 @@ function initPvChart() {
     .line()
     .position("date*pv")
     .color("title")
-    .label("pv")
     .shape("smooth");
 
   pvChart.value
     .point()
     .position("date*pv")
     .color("title")
-    .label("pv")
     .shape("circle")
     .style({
       stroke: "#fff",
@@ -538,8 +575,8 @@ async function getPvChart() {
         pvChart.value = new Chart({
           container: "pvChart",
           autoFit: true,
-          height: 500,
-          padding: [70, 70, 70, 70],
+          height: 340,
+          padding: [32, 36, 64, 56],
         });
       }
       initPvChart();
@@ -558,8 +595,8 @@ async function initHistoryMemberChartList() {
       historyMemberChart.value = new Chart({
         container: "historyMemberChart",
         autoFit: true,
-        height: 500,
-        padding: [70, 70, 70, 70],
+        height: 320,
+        padding: [32, 36, 64, 56],
       });
     }
 
@@ -570,26 +607,33 @@ async function initHistoryMemberChartList() {
 // 历史在线人数
 function initHistoryMemberChart() {
   // 默认已经加载 legend-filter 交互
-  let chartData = chartList;
+  let chartData = chartList || [];
   let num = [];
   let lastNum = [];
   chartData.forEach((item) => {
     num.push({
       date: item.date.substring(5),
       title: "最近48小时",
-      num: item.num,
-      res: item.num,
+      num: Number(item.num) || 0,
+      res: Number(item.num) || 0,
     });
 
     lastNum.push({
       date: item.date.substring(5),
       title: "上一周期",
-      lastNum: item.lastNum || 0,
-      res: item.lastNum || 0,
+      lastNum: Number(item.lastNum) || 0,
+      res: Number(item.lastNum) || 0,
     });
   });
   let params = [...num, ...lastNum];
   historyMemberChart.value.data(params);
+  historyMemberChart.value.scale({
+    date: { tickCount: 8 },
+    res: buildIntegerAxisScale(params.map((item) => item.res)),
+  });
+  historyMemberChart.value.axis("date", {
+    label: { autoHide: true, autoRotate: false },
+  });
 
   historyMemberChart.value.tooltip({
     showCrosshairs: true,
@@ -600,14 +644,13 @@ function initHistoryMemberChart() {
     .line()
     .position("date*res")
     .color("title")
-    .label("res")
     .shape("smooth");
   historyMemberChart.value
     .point()
     .position("date*res")
     .color("title")
-    .label("res")
-    .shape("circle");
+    .shape("circle")
+    .size(3);
 
   historyMemberChart.value
     .area()

@@ -86,8 +86,10 @@
           <el-input v-model="formValidate.icp" name="icp" autocomplete="off" spellcheck="false" placeholder="请输入 ICP 备案号" />
         </el-form-item>
         <el-form-item label="版权归属" prop="copyrightOwner">
-          <el-input v-model="formValidate.copyrightOwner" name="copyrightOwner" autocomplete="off" placeholder="留空时使用商城名称" maxlength="100" />
-          <span class="field-desc">仅填写版权归属名称，Copyright © 和当前年份由系统自动显示</span>
+          <div class="field-stack">
+            <el-input v-model="formValidate.copyrightOwner" name="copyrightOwner" autocomplete="off" placeholder="留空时使用商城名称" maxlength="100" />
+            <span class="field-desc">仅填写版权归属名称，Copyright © 和当前年份由系统自动显示</span>
+          </div>
         </el-form-item>
       </div>
 
@@ -273,6 +275,13 @@ init();
   line-height: 1.4;
 }
 
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+}
+
 .upload-item {
   display: flex;
   flex-direction: column;
@@ -287,14 +296,16 @@ init();
     width: 100px;
     height: 100px;
     object-fit: contain;
+    border: 1px solid #e4e7ed;
+    border-radius: 6px;
+    background: #fafafa;
+    padding: 4px;
+    box-sizing: border-box;
   }
   // Logo 按建议比例 17:6 展示
   img.img-logo {
     width: 170px;
     height: 60px;
-    border: 1px solid #ebeef5;
-    border-radius: 4px;
-    background: #fafafa;
   }
 }
 
@@ -305,7 +316,7 @@ init();
 }
 
 .submit-bar {
-  text-align: center;
+  padding-left: 174px;
   margin: 24px 0 8px;
 }
 </style>

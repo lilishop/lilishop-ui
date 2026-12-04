@@ -94,7 +94,7 @@
           </div>
         </div>
         <div class="composition-block">
-          <div class="block-title">营业收入</div>
+          <div class="block-title">营业收入明细</div>
           <div class="block-row">
             <span class="row-label">商品销售</span>
             <span class="row-value mgmt-tabular">{{ $filters.unitPrice(composition.income || 0, "￥") }}</span>
@@ -339,6 +339,9 @@ async function loadData() {
   }
 
   &.is-primary {
+    grid-column: span 2;
+    background: #f2f8ff;
+    border-color: #d9ecff;
     .metric-value {
       color: $theme_color;
     }

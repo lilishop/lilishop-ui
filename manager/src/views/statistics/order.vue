@@ -599,13 +599,21 @@ function initOrderChart() {
     title: "交易额",
   }));
 
+  const maxPrice = rows.reduce((max, item) => Math.max(max, Number(item.price) || 0), 0);
+
   orderChart.value.clear();
   orderChart.value.data(rows);
   orderChart.value.scale({
-    price: {
-      nice: true,
-      min: 0,
+    createTime: {
+      tickCount: 8,
     },
+    price:
+      maxPrice <= 0
+        ? { min: 0, max: 100, tickCount: 5, nice: true }
+        : { min: 0, tickCount: 5, nice: true },
+  });
+  orderChart.value.axis("createTime", {
+    label: { autoHide: true, autoRotate: false },
   });
   orderChart.value.tooltip({
     showCrosshairs: true,

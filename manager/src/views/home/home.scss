@@ -43,21 +43,30 @@ h4 {
   box-sizing: border-box;
 }
 .todo-list {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 .todo-item {
-  flex: 1 1 140px;
-  min-width: 120px;
+  width: 100%;
+  min-width: 0;
   margin-right: 0;
   flex-direction: column;
-  background: #ebebeb88;
+  background: #f5f7fa;
+  border: 1px solid #ebeef5;
   .counts {
     margin: 4px 0;
     color: $theme_color;
+    font-variant-numeric: tabular-nums;
   }
   > div {
     margin: 4px 0;
+  }
+}
+
+@media (max-width: 960px) {
+  .todo-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .todo-item,
@@ -153,31 +162,42 @@ h4 {
   flex-shrink: 0;
   box-sizing: border-box;
   font-weight: bold;
+  padding: 24px 16px;
+  border: 1px solid #e7e7e7;
 
   background: #fff;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 18px;
 
   > div {
-    font-size: 18px;
-    margin-top: 20px;
+    font-size: 16px;
+    color: #303133;
+    margin-top: 0;
   }
   > span {
     color: #ffaa71;
-    font-size: 43px;
-    letter-spacing: 3px;
-    margin-top: 90px;
+    font-size: 42px;
+    line-height: 1.1;
+    letter-spacing: 2px;
+    margin-top: 0;
     font-style: italic;
+    font-variant-numeric: tabular-nums;
   }
 }
 .flow-box {
-  padding: 24px 16px;
+  padding: 20px 16px;
   width: 100%;
+  max-width: 100%;
   box-sizing: border-box;
   justify-content: space-between;
-  margin: 10px 0 20px;
+  margin: 0 0 14px;
   gap: 16px;
+  background: #fafafa;
+  border: 1px solid #ebeef5;
+  box-shadow: none;
   > .flow-box-item {
     flex: 1;
     min-width: 0;
@@ -186,7 +206,7 @@ h4 {
     align-items: center;
     justify-content: center;
     font-weight: bold;
-    font-size: 15px;
+    font-size: 14px;
     > div {
       margin: 4px 0;
     }
@@ -194,16 +214,19 @@ h4 {
 }
 .flow-splice {
   width: 100%;
-  gap: 16px;
+  gap: 14px;
   box-sizing: border-box;
 }
 .flow-box-splice {
-  background: #fff;
+  background: #fafafa;
+  border: 1px solid #ebeef5;
+  box-shadow: none;
   flex: 1;
   min-width: 0;
   margin-right: 0;
-  padding: 24px 16px;
+  padding: 20px 16px;
   font-weight: bold;
+  font-size: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -214,6 +237,7 @@ h4 {
   }
   > .counts {
     color: #ffaa71;
+    font-variant-numeric: tabular-nums;
   }
 }
 .flow-box-splice:nth-last-of-type(1) {
