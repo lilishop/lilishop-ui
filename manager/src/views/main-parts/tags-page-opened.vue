@@ -243,7 +243,7 @@ onBeforeUnmount(() => {
   padding: 0 12px;
   border-radius: 4px;
   font-size: 13px;
-  transition: all 0.2s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 
   &.el-tag--info.el-tag--plain {
     color: #606266;

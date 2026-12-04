@@ -4,48 +4,53 @@
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="70px"
-        class="mgmt-filter-form"
+        label-width="68px"
         @submit.prevent="handleSearch"
       >
-        <el-form-item label="搜索日志" prop="searchKey">
-          <el-input
-            v-model="searchForm.searchKey"
-            name="searchKey"
-            autocomplete="off"
-            placeholder="请输入搜索日志内容"
-            clearable
-            style="width: 210px"
-          />
-        </el-form-item>
-        <el-form-item label="操作人" prop="operatorName">
-          <el-input
-            v-model="searchForm.operatorName"
-            name="operatorName"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="请输入操作人"
-            clearable
-            style="width: 180px"
-          />
-        </el-form-item>
-        <el-form-item label="创建时间">
-          <el-date-picker
-            v-model="selectDate"
-            type="daterange"
-            value-format="YYYY-MM-DD"
-            clearable
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            style="width: 240px"
-            @change="selectDateRange"
-          />
-        </el-form-item>
-        <el-form-item class="mgmt-filter-actions">
-          <el-button type="primary" native-type="submit">搜索</el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
+        <el-row :gutter="12">
+          <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+            <el-form-item label="搜索日志" prop="searchKey">
+              <el-input
+                v-model="searchForm.searchKey"
+                name="searchKey"
+                autocomplete="off"
+                placeholder="请输入搜索日志内容"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="12" :lg="5" :xl="5">
+            <el-form-item label="操作人" prop="operatorName">
+              <el-input
+                v-model="searchForm.operatorName"
+                name="operatorName"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="请输入操作人"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="16" :lg="9" :xl="9">
+            <el-form-item label="创建时间">
+              <el-date-picker
+                v-model="selectDate"
+                type="daterange"
+                value-format="YYYY-MM-DD"
+                clearable
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+                @change="selectDateRange"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="8" :lg="4" :xl="4">
+            <el-form-item class="form-actions">
+              <el-button type="primary" native-type="submit" class="search-btn">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
@@ -63,32 +68,30 @@
         ref="tableRef"
         style="width: 100%"
       >
-        <el-table-column prop="name" label="操作名称" width="112" show-overflow-tooltip>
-          <template #default="{ row }">
-            <span v-if="row" class="mgmt-cell-title">{{ row.name || "—" }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="customerLog" label="日志内容" min-width="145" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.customerLog || "—" }}</template>
-        </el-table-column>
-        <el-table-column prop="username" label="操作用户" width="80" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.username || "—" }}</template>
-        </el-table-column>
-        <el-table-column label="IP / 归属地" width="130">
+        <el-table-column label="操作名称 / 内容" min-width="180">
           <template #default="{ row }">
             <div v-if="row" class="log-stack">
-              <span class="mgmt-tabular">{{ row.ip || "—" }}</span>
-              <span
-                v-if="row.ipInfo && String(row.ipInfo).trim()"
-                class="mgmt-cell-sub text-ellipsis"
-                :title="row.ipInfo"
-              >
-                {{ row.ipInfo }}
+              <span class="mgmt-cell-primary" :title="row.name || '—'">{{ row.name || "—" }}</span>
+              <span class="mgmt-cell-secondary" :title="row.customerLog || '—'">
+                {{ row.customerLog || "—" }}
               </span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="请求接口" min-width="220">
+        <el-table-column label="操作人 / IP" min-width="138">
+          <template #default="{ row }">
+            <div v-if="row" class="log-stack">
+              <span class="mgmt-cell-primary" :title="row.username || '—'">{{ row.username || "—" }}</span>
+              <span
+                class="mgmt-cell-secondary mgmt-tabular"
+                :title="[row.ip, row.ipInfo && String(row.ipInfo).trim()].filter(Boolean).join(' · ') || '—'"
+              >
+                {{ row.ip || "—" }}
+              </span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="请求接口" min-width="210">
           <template #default="{ row }">
             <div v-if="row" class="log-req-cell">
               <el-tag
@@ -106,20 +109,20 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="requestParam" label="请求参数" min-width="115" show-overflow-tooltip>
+        <el-table-column prop="requestParam" label="请求参数" min-width="120" show-overflow-tooltip>
           <template #default="{ row }">{{ row.requestParam || "—" }}</template>
         </el-table-column>
-        <el-table-column prop="costTime" label="耗时 (ms)" width="92" align="right">
+        <el-table-column prop="costTime" label="耗时 (ms)" width="86" align="right">
           <template #default="{ row }">
             <span v-if="row" class="mgmt-tabular">{{ row.costTime ?? 0 }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作时间" width="164" align="center">
+        <el-table-column label="操作时间" width="156" align="center">
           <template #default="{ row }">
             <span v-if="row" class="mgmt-tabular mgmt-cell-sub">{{ formatLogTime(row.createTime) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="64" align="right">
+        <el-table-column label="操作" width="68" align="center" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="openDetail(row)">详情</el-button>
           </template>

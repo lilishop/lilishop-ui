@@ -66,6 +66,17 @@
   }
 }
 
+/* 表格内状态标签直接显示，避免数据加载或翻页时出现横向缩放闪烁。 */
+.el-table .el-tag.el-zoom-in-center-enter-active,
+.el-table .el-tag.el-zoom-in-center-leave-active {
+  transition: none !important;
+}
+
+.el-table .el-tag.el-zoom-in-center-enter-from {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
 /* 列表操作列统一样式 */
 .link-text {
   color: #409eff;

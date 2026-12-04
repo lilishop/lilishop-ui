@@ -5,12 +5,12 @@
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        label-width="72px"
+        label-width="68px"
         class="wallet-filter-form"
         @submit.prevent
         @keyup.enter="handleSearch"
       >
-        <el-row :gutter="16">
+        <el-row :gutter="12">
           <el-col :xs="24" :sm="12" :md="12" :lg="5" :xl="5">
             <el-form-item label="客户ID" prop="memberId">
               <el-input
@@ -23,7 +23,7 @@
               />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="12" :lg="5" :xl="5">
+          <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
             <el-form-item label="客户名称" prop="memberName">
               <el-input
                 v-model="searchForm.memberName"
@@ -49,7 +49,7 @@
               />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="24" :md="8" :lg="5" :xl="5">
+          <el-col :xs="24" :sm="24" :md="8" :lg="4" :xl="4">
             <el-form-item class="form-actions">
               <el-button type="primary" :loading="loading" class="search-btn" @click="handleSearch">搜索</el-button>
               <el-button @click="handleReset">重置</el-button>
@@ -76,7 +76,7 @@
         style="width: 100%"
       >
         <!-- 名称与 ID 分层，保留流水返回的客户信息。 -->
-        <el-table-column label="会员信息" min-width="220">
+        <el-table-column label="客户信息" min-width="175">
           <template #default="{ row }">
             <div v-if="row" class="mgmt-cell-stack">
               <span class="mgmt-cell-primary" :title="row.memberName">{{ row.memberName || "-" }}</span>
@@ -88,7 +88,7 @@
         </el-table-column>
 
         <!-- 变动金额 -->
-        <el-table-column label="变动金额" width="160" align="right" prop="money">
+        <el-table-column label="变动金额" width="136" align="right" prop="money">
           <template #default="{ row }">
             <template v-if="row">
               <span v-if="row.money > 0" class="mgmt-money-in">
@@ -103,7 +103,7 @@
         </el-table-column>
 
         <!-- 业务类型 -->
-        <el-table-column label="业务类型" width="120" align="center">
+        <el-table-column label="业务类型" width="104" align="center">
           <template #default="{ row }">
             <el-tag
               v-if="row"
@@ -118,7 +118,7 @@
         </el-table-column>
 
         <!-- 日志详细说明 -->
-        <el-table-column label="变动说明" min-width="300">
+        <el-table-column label="变动说明" min-width="240">
           <template #default="{ row }">
             <el-popover
               v-if="row && row.detail"
@@ -146,14 +146,14 @@
         </el-table-column>
 
         <!-- 变动时间 -->
-        <el-table-column prop="createTime" label="变动时间" width="176" align="center">
+        <el-table-column prop="createTime" label="变动时间" width="164" align="center">
           <template #default="{ row }">
             <span class="mgmt-time-text">{{ (row && row.createTime) || "-" }}</span>
           </template>
         </el-table-column>
 
         <!-- 操作 -->
-        <el-table-column label="操作" width="108" align="center" fixed="right">
+        <el-table-column label="操作" width="92" align="center" fixed="right">
           <template #default="{ row }">
             <template v-if="row">
               <router-link

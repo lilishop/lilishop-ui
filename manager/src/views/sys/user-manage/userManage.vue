@@ -4,42 +4,53 @@
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="70px"
-        class="mgmt-filter-form"
+        label-width="68px"
         @submit.prevent="handleSearch"
       >
-        <el-form-item label="用户名">
-          <el-input
-            v-model="searchForm.username"
-            name="username"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="请输入用户名"
-            clearable
-            style="width: 210px"
-          />
-        </el-form-item>
-        <el-form-item label="联系方式">
-          <el-input
-            v-model="searchForm.mobile"
-            name="mobile"
-            type="tel"
-            inputmode="tel"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="请输入联系方式"
-            clearable
-            style="width: 210px"
-          />
-        </el-form-item>
-        <el-form-item label="部门">
-          <department-choose @on-change="handleSelectDep" style="width: 210px" ref="depRef" />
-        </el-form-item>
-        <el-form-item class="mgmt-filter-actions">
-          <el-button type="primary" native-type="submit">搜索</el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
+        <el-row :gutter="12">
+          <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+            <el-form-item label="用户名">
+              <el-input
+                v-model="searchForm.username"
+                name="username"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="请输入用户名"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+            <el-form-item label="联系方式">
+              <el-input
+                v-model="searchForm.mobile"
+                name="mobile"
+                type="tel"
+                inputmode="tel"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="请输入联系方式"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="12" :lg="7" :xl="7">
+            <el-form-item label="部门">
+              <department-choose
+                ref="depRef"
+                placeholder="请选择部门"
+                style="width: 100%"
+                @on-change="handleSelectDep"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="12" :lg="5" :xl="5">
+            <el-form-item class="form-actions">
+              <el-button type="primary" native-type="submit" class="search-btn">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
@@ -78,9 +89,13 @@
             <el-avatar
               v-if="row"
               :size="32"
-              :src="row.avatar"
+              :src="failedAvatarIds.has(row.id) ? '' : row.avatar"
               :alt="row.username ? `${row.username} 头像` : '用户头像'"
-            />
+              class="user-row-avatar"
+              @error="() => handleAvatarError(row)"
+            >
+              {{ (row.nickName || row.username || "用").slice(0, 1).toUpperCase() }}
+            </el-avatar>
           </template>
         </el-table-column>
         <el-table-column prop="mobile" label="手机" width="120">
@@ -252,6 +267,22 @@ const formValidate = reactive({
 const submitLoading = ref(false);
 const data = ref([]);
 const total = ref(0);
+const failedAvatarIds = ref(new Set());
+
+/**
+ * 头像资源加载失败时记录对应用户 ID，回退展示首字头像。
+ *
+ * @param {object} row 用户行数据
+ * @returns {boolean} 返回 false 阻止 Element Plus 默认二次回退闪烁
+ */
+function handleAvatarError(row) {
+  if (row && row.id != null && !failedAvatarIds.value.has(row.id)) {
+    const next = new Set(failedAvatarIds.value);
+    next.add(row.id);
+    failedAvatarIds.value = next;
+  }
+  return false;
+}
 
 const searchFormRef = ref(null);
 const depRef = ref(null);
@@ -546,6 +577,15 @@ onMounted(() => {
   getRoleList();
 });
 </script>
+
+<style lang="scss" scoped>
+.user-row-avatar {
+  background: #eef4ff;
+  color: #409eff;
+  font-size: 13px;
+  font-weight: 600;
+}
+</style>
 
 <style lang="scss">
 .user-manage-dialog {

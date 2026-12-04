@@ -6,7 +6,7 @@
       :props="cascaderProps"
       filterable
       clearable
-      placeholder="请选择"
+      :placeholder="placeholder"
       style="width: 100%"
       @change="handleChangeDep"
     />
@@ -18,6 +18,13 @@ import { ref } from "vue";
 import { initDepartment } from "@/api/index";
 
 defineOptions({ name: "departmentChoose" });
+
+defineProps({
+  placeholder: {
+    type: String,
+    default: "请选择",
+  },
+});
 
 const emit = defineEmits(["on-change"]);
 

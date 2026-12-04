@@ -126,7 +126,7 @@
         class="custom-review-table"
       >
         <!-- 评价客户 -->
-        <el-table-column label="评价客户" min-width="220">
+        <el-table-column label="评价客户" min-width="140">
           <template #default="{ row }">
             <div v-if="row" class="member-cell">
               <el-avatar
@@ -146,7 +146,7 @@
         </el-table-column>
 
         <!-- 商品信息 -->
-        <el-table-column label="商品信息" min-width="280">
+        <el-table-column label="商品信息" min-width="186">
           <template #default="{ row }">
             <div v-if="row" class="goods-cell">
               <div class="goods-thumb-box">
@@ -185,7 +185,7 @@
         </el-table-column>
 
         <!-- 评价内容与凭证 -->
-        <el-table-column label="评价内容" min-width="380">
+        <el-table-column label="评价内容" min-width="196">
           <template #default="{ row }">
             <div v-if="row" class="content-cell">
               <div v-if="row.top || row.reply" class="content-flags">
@@ -224,7 +224,7 @@
         </el-table-column>
 
         <!-- 评价等级 -->
-        <el-table-column label="评价等级" width="100" align="center">
+        <el-table-column label="评价等级" width="84" align="center">
           <template #default="{ row }">
             <div v-if="row" class="grade-cell">
               <el-tag
@@ -255,7 +255,7 @@
         </el-table-column>
 
         <!-- 展示状态开关 -->
-        <el-table-column label="展示状态" width="95" align="center">
+        <el-table-column label="展示状态" width="86" align="center">
           <template #default="{ row }">
             <el-switch
               v-if="row"
@@ -273,14 +273,14 @@
         </el-table-column>
 
         <!-- 评价时间 -->
-        <el-table-column prop="createTime" label="评价时间" width="160" align="center">
+        <el-table-column prop="createTime" label="评价时间" width="150" align="center">
           <template #default="{ row }">
             <span class="time-text font-mono">{{ row.createTime || "—" }}</span>
           </template>
         </el-table-column>
 
         <!-- 操作栏 -->
-        <el-table-column label="操作" width="220" align="center" fixed="right">
+        <el-table-column label="操作" width="168" align="center" fixed="right">
           <template #default="{ row }">
             <div v-if="row" class="action-buttons">
               <button type="button" class="link-text" @click="info(row)">详情</button>
@@ -1145,7 +1145,7 @@ function remove(v) {
       cursor: pointer;
       text-decoration: none;
       font: inherit;
-      font-size: 14px;
+      font-size: 13px;
       line-height: 1;
 
       &:hover {
@@ -1168,9 +1168,9 @@ function remove(v) {
     }
 
     .op-split {
-      margin: 0 8px;
+      margin: 0 6px;
       color: #dcdee2;
-      font-size: 14px;
+      font-size: 12px;
     }
   }
 }

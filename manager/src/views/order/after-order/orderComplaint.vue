@@ -38,7 +38,7 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="24" :lg="6" :xl="9">
+          <el-col :xs="24" :sm="24" :md="24" :lg="24" :xl="4">
             <el-form-item class="form-actions">
               <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
               <el-button @click="resetSearch">重置</el-button>
@@ -64,32 +64,42 @@
         empty-text="暂无交易投诉记录"
         style="width: 100%"
       >
-        <el-table-column label="关联售后单" min-width="180" show-overflow-tooltip><template #default="{ row }">{{ row.afterSaleSn || '历史订单投诉' }}</template></el-table-column>
-        <el-table-column prop="orderSn" label="订单编号" min-width="170" show-overflow-tooltip>
+        <el-table-column label="单号信息" min-width="196">
           <template #default="{ row }">
-            <span v-if="row" class="mgmt-sn-primary mgmt-tabular">{{ row.orderSn || "-" }}</span>
+            <div v-if="row" class="mgmt-cell-stack">
+              <span class="mgmt-sn-primary mgmt-tabular" :title="row.orderSn || '-'">
+                订单：{{ row.orderSn || "-" }}
+              </span>
+              <span
+                class="mgmt-cell-secondary mgmt-tabular"
+                :title="row.afterSaleSn || '历史订单投诉'"
+              >
+                售后：{{ row.afterSaleSn || "历史订单投诉" }}
+              </span>
+            </div>
           </template>
         </el-table-column>
 
-        <el-table-column prop="storeName" label="店铺名称" min-width="120" show-overflow-tooltip>
+        <el-table-column label="店铺 / 会员" min-width="160">
           <template #default="{ row }">
-            <span v-if="row" class="mgmt-cell-primary">{{ row.storeName || "-" }}</span>
+            <div v-if="row" class="mgmt-cell-stack">
+              <span class="mgmt-cell-primary" :title="row.storeName || '-'">
+                {{ row.storeName || "-" }}
+              </span>
+              <span class="mgmt-cell-secondary" :title="row.memberName || '-'">
+                会员：{{ row.memberName || "-" }}
+              </span>
+            </div>
           </template>
         </el-table-column>
 
-        <el-table-column prop="memberName" label="会员名称" min-width="120" show-overflow-tooltip>
-          <template #default="{ row }">
-            <span v-if="row">{{ row.memberName || "-" }}</span>
-          </template>
-        </el-table-column>
-
-        <el-table-column prop="complainTopic" label="投诉主题" min-width="150" show-overflow-tooltip>
+        <el-table-column prop="complainTopic" label="投诉主题" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">
             <span v-if="row">{{ row.complainTopic || "-" }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column prop="complainStatus" label="投诉状态" width="112" align="center">
+        <el-table-column prop="complainStatus" label="投诉状态" width="104" align="center">
           <template #default="{ row }">
             <el-tag
               v-if="row && row.complainStatus"
@@ -103,13 +113,13 @@
           </template>
         </el-table-column>
 
-        <el-table-column prop="createTime" label="投诉时间" width="172" align="center">
+        <el-table-column prop="createTime" label="投诉时间" width="160" align="center">
           <template #default="{ row }">
             <span class="mgmt-time-text">{{ (row && row.createTime) || "-" }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="96" align="center" fixed="right">
+        <el-table-column label="操作" width="84" align="center" fixed="right">
           <template #default="{ row }">
             <el-button
               v-if="row"

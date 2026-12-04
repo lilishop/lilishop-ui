@@ -101,8 +101,8 @@
         style="width: 100%"
         @sort-change="changeSort"
       >
-        <!-- 会员信息：名称与 ID 分层展示 -->
-        <el-table-column label="会员信息" min-width="210">
+        <!-- 客户信息：名称与 ID 分层展示 -->
+        <el-table-column label="客户信息" min-width="176">
           <template #default="{ row }">
             <div v-if="row" class="mgmt-cell-stack">
               <span class="mgmt-cell-primary" :title="row.memberName">{{ row.memberName || "-" }}</span>
@@ -114,7 +114,7 @@
         </el-table-column>
 
         <!-- 申请编号 -->
-        <el-table-column prop="sn" label="申请编号" min-width="200">
+        <el-table-column prop="sn" label="申请编号" min-width="176">
           <template #default="{ row }">
             <span v-if="row" class="mgmt-sn-primary mgmt-tabular" :title="row.sn">
               {{ row.sn || "-" }}
@@ -125,7 +125,7 @@
         <!-- 申请提现金额 -->
         <el-table-column
           label="申请金额"
-          width="150"
+          width="132"
           align="right"
           sortable="custom"
           prop="applyMoney"
@@ -136,7 +136,7 @@
         </el-table-column>
 
         <!-- 提现状态 -->
-        <el-table-column label="提现状态" width="116" align="center">
+        <el-table-column label="提现状态" width="104" align="center">
           <template #default="{ row }">
             <el-tag
               v-if="row"
@@ -151,7 +151,7 @@
         </el-table-column>
 
         <!-- 申请与审核时间分层对比，保留按申请时间排序 -->
-        <el-table-column label="时间信息" width="212" sortable="custom" prop="createTime">
+        <el-table-column label="时间信息" width="196" sortable="custom" prop="createTime">
           <template #default="{ row }">
             <div v-if="row" class="mgmt-time-stack">
               <span class="mgmt-time-line mgmt-tabular">
@@ -165,7 +165,7 @@
         </el-table-column>
 
         <!-- 操作 -->
-        <el-table-column label="操作" width="156" align="center" fixed="right">
+        <el-table-column label="操作" width="140" align="center" fixed="right">
           <template #default="{ row }">
             <div v-if="row" class="mgmt-row-actions">
               <el-button

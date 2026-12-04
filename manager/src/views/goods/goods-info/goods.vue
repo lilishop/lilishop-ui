@@ -102,6 +102,7 @@
       <list-action-bar v-if="!readOnly">
         <el-button
           type="primary"
+          plain
           :disabled="selectedRows.length === 0"
           @click="openSetGoodsGroup"
         >

@@ -4,11 +4,11 @@
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        label-width="70px"
+        label-width="68px"
         @submit.prevent="handleSearch"
       >
         <el-row :gutter="12">
-          <el-col :xs="24" :sm="12" :md="6" :lg="5">
+          <el-col :xs="24" :sm="12" :md="6" :lg="6">
             <el-form-item label="店铺名称" prop="storeName">
               <el-input
                 v-model="searchForm.storeName"
@@ -19,7 +19,7 @@
               />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="6" :lg="5">
+          <el-col :xs="24" :sm="12" :md="6" :lg="6">
             <el-form-item label="会员名称" prop="memberName">
               <el-input
                 v-model="searchForm.memberName"
@@ -31,7 +31,7 @@
               />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="24" :md="12" :lg="9">
+          <el-col :xs="24" :sm="24" :md="12" :lg="8">
             <el-form-item label="创建时间">
               <el-date-picker
                 v-model="selectDate"
@@ -45,7 +45,7 @@
               />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="24" :md="24" :lg="5" class="mgmt-filter-actions filter-actions-right">
+          <el-col :xs="24" :sm="24" :md="24" :lg="4" class="mgmt-filter-actions filter-actions-right">
             <el-button type="primary" native-type="submit">搜索</el-button>
             <el-button @click="handleReset">重置</el-button>
           </el-col>
