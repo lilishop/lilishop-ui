@@ -1,13 +1,20 @@
 <template>
-  <div class="search">
+  <div class="search finance-summary">
     <el-card>
       <el-form inline>
         <el-form-item label="日期范围">
-          <el-date-picker v-model="dateRange" type="daterange" value-format="YYYY-MM-DD" />
+          <el-date-picker
+            v-model="dateRange"
+            type="daterange"
+            value-format="YYYY-MM-DD"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            clearable
+          />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="loadData">查询</el-button>
-          <el-button @click="handleExport">导出</el-button>
+          <el-button @click="handleExport">导出汇总</el-button>
           <el-button @click="exportFlow">导出流水</el-button>
         </el-form-item>
       </el-form>
@@ -69,3 +76,11 @@ function exportFlow() {
   });
 }
 </script>
+
+<style scoped lang="scss">
+.finance-summary {
+  :deep(.el-descriptions__content) {
+    font-variant-numeric: tabular-nums;
+  }
+}
+</style>

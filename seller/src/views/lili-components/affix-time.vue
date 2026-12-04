@@ -1,14 +1,19 @@
 <template>
   <div>
     <div class="breadcrumb">
-      <span
-        v-for="(item, index) in dateList"
-        :key="index"
-        :class="{ active: item.selected }"
-        @click="clickBreadcrumb(item)"
-      >
-        {{ item.title }}
-      </span>
+      <div class="range-group" role="group" aria-label="快捷时间范围">
+        <button
+          v-for="(item, index) in dateList"
+          :key="index"
+          type="button"
+          class="range-btn"
+          :class="{ active: item.selected }"
+          :aria-pressed="item.selected"
+          @click="clickBreadcrumb(item)"
+        >
+          {{ item.title }}
+        </button>
+      </div>
       <div class="date-picker">
         <el-select
           v-model="month"
@@ -163,10 +168,31 @@ onMounted(() => {
 .breadcrumb {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+}
 
-  > span {
-    margin-right: 15px;
-    cursor: pointer;
+.range-group {
+  display: flex;
+  align-items: center;
+}
+
+.range-btn {
+  margin-right: 15px;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+
+  &:hover {
+    color: var(--el-color-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 4px;
+    border-radius: 2px;
   }
 }
 

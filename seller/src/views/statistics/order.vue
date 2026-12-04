@@ -105,7 +105,7 @@
               </div>
               <div class="funnel-gap">
                 <span class="funnel-tag">
-                  <span class="funnel-tag-arrow">↓</span>
+                  <span class="funnel-tag-arrow" aria-hidden="true">↓</span>
                   下单转化率 <b>{{ overViewList.orderConversionRate || "0%" }}</b>
                 </span>
               </div>
@@ -115,7 +115,7 @@
               </div>
               <div class="funnel-gap">
                 <span class="funnel-tag">
-                  <span class="funnel-tag-arrow">↓</span>
+                  <span class="funnel-tag-arrow" aria-hidden="true">↓</span>
                   付款转化率 <b>{{ overViewList.paymentsConversionRate || "0%" }}</b>
                 </span>
               </div>
@@ -160,13 +160,13 @@
                 <span v-if="row">{{ orderStatusList[row.orderStatus] }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="createTime" label="创建时间" min-width="160" />
-            <el-table-column label="支付时间" min-width="160">
+            <el-table-column prop="createTime" label="创建时间" min-width="160" class-name="numeric-cell" />
+            <el-table-column label="支付时间" min-width="160" class-name="numeric-cell">
               <template #default="{ row }">
                 <span v-if="row">{{ row.paymentTime || "暂无" }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="价格" min-width="110">
+            <el-table-column label="价格" min-width="110" class-name="numeric-cell">
               <template #default="{ row }">
                 <span v-if="row" :style="{ color: $mainColor }">
                   {{ $filters.unitPrice(row.flowPrice, "￥") }}</span>
@@ -186,7 +186,11 @@
                 <img
                   v-if="row && row.goodsImage"
                   :src="row.goodsImage"
-                  style="width: 60px; vertical-align: middle"
+                  width="60"
+                  height="60"
+                  loading="lazy"
+                  decoding="async"
+                  class="goods-thumb"
                   alt=""
                 />
               </template>
@@ -203,19 +207,19 @@
                 <span v-if="row">{{ serviceStatusList[row.serviceStatus] }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="退款时间" min-width="160">
+            <el-table-column label="退款时间" min-width="160" class-name="numeric-cell">
               <template #default="{ row }">
                 <span v-if="row">{{ row.refundTime || "暂无" }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="申请退款金额" min-width="120">
+            <el-table-column label="申请退款金额" min-width="120" class-name="numeric-cell">
               <template #default="{ row }">
                 <span v-if="row" :style="{ color: $mainColor }">
                   {{ $filters.unitPrice(row.applyRefundPrice, "￥") }}</span>
               </template>
             </el-table-column>
             <el-table-column prop="reason" label="申请原因" min-width="120" show-overflow-tooltip />
-            <el-table-column label="实际金额" min-width="110">
+            <el-table-column label="实际金额" min-width="110" class-name="numeric-cell">
               <template #default="{ row }">
                 <span v-if="row">{{ $filters.unitPrice(row.flowPrice || 0, "￥") }}</span>
               </template>
@@ -521,6 +525,7 @@ onMounted(() => {
       font-size: 22px;
       font-weight: 700;
       margin-top: 2px;
+      font-variant-numeric: tabular-nums;
     }
   }
   .funnel-layer-uv {
@@ -576,6 +581,7 @@ onMounted(() => {
       color: $theme_color;
       font-weight: 700;
       font-size: 13px;
+      font-variant-numeric: tabular-nums;
     }
   }
 
@@ -598,6 +604,7 @@ onMounted(() => {
     font-size: 22px;
     font-weight: 700;
     color: $theme_color;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -631,7 +638,7 @@ h4 {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  transition: all 0.2s;
+  transition: box-shadow 0.2s ease;
   &::before {
     content: "";
     position: absolute;
@@ -661,6 +668,22 @@ h4 {
   color: #333;
   line-height: 1.2;
   padding-left: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.goods-thumb {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  vertical-align: middle;
+  border-radius: 4px;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-item {
+    transition: none;
+  }
 }
 
 .order-col {

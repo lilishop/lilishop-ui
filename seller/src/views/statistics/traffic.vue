@@ -12,11 +12,11 @@
       <div class="box">
         <div class="box-item">
           <div>访客数UV</div>
-          <div>{{ uvs || 0 }}</div>
+          <div class="metric-value">{{ uvs || 0 }}</div>
         </div>
         <div class="box-item">
           <div>浏览量PV</div>
-          <div>{{ pvs || 0 }}</div>
+          <div class="metric-value">{{ pvs || 0 }}</div>
         </div>
       </div>
     </el-card>
@@ -32,9 +32,9 @@
       <div>
         <h4>会员流量报表</h4>
         <el-table class="table" stripe :data="data" style="width: 100%">
-          <el-table-column prop="date" label="日期" min-width="120" />
-          <el-table-column prop="pvNum" label="浏览量" min-width="120" />
-          <el-table-column prop="uvNum" label="访客数" min-width="120" />
+          <el-table-column prop="date" label="日期" min-width="120" class-name="numeric-cell" />
+          <el-table-column prop="pvNum" label="浏览量" min-width="120" class-name="numeric-cell" />
+          <el-table-column prop="uvNum" label="访客数" min-width="120" class-name="numeric-cell" />
         </el-table>
       </div>
     </el-card>
@@ -175,5 +175,9 @@ onMounted(() => {
 }
 .card {
   margin-bottom: 10px;
+}
+.metric-value,
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>

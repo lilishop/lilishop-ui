@@ -9,9 +9,9 @@
       <el-tabs v-model="params.type" @tab-click="handleClickType">
         <el-tab-pane label="热门商品订单数量" name="NUM">
           <el-table :data="data" stripe style="width: 100%">
-            <el-table-column prop="goodsName" label="商品名称" min-width="160" />
-            <el-table-column prop="num" label="销售数量" min-width="120" />
-            <el-table-column label="销售金额" min-width="120">
+            <el-table-column prop="goodsName" label="商品名称" min-width="160" show-overflow-tooltip />
+            <el-table-column prop="num" label="销售数量" min-width="120" class-name="numeric-cell" />
+            <el-table-column label="销售金额" min-width="120" class-name="numeric-cell">
               <template #default="{ row }">
                 <priceColorScheme v-if="row" :value="row.price" :color="$mainColor" />
               </template>
@@ -20,9 +20,9 @@
         </el-tab-pane>
         <el-tab-pane label="热门商品订单金额" name="PRICE">
           <el-table :data="data" stripe style="width: 100%">
-            <el-table-column prop="goodsName" label="商品名称" min-width="160" />
-            <el-table-column prop="num" label="销售数量" min-width="120" />
-            <el-table-column label="销售金额" min-width="120">
+            <el-table-column prop="goodsName" label="商品名称" min-width="160" show-overflow-tooltip />
+            <el-table-column prop="num" label="销售数量" min-width="120" class-name="numeric-cell" />
+            <el-table-column label="销售金额" min-width="120" class-name="numeric-cell">
               <template #default="{ row }">
                 <priceColorScheme v-if="row" :value="row.price" :color="$mainColor" />
               </template>
@@ -35,8 +35,12 @@
 </template>
 <script setup>
 import { onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import * as API_Goods from "@/api/goods";
 import affixTime from "@/views/lili-components/affix-time";
+
+const route = useRoute();
+const router = useRouter();
 
 const params = ref({
   searchType: "LAST_SEVEN",
@@ -48,11 +52,15 @@ const params = ref({
 const data = ref([]);
 
 onMounted(() => {
+  if (route.query.type === "NUM" || route.query.type === "PRICE") {
+    params.value.type = route.query.type;
+  }
   getData();
 });
 
 function handleClickType(tab) {
   params.value.type = tab.paneName;
+  router.replace({ query: { ...route.query, type: tab.paneName } });
   getData();
 }
 
@@ -97,5 +105,9 @@ function getData() {
 
 .card {
   margin-bottom: 10px;
+}
+
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>
