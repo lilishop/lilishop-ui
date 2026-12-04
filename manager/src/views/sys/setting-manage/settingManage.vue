@@ -100,6 +100,10 @@ const setting = ref([
     type: "SECURITY_SETTING",
     name: "安全设置",
   },
+  {
+    type: "ELECTRONIC_INVOICE_SETTING",
+    name: "电子发票设置",
+  },
 ]);
 const authLogin = ref([
   // 登录设置

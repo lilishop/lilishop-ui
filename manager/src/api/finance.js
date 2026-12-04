@@ -2,7 +2,7 @@
  * 管理端财务中心 API。
  * 导出类接口返回 blob，需配合 downloadBlob 触发浏览器下载。
  */
-import { getRequest, postBlobRequest } from "@/libs/axios";
+import { getRequest, postRequest, postBlobRequest } from "@/libs/axios";
 
 /** 导出支付流水（筛选条件同 paymentLog 列表） */
 export const exportPaymentFlow = (params) => {
@@ -72,4 +72,34 @@ export const exportSettlementLedger = (params) => {
 /** 退款流水分页（财务中心页面复用） */
 export const refundLogPage = (params) => {
   return getRequest("/order/refundLog", params);
+};
+
+/** 财务中心-发票记录分页 */
+export const getManagerReceiptPage = (params) => {
+  return getRequest("/trade/receipt", params);
+};
+
+/** 财务中心-发票详情 */
+export const getManagerReceiptDetail = (id) => {
+  return getRequest(`/trade/receipt/get/${id}`);
+};
+
+/** 财务中心-获取电子发票开启状态与开票主体模式 */
+export const getManagerElectronicInvoiceMode = () => {
+  return getRequest("/trade/receipt/electronic/mode");
+};
+
+/** 财务中心-提交百望电子发票开具申请 */
+export const issueManagerElectronicInvoice = (id) => {
+  return postRequest(`/trade/receipt/${id}/electronic/issue`);
+};
+
+/** 财务中心-重推失败的百望电子发票 */
+export const retryManagerElectronicInvoice = (id) => {
+  return postRequest(`/trade/receipt/${id}/electronic/retry`);
+};
+
+/** 财务中心-百望电子发票快捷冲红 */
+export const fastRedManagerElectronicInvoice = (id, params) => {
+  return postRequest(`/trade/receipt/${id}/electronic/red`, params);
 };

@@ -481,6 +481,12 @@ export const otherRouter = {
       component: () => import("@/views/finance/walletLog.vue")
     },
     {
+      path: "finance-receipt",
+      title: "发票管理",
+      name: "finance-receipt",
+      component: () => import("@/views/finance/receipt.vue")
+    },
+    {
       path: "statistics/store-performance",
       title: "店铺业绩报表",
       name: "storePerformanceReport",

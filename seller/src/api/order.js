@@ -215,6 +215,26 @@ export const invoicing = (id, params) => {
   return postRequest(`/trade/receipt/${id}/invoicing`, params);
 };
 
+//获取电子发票开启状态与开票主体模式
+export const getElectronicInvoiceMode = () => {
+  return getRequest(`/trade/receipt/electronic/mode`);
+};
+
+//百望电子发票开具
+export const issueElectronicInvoice = id => {
+  return postRequest(`/trade/receipt/${id}/electronic/issue`);
+};
+
+//重推失败的百望电子发票
+export const retryElectronicInvoice = id => {
+  return postRequest(`/trade/receipt/${id}/electronic/retry`);
+};
+
+//百望电子发票快捷冲红
+export const fastRedElectronicInvoice = (id, params) => {
+  return postRequest(`/trade/receipt/${id}/electronic/red`, params);
+};
+
 //查询包裹列表
 export const getPackage = (orderSn) => {
   return getRequest(`/order/order/getPackage/${orderSn}`);

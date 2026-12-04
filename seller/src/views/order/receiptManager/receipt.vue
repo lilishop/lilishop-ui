@@ -15,6 +15,9 @@
           <el-select v-model="searchForm.receiptStatus" placeholder="请选择" clearable style="width: 240px">
             <el-option label="未开票" :value="0" />
             <el-option label="已开票" :value="1" />
+            <el-option label="开票中" :value="2" />
+            <el-option label="开票失败" :value="3" />
+            <el-option label="已冲红" :value="4" />
           </el-select>
         </el-form-item>
         <el-form-item>
@@ -25,7 +28,12 @@
     </el-card>
 
     <el-card>
-      <div class="receipt-tip">订单状态为已发货/已完成可开票</div>
+      <div class="receipt-tip">
+        <template v-if="electronicMode.enabled && electronicMode.issuerMode === 'PLATFORM'">
+          当前系统已配置为「平台电子开票」，由平台统一开具电子发票，商家端仅支持查看详情与附件
+        </template>
+        <template v-else>订单状态为已完成可开票</template>
+      </div>
       <el-table ref="tableRef" v-loading="loading" border :data="data" class="mt_10" style="width: 100%">
         <el-table-column label="订单号" min-width="120">
           <template #default="{ row }">
@@ -49,10 +57,10 @@
             <priceColorScheme :value="row.receiptPrice" :color="$mainColor" />
           </template>
         </el-table-column>
-        <el-table-column label="发票状态" width="100">
+        <el-table-column label="发票状态" width="110">
           <template #default="{ row }">
-            <el-tag :type="Number(row.receiptStatus) === 0 ? 'warning' : 'success'">
-              {{ Number(row.receiptStatus) === 0 ? "未开票" : "已开票" }}
+            <el-tag :type="receiptStatusTagType(row.receiptStatus)">
+              {{ receiptStatusText(row.receiptStatus) }}
             </el-tag>
           </template>
         </el-table-column>
@@ -61,15 +69,43 @@
             <el-tag :type="orderStatusTagType(row.orderStatus)">{{ orderStatusText(row.orderStatus) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" align="right" fixed="right">
+        <el-table-column label="操作" width="280" align="right" fixed="right">
           <template #default="{ row }">
-            <a class="link-text" style="margin-right: 12px" @click="openReceiptModal(row, 'detail')">详情</a>
+            <a class="link-text" style="margin-right: 10px" @click="openReceiptModal(row, 'detail')">详情</a>
+            <template v-if="storeElectronicEnabled">
+              <a
+                v-if="Number(row.receiptStatus) === 0"
+                class="link-text"
+                style="margin-right: 10px"
+                :class="{ disabled: !canInvoicing(row) }"
+                @click="canInvoicing(row) && handleElectronicIssue(row)"
+              >
+                电子开票
+              </a>
+              <a
+                v-if="Number(row.receiptStatus) === 3"
+                class="link-text"
+                style="margin-right: 10px"
+                @click="handleElectronicRetry(row)"
+              >
+                重试开票
+              </a>
+              <a
+                v-if="Number(row.receiptStatus) === 1 && (hasValue(row.serialNo) || hasValue(row.digitInvoiceNo))"
+                class="link-text"
+                style="color: #f56c6c; margin-right: 10px"
+                @click="handleElectronicRed(row)"
+              >
+                快捷冲红
+              </a>
+            </template>
             <a
+              v-if="Number(row.receiptStatus) === 0 && !(electronicMode.enabled && electronicMode.issuerMode === 'PLATFORM')"
               class="link-text"
               :class="{ disabled: !canInvoicing(row) }"
               @click="canInvoicing(row) && openReceiptModal(row, 'invoicing')"
             >
-              开票
+              手动上传
             </a>
           </template>
         </el-table-column>
@@ -156,6 +192,28 @@
             <a class="link-text" @click="viewInvoiceFile(getInvoiceAddress(currentReceipt))">查看附件</a>
           </span>
         </div>
+        <div v-if="hasValue(currentReceipt.serialNo)" class="receipt-item">
+          <span class="receipt-label">百望流水号：</span>
+          <span class="receipt-value">{{ currentReceipt.serialNo }}</span>
+        </div>
+        <div v-if="hasValue(currentReceipt.digitInvoiceNo)" class="receipt-item">
+          <span class="receipt-label">数电发票号：</span>
+          <span class="receipt-value">{{ currentReceipt.digitInvoiceNo }}</span>
+        </div>
+        <div v-if="hasValue(currentReceipt.failReason)" class="receipt-item">
+          <span class="receipt-label">失败原因：</span>
+          <span class="receipt-value" style="color: #f56c6c">{{ currentReceipt.failReason }}</span>
+        </div>
+        <div v-if="hasValue(currentReceipt.redSerialNo)" class="receipt-item">
+          <span class="receipt-label">红票流水号：</span>
+          <span class="receipt-value">{{ currentReceipt.redSerialNo }}</span>
+        </div>
+        <div v-if="hasValue(currentReceipt.redPdfUrl)" class="receipt-item">
+          <span class="receipt-label">红票附件：</span>
+          <span class="receipt-value">
+            <a class="link-text" @click="viewInvoiceFile(currentReceipt.redPdfUrl)">查看红字发票</a>
+          </span>
+        </div>
       </div>
       <template #footer>
         <template v-if="receiptModalMode === 'invoicing'">
@@ -182,7 +240,8 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
+import { ElMessageBox } from "element-plus";
 import * as API_Order from "@/api/order";
 import { uploadFile } from "@/libs/axios";
 import { getStore } from "@/libs/storage";
@@ -200,6 +259,10 @@ const accessToken = ref({});
 const receiptUploadData = ref({ directoryPath: "default" }); // OSS 上传目录（与后端存储配置一致）
 const currentReceipt = ref({});
 const selectedReceiptRow = ref(null);
+const electronicMode = ref({ enabled: false, issuerMode: "STORE" });
+const storeElectronicEnabled = computed(
+  () => electronicMode.value.enabled && electronicMode.value.issuerMode === "STORE"
+);
 const searchForm = ref({
   pageNumber: 1,
   pageSize: 10,
@@ -214,6 +277,26 @@ const total = ref(0);
 const searchFormRef = ref(null);
 const tableRef = ref(null);
 
+function receiptStatusText(status) {
+  const map = {
+    0: "未开票",
+    1: "已开票",
+    2: "开票中",
+    3: "开票失败",
+    4: "已冲红",
+  };
+  return map[Number(status)] || "未开票";
+}
+function receiptStatusTagType(status) {
+  const map = {
+    0: "warning",
+    1: "success",
+    2: "primary",
+    3: "danger",
+    4: "info",
+  };
+  return map[Number(status)] || "warning";
+}
 function orderStatusText(status) {
   const map = {
     UNPAID: "未付款",
@@ -240,10 +323,7 @@ function orderStatusTagType(status) {
 }
 function canInvoicing(row) {
   if (!row) return false;
-  return (
-    (row.orderStatus === "COMPLETED" || row.orderStatus === "DELIVERED") &&
-    Number(row.receiptStatus) === 0
-  );
+  return row.orderStatus === "COMPLETED" && Number(row.receiptStatus) === 0;
 }
 function initUploadAccessToken() {
   accessToken.value = { accessToken: getStore("accessToken") };
@@ -389,9 +469,76 @@ async function submitInvoicing() {
     invoiceSubmitting.value = false;
   }
 }
+async function handleElectronicIssue(row) {
+  if (!row) return;
+  try {
+    await ElMessageBox.confirm(`确认向百望提交订单「${row.orderSn}」的电子发票开具申请？`, "电子开票确认", {
+      type: "info",
+    });
+  } catch {
+    return;
+  }
+  loading.value = true;
+  try {
+    const res = await API_Order.issueElectronicInvoice(row.id);
+    if (res.success) {
+      Message.success("已提交百望开票申请，系统将通过定时任务自动同步开票结果");
+      getData();
+    }
+  } finally {
+    loading.value = false;
+  }
+}
+async function handleElectronicRetry(row) {
+  if (!row) return;
+  loading.value = true;
+  try {
+    const res = await API_Order.retryElectronicInvoice(row.id);
+    if (res.success) {
+      Message.success("已重新推送百望开具");
+      getData();
+    }
+  } finally {
+    loading.value = false;
+  }
+}
+async function handleElectronicRed(row) {
+  if (!row) return;
+  try {
+    await ElMessageBox.confirm(`确认对订单「${row.orderSn}」的电子发票执行全额快捷冲红？`, "冲红确认", {
+      type: "warning",
+    });
+  } catch {
+    return;
+  }
+  loading.value = true;
+  try {
+    const res = await API_Order.fastRedElectronicInvoice(row.id, { redInvoiceLabel: "1" });
+    if (res.success) {
+      Message.success("已提交百望快捷冲红申请");
+      getData();
+    }
+  } finally {
+    loading.value = false;
+  }
+}
+
+function loadElectronicInvoiceMode() {
+  API_Order.getElectronicInvoiceMode()
+    .then((res) => {
+      if (res && res.success && res.result) {
+        electronicMode.value = {
+          enabled: !!res.result.enabled,
+          issuerMode: res.result.issuerMode || "STORE",
+        };
+      }
+    })
+    .catch(() => {});
+}
 
 onMounted(() => {
   initUploadAccessToken();
+  loadElectronicInvoiceMode();
   init();
 });
 </script>
