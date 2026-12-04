@@ -19,17 +19,17 @@
         <el-table-column type="selection" width="60" align="center" />
         <el-table-column prop="name" label="角色名称" min-width="150" />
         <el-table-column prop="description" label="备注" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="创建时间" width="170" sortable="custom" />
-        <el-table-column prop="updateTime" label="更新时间" width="170" sortable="custom" />
+        <el-table-column prop="createTime" label="创建时间" width="170" sortable="custom" class-name="numeric-cell" />
+        <el-table-column prop="updateTime" label="更新时间" width="170" sortable="custom" class-name="numeric-cell" />
         <el-table-column prop="createBy" label="最后操作人" width="150" />
         <el-table-column label="操作" width="230" align="right" fixed="right">
           <template #default="{ row }">
             <div v-if="row" class="ops">
-              <a class="link-text" @click="editPerm(row)">菜单权限</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="edit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
+              <button type="button" class="link-text link-btn" @click="editPerm(row)">菜单权限</button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="edit(row)">编辑</button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="remove(row)">删除</button>
             </div>
           </template>
         </el-table-column>
@@ -58,10 +58,10 @@
     >
       <el-form ref="roleFormRef" :model="roleForm" label-width="80px" :rules="roleFormValidate">
         <el-form-item label="角色名称" prop="name">
-          <el-input v-model="roleForm.name" />
+          <el-input v-model="roleForm.name" placeholder="请输入角色名称" clearable />
         </el-form-item>
         <el-form-item label="备注" prop="description">
-          <el-input v-model="roleForm.description" />
+          <el-input v-model="roleForm.description" placeholder="请输入备注" clearable />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -524,15 +524,34 @@ onMounted(() => {
 .btn-item {
   margin-right: 20px;
 }
-.ops a {
+.ops .link-text {
   color: #2d8cf0;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #2d8cf0;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.ops .link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
 }
 .ops span {
   display: inline-block;
   margin: 0 8px;
   color: #dcdee2;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 .tips {
   font-size: 12px;

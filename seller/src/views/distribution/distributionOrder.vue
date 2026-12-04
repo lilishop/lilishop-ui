@@ -63,23 +63,44 @@
           min-width="180"
           fixed="left"
           show-overflow-tooltip
+          class-name="numeric-cell"
         />
         <el-table-column label="商品信息" min-width="200">
           <template #default="{ row }">
             <div v-if="row" class="goods-msg">
-              <img :src="row.image" class="goods-thumb" alt="" />
+              <img
+                :src="row.image"
+                width="48"
+                height="48"
+                loading="lazy"
+                decoding="async"
+                class="goods-thumb"
+                alt=""
+              />
               <div class="goods-detail">
                 <div class="goods-name-line">
-                  <a class="link-text" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName }}</a>
+                  <button
+                    type="button"
+                    class="link-text link-btn goods-name-btn"
+                    @click="linkTo(row.goodsId, row.skuId)"
+                  >
+                    {{ row.goodsName }}
+                  </button>
                   <el-popover trigger="hover" title="扫码在手机中查看" placement="top" width="180">
                     <template #reference>
-                      <img
-                        src="../../assets/qrcode.svg"
-                        class="hover-pointer qrcode-icon"
-                        width="16"
-                        height="16"
-                        alt="qrcode"
-                      />
+                      <button
+                        type="button"
+                        class="qr-trigger-btn"
+                        aria-label="扫码在手机中查看商品"
+                      >
+                        <img
+                          src="../../assets/qrcode.svg"
+                          class="hover-pointer qrcode-icon"
+                          width="16"
+                          height="16"
+                          alt=""
+                        />
+                      </button>
                     </template>
                     <vue-qr
                       :text="wapLinkTo(row.goodsId, row.skuId)"
@@ -103,13 +124,13 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="佣金金额" min-width="100">
+        <el-table-column label="佣金金额" min-width="100" class-name="numeric-cell">
           <template #default="{ row }">
             <span v-if="row" :style="{ color: $mainColor }">
               {{ $filters.unitPrice(row.directCommission ?? row.rebate, "￥") }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" min-width="160" fixed="right" />
+        <el-table-column prop="createTime" label="创建时间" min-width="160" fixed="right" class-name="numeric-cell" />
       </el-table>
 
       <div class="mt_10" style="display: flex; justify-content: flex-end">
@@ -222,10 +243,14 @@ function filterStatusTagType(status) {
 }
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .distribution-order {
   .el-card + .el-card {
     margin-top: 16px;
+  }
+
+  :deep(.numeric-cell .cell) {
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -252,14 +277,37 @@ function filterStatusTagType(status) {
     gap: 6px;
   }
 
+  .goods-name-btn {
+    text-align: left;
+  }
+
+  .qr-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+
+    &:focus-visible {
+      outline: 2px solid #409eff;
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+  }
+
   .qrcode-icon {
     flex-shrink: 0;
+    display: block;
   }
 
   .goods-num {
-    color: #999;
+    color: #606266;
     font-size: 12px;
     margin-top: 2px;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -267,6 +315,23 @@ function filterStatusTagType(status) {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
 }
 
 .hover-pointer {

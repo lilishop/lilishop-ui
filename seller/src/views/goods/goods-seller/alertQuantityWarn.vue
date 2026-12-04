@@ -37,21 +37,23 @@
       <el-tabs v-model="activeTab" @tab-click="switchTabs">
         <el-tab-pane label="预警商品" name="warnList">
           <el-table v-loading="loading" border :data="data" class="mt_10" style="width: 100%">
-            <el-table-column prop="goodsId" label="商品编号" min-width="160" show-overflow-tooltip />
+            <el-table-column prop="goodsId" label="商品编号" min-width="160" show-overflow-tooltip class-name="numeric-cell" />
             <el-table-column prop="goodsName" label="商品名称" min-width="220" show-overflow-tooltip />
-            <el-table-column prop="sn" label="SKU编码" min-width="140" show-overflow-tooltip />
+            <el-table-column prop="sn" label="SKU编码" min-width="140" show-overflow-tooltip class-name="numeric-cell" />
             <el-table-column label="SKU信息" min-width="140" show-overflow-tooltip>
               <template #default="{ row }">{{ row.simpleSpecs || "-" }}</template>
             </el-table-column>
-            <el-table-column label="库存" min-width="120">
+            <el-table-column label="库存" min-width="120" class-name="numeric-cell">
               <template #default="{ row }">{{ row.quantity || 0 }}</template>
             </el-table-column>
-            <el-table-column label="预警值" min-width="120">
+            <el-table-column label="预警值" min-width="120" class-name="numeric-cell">
               <template #default="{ row }">{{ row.alertQuantity || 0 }}</template>
             </el-table-column>
             <el-table-column label="操作" width="120" align="right" fixed="right">
               <template #default="{ row }">
-                <a class="link-text" @click="openUpdataStockModal(row)">库存</a>
+                <button type="button" class="link-text link-btn" @click="openUpdataStockModal(row)">
+                  修改库存
+                </button>
               </template>
             </el-table-column>
           </el-table>
@@ -59,13 +61,13 @@
 
         <el-tab-pane label="设置预警" name="warnSetting">
           <el-table v-loading="loading" border :data="data" class="mt_10" style="width: 100%">
-            <el-table-column prop="goodsId" label="商品编号" min-width="160" show-overflow-tooltip />
+            <el-table-column prop="goodsId" label="商品编号" min-width="160" show-overflow-tooltip class-name="numeric-cell" />
             <el-table-column prop="goodsName" label="商品名称" min-width="220" show-overflow-tooltip />
-            <el-table-column prop="sn" label="SKU编码" min-width="140" show-overflow-tooltip />
+            <el-table-column prop="sn" label="SKU编码" min-width="140" show-overflow-tooltip class-name="numeric-cell" />
             <el-table-column label="SKU信息" min-width="140" show-overflow-tooltip>
               <template #default="{ row }">{{ row.simpleSpecs || "-" }}</template>
             </el-table-column>
-            <el-table-column label="库存" width="200">
+            <el-table-column label="库存" width="200" class-name="numeric-cell">
               <template #default="{ row }">{{ row.quantity || 0 }}</template>
             </el-table-column>
             <el-table-column label="预警值" width="200">
@@ -283,5 +285,24 @@ function deepGroup() {
   color: #2d8cf0;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #2d8cf0;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>

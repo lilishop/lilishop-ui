@@ -55,7 +55,7 @@
       </el-tabs>
 
       <div class="operation">
-        <el-button type="primary" @click="add">添加</el-button>
+        <el-button type="primary" @click="add">添加分销商品</el-button>
       </div>
 
       <el-table
@@ -66,10 +66,19 @@
         class="mt_10"
         style="width: 100%"
       >
-        <el-table-column prop="skuId" label="ID" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="skuId" label="ID" min-width="180" show-overflow-tooltip class-name="numeric-cell" />
         <el-table-column label="商品图片" width="90" align="center">
           <template #default="{ row }">
-            <img v-if="row?.thumbnail" :src="row.thumbnail" class="goods-thumb" alt="" />
+            <img
+              v-if="row?.thumbnail"
+              :src="row.thumbnail"
+              width="48"
+              height="48"
+              loading="lazy"
+              decoding="async"
+              class="goods-thumb"
+              alt=""
+            />
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -88,31 +97,31 @@
             <span v-if="row">{{ goodsTypeText(row.goodsType) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="商品金额" min-width="110">
+        <el-table-column label="商品金额" min-width="110" class-name="numeric-cell">
           <template #default="{ row }">
             <span v-if="row" :style="{ color: $mainColor }">{{ $filters.unitPrice(row.price, "￥") }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="佣金金额" min-width="110">
+        <el-table-column label="佣金金额" min-width="110" class-name="numeric-cell">
           <template #default="{ row }">
             <span v-if="row" :style="{ color: $mainColor }">
               {{ $filters.unitPrice(row.commission ?? 0, "￥") }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column prop="quantity" label="库存" min-width="80" align="center" />
+        <el-table-column prop="quantity" label="库存" min-width="80" align="center" class-name="numeric-cell" />
         <el-table-column label="审核状态" min-width="110" align="center">
           <template #default="{ row }">
             <span v-if="row">{{ authStatusText(row.authStatus) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="添加时间" min-width="160" />
+        <el-table-column prop="createTime" label="添加时间" min-width="160" class-name="numeric-cell" />
         <el-table-column label="操作" min-width="120" align="right" fixed="right">
           <template #default="{ row }">
             <template v-if="row">
-              <a class="link-text" @click="edit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
+              <button type="button" class="link-text link-btn" @click="edit(row)">编辑</button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="remove(row)">删除</button>
             </template>
           </template>
         </el-table-column>
@@ -145,7 +154,16 @@
       <el-table :data="selectedGoodsList" border max-height="420">
         <el-table-column label="商品图片" width="90" align="center">
           <template #default="{ row }">
-            <img v-if="row?.thumbnail" :src="row.thumbnail" class="goods-thumb" alt="" />
+            <img
+              v-if="row?.thumbnail"
+              :src="row.thumbnail"
+              width="48"
+              height="48"
+              loading="lazy"
+              decoding="async"
+              class="goods-thumb"
+              alt=""
+            />
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -159,7 +177,7 @@
             {{ row.specs || "-" }}
           </template>
         </el-table-column>
-        <el-table-column label="商品价格" width="110" align="right">
+        <el-table-column label="商品价格" width="110" align="right" class-name="numeric-cell">
           <template #default="{ row }">
             <span :style="{ color: $mainColor }">{{ $filters.unitPrice(row.price, "￥") }}</span>
           </template>
@@ -178,11 +196,12 @@
         </el-table-column>
         <el-table-column label="操作" width="80" align="right">
           <template #default="{ $index }">
-            <a
+            <button
               v-if="selectedGoodsList.length > 1"
-              class="link-text"
+              type="button"
+              class="link-text link-btn"
               @click="removeSelectedGoods($index)"
-            >移除</a>
+            >移除</button>
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -473,11 +492,32 @@ function handleEditSubmit() {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
 }
 
 .op-split {
   margin: 0 6px;
   color: #dcdfe6;
+}
+
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 
 .goods-name-text {

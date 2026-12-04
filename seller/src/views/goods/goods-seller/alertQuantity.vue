@@ -45,21 +45,29 @@
           <el-table-column label="商品信息" min-width="220">
             <template #default="{ row }">
               <div class="goods-cell">
-                <img :src="row.thumbnail" class="goods-thumb" alt="" />
+                <img
+                  :src="row.thumbnail"
+                  width="50"
+                  height="50"
+                  loading="lazy"
+                  decoding="async"
+                  class="goods-thumb"
+                  alt=""
+                />
                 <div class="goods-title">{{ row.goodsName }}</div>
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="SPU编码" min-width="170" show-overflow-tooltip>
+          <el-table-column label="SPU编码" min-width="170" show-overflow-tooltip class-name="numeric-cell">
             <template #default="{ row }">{{ row.goodsId }}</template>
           </el-table-column>
           <el-table-column label="SKU信息" min-width="160" show-overflow-tooltip>
             <template #default="{ row }">{{ row.simpleSpecs || "-" }}</template>
           </el-table-column>
-          <el-table-column label="SKU编码" min-width="150" show-overflow-tooltip>
+          <el-table-column label="SKU编码" min-width="150" show-overflow-tooltip class-name="numeric-cell">
             <template #default="{ row }">{{ row.sn || row.id }}</template>
           </el-table-column>
-          <el-table-column label="库存" width="100" align="right">
+          <el-table-column label="库存" width="100" align="right" class-name="numeric-cell">
             <template #default="{ row }">{{ row.quantity || 0 }}</template>
           </el-table-column>
           <el-table-column label="操作" width="120" align="right" fixed="right">
@@ -71,7 +79,9 @@
               >
                 <span class="disabled-link-text">修改库存</span>
               </el-tooltip>
-              <a v-else class="link-text" @click="openUpdateStockModal(row)">修改库存</a>
+              <button v-else type="button" class="link-text link-btn" @click="openUpdateStockModal(row)">
+                修改库存
+              </button>
             </template>
           </el-table-column>
         </el-table>
@@ -447,15 +457,44 @@ onMounted(() => {
   font-size: 13px;
 }
 
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
+}
+
 .dialog-value-text {
   color: #303133;
   line-height: 22px;
   word-break: break-all;
+  font-variant-numeric: tabular-nums;
 }
 
 .preview-stock {
   font-weight: 600;
   color: #303133;
+  font-variant-numeric: tabular-nums;
 
   &.is-insufficient {
     color: #f56c6c;

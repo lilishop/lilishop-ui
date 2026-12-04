@@ -24,28 +24,32 @@
 
     <el-card class="mt_10">
       <el-table ref="tableRef" v-loading="loading" border :data="data" style="width: 100%">
-        <el-table-column prop="id" label="编号" min-width="120" />
+        <el-table-column prop="id" label="编号" min-width="120" class-name="numeric-cell" />
         <el-table-column label="商品原图" width="120" align="center">
           <template #default="{ row }">
             <img
               :src="row.original"
-              alt="加载图片失败"
-              style="cursor: pointer; width: 80px; height: 60px; margin: 10px 0; object-fit: contain"
+              width="80"
+              height="60"
+              loading="lazy"
+              decoding="async"
+              alt=""
+              class="draft-thumb"
             />
           </template>
         </el-table-column>
         <el-table-column prop="goodsName" label="商品名称" min-width="120" show-overflow-tooltip />
-        <el-table-column label="商品价格" width="120">
+        <el-table-column label="商品价格" width="120" class-name="numeric-cell">
           <template #default="{ row }">
             <priceColorScheme :value="row.price || 0" :color="$mainColor" />
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" min-width="120" />
+        <el-table-column prop="createTime" label="创建时间" min-width="120" class-name="numeric-cell" />
         <el-table-column label="操作" align="right" width="150" fixed="right">
           <template #default="{ row }">
-            <a class="link-text" @click="editGoods(row)">编辑</a>
-            <span class="op-split">|</span>
-            <a class="link-text" @click="removeDraft(row.id)">删除</a>
+            <router-link class="link-text" :to="editGoodsRoute(row)">编辑</router-link>
+            <span class="op-split" aria-hidden="true">|</span>
+            <button type="button" class="link-text link-btn" @click="removeDraft(row.id)">删除</button>
           </template>
         </el-table-column>
       </el-table>
@@ -68,7 +72,7 @@
 
 <script setup>
 import { ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute } from "vue-router";
 import { useTable } from "@/utils/useTable";
 import { getDraftGoodsListData, deleteDraftGoods } from "@/api/goods";
 import { Message, Modal } from "@/utils/message";
@@ -76,7 +80,6 @@ import { Message, Modal } from "@/utils/message";
 defineOptions({ name: "goods" });
 
 const route = useRoute();
-const router = useRouter();
 
 const searchFormRef = ref(null);
 const tableRef = ref(null);
@@ -102,11 +105,16 @@ watch(
   }
 );
 
-function editGoods(v) {
-  router.push({
+/**
+ * 生成商品模板编辑页路由位置
+ * @param {object} v 草稿/模板行数据
+ * @returns {object} 路由定位对象
+ */
+function editGoodsRoute(v) {
+  return {
     name: "goods-template-operation-edit",
     query: { draftId: v.id },
-  });
+  };
 }
 
 function removeDraft(id) {
@@ -128,13 +136,39 @@ function removeDraft(id) {
 </script>
 
 <style lang="scss" scoped>
+.draft-thumb {
+  width: 80px;
+  height: 60px;
+  margin: 10px 0;
+  object-fit: contain;
+  vertical-align: middle;
+}
 .link-text {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
 }
 .op-split {
   margin: 0 8px;
   color: #dcdee2;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>

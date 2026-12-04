@@ -101,18 +101,18 @@
         </el-button>
         <el-button :disabled="poolLocked" @click="openAddDialog">单条新增</el-button>
         <el-button :loading="exportLoading" :disabled="poolLocked" @click="handleExport">
-          导出
+          导出卡密
         </el-button>
       </div>
 
       <el-table v-loading="loading" :data="data" class="mt_10" style="width: 100%">
-        <el-table-column label="序号" width="60" align="center">
+        <el-table-column label="序号" width="60" align="center" class-name="numeric-cell">
           <template #default="{ $index }">
             {{ (searchForm.pageNumber - 1) * searchForm.pageSize + $index + 1 }}
           </template>
         </el-table-column>
-        <el-table-column prop="cardNo" label="卡号" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="cardSecret" label="卡密" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="cardNo" label="卡号" min-width="140" show-overflow-tooltip class-name="numeric-cell" />
+        <el-table-column prop="cardSecret" label="卡密" min-width="120" show-overflow-tooltip class-name="numeric-cell" />
         <el-table-column label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag v-if="row" :type="statusTag(row.status)" size="small">
@@ -120,9 +120,9 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="导入时间" width="170" />
-        <el-table-column prop="allocatedTime" label="发卡时间" width="170" />
-        <el-table-column prop="orderSn" label="订单号" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="createTime" label="导入时间" width="170" class-name="numeric-cell" />
+        <el-table-column prop="allocatedTime" label="发卡时间" width="170" class-name="numeric-cell" />
+        <el-table-column prop="orderSn" label="订单号" min-width="160" show-overflow-tooltip class-name="numeric-cell" />
         <el-table-column label="操作" width="100" align="right" fixed="right">
           <template #default="{ row }">
             <el-button
@@ -185,12 +185,12 @@
         max-height="320"
         border
       >
-        <el-table-column label="行号" width="80" align="center">
+        <el-table-column label="行号" width="80" align="center" class-name="numeric-cell">
           <template #default="{ row: failItem }">
             <span v-if="failItem">{{ failItem.row }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="卡号" min-width="120">
+        <el-table-column label="卡号" min-width="120" class-name="numeric-cell">
           <template #default="{ row: failItem }">
             <span v-if="failItem">{{ failItem.cardNo || "—" }}</span>
           </template>
@@ -634,12 +634,16 @@ onMounted(() => {
 .import-tip {
   margin: 0 0 12px;
   font-size: 13px;
-  color: #909399;
+  color: #606266;
   line-height: 1.5;
 }
 
 .text-muted {
-  color: #909399;
+  color: #606266;
   font-size: 12px;
+}
+
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>

@@ -1,7 +1,14 @@
 <template>
   <div class="search">
     <el-card>
-      <el-form ref="searchFormRef" :model="searchForm" inline label-width="70px" class="search-form">
+      <el-form
+        ref="searchFormRef"
+        :model="searchForm"
+        inline
+        label-width="70px"
+        class="search-form"
+        @keyup.enter="handleSearch"
+      >
         <el-form-item label="店员名称">
           <el-input
             type="text"
@@ -13,7 +20,8 @@
         </el-form-item>
         <el-form-item label="联系方式">
           <el-input
-            type="text"
+            type="tel"
+            inputmode="tel"
             v-model="searchForm.mobile"
             placeholder="请输入联系方式"
             clearable
@@ -31,23 +39,23 @@
       </el-card>
         <el-card>
       <div class="operation padding-row">
-        <el-button @click="add" type="primary">添加</el-button>
+        <el-button @click="add" type="primary">添加店员</el-button>
         <el-button @click="delAll">批量删除</el-button>
         <el-button @click="resetPass">重置密码</el-button>
       </div>
-      <br>
       <el-table
         ref="tableRef"
         v-loading="loading"
         border
         :data="data"
+        class="mt_10"
         style="width: 100%"
         @selection-change="showSelect"
         @sort-change="changeSort"
       >
         <el-table-column type="selection" width="60" align="center" fixed="left" />
         <el-table-column prop="clerkName" label="店员名称" min-width="100" sortable="custom" fixed="left" />
-        <el-table-column prop="mobile" label="手机号码" min-width="100" fixed="left" />
+        <el-table-column prop="mobile" label="手机号码" min-width="100" fixed="left" class-name="numeric-cell" />
         <el-table-column label="店主" width="130" align="center">
           <template #default="{ row }">
             <el-tag :type="row.shopkeeper ? 'success' : 'danger'">{{ row.shopkeeper ? "是" : "否" }}</el-tag>
@@ -63,16 +71,20 @@
             <el-tag :type="row.status ? 'success' : 'danger'">{{ row.status ? "启用" : "禁用" }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="180" sortable="custom" />
+        <el-table-column prop="createTime" label="创建时间" width="180" sortable="custom" class-name="numeric-cell" />
         <el-table-column label="操作" width="200" align="right" fixed="right">
           <template #default="{ row }">
-            <a class="link-text" @click="edit(row)">编辑</a>
-            <span class="op-split">|</span>
-            <a class="link-text" @click="row.status ? disable(row) : enable(row)">
+            <button type="button" class="link-text link-btn" @click="edit(row)">编辑</button>
+            <span class="op-split" aria-hidden="true">|</span>
+            <button
+              type="button"
+              class="link-text link-btn"
+              @click="row.status ? disable(row) : enable(row)"
+            >
               {{ row.status ? "禁用" : "启用" }}
-            </a>
-            <span class="op-split">|</span>
-            <a class="link-text" @click="remove(row)">删除</a>
+            </button>
+            <span class="op-split" aria-hidden="true">|</span>
+            <button type="button" class="link-text link-btn" @click="remove(row)">删除</button>
           </template>
         </el-table-column>
       </el-table>
@@ -138,8 +150,16 @@
     >
       <el-form ref="addForm" :model="form" label-width="100px" :rules="addFormRules" class="clerk-form">
         <el-form-item label="手机号" prop="mobile">
-          <el-input placeholder="请输入要添加的会员手机号码" maxlength="11" style="width: 75%" v-model="form.mobile"
-                 autocomplete="off" @change="checkClerks"/>
+          <el-input
+            type="tel"
+            inputmode="tel"
+            placeholder="请输入要添加的会员手机号码"
+            maxlength="11"
+            style="width: 75%"
+            v-model="form.mobile"
+            autocomplete="off"
+            @change="checkClerks"
+          />
           &nbsp;<el-button v-if="!memberCheck" @click="checkClerk">校验</el-button>
           <el-button v-if="memberCheck" @click="checkAgainClerk">重新校验</el-button>
         </el-form-item>
@@ -637,7 +657,38 @@ onMounted(() => {
 .form-tip {
   margin-top: 4px;
   font-size: 12px;
-  color: #909399;
+  color: #606266;
   line-height: 1.4;
+}
+.mt_10 {
+  margin-top: 10px;
+}
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+.op-split {
+  margin: 0 8px;
+  color: #dcdee2;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>
