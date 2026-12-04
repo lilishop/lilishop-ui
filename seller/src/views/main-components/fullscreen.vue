@@ -1,12 +1,19 @@
 <template>
-  <div v-if="showFullScreenBtn" @click="handleChange" class="full-screen-btn-con">
+  <button
+    v-if="showFullScreenBtn"
+    type="button"
+    class="full-screen-btn-con"
+    :aria-label="modelValue ? '退出全屏' : '全屏'"
+    :aria-pressed="modelValue"
+    @click="handleChange"
+  >
     <el-tooltip :content="modelValue ? '退出全屏' : '全屏'" placement="bottom">
-      <el-icon :size="24">
+      <el-icon :size="24" aria-hidden="true">
         <ScaleToOriginal v-if="modelValue" />
         <FullScreen v-else />
       </el-icon>
     </el-tooltip>
-  </div>
+  </button>
 </template>
 
 <script setup>
@@ -96,3 +103,22 @@ onBeforeUnmount(() => {
   document.removeEventListener("msfullscreenchange", onFullscreenChange);
 });
 </script>
+
+<style scoped lang="scss">
+.full-screen-btn-con {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
+  }
+}
+</style>

@@ -65,6 +65,7 @@
             <span class="inline-setting-text">对用户展示</span>
             <el-input-number
               v-model="localSettings.bookableDays"
+              aria-label="可预约展示天数"
               :min="1"
               :max="365"
               controls-position="right"
@@ -85,6 +86,7 @@
                 用户要求提前
                 <el-input-number
                   v-model="localSettings.advanceHours"
+                  aria-label="提前预约小时数"
                   :min="1"
                   :max="720"
                   controls-position="right"
@@ -109,6 +111,7 @@
                 服务开始
                 <el-input-number
                   v-model="localSettings.cancelAheadHours"
+                  aria-label="允许取消提前小时数"
                   :min="1"
                   :max="720"
                   controls-position="right"
@@ -218,7 +221,7 @@
               placeholder="开始"
               style="width: 140px"
             />
-            <span class="slot-sep">-</span>
+            <span class="slot-sep" aria-hidden="true">-</span>
             <el-time-picker
               v-model="item.endTime"
               format="HH:mm"
@@ -271,12 +274,13 @@
     </Teleport>
 
     <el-dialog v-model="capacityDialogVisible" title="SKU 预约规则" width="520px" destroy-on-close>
-      <el-table :data="activeCapacityRows" border size="small">
+      <el-table :data="activeCapacityRows" border size="small" class="capacity-table">
         <el-table-column label="时段" prop="label" min-width="140" />
         <el-table-column label="可预约数量（0=不限制）" min-width="200">
           <template #default="{ row }">
             <el-input-number
               v-model="capacityDraft[row.key]"
+              :aria-label="`${row.label}可预约数量`"
               :min="0"
               controls-position="right"
               style="width: 140px"
@@ -742,7 +746,7 @@ defineExpose({
 .appointment-publish-panel {
   .field-hint {
     margin-left: 8px;
-    color: #909399;
+    color: #606266;
     font-size: 12px;
   }
   .block-hint {
@@ -840,7 +844,7 @@ defineExpose({
     margin-bottom: 8px;
   }
   .slot-sep {
-    color: #909399;
+    color: #606266;
   }
   .slot-confirm-item {
     margin-top: 4px;
@@ -849,6 +853,10 @@ defineExpose({
     padding: 12px;
     background: #f5f7fa;
     border-radius: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .capacity-table {
+    font-variant-numeric: tabular-nums;
   }
   .slot-select-all {
     margin-bottom: 8px;

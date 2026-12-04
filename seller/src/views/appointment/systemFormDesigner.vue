@@ -6,6 +6,7 @@
         <el-input
           v-model="formName"
           class="form-name-input"
+          aria-label="表单名称"
           maxlength="40"
           placeholder="请输入表单名称"
         />
@@ -27,7 +28,7 @@
             class="palette-item"
             @click="addField(item.type)"
           >
-            <el-icon class="palette-icon" :size="16">
+            <el-icon class="palette-icon" :size="16" aria-hidden="true">
               <component :is="paletteIcons[item.type]" />
             </el-icon>
             <span>{{ item.label }}</span>
@@ -43,28 +44,34 @@
             :key="field.field_key"
             class="canvas-item"
             :class="{ 'is-selected': selectedKey === field.field_key }"
+            tabindex="0"
+            role="button"
+            :aria-pressed="selectedKey === field.field_key"
             @click="selectedKey = field.field_key"
+            @keydown.enter.self="selectedKey = field.field_key"
+            @keydown.space.self.prevent="selectedKey = field.field_key"
           >
             <div class="canvas-item-body">
               <system-form-field-preview :field="field" />
             </div>
             <div v-if="selectedKey === field.field_key" class="item-actions" @click.stop>
-              <button type="button" title="删除" @click="removeField(index)">
-                <el-icon><Delete /></el-icon>
+              <button type="button" title="删除" aria-label="删除字段" @click="removeField(index)">
+                <el-icon aria-hidden="true"><Delete /></el-icon>
               </button>
-              <button type="button" title="复制" @click="copyField(index)">
-                <el-icon><CopyDocument /></el-icon>
+              <button type="button" title="复制" aria-label="复制字段" @click="copyField(index)">
+                <el-icon aria-hidden="true"><CopyDocument /></el-icon>
               </button>
-              <button type="button" title="上移" :disabled="index === 0" @click="moveField(index, -1)">
-                <el-icon><ArrowUp /></el-icon>
+              <button type="button" title="上移" aria-label="上移字段" :disabled="index === 0" @click="moveField(index, -1)">
+                <el-icon aria-hidden="true"><ArrowUp /></el-icon>
               </button>
               <button
                 type="button"
                 title="下移"
+                aria-label="下移字段"
                 :disabled="index === fields.length - 1"
                 @click="moveField(index, 1)"
               >
-                <el-icon><ArrowDown /></el-icon>
+                <el-icon aria-hidden="true"><ArrowDown /></el-icon>
               </button>
             </div>
           </div>
@@ -95,6 +102,7 @@
                     link
                     type="danger"
                     :icon="Delete"
+                    :aria-label="`删除选项 ${oi + 1}`"
                     @click="selected.options = removeOption(selected.options, oi)"
                   />
                 </div>
@@ -650,6 +658,10 @@ function handleSave() {
   border-color: var(--el-color-primary);
   color: var(--el-color-primary);
 }
+.palette-item:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
 .canvas-wrap {
   flex: 1;
   overflow: auto;
@@ -679,6 +691,10 @@ function handleSave() {
   border: 1px solid transparent;
   cursor: pointer;
 }
+.canvas-item:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: -2px;
+}
 .canvas-item.is-selected {
   border-color: var(--el-color-primary);
 }
@@ -707,6 +723,10 @@ function handleSave() {
 }
 .item-actions button + button {
   border-top: 1px solid rgba(255, 255, 255, 0.25);
+}
+.item-actions button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
 }
 .item-actions button:disabled {
   opacity: 0.4;
@@ -760,7 +780,7 @@ function handleSave() {
   margin-bottom: 4px;
 }
 .batch-hint {
-  color: #909399;
+  color: #606266;
   font-size: 12px;
   margin: 0 0 8px;
 }

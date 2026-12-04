@@ -23,8 +23,16 @@
           <div class="store-qr-title">H5 二维码</div>
         </div>
         <div class="store-qr-col">
-          <img v-if="mpQrSrc" class="store-qr-img" :src="mpQrSrc" alt="小程序葵花码" />
-          <div v-else class="store-qr-tip">{{ mpError || "小程序码生成中..." }}</div>
+          <img
+            v-if="mpQrSrc"
+            class="store-qr-img"
+            :src="mpQrSrc"
+            width="180"
+            height="180"
+            decoding="async"
+            alt="小程序葵花码"
+          />
+          <div v-else class="store-qr-tip" aria-live="polite">{{ mpError || "小程序码生成中..." }}</div>
           <div class="store-qr-title">小程序葵花码</div>
         </div>
         <div class="store-qr-col">
@@ -194,7 +202,7 @@ defineExpose({});
   justify-content: center;
   text-align: center;
   font-size: 13px;
-  color: #999;
+  color: #606266;
   line-height: 1.5;
 }
 </style>
