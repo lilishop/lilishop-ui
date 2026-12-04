@@ -16,6 +16,23 @@
     align-items: center;
     position: relative;
     p{margin-bottom: 10px;}
+    .drawer-link-btn {
+      display: block;
+      margin-bottom: 10px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      border-radius: 3px;
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
+    }
     .del{
       position: absolute;
       right: 10px;
@@ -24,7 +41,8 @@
 
     .price {
       color: $theme_color;
-      span{color: #999;}
+      font-variant-numeric: tabular-nums;
+      span{color: #606266;}
     }
 
     &:last-child{border: none;}
@@ -48,23 +66,36 @@
     .goods-img {
       padding-left: 10px;
       padding-top: 10px;
-      img{
-        border: 1px solid #eee;
-        margin-right: 10px;
-        
-        &:hover{
-          cursor: pointer;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      .order-img-btn {
+        border: none;
+        background: transparent;
+        padding: 0;
+        cursor: pointer;
+        border-radius: 3px;
+
+        &:focus-visible {
+          outline: 2px solid $theme_color;
+          outline-offset: 2px;
         }
+      }
+      img{
+        display: block;
+        border: 1px solid #eee;
       }
     }
     
     .order-handle{
       display: flex;
       justify-content: space-between;
+      align-items: center;
       padding:5px 10px;
       border-top: 1px solid #eee;
       span:nth-child(1){
         color: $theme_color;
+        font-variant-numeric: tabular-nums;
       }
     }
   }
@@ -86,31 +117,57 @@
     width: 120px;
     position: relative;
     text-align: center;
-    &:hover{
-      div,.del-icon{
+    &:hover,
+    &:focus-within{
+      .add-cart-btn,.del-icon{
         display: block;
       }
 
     }
 
-    img{
+    .thumb-link-btn {
+      display: inline-block;
+      border: none;
+      background: transparent;
+      padding: 0;
       cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
     }
 
-    div{
+    img{
+      display: block;
+    }
+
+    .add-cart-btn{
       display: none;
+      border: none;
+      padding: 2px 0;
+      font: inherit;
       position: absolute;
       bottom: 18px;
+      left: 0;
       width: 100%;
       background-color: #666;
       color: #fff;
-      &:hover{
+      &:hover,
+      &:focus-visible{
         background-color: $theme_color;
         cursor: pointer;
+      }
+      &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: -2px;
       }
     }
     .del-icon{
       display: none;
+      border: none;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 0;
       font-size: 20px;
       position: absolute;
       width: 30px;
@@ -121,7 +178,48 @@
       top: 0;
       cursor: pointer;
       color: $theme_color;
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: -2px;
+      }
     }
+    p.global_color {
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.drawer-text-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 3px;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
+}
+
+.drawer-more-btn {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 6px 0;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 3px;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
 // 我的收藏样式

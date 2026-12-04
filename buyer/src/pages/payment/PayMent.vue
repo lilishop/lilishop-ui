@@ -1,37 +1,45 @@
 <template>
   <div class="wrapper">
     <BaseHeader></BaseHeader>
-    <div class="wrapper-head">
-      <div class="head-left">
-        <div class="left-tips">订单提交成功，请尽快付款！</div>
-        <div class="left-tips-time">请您尽快完成支付，否则订单会被自动取消</div>
-        <div class="left-tips-count-down">
-          <span class="count-down">{{ countdownText }}</span>
+    <main>
+      <div class="wrapper-head">
+        <div class="head-left">
+          <h1 class="left-tips">订单提交成功，请尽快付款！</h1>
+          <div class="left-tips-time">请您尽快完成支付，否则订单会被自动取消</div>
+          <div class="left-tips-count-down">
+            <span class="count-down" aria-live="polite">{{ countdownText }}</span>
+          </div>
+        </div>
+        <div class="head-right">
+          <div>应付金额 <span class="price">{{ $filters.unitPrice(payDetail.price) }}</span>元</div>
         </div>
       </div>
-      <div class="head-right">
-        <div>应付金额 <span class="price">{{ $filters.unitPrice(payDetail.price) }}</span>元</div>
+      <div class="wrapper-box">
+        <button type="button" v-if="support.includes('ALIPAY')" class="-box-item" @click="handlePay('ALIPAY')">
+          <img
+            src="https://ss3.bdstatic.com/yrwDcj7w0QhBkMak8IuT_XF5ehU5bvGh7c50/logopic/a9936a369e82e0c6c42112674a5220e8_fullsize.jpg"
+            alt=""
+            width="60"
+            height="60"
+            decoding="async">
+          <span>支付宝</span>
+        </button>
+        <button type="button" v-if="support.includes('WECHAT')" class="-box-item" @click="handlePay('WECHAT')">
+          <img
+            src="https://dss1.bdstatic.com/6OF1bjeh1BF3odCf/it/u=3774939867,2826752539&fm=74&app=80&f=JPEG&size=f121,121?sec=1880279984&t=796e842a5ef2d16d9edc872d6f1147ef"
+            alt=""
+            width="60"
+            height="60"
+            decoding="async">
+          <span>微信</span>
+        </button>
+        <button type="button" v-if="support.includes('WALLET') && $route.query.orderType !== 'RECHARGE'" class="-box-item" @click="handlePay('WALLET')">
+          <i class="icomoon icon-wallet" style="font-size: 60px" aria-hidden="true"></i>
+          <span>余额支付</span>
+          <span class="wallet-balance">当前剩余({{ $filters.unitPrice(walletValue, '￥') }})</span>
+        </button>
       </div>
-    </div>
-    <div class="wrapper-box">
-      <div v-if="support.includes('ALIPAY')" class="-box-item" @click="handlePay('ALIPAY')">
-        <img
-          src="https://ss3.bdstatic.com/yrwDcj7w0QhBkMak8IuT_XF5ehU5bvGh7c50/logopic/a9936a369e82e0c6c42112674a5220e8_fullsize.jpg"
-          alt="">
-        <span>支付宝</span>
-      </div>
-      <div v-if="support.includes('WECHAT')" class="-box-item" @click="handlePay('WECHAT')">
-        <img
-          src="https://dss1.bdstatic.com/6OF1bjeh1BF3odCf/it/u=3774939867,2826752539&fm=74&app=80&f=JPEG&size=f121,121?sec=1880279984&t=796e842a5ef2d16d9edc872d6f1147ef"
-          alt="">
-        <span>微信</span>
-      </div>
-      <div v-if="support.includes('WALLET') && $route.query.orderType !== 'RECHARGE'" class="-box-item" @click="handlePay('WALLET')">
-        <i class="icomoon icon-wallet" style="font-size: 60px"></i>
-        <span>余额支付</span>
-        <span>当前剩余({{ $filters.unitPrice(walletValue, '￥') }})</span>
-      </div>
-    </div>
+    </main>
     <BaseFooter></BaseFooter>
   </div>
 </template>
@@ -144,11 +152,16 @@ onBeforeUnmount(() => {
 }
 
 .left-tips {
+  margin: 0;
   font-size: 21px;
-
 }
 .-box-item {
   display: flex;
+  border: none;
+  background: transparent;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-family: inherit;
   font-size: 18px;
   font-weight: bold;
   align-items: center;
@@ -158,6 +171,15 @@ onBeforeUnmount(() => {
 
   &:hover {
     color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
+
+  .wallet-balance {
+    font-variant-numeric: tabular-nums;
   }
 
   > span {
@@ -208,6 +230,7 @@ onBeforeUnmount(() => {
   font-size: 18px;
   font-weight: bold;
   color: $theme_color;
+  font-variant-numeric: tabular-nums;
 }
 
 .head-right {
@@ -216,5 +239,6 @@ onBeforeUnmount(() => {
 }
 .count-down{
   font-size: 16px!important;
+  font-variant-numeric: tabular-nums;
 }
 </style>

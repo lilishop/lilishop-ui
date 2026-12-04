@@ -7,10 +7,10 @@
             <img :src="goods.goodsSku.thumbnail" loading="lazy" decoding="async" width="90" height="90" alt="">
           </div>
           <div>
-            <p class="hover-color" @click="linkTo(`/goodsDetail?skuId=${goods.goodsSku.id}&goodsId=${goods.goodsSku.goodsId}`)">{{goods.goodsSku.goodsName}}</p>
+            <button type="button" class="drawer-link-btn hover-color" @click="linkTo(`/goodsDetail?skuId=${goods.goodsSku.id}&goodsId=${goods.goodsSku.goodsId}`)">{{goods.goodsSku.goodsName}}</button>
             <p class="price">{{ $filters.unitPrice(goods.goodsSku.price, '￥') }}<span>&nbsp; x{{goods.num}}</span></p>
           </div>
-          <span class="del hover-color" @click="delGoods(goods.goodsSku.id)">删除</span>
+          <button type="button" class="del hover-color drawer-text-btn" @click="delGoods(goods.goodsSku.id)">删除</button>
         </li>
       </ul>
       <el-button size="large" class="mt_10" type="primary" @click="linkTo('/cart')" style="width:100%">去购物车结算</el-button>
@@ -21,12 +21,18 @@
         <li v-for="(order,orderIndex) in orderList" :key="orderIndex">
           <div class="order-status"><span>{{filterOrderStatus(order.orderStatus)}}</span><span>{{order.createTime}}</span></div>
           <div class="goods-img">
-            <img :src="img.image" loading="lazy" decoding="async"
-              @click="linkTo(`/goodsDetail?skuId=${img.skuId}&goodsId=${img.goodsId}`)"
+            <button
+              type="button"
+              class="order-img-btn"
               v-for="(img,imgIndex) in order.orderItems"
-              :key="imgIndex" width="40" height="40" alt="">
+              :key="imgIndex"
+              :aria-label="'查看商品 ' + (img.goodsName || '')"
+              @click="linkTo(`/goodsDetail?skuId=${img.skuId}&goodsId=${img.goodsId}`)"
+            >
+              <img :src="img.image" loading="lazy" decoding="async" width="40" height="40" alt="">
+            </button>
           </div>
-          <div class="order-handle"><span>{{ $filters.unitPrice(order.flowPrice, "￥") }}</span><span class="hover-color" @click="linkTo(`/home/OrderDetail?sn=${order.sn}`)">查看订单</span></div>
+          <div class="order-handle"><span>{{ $filters.unitPrice(order.flowPrice, "￥") }}</span><button type="button" class="drawer-text-btn hover-color" @click="linkTo(`/home/OrderDetail?sn=${order.sn}`)">查看订单</button></div>
         </li>
       </ul>
       <el-button type="primary" @click="linkTo('/home/MyOrder')" style="width:100%">查看全部订单</el-button>
@@ -44,35 +50,39 @@
               <p>使用范围：{{useScope(coupon.scopeType, coupon.storeName)}}</p>
               <p>有效期：{{coupon.endTime}}</p>
             </div>
-            <b></b>
-            <a class="c-right" @click="receive(coupon)">立即领取</a>
-            <i class="circle-top"></i>
-            <i class="circle-bottom"></i>
+            <b aria-hidden="true"></b>
+            <button type="button" class="c-right coupon-receive-btn" @click="receive(coupon)">立即领取</button>
+            <i class="circle-top" aria-hidden="true"></i>
+            <i class="circle-bottom" aria-hidden="true"></i>
           </li>
         </ul>
     </div>
     <div v-else-if="title === '我的足迹'" class="tracks-con">
       <ul>
         <li v-for="(track,trackIndex) in tracksList" :key="trackIndex">
-          <img :src="track.thumbnail" loading="lazy" decoding="async" :alt="track.thumbnail" @click="linkTo(`/goodsDetail?skuId=${track.id}&goodsId=${track.goodsId}`)" width="100" height="100">
-          <div @click="addToCart(track.id)">加入购物车</div>
+          <button type="button" class="thumb-link-btn" :aria-label="'查看商品 ' + (track.goodsName || '')" @click="linkTo(`/goodsDetail?skuId=${track.id}&goodsId=${track.goodsId}`)">
+            <img :src="track.thumbnail" loading="lazy" decoding="async" :alt="track.goodsName || '浏览商品'" width="100" height="100">
+          </button>
+          <button type="button" class="add-cart-btn" @click="addToCart(track.id)">加入购物车</button>
           <p class="global_color">{{ $filters.unitPrice(track.price, '￥') }}</p>
         </li>
       </ul>
-      <div class="hover-color" style="text-align:center;" @click="linkTo('/home/MyTracks')">查看更多>></div>
+      <button type="button" class="drawer-more-btn hover-color" @click="linkTo('/home/MyTracks')">查看更多&gt;&gt;</button>
     </div>
     <div v-else-if="title === '我的收藏'" class="collect-con">
       <ul>
         <li v-for="(collect,collectIndex) in collectList" :key="collectIndex">
-          <img :src="collect.image" loading="lazy" decoding="async" :alt="collect.image" @click="linkTo(`/goodsDetail?skuId=${collect.skuId}&goodsId=${collect.goodsId}`)" width="100" height="100">
-          <div @click="addToCart(collect.skuId)">加入购物车</div>
-          <span class="del-icon" @click.stop="cancelCollect(collect.skuId)">
-            <el-icon><Delete /></el-icon>
-          </span>
+          <button type="button" class="thumb-link-btn" :aria-label="'查看商品 ' + (collect.goodsName || '')" @click="linkTo(`/goodsDetail?skuId=${collect.skuId}&goodsId=${collect.goodsId}`)">
+            <img :src="collect.image" loading="lazy" decoding="async" :alt="collect.goodsName || '收藏商品'" width="100" height="100">
+          </button>
+          <button type="button" class="add-cart-btn" @click="addToCart(collect.skuId)">加入购物车</button>
+          <button type="button" class="del-icon" aria-label="取消收藏" @click.stop="cancelCollect(collect.skuId)">
+            <el-icon aria-hidden="true"><Delete /></el-icon>
+          </button>
           <p class="global_color">{{ $filters.unitPrice(collect.price, '￥') }}</p>
         </li>
       </ul>
-      <div class="hover-color" style="text-align:center;" @click="linkTo('/home/Favorites')">查看更多>></div>
+      <button type="button" class="drawer-more-btn hover-color" @click="linkTo('/home/Favorites')">查看更多&gt;&gt;</button>
     </div>
     <el-skeleton v-if="loading" fix></el-skeleton>
   </div>
@@ -316,6 +326,14 @@ function getTracksList () { // 获取足迹列表
     width: 38px;
     padding: 13px;
     font-size: 14px;
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: -2px;
+    }
   }
   i{
     right: 30px;

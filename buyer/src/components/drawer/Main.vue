@@ -1,18 +1,26 @@
 <template>
   <div>
-    <div class="wrapper" :style="{right:handleDrawer ? '300px' : '0px'}">
+    <aside class="wrapper" aria-label="快捷工具栏" :style="{right:handleDrawer ? '300px' : '0px'}">
 
-      <div class="barItem" @mouseenter="showCartNum(item)" @click="clickBar(item)" v-for="(item,index) in resetConfig.menuList" :key="index">
-        <el-tooltip placement="left" :content="item.title">
-          <el-icon :size="20"><component :is="resolveIcon(item.icon)" /></el-icon>
+      <el-tooltip v-for="(item,index) in resetConfig.menuList" :key="index" placement="left" :content="item.title">
+        <button
+          type="button"
+          class="barItem"
+          :aria-label="item.title"
+          :aria-expanded="handleDrawer && drawerData.title === item.title"
+          @mouseenter="showCartNum(item)"
+          @focus="showCartNum(item)"
+          @click="clickBar(item)"
+        >
+          <el-icon :size="20" aria-hidden="true"><component :is="resolveIcon(item.icon)" /></el-icon>
           <p class="barTitle" v-if="item.titleShow"> {{item.title}}</p>
-          <div class="circle" v-if="item.title === '购物车'">
+          <span class="circle" v-if="item.title === '购物车'">
             {{ Number(cartNum) > 99 ? '99+' : cartNum }}
-          </div>
-        </el-tooltip>
-      </div>
+          </span>
+        </button>
+      </el-tooltip>
 
-    </div>
+    </aside>
     <el-drawer width="300" class="popup" :title="drawerData.title" :modal="resetConfig.mask" :show-close="resetConfig.closable"
       v-model="handleDrawer">
       <drawerPage :title="drawerData.title" />
@@ -103,17 +111,28 @@ function getCartList () { // 获取购物车列表
     background-color: #000!important;
   }
   .barItem {
+    width: 100%;
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: inherit;
     text-align: center;
     padding: 13px 0;
-
     cursor: pointer;
     color: #fff;
-    &:hover{
+    &:hover,
+    &:focus-visible {
       background-color: $theme_color;
       .circle{
         color: $theme_color;
         background-color: #fff;
       }
+    }
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: -2px;
     }
   }
 
@@ -125,6 +144,7 @@ function getCartList () { // 获取购物车列表
   }
 
   .circle {
+    display: inline-block;
     min-width: 20px;
     height: 20px;
     padding: 0 4px;
@@ -134,12 +154,13 @@ function getCartList () { // 获取购物车列表
     font-size: 12px;
     line-height: 20px;
     box-sizing: border-box;
+    font-variant-numeric: tabular-nums;
   }
 
   .wrapper {
     width: 40px;
     position: fixed;
-    transition: .35s;
+    transition: right 0.35s ease;
     height: 100%;
     z-index: 9999;
     background: $dark_background_color;
@@ -147,6 +168,12 @@ function getCartList () { // 获取购物车列表
     display: flex;
     justify-content: center;
     flex-direction: column;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wrapper {
+      transition: none;
+    }
   }
   :deep(.popup .el-drawer__body) {
     padding: 0 !important;

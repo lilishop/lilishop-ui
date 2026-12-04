@@ -1,14 +1,16 @@
 <template>
   <div class="pay-done">
     <BaseHeader></BaseHeader>
-    <div class="pay-done-box">
-      <img src="../../assets/images/pay-success.png">
-    </div>
-    <div class="pay-btn">
-      <el-button type="primary" @click="$router.push('/')">继续逛逛</el-button>
-      <el-button type="info" v-if="$route.query.orderType ==='RECHARGE'" @click="$router.push('/home/MoneyManagement')">查看余额</el-button>
-      <el-button class="view-order-btn" v-else @click="$router.push('/home/myOrder')">查看订单</el-button>
-    </div>
+    <main class="pay-done-main">
+      <div class="pay-done-box">
+        <img src="../../assets/images/pay-success.png" alt="支付成功" decoding="async" />
+      </div>
+      <div class="pay-btn">
+        <el-button type="primary" @click="$router.push('/')">继续逛逛</el-button>
+        <el-button type="info" v-if="$route.query.orderType ==='RECHARGE'" @click="$router.push('/home/MoneyManagement')">查看余额</el-button>
+        <el-button class="view-order-btn" v-else @click="$router.push('/home/myOrder')">查看订单</el-button>
+      </div>
+    </main>
   </div>
 </template>
 

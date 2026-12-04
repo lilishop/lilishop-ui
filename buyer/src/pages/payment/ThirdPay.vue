@@ -1,46 +1,48 @@
 <template>
   <div class="wrapper">
     <BaseHeader></BaseHeader>
-    <div class="wrapper-head">
-      <div class="head-left">
-        <div class="left-tips">订单提交成功，请尽快付款！</div>
-        <div class="left-tips-time">请您尽快完成支付，否则订单会被自动取消</div>
+    <main>
+      <div class="wrapper-head">
+        <div class="head-left">
+          <h1 class="left-tips">订单提交成功，请尽快付款！</h1>
+          <div class="left-tips-time">请您尽快完成支付，否则订单会被自动取消</div>
+        </div>
+        <div class="head-right">
+          <div>应付金额 <span class="price">{{ $filters.unitPrice($route.query.price) }}</span>元</div>
+        </div>
       </div>
-      <div class="head-right">
-        <div>应付金额 <span class="price">{{ $filters.unitPrice($route.query.price) }}</span>元</div>
-      </div>
-    </div>
-    <div class="content">
-      <div class="pay-way">{{ payWayName }}支付</div>
-      <div class="qrcode">
-        <div class="qrcode-box">
-          <div v-if="payLoading" class="qrcode-status">正在生成支付二维码...</div>
-          <div v-else-if="payError" class="qrcode-status qrcode-status--error">
-            <p>{{ payError }}</p>
-            <p class="qrcode-status-tip">您可点击「重新支付」重试，或返回选择其他支付方式</p>
+      <div class="content">
+        <h2 class="pay-way">{{ payWayName }}支付</h2>
+        <div class="qrcode">
+          <div class="qrcode-box">
+            <div v-if="payLoading" class="qrcode-status" aria-live="polite">正在生成支付二维码...</div>
+            <div v-else-if="payError" class="qrcode-status qrcode-status--error" role="alert">
+              <p>{{ payError }}</p>
+              <p class="qrcode-status-tip">您可点击「重新支付」重试，或返回选择其他支付方式</p>
+            </div>
+            <vue-qr
+              v-else
+              :text="qrcode"
+              :margin="0"
+              colorDark="#000"
+              colorLight="#fff"
+              :size="200"
+            />
           </div>
-          <vue-qr
-            v-else
-            :text="qrcode"
-            :margin="0"
-            colorDark="#000"
-            colorLight="#fff"
-            :size="200"
-          />
+          <div v-if="!payError" class="intro">
+            <el-icon aria-hidden="true"><Iphone /></el-icon> 请使用{{ payWayName }}扫码付款
+          </div>
         </div>
-        <div v-if="!payError" class="intro">
-          <el-icon><Iphone /></el-icon> 请使用{{ payWayName }}扫码付款
+        <div class="btn-div">
+          <p class="mb_10">支付成功后自动跳转，如未跳转请点击按钮手动跳转。。。</p>
+          <div>
+            <el-button :loading="payLoading" @click="handlePay">重新支付</el-button>
+            <el-button type="success" @click="$router.push('/payDone')">支付成功</el-button>
+          </div>
         </div>
+        <button type="button" class="back-pay-btn" @click="$router.back()">选择其他支付方式&gt;</button>
       </div>
-      <div class="btn-div">
-        <p class="mb_10">支付成功后自动跳转，如未跳转请点击按钮手动跳转。。。</p>
-        <div>
-          <el-button :loading="payLoading" @click="handlePay">重新支付</el-button>
-          <el-button type="success" @click="$router.push('/payDone')">支付成功</el-button>
-        </div>
-      </div>
-      <a @click="$router.back()">选择其他支付方式></a>
-    </div>
+    </main>
     <BaseFooter></BaseFooter>
   </div>
 </template>
@@ -135,6 +137,7 @@ onBeforeUnmount(() => {
   font-weight: bold;
 }
 .left-tips {
+  margin: 0;
   font-size: 21px;
 }
 
@@ -163,6 +166,7 @@ onBeforeUnmount(() => {
   position: relative;
   display: flex;
   .pay-way {
+    margin: 0;
     font-weight: bold;
     font-size: 18px;
   }
@@ -194,7 +198,7 @@ onBeforeUnmount(() => {
 
   .qrcode-status-tip {
     margin-top: 8px;
-    color: #909399;
+    color: #606266;
     font-size: 14px;
   }
 
@@ -212,19 +216,29 @@ onBeforeUnmount(() => {
     margin:120px 0 0 30px;
   }
 
-  a {
+  .back-pay-btn {
     position: absolute;
     right: 20px;
     top: 20px;
+    border: none;
+    background: transparent;
+    padding: 2px 4px;
+    font: inherit;
     cursor: pointer;
     color: #409eff;
-    text-decoration: none;
+    border-radius: 3px;
+
+    &:focus-visible {
+      outline: 2px solid #409eff;
+      outline-offset: 2px;
+    }
   }
 }
 .price {
   font-size: 18px;
   font-weight: bold;
   color: $theme_color;
+  font-variant-numeric: tabular-nums;
 }
 .head-right {
   font-weight: bold;

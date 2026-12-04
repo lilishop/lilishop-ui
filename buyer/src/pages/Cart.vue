@@ -4,22 +4,22 @@
     <!-- LOGO 搜索 -->
     <div class="width_1200 logo">
       <div>
-        <router-link to="/"><img :src="logoImg" /></router-link>
-        <div>
+        <router-link to="/" class="logo-link" aria-label="返回首页"><img :src="logoImg" alt="商城首页" decoding="async" /></router-link>
+        <h1 class="cart-page-title">
           购物车(<span>{{ goodsTotal }}</span>)
-        </div>
+        </h1>
       </div>
-      <div class="cart-steps">
-        <span :class="stepIndex == 0 ? 'active' : ''">1.我的购物车</span>
-        <i class="icomoon icon-next" :class="stepIndex == 0 ? 'active-arrow' : ''"></i>
-        <span :class="stepIndex == 1 ? 'active' : ''">2.填写订单信息</span>
-        <i class="icomoon icon-next" :class="stepIndex == 1 ? 'active-arrow' : ''"></i>
-        <span :class="stepIndex == 2 ? 'active' : ''">3.成功提交订单</span>
+      <div class="cart-steps" aria-label="购物步骤">
+        <span :class="stepIndex == 0 ? 'active' : ''" :aria-current="stepIndex == 0 ? 'step' : undefined">1.我的购物车</span>
+        <i class="icomoon icon-next" :class="stepIndex == 0 ? 'active-arrow' : ''" aria-hidden="true"></i>
+        <span :class="stepIndex == 1 ? 'active' : ''" :aria-current="stepIndex == 1 ? 'step' : undefined">2.填写订单信息</span>
+        <i class="icomoon icon-next" :class="stepIndex == 1 ? 'active-arrow' : ''" aria-hidden="true"></i>
+        <span :class="stepIndex == 2 ? 'active' : ''" :aria-current="stepIndex == 2 ? 'step' : undefined">3.成功提交订单</span>
       </div>
     </div>
     <el-divider />
     <!-- 购物车主体 -->
-    <div class="cart-content width_1200 center">
+    <main class="cart-content width_1200 center">
       <!-- 购物车商品列表 -->
       <div class="cart-goods">
         <div class="cart-goods-table">
@@ -51,21 +51,25 @@
               <div class="width_60 cart-col-check">
                 <el-checkbox
                   v-model="shop.checked"
+                  :aria-label="'选择店铺 ' + shop.storeName"
                   @change="changeChecked(shop.checked, 'shop', shop.storeId)"
                 ></el-checkbox>
               </div>
               <div class="shop-info">
-                <span class="go-shop-page" @click="goShopPage(shop.storeId)">{{
+                <button type="button" class="go-shop-page" @click="goShopPage(shop.storeId)">{{
                   shop.storeName
-                }}</span>
-              <span
-                class="shop-coupon"
-                v-if="shop.couponList.length"
-                :class="couponAvailable === index ? 'shop-coupon-show' : ''"
-                @click.stop="showCoupon(shop.id, index)"
-              >
+                }}</button>
+              <div v-if="shop.couponList.length" class="shop-coupon-wrap" @click.stop>
+                <button
+                  type="button"
+                  class="shop-coupon"
+                  :class="couponAvailable === index ? 'shop-coupon-show' : ''"
+                  :aria-expanded="couponAvailable === index"
+                  aria-label="查看店铺优惠券"
+                  @click.stop="showCoupon(shop.id, index)"
+                ></button>
                 <!-- 优惠券模态框 -->
-                <div v-if="couponAvailable === index">
+                <div v-if="couponAvailable === index" class="shop-coupon-popover">
                   <div
                     class="coupon-item"
                     v-for="(item, couponIndex) in shop.couponList"
@@ -86,7 +90,7 @@
                     >
                   </div>
                 </div>
-              </span>
+              </div>
               <div class="promotion-notice">{{ shop.promotionNotice }}</div>
               </div>
             </div>
@@ -95,13 +99,15 @@
               <div class="width_60 cart-col-check">
                 <el-checkbox
                   v-model="goods.checked"
+                  :aria-label="'选择商品 ' + goods.goodsSku.goodsName"
                   @change="
                     changeChecked(goods.checked, 'goods', goods.goodsSku.id)
                   "
                 ></el-checkbox>
               </div>
-              <div
-                class="goods-title"
+              <button
+                type="button"
+                class="goods-title goods-title-btn"
                 @click="
                   goGoodsDetail(goods.goodsSku.id, goods.goodsSku.goodsId)
                 "
@@ -111,6 +117,9 @@
                     goods.goodsSku.thumbnail ||
                     '../assets/images/goodsDetail/item-detail-1.jpg'
                   "
+                  alt=""
+                  width="72"
+                  height="72"
                   loading="lazy"
                   decoding="async"
                 />
@@ -135,7 +144,7 @@
                     </p>
                   </div>
                 </div>
-              </div>
+              </button>
               <div class="width_150 cart-col-price">
                 {{ $filters.unitPrice(goods.purchasePrice, "￥") }}
               </div>
@@ -143,6 +152,7 @@
                 <el-input-number
                   :min="1"
                   size="small"
+                  :aria-label="goods.goodsSku.goodsName + ' 购买数量'"
                   v-model="goods.num"
                   @change="changeNum(goods.num, goods.goodsSku.id)"
                 ></el-input-number>
@@ -191,16 +201,16 @@
                 >全选</el-checkbox
               >
             </div>
-            <div class="width_100 handle-btn" @click="delGoods()">
+            <button type="button" class="width_100 handle-btn" @click="delGoods()">
               删除选中商品
-            </div>
+            </button>
             <!-- <div class="width_100 handle-btn" @click="collectGoods">移到我的收藏</div> -->
-            <div class="width_100 handle-btn" @click="clearCart">
+            <button type="button" class="width_100 handle-btn" @click="clearCart">
               清空购物车
-            </div>
+            </button>
           </div>
           <div>
-            <div class="selected-count">
+            <div class="selected-count" aria-live="polite">
               已选择<span>{{ checkedNum }}</span>件商品
             </div>
             <div class="ml_20 save-price">
@@ -210,12 +220,12 @@
               总价（不含运费）:
               <div>{{ $filters.unitPrice(priceDetailDTO.flowPrice, "￥") }}</div>
             </div>
-            <div class="pay ml_20" @click="pay">去结算</div>
+            <button type="button" class="pay ml_20" @click="pay">去结算</button>
           </div>
         </div>
       </div>
       <el-skeleton size="large" fix v-if="loading"></el-skeleton>
-    </div>
+    </main>
     <BaseFooter class="footer"></BaseFooter>
   </div>
 </template>
@@ -540,16 +550,28 @@ onMounted(() => {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    .logo-link {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 4px;
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
+    }
     img {
       width: 150px;
       height: auto;
-      cursor: pointer;
+      display: block;
     }
-    div:nth-child(2) {
+    .cart-page-title {
       width: 200px;
-      color: #999;
+      color: #606266;
       font-size: 16px;
+      font-weight: normal;
       margin: 0 20px;
+      font-variant-numeric: tabular-nums;
       span {
         color: $theme_color;
       }
@@ -604,7 +626,7 @@ onMounted(() => {
   &-title {
     height: 44px;
     background: #fff;
-    color: #999;
+    color: #606266;
     font-size: 13px;
     display: flex;
     align-items: center;
@@ -663,9 +685,23 @@ onMounted(() => {
           margin-left: auto;
         }
       }
-      .go-shop-page:hover {
-        color: $theme_color;
+      .go-shop-page {
+        border: none;
+        background: transparent;
+        padding: 0;
+        font: inherit;
+        color: inherit;
         cursor: pointer;
+        border-radius: 3px;
+
+        &:hover {
+          color: $theme_color;
+        }
+
+        &:focus-visible {
+          outline: 2px solid $theme_color;
+          outline-offset: 2px;
+        }
       }
       .customer-service {
         margin-left: 5px;
@@ -676,63 +712,77 @@ onMounted(() => {
         }
       }
       /** 优惠券 */
+      .shop-coupon-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+        margin-left: 8px;
+      }
       .shop-coupon {
         width: 80px;
         height: 24px;
         flex-shrink: 0;
-        position: relative;
+        border: none;
+        padding: 0;
+        cursor: pointer;
         background: url(../assets/images/cart-coupon-icons02.png) 0 0 no-repeat;
-        > div {
+
+        &:focus-visible {
+          outline: 2px solid $theme_color;
+          outline-offset: 2px;
+        }
+      }
+      .shop-coupon-popover {
+        position: absolute;
+        top: 35px;
+        left: 0;
+        width: 300px;
+        height: 300px;
+        background-color: #fff;
+        border: 1px solid $theme_color;
+        z-index: 1;
+        padding: 10px 20px;
+        &::before {
+          content: "";
+          display: block;
+          background: url(../assets/images/cart-coupon-icons02.png) 0 -58px no-repeat;
+          width: 80px;
+          height: 12px;
           position: absolute;
-          top: 35px;
+          top: -12px;
           left: 0;
-          width: 300px;
-          height: 300px;
-          background-color: #fff;
-          border: 1px solid $theme_color;
-          z-index: 1;
-          padding: 10px 20px;
-          &::before {
-            content: "";
-            display: block;
-            background: url(../assets/images/cart-coupon-icons02.png) 0 -58px no-repeat;
-            width: 80px;
-            height: 12px;
-            position: absolute;
-            top: -12px;
-            left: 0;
+        }
+        .coupon-item {
+          margin-bottom: 10px;
+          span:nth-child(1) {
+            border: 1px solid #e33937;
+            display: inline-block;
+            padding: 3px 10px;
+            color: $theme_color;
+            border-radius: 3px;
           }
-          .coupon-item {
-            margin-bottom: 10px;
-            span:nth-child(1) {
-              border: 1px solid #e33937;
-              display: inline-block;
-              padding: 3px 10px;
-              color: $theme_color;
-              border-radius: 3px;
-            }
-            span:nth-child(2) {
-              font-size: 14px;
-              margin-left: 5px;
-              color: #999;
-            }
-            .coupon-btn {
-              height: 28px;
-              float: right;
-              font-size: 14px;
-            }
-            &::after {
-              display: block;
-              content: "";
-              clear: right;
-            }
+          span:nth-child(2) {
+            font-size: 14px;
+            margin-left: 5px;
+            color: #606266;
+          }
+          .coupon-btn {
+            height: 28px;
+            float: right;
+            font-size: 14px;
+          }
+          &::after {
+            display: block;
+            content: "";
+            clear: right;
           }
         }
       }
       .promotion-notice {
         text-align: right;
         font-size: 13px;
-        color: #999;
+        color: #606266;
         font-weight: 400;
         flex-shrink: 0;
         margin-left: 10px;
@@ -755,12 +805,23 @@ onMounted(() => {
       > div:nth-child(1) {
         width: 60px;
       }
-      > div:nth-child(2) {
+      > .goods-title-btn {
+        border: none;
+        background: transparent;
+        padding: 0 0 0 20px;
+        font: inherit;
+        text-align: left;
         cursor: pointer;
         display: flex;
         box-sizing: border-box;
-        padding-left: 20px;
         position: relative;
+        border-radius: 4px;
+
+        &:focus-visible {
+          outline: 2px solid $theme_color;
+          outline-offset: 2px;
+        }
+
         img {
           width: 72px;
           height: 72px;
@@ -789,6 +850,7 @@ onMounted(() => {
         text-align: center;
         color: #171A26;
         font-size: 15px;
+        font-variant-numeric: tabular-nums;
       }
       .cart-col-subtotal {
         color: $theme_color;
@@ -813,7 +875,7 @@ onMounted(() => {
           transform: translateX(-50%);
           white-space: nowrap;
           line-height: 1.2;
-          color: #999;
+          color: #606266;
           font-size: 13px;
         }
       }
@@ -856,20 +918,28 @@ onMounted(() => {
       display: flex;
     }
     .selected-count {
+      font-variant-numeric: tabular-nums;
       span {
         color: $theme_color;
       }
     }
 
-    .save-price span {
-      color: #000;
+    .save-price {
+      font-variant-numeric: tabular-nums;
+      span {
+        color: #000;
+      }
     }
     .total-price div {
       color: $theme_color;
       font-size: 22px;
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
     .pay {
+      border: none;
+      padding: 0;
+      font-family: inherit;
       background-color: $theme_color;
       width: 160px;
       font-size: 16px;
@@ -881,14 +951,28 @@ onMounted(() => {
       &:hover {
         opacity: 0.92;
       }
+
+      &:focus-visible {
+        outline: 2px solid #171A26;
+        outline-offset: -3px;
+      }
     }
   }
   .handle-btn {
+    border: none;
+    background: transparent;
+    padding: 0 4px;
+    font-family: inherit;
     font-size: 14px;
-    color: #666;
+    color: #606266;
     cursor: pointer;
+    border-radius: 3px;
     &:hover {
       color: $theme_color;
+    }
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
     }
   }
 }
@@ -931,7 +1015,7 @@ onMounted(() => {
     font-size: 12px;
     line-height: 20px;
     margin: 0 0 0 8px;
-    color: #999;
+    color: #606266;
   }
 }
 .cart-goods-footer > div {

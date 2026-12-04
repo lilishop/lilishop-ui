@@ -4,33 +4,36 @@
     <!-- LOGO 步骤条 -->
     <div class="width_1200 logo">
       <div>
-        <router-link to="/"><img :src="logoImg" /></router-link>
-        <div>结算页</div>
+        <router-link to="/" class="logo-link" aria-label="返回首页"><img :src="logoImg" alt="商城首页" decoding="async" /></router-link>
+        <h1 class="pay-page-title">结算页</h1>
       </div>
-      <div class="cart-steps">
+      <div class="cart-steps" aria-label="结算步骤">
         <span :class="stepIndex == 1 ? 'active' : ''">1.我的购物车</span>
-        <i class="icomoon icon-next" :class="stepIndex == 1 ? 'active-arrow' : ''"></i>
-        <span :class="stepIndex == 1 ? 'active' : ''">2.填写订单信息</span>
-        <i class="icomoon icon-next" :class="stepIndex == 1 ? 'active-arrow' : ''"></i>
-        <span :class="stepIndex == 2 ? 'active' : ''">3.成功提交订单</span>
+        <i class="icomoon icon-next" :class="stepIndex == 1 ? 'active-arrow' : ''" aria-hidden="true"></i>
+        <span :class="stepIndex == 1 ? 'active' : ''" :aria-current="stepIndex == 1 ? 'step' : undefined">2.填写订单信息</span>
+        <i class="icomoon icon-next" :class="stepIndex == 1 ? 'active-arrow' : ''" aria-hidden="true"></i>
+        <span :class="stepIndex == 2 ? 'active' : ''" :aria-current="stepIndex == 2 ? 'step' : undefined">3.成功提交订单</span>
       </div>
     </div>
     <el-divider />
-    <div class="content width_1200_auto">
+    <main class="content width_1200_auto">
       <!-- 收货地址 -->
       <!-- 收货地址（E_COUPON / VIRTUAL 免地址，见 isVirtualLikeCheckout） -->
-      <div class="address" v-if="selectedDeliverMethod === 'LOGISTICS' && !isVirtualLikeCheckout">
+      <section class="address" v-if="selectedDeliverMethod === 'LOGISTICS' && !isVirtualLikeCheckout">
         <div class="card-head">
-          <span>收货人信息</span>
+          <h2>收货人信息</h2>
           <div class="card-head-links">
-            <span @click="editAddress('')">新增</span>
-            <span @click="goAddressManage">管理</span>
+            <button type="button" class="card-head-action" @click="editAddress('')">新增</button>
+            <button type="button" class="card-head-action" @click="goAddressManage">管理</button>
           </div>
         </div>
         <div class="address-manage">
           <div class="address-item" v-show="moreAddr ? true : index < 3"
+            role="button" tabindex="0" :aria-pressed="selectedAddress.id === item.id"
             :class="selectedAddress.id === item.id ? 'border-red' : ''" @mouseenter="showEditBtn = index"
-            @mouseleave="showEditBtn = ''" @click="selectAddress(item)" v-for="(item, index) in addressList"
+            @mouseleave="showEditBtn = ''" @click="selectAddress(item)"
+            @keydown.enter.self.prevent="selectAddress(item)" @keydown.space.self.prevent="selectAddress(item)"
+            v-for="(item, index) in addressList"
             :key="index">
             <div>
               <span>{{ item.name }}</span>
@@ -47,31 +50,34 @@
             <div>
               {{ $filters.unitAddress(item.consigneeAddressPath) }} {{ item.detail }}
             </div>
-            <div class="edit-btn" v-show="showEditBtn === index">
-              <span @click.stop="editAddress(item.id)">修改</span>
-              <span class="ml_10" v-if="!item.isDefault" @click.stop="delAddress(item)">删除</span>
+            <div class="edit-btn" :class="{ 'is-visible': showEditBtn === index }">
+              <button type="button" class="addr-action-btn" @click.stop="editAddress(item.id)">修改</button>
+              <button type="button" class="addr-action-btn ml_10" v-if="!item.isDefault" @click.stop="delAddress(item)">删除</button>
             </div>
-            <div class="corner-icon" v-show="selectedAddress.id === item.id">
+            <div class="corner-icon" v-show="selectedAddress.id === item.id" aria-hidden="true">
               <div></div>
               <el-icon><Check /></el-icon>
             </div>
           </div>
         </div>
-        <div class="more-addr" @click="moreAddr = !moreAddr" v-if="addressList.length > 3">
+        <button type="button" class="more-addr" :aria-expanded="moreAddr" @click="moreAddr = !moreAddr" v-if="addressList.length > 3">
           {{ moreAddr ? "收起地址" : "更多地址" }}
-          <el-icon v-show="!moreAddr"><ArrowDown /></el-icon>
-          <el-icon v-show="moreAddr"><ArrowUp /></el-icon>
-        </div>
-      </div>
+          <el-icon v-show="!moreAddr" aria-hidden="true"><ArrowDown /></el-icon>
+          <el-icon v-show="moreAddr" aria-hidden="true"><ArrowUp /></el-icon>
+        </button>
+      </section>
 
-      <div class="address" v-if="selectedDeliverMethod === 'SELF_PICK_UP'">
+      <section class="address" v-if="selectedDeliverMethod === 'SELF_PICK_UP'">
         <div class="card-head">
-          <span>自提点信息</span>
+          <h2>自提点信息</h2>
         </div>
         <div class="address-manage">
           <div class="address-item" v-show="storeMoreAddr ? true : index < 3"
-            :class="selectedAddress.id === item.id ? 'border-red' : ''" @mouseenter="showEditBtn = index"
-            @mouseleave="showEditBtn = ''" @click="selectStoreAddress(item)" v-for="(item, index) in storeAddressList"
+            role="button" tabindex="0" :aria-pressed="selectedStoreAddress.id === item.id"
+            :class="selectedStoreAddress.id === item.id ? 'border-red' : ''" @mouseenter="showEditBtn = index"
+            @mouseleave="showEditBtn = ''" @click="selectStoreAddress(item)"
+            @keydown.enter.prevent="selectStoreAddress(item)" @keydown.space.prevent="selectStoreAddress(item)"
+            v-for="(item, index) in storeAddressList"
             :key="index">
             <div>
               <span>{{ item.addressName }}</span>
@@ -80,51 +86,50 @@
             <div>
               {{ $filters.unitAddress(item.address) }} {{ item.detail }}
             </div>
-            <div class="corner-icon" v-show="selectedStoreAddress.id === item.id">
+            <div class="corner-icon" v-show="selectedStoreAddress.id === item.id" aria-hidden="true">
               <div></div>
               <el-icon><Check /></el-icon>
             </div>
           </div>
         </div>
-        <div class="more-addr" @click="storeMoreAddr = !storeMoreAddr" v-if="storeAddressList.length > 3">
+        <button type="button" class="more-addr" :aria-expanded="storeMoreAddr" @click="storeMoreAddr = !storeMoreAddr" v-if="storeAddressList.length > 3">
           {{ storeMoreAddr ? "收起地址" : "更多地址" }}
-          <el-icon v-show="!storeMoreAddr"><ArrowDown /></el-icon>
-          <el-icon v-show="storeMoreAddr"><ArrowUp /></el-icon>
-        </div>
-      </div>
-      <div>
-      </div>
-      <div class="goods-content" v-if="!isVirtualLikeCheckout">
+          <el-icon v-show="!storeMoreAddr" aria-hidden="true"><ArrowDown /></el-icon>
+          <el-icon v-show="storeMoreAddr" aria-hidden="true"><ArrowUp /></el-icon>
+        </button>
+      </section>
+      <section class="goods-content" v-if="!isVirtualLikeCheckout">
         <div class="card-head mt_20 mb_20">
-          <span>配送方式</span>
+          <h2>配送方式</h2>
         </div>
         <div class="delivery-method">
 
-          <div class="method-item" v-show="moreAddr ? true : index < 3"
+          <button type="button" class="method-item" v-show="moreAddr ? true : index < 3"
+            :aria-pressed="selectedDeliverMethod === item.value"
             :class="selectedDeliverMethod === item.value ? 'border-red' : ''" @mouseenter="showEditBtn = item.value"
             @mouseleave="showEditBtn = ''" @click="selectDeliverMethod(item)" v-for="(item, index) in shippingMethod"
             :key="index">
-            <div>{{ item.label }}</div>
-            <div class="corner-icon" v-show="selectedDeliverMethod === item.value">
-              <div></div>
+            <span>{{ item.label }}</span>
+            <span class="corner-icon" v-show="selectedDeliverMethod === item.value" aria-hidden="true">
+              <span></span>
               <el-icon><Check /></el-icon>
-            </div>
-          </div>
+            </span>
+          </button>
         </div>
-      </div>
+      </section>
       <!-- 商品信息 -->
-      <div class="goods-content">
+      <section class="goods-content">
         <div class="card-head mt_20 mb_20">
-          <span>商品信息</span>
-          <span @click="$router.push('/cart')">返回购物车</span>
+          <h2>商品信息</h2>
+          <router-link to="/cart" class="card-head-link">返回购物车</router-link>
         </div>
         <div class="goods-msg" v-for="(shop, shopIndex) in goodsList" :key="shopIndex">
           <div v-if="shop.checked">
             <div class="shop-name">
               <span>
-                <span class="hover-color" @click="goShopPage(shop.storeId)">{{
+                <button type="button" class="shop-link-btn hover-color" @click="goShopPage(shop.storeId)">{{
                     shop.storeName
-                }}</span>&nbsp;&nbsp;
+                }}</button>&nbsp;&nbsp;
               </span>
             </div>
             <div class="goods-head">
@@ -136,12 +141,12 @@
             </div>
             <div class="goods-list">
               <div class="goods-item" v-for="(goods, goodsIndex) in shop.checkedSkuList" :key="goodsIndex">
-                <span class="goods-main hover-color" @click="
+                <button type="button" class="goods-main goods-main-btn hover-color" @click="
                   goGoodsDetail(goods.goodsSku?.id, goods.goodsSku?.goodsId)
                 ">
-                  <img :src="goods.goodsSku?.thumbnail" alt="" />
+                  <img :src="goods.goodsSku?.thumbnail" alt="" width="72" height="72" loading="lazy" decoding="async" />
                   <span class="goods-name">{{ goods.goodsSku?.goodsName }}</span>
-                </span>
+                </button>
                 <span class="goods-price">{{ $filters.unitPrice(goods.purchasePrice, "￥") }}</span>
                 <span>{{ goods.num }}</span>
                 <span>{{ goods.goodsSku?.quantity > 0 ? "有货" : "无货" }}</span>
@@ -153,13 +158,13 @@
                 v-for="(gift, giftIndex) in getShopGifts(shop)"
                 :key="'gift-' + (gift.skuId || giftIndex)"
               >
-                <span class="goods-main hover-color" @click="goGoodsDetail(gift.skuId, gift.goodsId)">
-                  <img :src="gift.thumbnail || gift.image" alt="" />
+                <button type="button" class="goods-main goods-main-btn hover-color" @click="goGoodsDetail(gift.skuId, gift.goodsId)">
+                  <img :src="gift.thumbnail || gift.image" alt="" width="72" height="72" loading="lazy" decoding="async" />
                   <span class="goods-name">
                     <el-tag size="small" type="danger" effect="plain" class="mr_5">赠品</el-tag>
                     {{ gift.goodsName || gift.name || '随单实物赠品' }}
                   </span>
-                </span>
+                </button>
                 <span class="goods-price gift-zero-price">¥0.00</span>
                 <span>{{ gift.num || 1 }}</span>
                 <span>有货</span>
@@ -173,6 +178,7 @@
                   v-model="shop.remark"
                   maxlength="60"
                   show-word-limit
+                  aria-label="订单备注"
                   placeholder="选填，请先和商家协商一致"
                   @blur="closeRemark(shop)"
                 />
@@ -186,11 +192,11 @@
             </div>
           </div>
         </div>
-      </div>
+      </section>
       <!-- 发票信息（E_COUPON 虚拟型结算不开发票） -->
-      <div class="invoice" v-if="!isECouponCheckout">
+      <section class="invoice" v-if="!isECouponCheckout">
         <div class="card-head mt_20 mb_20">
-          <span>发票信息</span>
+          <h2>发票信息</h2>
         </div>
         <div class="inovice-content">
           <template v-if="hasInvoiceInfo">
@@ -198,58 +204,66 @@
             <span>{{ invoiceData.receiptContent }}</span>
           </template>
           <span v-else>不开发票</span>
-          <span @click="editInvoice">编辑</span>
+          <button type="button" class="invoice-edit-btn" @click="editInvoice">编辑</button>
         </div>
-      </div>
+      </section>
       <!-- 优惠券 -->
-      <div class="invoice">
+      <section class="invoice">
         <div class="card-head mt_20 mb_20">
-          <span class="relative">优惠券</span>
+          <h2 class="relative">优惠券</h2>
         </div>
         <div v-if="couponList.length === 0" class="pay-empty">无可用优惠券</div>
         <ul v-else class="pay-coupon-list">
           <li
             v-for="(item, index) in couponList"
-            class="pay-coupon"
-            :class="{ 'is-used': usedCouponId.includes(item.id) }"
+            class="pay-coupon-cell"
             :key="index"
-            @click="useCoupon(item.id, !usedCouponId.includes(item.id))"
           >
-            <div class="pay-coupon-price">
-              <template v-if="item.couponType === 'PRICE'">￥{{ $filters.unitPrice(item.price) }}</template>
-              <template v-else>{{ item.discount }}折</template>
-            </div>
-            <div class="pay-coupon-info">
-              <p>{{ item.consumeThreshold > 0 ? '满' + item.consumeThreshold + '元可用' : '无门槛使用' }}</p>
-              <p>使用范围：{{ useScope(item.scopeType, item.storeName) }}</p>
-              <p>有效期：{{ item.endTime }}</p>
-            </div>
+            <button
+              type="button"
+              class="pay-coupon"
+              :class="{ 'is-used': usedCouponId.includes(item.id) }"
+              :aria-pressed="usedCouponId.includes(item.id)"
+              @click="useCoupon(item.id, !usedCouponId.includes(item.id))"
+            >
+              <div class="pay-coupon-price">
+                <template v-if="item.couponType === 'PRICE'">￥{{ $filters.unitPrice(item.price) }}</template>
+                <template v-else>{{ item.discount }}折</template>
+              </div>
+              <div class="pay-coupon-info">
+                <p>{{ item.consumeThreshold > 0 ? '满' + item.consumeThreshold + '元可用' : '无门槛使用' }}</p>
+                <p>使用范围：{{ useScope(item.scopeType, item.storeName) }}</p>
+                <p>有效期：{{ item.endTime }}</p>
+              </div>
+            </button>
           </li>
         </ul>
-      </div>
+      </section>
       <!-- 礼品卡 -->
-      <div class="invoice">
+      <section class="invoice">
         <div class="card-head mt_20 mb_20">
-          <span>
+          <h2>
             礼品卡
             <span class="pay-gcc-deduct">
               (已抵扣 <span class="pay-gcc-deduct-num">{{ $filters.unitPrice(giftCardDeductAmount, "¥") }}</span>)
             </span>
-          </span>
-          <a href="javascript:void(0)" class="pay-gcc-help" @click.prevent="giftCardNoticeModal = true">
-            使用说明 <el-icon><Help /></el-icon>
-          </a>
+          </h2>
+          <button type="button" class="pay-gcc-help" @click="giftCardNoticeModal = true">
+            使用说明 <el-icon aria-hidden="true"><Help /></el-icon>
+          </button>
         </div>
         <div class="pay-gcc-body">
           <div class="pay-gcc-panel">
             <div class="pay-gcc-grid-wrap">
               <div v-if="giftCardList.length === 0" class="pay-gcc-empty">暂无可用礼品卡</div>
               <div v-else class="pay-gcc-cards">
-                <div
+                <button
+                  type="button"
                   v-for="(item, index) in giftCardList"
                   :key="item.id || index"
                   class="pay-gcc-item"
                   :class="{ 'is-selected': isGiftCardSelected(item) }"
+                  :aria-pressed="isGiftCardSelected(item)"
                   @click="toggleGiftCard(item)"
                 >
                   <div class="pay-gcc-item-inner">
@@ -272,17 +286,17 @@
                       <div class="pay-gcc-no">{{ item.cardNo }}</div>
                     </div>
                   </div>
-                  <div v-if="isGiftCardSelected(item)" class="pay-gcc-corner">
+                  <div v-if="isGiftCardSelected(item)" class="pay-gcc-corner" aria-hidden="true">
                     <el-icon><Check /></el-icon>
                   </div>
-                </div>
+                </button>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
       <!-- 订单价格 -->
-      <div class="order-price">
+      <div class="order-price" aria-live="polite">
         <div>
           <span>{{ totalNum }}件商品，总商品金额：</span><span>{{ $filters.unitPrice(priceDetailDTO.goodsPrice, "￥") }}</span>
         </div>
@@ -308,7 +322,7 @@
       </div>
       <!-- 底部支付栏 -->
       <div class="order-footer">
-        <div class="pay ml_20" @click="pay">提交订单</div>
+        <button type="button" class="pay ml_20" @click="pay">提交订单</button>
         <div class="pay-address" v-if="!isVirtualLikeCheckout && addressList.length && selectedDeliverMethod === 'LOGISTICS'">
           配送至：{{ $filters.unitAddress(selectedAddress.consigneeAddressPath) }}
           {{ selectedAddress.detail }}&nbsp;&nbsp;收货人：{{
@@ -319,7 +333,7 @@
           自提地点：{{selectedStoreAddress.address}} &nbsp;&nbsp;联系方式：{{ selectedStoreAddress.mobile }}
         </div>
       </div>
-    </div>
+    </main>
     <BaseFooter></BaseFooter>
     <!-- 添加发票模态框 -->
     <invoice-modal ref="invModal" :invoiceData="invoiceData" @change="getInvMsg" />
@@ -1026,16 +1040,28 @@ function useScope(type, storeName) {
     justify-content: space-between;
     align-items: center;
 
+    .logo-link {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 4px;
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
+    }
+
     img {
       width: 150px;
       height: auto;
-      cursor: pointer;
+      display: block;
     }
 
-    div:nth-child(2) {
+    .pay-page-title {
       width: 200px;
-      color: #999;
+      color: #606266;
       font-size: 16px;
+      font-weight: normal;
       margin: 0 20px;
 
       span {
@@ -1107,6 +1133,8 @@ function useScope(type, storeName) {
     padding: 0 20px;
     border: 1px solid #e5e5e5;
     border-radius: 4px;
+    background: #fff;
+    font-family: inherit;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1114,6 +1142,11 @@ function useScope(type, storeName) {
     color: #171A26;
     font-size: 15px;
     box-sizing: border-box;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
   }
 
   .border-red {
@@ -1126,8 +1159,10 @@ function useScope(type, storeName) {
     position: absolute;
     right: -1px;
     bottom: -1px;
+    pointer-events: none;
 
-    div {
+    > span {
+      display: block;
       width: 0;
       border-top: 18px solid transparent;
       border-right: 18px solid $theme_color;
@@ -1182,6 +1217,11 @@ function useScope(type, storeName) {
     font-size: 14px;
     line-height: 22px;
 
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
+
     >div:nth-child(1) {
       margin-bottom: 8px;
       display: flex;
@@ -1206,15 +1246,42 @@ function useScope(type, storeName) {
     }
 
     .edit-btn {
+      display: none;
       font-size: 14px;
       position: absolute;
       top: 14px;
       right: 14px;
       color: $theme_color;
 
-      span:hover {
-        border-bottom: 1px solid $theme_color;
+      &.is-visible {
+        display: flex;
+        align-items: center;
       }
+
+      .addr-action-btn {
+        border: none;
+        background: transparent;
+        padding: 0;
+        font: inherit;
+        color: $theme_color;
+        cursor: pointer;
+        border-radius: 2px;
+
+        &:hover {
+          border-bottom: 1px solid $theme_color;
+        }
+
+        &:focus-visible {
+          outline: 2px solid $theme_color;
+          outline-offset: 2px;
+        }
+      }
+    }
+
+    &:hover .edit-btn,
+    &:focus-within .edit-btn {
+      display: flex;
+      align-items: center;
     }
 
     .corner-icon {
@@ -1265,8 +1332,23 @@ function useScope(type, storeName) {
     }
   }
 
+  .shop-link-btn {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 3px;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
+  }
+
   >span:nth-child(2) {
-    color: #999;
+    color: #606266;
     position: relative;
     display: flex;
     width: 200px;
@@ -1307,7 +1389,7 @@ function useScope(type, storeName) {
 .goods-head {
   margin-top: 12px;
   padding: 0 8px 8px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
 
   span:not(:first-child) {
@@ -1354,6 +1436,20 @@ function useScope(type, storeName) {
     text-align: left;
   }
 
+  .goods-main-btn {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    border-radius: 4px;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
+  }
+
   img {
     width: 72px;
     height: 72px;
@@ -1375,6 +1471,7 @@ function useScope(type, storeName) {
 
   .goods-price {
     font-size: 15px;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -1396,9 +1493,15 @@ function useScope(type, storeName) {
   line-height: 22px;
   text-align: left;
   cursor: pointer;
+  border-radius: 3px;
 
   &:hover {
     color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
 
@@ -1428,7 +1531,7 @@ function useScope(type, storeName) {
 .mark-tip {
   display: block;
   margin-top: 8px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
   line-height: 20px;
 }
@@ -1446,12 +1549,22 @@ function useScope(type, storeName) {
       margin-right: 16px;
     }
 
-    >span:last-child {
+    .invoice-edit-btn {
+      border: none;
+      background: transparent;
+      padding: 0;
+      font: inherit;
       color: $theme_color;
       cursor: pointer;
+      border-radius: 2px;
 
       &:hover {
         border-bottom: 1px solid $theme_color;
+      }
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
       }
     }
   }
@@ -1464,8 +1577,9 @@ function useScope(type, storeName) {
   text-align: right;
   margin-top: 24px;
   font-size: 14px;
-  color: #666;
+  color: #606266;
   line-height: 22px;
+  font-variant-numeric: tabular-nums;
 
   >div>span:nth-child(2) {
     width: 140px;
@@ -1504,6 +1618,9 @@ function useScope(type, storeName) {
   }
 
   .pay {
+    border: none;
+    padding: 0;
+    font-family: inherit;
     background-color: $theme_color;
     width: 160px;
     font-size: 16px;
@@ -1514,6 +1631,11 @@ function useScope(type, storeName) {
 
     &:hover {
       opacity: 0.92;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #171A26;
+      outline-offset: -3px;
     }
   }
 }
@@ -1526,20 +1648,28 @@ function useScope(type, storeName) {
   border-bottom: 1px solid #dddddd;
   height: 40px;
 
+  > h2,
   > span:first-child {
+    margin: 0;
     font-size: 16px;
     font-weight: 600;
     color: #171A26;
   }
 
-  > span:nth-child(2) {
+  .card-head-link {
     font-size: 14px;
     font-weight: 400;
     color: #438cde;
-    cursor: pointer;
+    text-decoration: none;
+    border-radius: 3px;
 
     &:hover {
       color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
     }
   }
 }
@@ -1549,14 +1679,24 @@ function useScope(type, storeName) {
   align-items: center;
   gap: 16px;
 
-  span {
+  .card-head-action {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-family: inherit;
     font-size: 14px;
     font-weight: 400;
     color: #438cde;
     cursor: pointer;
+    border-radius: 3px;
 
     &:hover {
       color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
     }
   }
 }
@@ -1576,6 +1716,10 @@ function useScope(type, storeName) {
 }
 
 .more-addr {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
   cursor: pointer;
   margin-top: 12px;
   display: inline-flex;
@@ -1583,11 +1727,21 @@ function useScope(type, storeName) {
   gap: 4px;
   color: #438cde;
   font-size: 14px;
+  border-radius: 3px;
+
+  &:hover {
+    color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
 
 .pay-empty {
   margin-top: 12px;
-  color: #999;
+  color: #606266;
   font-size: 14px;
   line-height: 22px;
 }
@@ -1599,6 +1753,10 @@ function useScope(type, storeName) {
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
+}
+
+.pay-coupon-cell {
+  display: flex;
 }
 
 .pay-coupon {
@@ -1613,6 +1771,13 @@ function useScope(type, storeName) {
   background: #fff;
   box-sizing: border-box;
   cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 
   &.is-used {
     border-color: $theme_color;
@@ -1657,8 +1822,13 @@ function useScope(type, storeName) {
 .pay-gcc-deduct-num {
   color: #e54d42;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .pay-gcc-help {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
   font-size: 14px;
   font-weight: 400;
   color: #438cde;
@@ -1667,9 +1837,14 @@ function useScope(type, storeName) {
   align-items: center;
   gap: 2px;
   text-decoration: none;
+  border-radius: 3px;
 }
 .pay-gcc-help:hover {
   color: $theme_color;
+}
+.pay-gcc-help:focus-visible {
+  outline: 2px solid $theme_color;
+  outline-offset: 2px;
 }
 .pay-gcc-body {
   min-height: 120px;
@@ -1685,7 +1860,7 @@ function useScope(type, storeName) {
 .pay-gcc-empty {
   padding: 24px 0;
   text-align: center;
-  color: #999;
+  color: #606266;
   font-size: 14px;
 }
 .pay-gcc-cards {
@@ -1697,6 +1872,11 @@ function useScope(type, storeName) {
   position: relative;
   width: 280px;
   max-width: 100%;
+  border: none;
+  padding: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -1708,10 +1888,23 @@ function useScope(type, storeName) {
   &.is-selected {
     outline-color: $theme_color;
   }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
 .pay-gcc-item:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pay-gcc-item {
+    transition: none;
+  }
+  .pay-gcc-item:hover {
+    transform: none;
+  }
 }
 .pay-gcc-item-inner {
   position: relative;
