@@ -3,7 +3,7 @@
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>{{ pageTitle }}</span>
+          <h1 class="page-title">{{ pageTitle }}</h1>
           <el-button @click="goBack">返回列表</el-button>
         </div>
       </template>
@@ -52,6 +52,8 @@
             <template #default="{ row }">
               <el-input
                 v-model="row.inboundQuantity"
+                inputmode="numeric"
+                aria-label="本次入库数量"
                 class="cell-input"
                 @blur="onInboundQtyBlur(row)"
               />
@@ -260,6 +262,16 @@ function goBack() {
   justify-content: space-between;
   align-items: center;
 }
+.page-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+:deep(.el-descriptions__content),
+.item-table :deep(.cell) {
+  font-variant-numeric: tabular-nums;
+}
 .ml_10 {
   margin-left: 10px;
 }
@@ -284,6 +296,6 @@ function goBack() {
   line-height: 1.4;
 }
 .empty-text {
-  color: #909399;
+  color: #606266;
 }
 </style>

@@ -3,7 +3,7 @@
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>{{ pageTitle }}</span>
+          <h1 class="page-title">{{ pageTitle }}</h1>
           <el-button @click="goBack">返回列表</el-button>
         </div>
       </template>
@@ -87,6 +87,7 @@
             type="textarea"
             :rows="2"
             :disabled="readonly"
+            placeholder="请输入报损备注"
             style="max-width: 600px"
           />
         </el-form-item>
@@ -110,6 +111,8 @@
             <el-input
               v-if="!readonly"
               v-model="row.quantity"
+              inputmode="numeric"
+              aria-label="报损数量"
               class="cell-input"
               @blur="onQuantityBlur(row)"
             />
@@ -121,6 +124,8 @@
             <el-input
               v-if="!readonly"
               v-model="row.unitPrice"
+              inputmode="decimal"
+              aria-label="单价"
               class="cell-input"
               @blur="onUnitPriceBlur(row)"
             />
@@ -132,7 +137,7 @@
         </el-table-column>
         <el-table-column v-if="!readonly" label="操作" width="70" align="right" fixed="right">
           <template #default="{ $index }">
-            <a class="link-text" @click="removeItem($index)">删除</a>
+            <button type="button" class="link-text link-btn" @click="removeItem($index)">删除</button>
           </template>
         </el-table-column>
       </el-table>
@@ -338,8 +343,38 @@ function goBack() {
   justify-content: space-between;
   align-items: center;
 }
+.page-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
 .summary {
   padding: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+}
+.link-text:hover {
+  text-decoration: underline;
+}
+.link-text:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+:deep(.el-descriptions__content),
+.item-table :deep(.cell) {
+  font-variant-numeric: tabular-nums;
 }
 .ml_20 {
   margin-left: 20px;
@@ -366,6 +401,6 @@ function goBack() {
   line-height: 1.4;
 }
 .empty-text {
-  color: #909399;
+  color: #606266;
 }
 </style>

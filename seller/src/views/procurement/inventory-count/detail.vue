@@ -3,7 +3,7 @@
     <el-card class="info-card" shadow="never">
       <template #header>
         <div class="card-header">
-          <span class="section-title">盘点单信息</span>
+          <h1 class="section-title">盘点单信息</h1>
           <el-button @click="goBack">返回列表</el-button>
         </div>
       </template>
@@ -20,7 +20,7 @@
     <el-card class="goods-card mt_10" shadow="never">
       <template #header>
         <div class="card-header">
-          <span class="section-title">盘点商品明细</span>
+          <h2 class="section-title">盘点商品明细</h2>
           <el-button type="primary" :loading="exporting" @click="handleExport">导出 Excel</el-button>
         </div>
       </template>
@@ -45,11 +45,11 @@
       <el-table v-loading="loading" :data="data" border style="width: 100%">
         <el-table-column prop="goodsName" label="商品名称" width="280" show-overflow-tooltip />
         <el-table-column prop="skuName" label="规格" width="120" show-overflow-tooltip />
-        <el-table-column prop="skuId" label="SKU ID" width="180" show-overflow-tooltip />
+        <el-table-column prop="skuId" label="SKU ID" width="180" show-overflow-tooltip class-name="numeric-cell" />
         <el-table-column label="上架状态" width="90" align="center">
           <template #default="{ row }">{{ MARKET_ENABLE[row.marketEnable] || row.marketEnable }}</template>
         </el-table-column>
-        <el-table-column prop="quantity" label="库存数量" width="100" align="center" />
+        <el-table-column prop="quantity" label="库存数量" width="100" align="center" class-name="numeric-cell" />
       </el-table>
 
       <div class="mt_10" style="display: flex; justify-content: flex-end">
@@ -161,9 +161,14 @@ function goBack() {
   align-items: center;
 }
 .section-title {
+  margin: 0;
   font-size: 15px;
   font-weight: 600;
   color: #303133;
+}
+:deep(.el-descriptions__content),
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 .info-card :deep(.el-card__header) {
   background: #f5f7fa;

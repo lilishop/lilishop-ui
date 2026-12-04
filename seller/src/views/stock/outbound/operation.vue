@@ -8,7 +8,7 @@
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>{{ pageTitle }}</span>
+          <h1 class="page-title">{{ pageTitle }}</h1>
           <el-button @click="goBack">返回列表</el-button>
         </div>
       </template>
@@ -96,6 +96,7 @@
                 :step="1"
                 step-strictly
                 :controls="false"
+                aria-label="出库数量"
                 class="cell-input"
               />
             </template>
@@ -335,6 +336,12 @@ function goBack() {
   justify-content: space-between;
   align-items: center;
 }
+.page-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
 .reason-select {
   width: 300px;
   max-width: 100%;
@@ -345,6 +352,11 @@ function goBack() {
   gap: 8px 20px;
   padding: 12px 0;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.stock-outbound-operation :deep(.el-descriptions__content),
+.item-table :deep(.cell) {
+  font-variant-numeric: tabular-nums;
 }
 .footer-actions {
   display: flex;
