@@ -1,7 +1,7 @@
 <template>
   <div class="self-address">
     <el-card>
-      <el-button type="primary" @click="add">添加</el-button>
+      <el-button type="primary" @click="add">添加自提地址</el-button>
       <el-table
         ref="table"
         v-loading="loading"
@@ -9,15 +9,15 @@
         :data="data"
         style="width: 100%; margin-top: 10px"
       >
-        <el-table-column prop="addressName" label="自提点名称" min-width="120" />
-        <el-table-column prop="address" label="详细地址" min-width="280" />
-        <el-table-column prop="createTime" label="创建时间" min-width="120" sortable />
-        <el-table-column prop="updateTime" label="修改时间" min-width="120" sortable />
+        <el-table-column prop="addressName" label="自提点名称" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="address" label="详细地址" min-width="280" show-overflow-tooltip />
+        <el-table-column prop="createTime" label="创建时间" min-width="120" sortable class-name="numeric-cell" />
+        <el-table-column prop="updateTime" label="修改时间" min-width="120" sortable class-name="numeric-cell" />
         <el-table-column label="操作" width="200" align="right">
           <template #default="{ row }">
-            <a class="link-text" @click="edit(row)">修改</a>
-            <span class="op-split">|</span>
-            <a class="link-text" @click="deleteSubmit(row)">删除</a>
+            <button type="button" class="link-text link-btn" @click="edit(row)">修改</button>
+            <span class="op-split" aria-hidden="true">|</span>
+            <button type="button" class="link-text link-btn" @click="deleteSubmit(row)">删除</button>
           </template>
         </el-table-column>
       </el-table>
@@ -43,14 +43,23 @@
     >
       <el-form ref="formRef" :model="form" label-width="100px" :rules="formValidate">
         <el-form-item label="名称" prop="addressName">
-          <el-input v-model="form.addressName" clearable style="width: 90%" />
+          <el-input v-model="form.addressName" placeholder="请输入自提点名称" clearable style="width: 90%" />
         </el-form-item>
         <el-form-item label="详细地址" prop="address">
           <span>{{ form.address || "暂无地址" }}</span>
           <el-button style="margin-left: 10px" @click="$refs.map.open()">选择地址</el-button>
         </el-form-item>
         <el-form-item label="联系电话" prop="mobile">
-          <el-input v-model="form.mobile" clearable style="width: 90%" maxlength="11" />
+          <el-input
+            v-model="form.mobile"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            placeholder="请输入联系电话"
+            clearable
+            style="width: 90%"
+            maxlength="11"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -199,7 +208,7 @@ function deleteSubmit(v) {
       API_Shop.deleteShopAddress(v.id).then((res) => {
         Modal.remove();
         if (res.success) {
-          Message.success("此自自提地址已删除");
+          Message.success("此自提地址已删除");
           init();
         }
       });
@@ -217,8 +226,25 @@ onMounted(() => {
   cursor: pointer;
   text-decoration: none;
 }
+.link-text:hover {
+  text-decoration: underline;
+}
+.link-text:focus-visible {
+  outline: 2px solid #2d8cf0;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
 .op-split {
   margin: 0 8px;
   color: #dcdee2;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>

@@ -14,18 +14,22 @@
         :rules="formRules"
       >
         <div class="setting-section">
-          <div class="section-title">发货地址</div>
+          <h2 class="section-title">发货地址</h2>
           <el-form-item label="发货人姓名" prop="salesConsignorName">
             <el-input
               v-model="form.salesConsignorName"
               maxlength="11"
               clearable
+              autocomplete="name"
               placeholder="请输入发货人姓名"
             />
           </el-form-item>
           <el-form-item label="发货人手机号" prop="salesConsignorMobile">
             <el-input
               v-model="form.salesConsignorMobile"
+              type="tel"
+              inputmode="tel"
+              autocomplete="tel"
               maxlength="11"
               clearable
               placeholder="请输入发货人手机号"
@@ -35,12 +39,13 @@
             <span v-if="form.salesConsignorAddressPath" class="address-text">
               {{ form.salesConsignorAddressPath }}
             </span>
-            <el-button @click="handleChangeAddress('addressGoods')">选择</el-button>
+            <el-button @click="handleChangeAddress('addressGoods')">选择地址</el-button>
           </el-form-item>
           <el-form-item label="详细地址" prop="salesConsignorDetail">
             <el-input
               v-model="form.salesConsignorDetail"
               clearable
+              autocomplete="street-address"
               maxlength="50"
               placeholder="请输入详细地址"
             />
@@ -48,18 +53,22 @@
         </div>
 
         <div class="setting-section">
-          <div class="section-title">退货地址</div>
+          <h2 class="section-title">退货地址</h2>
           <el-form-item label="收货人" prop="salesConsigneeName">
             <el-input
               v-model="form.salesConsigneeName"
               maxlength="11"
               clearable
+              autocomplete="name"
               placeholder="请输入收货人姓名"
             />
           </el-form-item>
           <el-form-item label="收货人电话" prop="salesConsigneeMobile">
             <el-input
               v-model="form.salesConsigneeMobile"
+              type="tel"
+              inputmode="tel"
+              autocomplete="tel"
               maxlength="11"
               clearable
               placeholder="请输入收货人电话"
@@ -69,12 +78,13 @@
             <span v-if="form.salesConsigneeAddressPath" class="address-text">
               {{ form.salesConsigneeAddressPath }}
             </span>
-            <el-button @click="handleChangeAddress('salesConsigneeAddressPath')">选择</el-button>
+            <el-button @click="handleChangeAddress('salesConsigneeAddressPath')">选择地址</el-button>
           </el-form-item>
           <el-form-item label="详细地址" prop="salesConsigneeDetail">
             <el-input
               v-model="form.salesConsigneeDetail"
               clearable
+              autocomplete="street-address"
               maxlength="50"
               placeholder="请输入详细地址"
             />
@@ -283,7 +293,7 @@ onMounted(() => {
   font-size: 15px;
   font-weight: 600;
   color: #303133;
-  margin-bottom: 20px;
+  margin: 0 0 20px;
 }
 
 .el-form-item {

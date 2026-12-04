@@ -12,12 +12,12 @@
         <el-table-column label="操作" align="right" width="200">
           <template #default="{ row }">
             <template v-if="!row.selected">
-              <a class="link-text" @click="open(row)">开启</a>
+              <button type="button" class="link-text link-btn" @click="open(row)">开启</button>
             </template>
             <template v-else>
-              <a class="link-text" @click="close(row)">关闭</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="getFaceSheetInfo(row)">修改</a>
+              <button type="button" class="link-text link-btn" @click="close(row)">关闭</button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="getFaceSheetInfo(row)">修改</button>
             </template>
           </template>
         </el-table-column>
@@ -26,11 +26,19 @@
 
     <el-dialog v-model="openModal" :title="openModalTitle" width="700px" :close-on-click-modal="false">
       <h3 style="color: #ff3c2a; margin-bottom: 10px">是否需要电子面单</h3>
-      <el-button-group style="margin-bottom: 10px">
-        <el-button :type="faceSheetForm.faceSheetFlag ? 'primary' : 'default'" @click="faceSheetForm.faceSheetFlag = true">
+      <el-button-group role="group" aria-label="是否需要电子面单" style="margin-bottom: 10px">
+        <el-button
+          :type="faceSheetForm.faceSheetFlag ? 'primary' : 'default'"
+          :aria-pressed="faceSheetForm.faceSheetFlag"
+          @click="faceSheetForm.faceSheetFlag = true"
+        >
           需要
         </el-button>
-        <el-button :type="!faceSheetForm.faceSheetFlag ? 'primary' : 'default'" @click="faceSheetForm.faceSheetFlag = false">
+        <el-button
+          :type="!faceSheetForm.faceSheetFlag ? 'primary' : 'default'"
+          :aria-pressed="!faceSheetForm.faceSheetFlag"
+          @click="faceSheetForm.faceSheetFlag = false"
+        >
           不需要
         </el-button>
       </el-button-group>
@@ -64,9 +72,9 @@
           <el-form-item label="快递类型" prop="expType">
             <el-input v-model="faceSheetForm.expType" class="faceSheetInput" />
           </el-form-item>
-          <div style="width: 100%; text-align: center">
-            <a style="padding-right: 20px" @click="frontDownload('use')">使用说明</a>
-            <a @click="frontDownload('type')">快递类型</a>
+          <div class="doc-links">
+            <a class="link-text" href="static/instructions.xlsx" download="使用说明.xlsx">使用说明</a>
+            <a class="link-text" href="static/logisticsType.xlsx" download="快递类型.xlsx">快递类型</a>
           </div>
         </el-form>
       </el-card>
@@ -150,20 +158,6 @@ function getFaceSheetInfo(v) {
   });
   openModal.value = true;
 }
-function frontDownload(val) {
-  const a = document.createElement("a");
-  if (val === "use") {
-    a.href = "static/instructions.xlsx";
-    a.download = "使用说明.xlsx";
-  } else if (val === "type") {
-    a.href = "static/logisticsType.xlsx";
-    a.download = "快递类型.xlsx";
-  }
-  a.style.display = "none";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
 function submit() {
   if (!row.value.selected) {
     API_Shop.logisticsChecked(row.value.logisticsId, faceSheetForm.value).then((res) => {
@@ -213,6 +207,29 @@ onMounted(() => {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+.doc-links {
+  width: 100%;
+  text-align: center;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
 }
 .op-split {
   margin: 0 8px;

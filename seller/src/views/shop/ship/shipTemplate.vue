@@ -3,11 +3,11 @@
     <el-card>
       <div>
         <el-button @click="refresh">刷新</el-button>
-        <el-button @click="add" type="primary">添加</el-button>
+        <el-button @click="add" type="primary">添加运费模板</el-button>
       </div>
       <el-tabs @tab-click="handleClickType" v-model="currentTab" style="margin-top: 10px">
         <el-tab-pane label="运费模板" name="INFO">
-          <el-empty v-if="!shipInfo.length" description="暂无运费模板，点击右上角「添加」创建" />
+          <el-empty v-if="!shipInfo.length" description="暂无运费模板，点击上方「添加运费模板」创建" />
           <table class="ncsc-default-table order m-b-30" :key="index" v-for="(item,index) in shipInfo">
             <tbody>
               <tr>
@@ -19,10 +19,10 @@
                     <span class="temp-name">{{item.name}}</span>
                     <el-tag v-if="item.pricingMethod==='FREE'" type="warning" size="small">包邮</el-tag>
                     <div class="template-head-right">
-                      <time class="update-time" title="最后编辑时间">{{item.updateTime}}</time>
-                      <a class="action-link" @click="edit(item)">修改</a>
-                      <span class="action-split">|</span>
-                      <a class="action-link" @click="remove(item.id)">删除</a>
+                      <time class="update-time" title="最后编辑时间">{{ item.updateTime }}</time>
+                      <button type="button" class="action-link action-btn" @click="edit(item)">修改</button>
+                      <span class="action-split" aria-hidden="true">|</span>
+                      <button type="button" class="action-link action-btn" @click="remove(item.id)">删除</button>
                     </div>
                   </div>
                 </th>
@@ -133,16 +133,16 @@
                             />
                           </td>
                           <td class="col-action">
-                            <a class="action-link" @click="editRegion(item,index)">选择地址</a>
-                            <span class="action-split">|</span>
-                            <a class="action-link" @click="removeTemplateChildren(index)">删除</a>
+                            <button type="button" class="action-link action-btn" @click="editRegion(item, index)">选择地址</button>
+                            <span class="action-split" aria-hidden="true">|</span>
+                            <button type="button" class="action-link action-btn" @click="removeTemplateChildren(index)">删除</button>
                           </td>
                         </tr>
                       </tbody>
                     </table>
                   </div>
                   <div class="tbl-attach p-5">
-                    <div class="div-error" v-if="saveError">
+                    <div class="div-error" v-if="saveError" role="alert">
                       <i class="fa fa-exclamation-circle" aria-hidden="true"></i>
                       指定地区城市为空或指定错误
                       首(续)件(重)费应输入大于0的整数
@@ -621,7 +621,6 @@ Input.password {
   min-height: 20px;
   padding: 10px;
   border: solid 1px #e6e9ee;
-  outline: 0 none;
 }
 
 ncsc-default-table {
@@ -697,6 +696,23 @@ em {
   color: #2d8cf0;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #2d8cf0;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.action-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
 }
 
 .action-split {
@@ -704,14 +720,15 @@ em {
   color: #dcdee2;
 }
 
+.update-time,
+.ncsc-default-table td {
+  font-variant-numeric: tabular-nums;
+}
+
 .div-error {
   margin-left: 7px;
   margin-bottom: -8px;
   font-size: 15px;
   color: #f00;
-}
-
-.action-link:hover {
-  text-decoration: underline;
 }
 </style>

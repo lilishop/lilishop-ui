@@ -45,14 +45,14 @@
         class="mt_10"
         style="width: 100%"
       >
-        <el-table-column prop="sn" label="账单号" min-width="250" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="生成时间" min-width="120" />
-        <el-table-column label="结算时间段" width="200">
+        <el-table-column prop="sn" label="账单号" min-width="250" show-overflow-tooltip class-name="numeric-cell" />
+        <el-table-column prop="createTime" label="生成时间" min-width="120" class-name="numeric-cell" />
+        <el-table-column label="结算时间段" width="200" show-overflow-tooltip class-name="numeric-cell">
           <template #default="{ row }">
             <span v-if="row">{{ row.startTime }}~{{ row.endTime }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="结算金额" min-width="100">
+        <el-table-column label="结算金额" min-width="100" class-name="numeric-cell">
           <template #default="{ row }">
             <priceColorScheme v-if="row" :value="row.billPrice" :color="$mainColor" />
           </template>
@@ -66,7 +66,7 @@
         </el-table-column>
         <el-table-column label="操作" width="120" align="right" fixed="right">
           <template #default="{ row }">
-            <a v-if="row" class="link-text" @click="detail(row)">查看</a>
+            <router-link v-if="row" class="link-text" :to="detailRoute(row)">查看</router-link>
           </template>
         </el-table-column>
       </el-table>
@@ -89,12 +89,10 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
-import { onBeforeRouteLeave, useRouter } from "vue-router";
+import { onBeforeRouteLeave } from "vue-router";
 import * as API_Shop from "@/api/shops";
 
 defineOptions({ name: "accountStatementBill" });
-
-const router = useRouter();
 
 const loading = ref(true);
 const searchForm = ref({
@@ -165,11 +163,16 @@ function getDataList() {
     }
   });
 }
-function detail(v) {
-  router.push({
+/**
+ * 生成结算单详情页路由位置
+ * @param {object} v 结算单行数据
+ * @returns {object} 路由定位对象
+ */
+function detailRoute(v) {
+  return {
     name: "bill-detail",
     query: { id: v.id },
-  });
+  };
 }
 </script>
 <style lang="scss" scoped>
@@ -178,5 +181,18 @@ function detail(v) {
   color: #2d8cf0;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #2d8cf0;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>

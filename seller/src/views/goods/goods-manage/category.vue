@@ -18,12 +18,12 @@
         <el-table-column align="right" label="操作" min-width="220" fixed="right">
           <template #default="{ row }">
             <div v-if="row" class="ops">
-              <a class="link-text" @click="edit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
+              <button type="button" class="link-text link-btn" @click="edit(row)">编辑</button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="remove(row)">删除</button>
               <template v-if="row.level === 0">
-                <span class="op-split">|</span>
-                <a class="link-text" @click="addChildren(row)">添加子分类</a>
+                <span class="op-split" aria-hidden="true">|</span>
+                <button type="button" class="link-text link-btn" @click="addChildren(row)">添加子分类</button>
               </template>
             </div>
           </template>
@@ -46,7 +46,7 @@
             <el-input v-model="formAdd.level" />
           </el-form-item>
           <el-form-item label="分类名称" prop="name">
-            <el-input v-model="formAdd.name" clearable />
+            <el-input v-model="formAdd.name" placeholder="请输入分类名称" clearable />
           </el-form-item>
           <el-form-item v-if="formAdd.level !== 1" label="分类图标" prop="image">
             <upload-pic-input v-model="formAdd.image" style="width: 100%" />
@@ -246,5 +246,30 @@ function buildLabelParams(form) {
 }
 .mb_10 {
   margin-bottom: 10px;
+}
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+.op-split {
+  margin: 0 8px;
+  color: #dcdee2;
 }
 </style>

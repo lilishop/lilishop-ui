@@ -7,7 +7,7 @@
   <div class="shop-info-page">
     <el-card v-loading="loading" shadow="never" class="info-card">
       <div class="section-block">
-        <div class="section-title">店铺及经营信息</div>
+        <h2 class="section-title">店铺及经营信息</h2>
         <el-descriptions :column="2" border class="shop-desc">
           <el-descriptions-item label="店铺名称">
             {{ blankFilter(storeInfo.storeName) }}
@@ -40,6 +40,7 @@
               :preview-src-list="[storeInfo.storeLogo]"
               fit="cover"
               preview-teleported
+              alt="店铺LOGO"
               class="cert-img"
             />
             <span v-else>暂未上传</span>
@@ -54,7 +55,7 @@
       </div>
 
       <div class="section-block">
-        <div class="section-title">企业及联系人信息</div>
+        <h2 class="section-title">企业及联系人信息</h2>
         <el-descriptions :column="2" border class="shop-desc">
           <el-descriptions-item label="公司名称">
             {{ blankFilter(storeInfo.companyName) }}
@@ -87,7 +88,7 @@
       </div>
 
       <div class="section-block">
-        <div class="section-title">营业执照与法人信息</div>
+        <h2 class="section-title">营业执照与法人信息</h2>
         <el-descriptions :column="2" border class="shop-desc">
           <el-descriptions-item label="营业执照号">
             {{ blankFilter(storeInfo.licenseNum) }}
@@ -108,6 +109,7 @@
               :preview-src-list="[storeInfo.licencePhoto]"
               fit="cover"
               preview-teleported
+              alt="营业执照电子版"
               class="cert-img"
             />
             <span v-else>暂未上传</span>
@@ -122,6 +124,7 @@
                 :initial-index="idx"
                 fit="cover"
                 preview-teleported
+                :alt="`法人证件电子版 ${idx + 1}`"
                 class="cert-img"
               />
             </template>
@@ -131,7 +134,7 @@
       </div>
 
       <div class="section-block">
-        <div class="section-title">财务结算信息</div>
+        <h2 class="section-title">财务结算信息</h2>
         <el-descriptions :column="2" border class="shop-desc">
           <el-descriptions-item label="银行开户名">
             {{ blankFilter(storeInfo.settlementBankAccountName) }}
@@ -249,7 +252,7 @@ onMounted(() => {
 .section-title {
   display: flex;
   align-items: center;
-  margin-bottom: 14px;
+  margin: 0 0 14px;
   font-size: 15px;
   font-weight: 600;
   color: #303133;
@@ -275,6 +278,7 @@ onMounted(() => {
   :deep(.el-descriptions__content) {
     color: #303133;
     word-break: break-all;
+    font-variant-numeric: tabular-nums;
   }
 
   :deep(.el-descriptions__cell) {
