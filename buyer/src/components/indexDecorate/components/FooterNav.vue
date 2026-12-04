@@ -1,5 +1,5 @@
 <template>
-  <div class="decor-footer-nav" :style="customStyle">
+  <footer class="decor-footer-nav" :style="customStyle">
     <div class="footer-inner">
       <!-- 1. 服务保障条 -->
       <div class="assurance-row" v-if="options.showAssurance !== false && options.assurances?.length">
@@ -12,7 +12,7 @@
           :href="item.url || undefined"
           @click.prevent="item.url && handleLink(item.url)"
         >
-          <div class="code-badge">{{ item.code }}</div>
+          <div class="code-badge" aria-hidden="true">{{ item.code }}</div>
           <div class="text-info">
             <span class="main-t">{{ item.title }}</span>
             <span class="sub-t" v-if="item.desc">{{ item.desc }}</span>
@@ -21,7 +21,7 @@
       </div>
 
       <!-- 2. 服务指南与链接列 -->
-      <div class="guides-row" v-if="options.showGuides !== false && options.guideGroups?.length">
+      <nav class="guides-row" aria-label="服务指南" v-if="options.showGuides !== false && options.guideGroups?.length">
         <div
           v-for="(group, gIdx) in options.guideGroups"
           :key="gIdx"
@@ -37,18 +37,20 @@
             </li>
           </ul>
         </div>
-      </div>
+      </nav>
 
       <!-- 3. 关于链接、版权与备案 -->
       <div class="copyright-row" v-if="options.showAbout !== false">
         <div class="about-links" v-if="options.aboutLinks?.length">
           <template v-for="(about, aIdx) in options.aboutLinks" :key="aIdx">
             <a
+              v-if="about.url"
               class="about-link"
-              :href="about.url || 'javascript:;'"
-              @click.prevent="about.url && handleLink(about.url)"
+              :href="about.url"
+              @click.prevent="handleLink(about.url)"
             >{{ about.text }}</a>
-            <span class="about-sep" v-if="aIdx < options.aboutLinks.length - 1">|</span>
+            <span v-else class="about-link is-static">{{ about.text }}</span>
+            <span class="about-sep" aria-hidden="true" v-if="aIdx < options.aboutLinks.length - 1">|</span>
           </template>
         </div>
 
@@ -84,12 +86,12 @@
           :href="cert.url || undefined"
           @click.prevent="cert.url && handleLink(cert.url)"
         >
-          <img v-if="cert.img" :src="cert.img" :alt="cert.text || ''" class="cert-img" />
+          <img v-if="cert.img" :src="cert.img" :alt="cert.text || ''" loading="lazy" decoding="async" class="cert-img" />
           <span v-if="cert.text" class="cert-text">{{ cert.text }}</span>
         </component>
       </div>
     </div>
-  </div>
+  </footer>
 </template>
 
 <script setup>
@@ -160,6 +162,12 @@ function handleLink(url, fallback = '') {
             opacity: 0.85;
             transform: translateY(-1px);
           }
+
+          &:focus-visible {
+            outline: 2px solid #e11d48;
+            outline-offset: 4px;
+            border-radius: 6px;
+          }
         }
 
         .code-badge {
@@ -187,7 +195,7 @@ function handleLink(url, fallback = '') {
 
           .sub-t {
             font-size: 13px;
-            color: #94a3b8;
+            color: #64748b;
           }
         }
       }
@@ -224,6 +232,12 @@ function handleLink(url, fallback = '') {
             &:hover {
               color: #e11d48;
             }
+
+            &:focus-visible {
+              outline: 2px solid #e11d48;
+              outline-offset: 2px;
+              border-radius: 3px;
+            }
           }
         }
       }
@@ -233,7 +247,7 @@ function handleLink(url, fallback = '') {
       text-align: center;
       padding-top: 24px;
       font-size: 12px;
-      color: #94a3b8;
+      color: #64748b;
       line-height: 1.8;
 
       .about-links {
@@ -248,8 +262,14 @@ function handleLink(url, fallback = '') {
           color: #64748b;
           text-decoration: none;
 
-          &:hover {
+          &:not(.is-static):hover {
             color: #e11d48;
+          }
+
+          &:focus-visible {
+            outline: 2px solid #e11d48;
+            outline-offset: 2px;
+            border-radius: 3px;
           }
         }
 
@@ -265,6 +285,12 @@ function handleLink(url, fallback = '') {
         &:hover {
           color: #e11d48;
           text-decoration: underline;
+        }
+
+        &:focus-visible {
+          outline: 2px solid #e11d48;
+          outline-offset: 2px;
+          border-radius: 3px;
         }
       }
     }
@@ -294,12 +320,30 @@ function handleLink(url, fallback = '') {
           color: #1e293b;
         }
 
+        &.is-link:focus-visible {
+          outline: 2px solid #e11d48;
+          outline-offset: 2px;
+        }
+
         .cert-img {
           height: 20px;
           width: auto;
           object-fit: contain;
         }
       }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-footer-nav {
+    .footer-inner .assurance-row .assurance-col.is-link,
+    .footer-inner .guides-row .guide-col .col-links li a {
+      transition: none;
+    }
+
+    .footer-inner .assurance-row .assurance-col.is-link:hover {
+      transform: none;
     }
   }
 }

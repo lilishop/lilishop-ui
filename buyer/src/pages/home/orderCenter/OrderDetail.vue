@@ -252,26 +252,35 @@
     <!-- 订单商品 -->
     <div class="panel goods-panel">
       <div class="shop-name">
-        <span @click="shopPage(order.order.storeId)">{{order.order.storeName}}</span>
+        <button type="button" class="shop-link-btn" @click="shopPage(order.order.storeId)">{{order.order.storeName}}</button>
       </div>
       <div class="goods-list">
         <div class="goods-row" v-for="(goods, goodsIndex) in order.orderItems" :key="goodsIndex">
-          <img
-            class="goods-thumb"
+          <button
+            type="button"
+            class="goods-thumb-btn"
+            :aria-label="goods.goodsName ? `查看 ${goods.goodsName} 详情` : '查看商品详情'"
             @click="goodsDetail(goods.skuId, goods.goodsId)"
-            :src="goods.image"
-            loading="lazy"
-            decoding="async"
-            alt=""
-          />
+          >
+            <img
+              class="goods-thumb"
+              :src="goods.image"
+              width="56"
+              height="56"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+          </button>
           <div class="goods-info">
-            <p
+            <button
+              type="button"
               @click="goodsDetail(goods.skuId, goods.goodsId)"
               class="hover-color goods-name"
             >
               <el-tag v-if="isGiftItem(goods)" size="small" type="danger" effect="plain" class="mr_5">赠品</el-tag>
               {{ goods.goodsName }}
-            </p>
+            </button>
             <p class="goods-sn">货号：{{ goods.id }}</p>
           </div>
           <div class="goods-price">
@@ -631,7 +640,7 @@ function viewReceiptInvoice(receipt) {
     Message.warning("暂无发票附件");
     return;
   }
-  window.open(invoiceAddress, "_blank");
+  window.open(invoiceAddress, "_blank", "noopener,noreferrer");
 }
 
 function goodsDetail(skuId, goodsId) {
@@ -640,7 +649,7 @@ function goodsDetail(skuId, goodsId) {
     path: "/goodsDetail",
     query: { skuId, goodsId },
   });
-  window.open(routeUrl.href, "_blank");
+  window.open(routeUrl.href, "_blank", "noopener,noreferrer");
 }
 
 // 跳转店铺首页
@@ -838,7 +847,7 @@ onMounted(() => {
 
 .info-label {
   flex: 0 0 80px;
-  color: #999;
+  color: #606266;
   font-size: 14px;
   line-height: 22px;
 }
@@ -853,7 +862,7 @@ onMounted(() => {
 }
 
 .empty-text {
-  color: #999;
+  color: #606266;
   font-size: 14px;
 }
 
@@ -873,8 +882,9 @@ onMounted(() => {
 
 .status-sn {
   margin: 0;
-  color: #999;
+  color: #606266;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .status-side {
@@ -883,9 +893,10 @@ onMounted(() => {
 }
 
 .operation-time {
-  color: #999;
+  color: #606266;
   font-size: 13px;
   line-height: 22px;
+  font-variant-numeric: tabular-nums;
 }
 
 .status-actions {
@@ -942,12 +953,22 @@ onMounted(() => {
     font-size: 16px;
     font-weight: 600;
 
-    span {
+    .shop-link-btn {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font: inherit;
       color: #333;
       cursor: pointer;
 
       &:hover {
         color: $theme_color;
+      }
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+        border-radius: 3px;
       }
     }
   }
@@ -970,14 +991,27 @@ onMounted(() => {
   }
 }
 
+.goods-thumb-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  flex-shrink: 0;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
+}
+
 .goods-thumb {
+  display: block;
   width: 56px;
   height: 56px;
   border-radius: 6px;
   object-fit: cover;
-  flex-shrink: 0;
   background: #f5f5f5;
-  cursor: pointer;
 }
 
 .goods-info {
@@ -987,6 +1021,11 @@ onMounted(() => {
 
 .goods-name {
   margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   color: #333;
   font-size: 14px;
   line-height: 20px;
@@ -996,22 +1035,30 @@ onMounted(() => {
   overflow: hidden;
   word-break: break-word;
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
 }
 
 .goods-sn {
   margin: 4px 0 0;
-  color: #999;
+  color: #606266;
   font-size: 12px;
   line-height: 18px;
+  font-variant-numeric: tabular-nums;
 }
 
 .goods-price {
   flex-shrink: 0;
   text-align: right;
+  font-variant-numeric: tabular-nums;
 
   .unit-price {
     display: block;
-    color: #999;
+    color: #606266;
     font-size: 13px;
     line-height: 20px;
   }
@@ -1043,6 +1090,7 @@ onMounted(() => {
   padding-top: 8px;
   font-size: 14px;
   color: #666;
+  font-variant-numeric: tabular-nums;
 
   > div {
     display: flex;
@@ -1116,7 +1164,7 @@ onMounted(() => {
       line-height: 28px;
       display: inline-block;
       padding: 8px 1% 8px 0;
-      color: #999;
+      color: #606266;
     }
 
     dd {
@@ -1194,14 +1242,14 @@ onMounted(() => {
 }
 .gift-original-price {
   text-decoration: line-through;
-  color: #999;
+  color: #606266;
 }
 .gift-subtotal {
   color: #e4393c;
   font-weight: bold;
 }
 .gift-action-tip {
-  color: #999;
+  color: #606266;
   font-size: 12px;
 }
 </style>

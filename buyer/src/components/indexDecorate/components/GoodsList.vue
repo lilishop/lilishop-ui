@@ -1,19 +1,19 @@
 <template>
-  <div class="decor-goods-list" v-loading="isFetching">
+  <section class="decor-goods-list" v-loading="isFetching">
     <!-- 标题栏 -->
     <div class="floor-title-bar" v-if="shouldShowTitleBar">
       <div class="title-left">
         <h3 class="main-title">{{ options.title }}</h3>
         <span class="sub-title" v-if="options.subtitle">{{ options.subtitle }}</span>
       </div>
-      <a
-        href="javascript:;"
+      <button
+        type="button"
         class="more-link"
         v-if="options.showMoreLink !== false"
-        @click.prevent="handleNavigateMore"
+        @click="handleNavigateMore"
       >
         {{ options.moreText || '查看更多' }} &gt;
-      </a>
+      </button>
     </div>
 
     <!-- 商品网格 -->
@@ -22,25 +22,26 @@
       :class="[isGoodsBar ? 'is-goods-bar' : `cols-${actualColumns}`]"
       :style="isGoodsBar ? {} : { gridTemplateColumns: `repeat(${actualColumns}, 1fr)` }"
     >
-      <div
+      <article
         v-for="(g, idx) in sampleGoods"
         :key="g.id || idx"
         class="goods-flow-card"
       >
-        <a
-          href="javascript:;"
+        <button
+          type="button"
           class="card-thumb-wrap"
-          @click.prevent="handleNavigateGoods(g)"
+          :aria-label="g.goodsName ? `查看 ${g.goodsName} 详情` : '查看商品详情'"
+          @click="handleNavigateGoods(g)"
         >
-          <img :src="g.thumbnail || defaultThumb" :alt="g.goodsName" class="thumb-img" />
+          <img :src="g.thumbnail || defaultThumb" :alt="g.goodsName || ''" loading="lazy" decoding="async" class="thumb-img" />
           <span class="self-tag" v-if="options.showTags !== false && g.selfOperated">自营</span>
-        </a>
+        </button>
 
         <div class="card-body">
           <h4 class="goods-name" v-if="options.showTitle !== false">
-            <a href="javascript:;" @click.prevent="handleNavigateGoods(g)">
+            <button type="button" class="goods-name-btn" @click="handleNavigateGoods(g)">
               {{ g.goodsName }}
-            </a>
+            </button>
           </h4>
 
           <div class="meta-row" v-if="hasMetaFields">
@@ -68,6 +69,7 @@
               class="add-cart-circle"
               v-if="options.showCartBtn !== false"
               :disabled="addingSkuId === g.id"
+              :aria-label="g.goodsName ? `将 ${g.goodsName} 加入购物车` : '加入购物车'"
               title="加入购物车"
               @click="addToCart(g)"
             >
@@ -75,7 +77,7 @@
             </button>
           </div>
         </div>
-      </div>
+      </article>
     </div>
 
     <!-- 分页加载区：仅类目/最新商品模式且开启分页时展示 -->
@@ -96,7 +98,7 @@
         已经到底了
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -362,17 +364,28 @@ onBeforeUnmount(() => {
 
       .sub-title {
         font-size: 13px;
-        color: #94a3b8;
+        color: #64748b;
       }
     }
 
     .more-link {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font: inherit;
       font-size: 13px;
       color: #64748b;
       text-decoration: none;
+      cursor: pointer;
 
       &:hover {
         color: #e11d48;
+      }
+
+      &:focus-visible {
+        outline: 2px solid #e11d48;
+        outline-offset: 2px;
+        border-radius: 4px;
       }
     }
   }
@@ -411,11 +424,19 @@ onBeforeUnmount(() => {
         position: relative;
         display: block;
         width: 100%;
+        padding: 0;
+        border: 0;
         aspect-ratio: 1 / 1;
         background: #f8fafc;
         border-radius: 6px;
         overflow: hidden;
         margin-bottom: 8px;
+        cursor: pointer;
+
+        &:focus-visible {
+          outline: 2px solid #e11d48;
+          outline-offset: 2px;
+        }
 
         .thumb-img {
           width: 100%;
@@ -453,12 +474,25 @@ onBeforeUnmount(() => {
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
 
-          a {
+          .goods-name-btn {
+            display: inline;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            font: inherit;
             color: #1e293b;
+            text-align: left;
             text-decoration: none;
+            cursor: pointer;
 
             &:hover {
               color: #e11d48;
+            }
+
+            &:focus-visible {
+              outline: 2px solid #e11d48;
+              outline-offset: 2px;
+              border-radius: 3px;
             }
           }
         }
@@ -468,7 +502,8 @@ onBeforeUnmount(() => {
           flex-wrap: wrap;
           gap: 8px;
           font-size: 11px;
-          color: #94a3b8;
+          color: #64748b;
+          font-variant-numeric: tabular-nums;
           margin-bottom: 4px;
         }
 
@@ -490,6 +525,7 @@ onBeforeUnmount(() => {
           .price-box {
             display: flex;
             align-items: baseline;
+            font-variant-numeric: tabular-nums;
 
             .symbol {
               font-size: 12px;
@@ -505,7 +541,7 @@ onBeforeUnmount(() => {
 
             .orig-price {
               font-size: 11px;
-              color: #94a3b8;
+              color: #64748b;
               text-decoration: line-through;
               margin-left: 4px;
             }
@@ -529,6 +565,11 @@ onBeforeUnmount(() => {
             &:hover:not(:disabled) {
               background: #e11d48;
               color: #ffffff;
+            }
+
+            &:focus-visible {
+              outline: 2px solid #e11d48;
+              outline-offset: 2px;
             }
 
             &:disabled {
@@ -559,6 +600,11 @@ onBeforeUnmount(() => {
         color: #e11d48;
       }
 
+      &:focus-visible {
+        outline: 2px solid #e11d48;
+        outline-offset: 2px;
+      }
+
       &:disabled {
         opacity: 0.6;
         cursor: not-allowed;
@@ -568,8 +614,25 @@ onBeforeUnmount(() => {
     .scroll-sentinel,
     .no-more-tip {
       font-size: 12px;
-      color: #94a3b8;
+      color: #64748b;
       padding: 8px 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-goods-list {
+    .goods-flow-grid.is-goods-bar {
+      scroll-behavior: auto;
+    }
+
+    .goods-flow-grid .goods-flow-card,
+    .goods-flow-grid .goods-flow-card .card-body .price-row .add-cart-circle {
+      transition: none;
+    }
+
+    .goods-flow-grid .goods-flow-card:hover {
+      transform: none;
     }
   }
 }

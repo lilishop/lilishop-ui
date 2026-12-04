@@ -6,15 +6,15 @@
       @tab-change="change"
     >
       <template #extra>
-        <div class="order-search">
+        <form class="order-search" @submit.prevent="getList">
           <el-input
             v-model="params.keywords"
             size="large"
-            @keyup.enter="getList"
+            aria-label="输入订单号搜索"
             placeholder="输入订单号搜索"
           />
-          <el-button type="primary" @click="getList">搜索</el-button>
-        </div>
+          <el-button type="primary" native-type="submit">搜索</el-button>
+        </form>
       </template>
     <!-- 列表 -->
     <el-skeleton v-if="spinShow" :rows="5" animated />
@@ -33,7 +33,7 @@
       >
         <div class="order-header">
           <div class="order-sn">
-            {{ order.createTime }}<span>售后单号 {{ order.sn }}</span><span class="order-store" @click="shopPage(order.storeId)">{{ order.storeName }}</span>
+            {{ order.createTime }}<span>售后单号 {{ order.sn }}</span><button type="button" class="order-store" @click="shopPage(order.storeId)">{{ order.storeName }}</button>
           </div>
           <div class="order-status">
             <el-tag size="small" :type="statusTagType(order.serviceStatus)">{{ filterOrderStatus(order.serviceStatus) }}</el-tag>
@@ -42,19 +42,25 @@
         <div class="order-body">
           <div class="col-detail">
             <div class="goods-item">
-              <div class="goods-thumb">
+              <button
+                type="button"
+                class="goods-thumb"
+                :aria-label="order.goodsName ? `查看 ${order.goodsName} 详情` : '查看商品详情'"
+                @click="goodsDetail(order.skuId, order.goodsId)"
+              >
                 <img
-                  @click="goodsDetail(order.skuId, order.goodsId)"
                   class="hover-color"
                   :src="order.goodsImage"
+                  width="60"
+                  height="60"
                   loading="lazy"
                   decoding="async"
                   alt=""
                   @error="$event.target.style.visibility = 'hidden'"
                 />
-              </div>
+              </button>
               <div class="goods-info">
-                <div class="goods-name hover-color" @click="goodsDetail(order.skuId, order.goodsId)">{{ order.goodsName }}</div>
+                <button type="button" class="goods-name hover-color" @click="goodsDetail(order.skuId, order.goodsId)">{{ order.goodsName }}</button>
                 <div class="goods-num">共{{ order.num }}件</div>
               </div>
             </div>
@@ -94,12 +100,19 @@
       </p></template>
       <div>
         <div class="goods-list modal-goods">
-          <img @click="goodsDetail(singleOrder.skuId, singleOrder.goodsId)" class="hover-color"
-               :src="singleOrder.goodsImage" loading="lazy" decoding="async" alt=""/>
+          <button
+            type="button"
+            class="modal-goods-thumb"
+            :aria-label="singleOrder.goodsName ? `查看 ${singleOrder.goodsName} 详情` : '查看商品详情'"
+            @click="goodsDetail(singleOrder.skuId, singleOrder.goodsId)"
+          >
+            <img class="hover-color"
+                 :src="singleOrder.goodsImage" width="60" height="60" loading="lazy" decoding="async" alt=""/>
+          </button>
           <div>
-            <div class="hover-color" @click="goodsDetail(singleOrder.skuId, singleOrder.goodsId)">
+            <button type="button" class="modal-goods-name hover-color" @click="goodsDetail(singleOrder.skuId, singleOrder.goodsId)">
               {{ singleOrder.goodsName }}
-            </div>
+            </button>
             <div class="mt_10">
               <span class="global_color"
               >{{ $filters.unitPrice(singleOrder.flowPrice, "￥") }} </span> x {{ singleOrder.num }}
@@ -214,7 +227,7 @@ function goodsDetail(skuId, goodsId) {
     path: '/goodsDetail',
     query: {skuId, goodsId}
   });
-  window.open(routeUrl.href, '_blank');
+  window.open(routeUrl.href, '_blank', 'noopener,noreferrer');
 }
 // 跳转店铺首页
 function shopPage(id) {
@@ -365,7 +378,7 @@ onMounted(() => {
   column-gap: var(--order-gap);
   align-items: center;
   padding: 0 16px 10px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
 
   span:first-child {
@@ -402,6 +415,7 @@ onMounted(() => {
     font-size: 14px;
     color: #333;
     line-height: 1.5;
+    font-variant-numeric: tabular-nums;
 
     span {
       margin-left: 16px;
@@ -410,6 +424,11 @@ onMounted(() => {
 
   .order-store {
     min-width: 0;
+    margin-left: 16px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -418,6 +437,12 @@ onMounted(() => {
 
     &:hover {
       color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+      border-radius: 3px;
     }
   }
 
@@ -450,9 +475,16 @@ onMounted(() => {
   .goods-thumb {
     width: 60px;
     height: 60px;
+    padding: 0;
     border: 1px solid #f0f0f0;
     overflow: hidden;
     background: #f5f5f5;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
 
     img {
       width: 100%;
@@ -469,6 +501,11 @@ onMounted(() => {
 
   .goods-name {
     max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
     color: #333;
     font-size: 16px;
     line-height: 22px;
@@ -478,11 +515,18 @@ onMounted(() => {
     -webkit-line-clamp: 2;
     overflow: hidden;
     word-break: break-all;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
   }
 
   .goods-num {
     margin-top: 6px;
-    color: #999;
+    color: #606266;
     font-size: 14px;
     line-height: 1.4;
   }
@@ -497,6 +541,7 @@ onMounted(() => {
     font-size: 16px;
     font-weight: 600;
     line-height: 1.4;
+    font-variant-numeric: tabular-nums;
   }
 
   .col-ops {
@@ -516,10 +561,43 @@ onMounted(() => {
   padding: 5px;
   margin-bottom: 10px;
 
-  img {
+  .modal-goods-thumb {
     width: 60px;
     height: 60px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     margin-right: 10px;
+    flex-shrink: 0;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
+
+    img {
+      width: 60px;
+      height: 60px;
+      display: block;
+      object-fit: cover;
+    }
+  }
+
+  .modal-goods-name {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
   }
 
   > div {

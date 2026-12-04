@@ -1,13 +1,13 @@
 <template>
   <!-- 用户权益：结构与样式与管理端 TplUserBenefits.vue 保持一致；游客展示装修文案，登录后展示会员信息、真实数量与退出入口 -->
-  <div class="user-benefits" :style="rootStyle">
+  <section class="user-benefits" aria-label="会员权益" :style="rootStyle">
     <!-- 1. 会员信息与登录/注册（登录后为会员中心/退出）按钮 -->
     <div class="ub-header">
       <div class="ub-user">
         <div class="ub-avatar">
-          <img v-if="displayAvatar" :src="displayAvatar" alt="用户头像" />
+          <img v-if="displayAvatar" :src="displayAvatar" width="46" height="46" decoding="async" alt="用户头像" />
           <div v-else class="ub-avatar-placeholder">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="#ffffff">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="#ffffff" aria-hidden="true" focusable="false">
               <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
             </svg>
           </div>
@@ -19,34 +19,34 @@
         </div>
       </div>
       <div v-if="isLoggedIn" class="ub-actions">
-        <a href="javascript:;" class="ub-btn" :style="buttonStyles.primary" @click="handleNavigate('/home')">会员中心</a>
-        <a href="javascript:;" class="ub-btn" :style="buttonStyles.secondary" @click="handleLogout">
+        <button type="button" class="ub-btn" :style="buttonStyles.primary" @click="handleNavigate('/home')">会员中心</button>
+        <button type="button" class="ub-btn" :style="buttonStyles.secondary" @click="handleLogout">
           {{ options.logoutText || '退出登录' }}
-        </a>
+        </button>
       </div>
       <div v-else class="ub-actions">
-        <a href="javascript:;" class="ub-btn" :style="buttonStyles.primary" @click="handleNavigate(options.loginUrl || '/login')">
+        <button type="button" class="ub-btn" :style="buttonStyles.primary" @click="handleNavigate(options.loginUrl || '/login')">
           {{ options.loginText || '登录' }}
-        </a>
-        <a href="javascript:;" class="ub-btn" :style="buttonStyles.secondary" @click="handleNavigate(options.registerUrl || '/signUp')">
+        </button>
+        <button type="button" class="ub-btn" :style="buttonStyles.secondary" @click="handleNavigate(options.registerUrl || '/signUp')">
           {{ options.registerText || '注册' }}
-        </a>
+        </button>
       </div>
     </div>
 
     <!-- 2. 权益指标（按 metrics 顺序） -->
     <div v-if="visibleMetrics.length" class="ub-metrics">
-      <a
+      <button
         v-for="metric in visibleMetrics"
         :key="metric.key"
-        href="javascript:;"
+        type="button"
         class="ub-metric"
         :style="{ backgroundColor: metric.bgColor, borderColor: metric.borderColor }"
         @click="handleNavigate(resolveMetricUrl(metric))"
       >
         <div class="ub-metric-val">{{ metricText(metric.key) }}</div>
         <div class="ub-metric-label">{{ metric.label }}</div>
-      </a>
+      </button>
     </div>
     <button v-if="hasMetricError" type="button" class="ub-retry" @click="loadMetrics">
       数量加载失败，点击重试
@@ -54,30 +54,30 @@
 
     <!-- 3. 服务入口（2 列宫格），全部删除后不渲染 -->
     <div v-if="services.length" class="ub-services">
-      <a
+      <button
         v-for="(srv, sIdx) in services"
         :key="sIdx"
-        href="javascript:;"
+        type="button"
         class="ub-service"
         @click="handleNavigate(srv.url)"
       >
-        <span class="ub-service-icon">
+        <span class="ub-service-icon" aria-hidden="true">
           <el-icon><component :is="getServiceIcon(srv.icon)" /></el-icon>
         </span>
         <span class="ub-service-name">{{ srv.name }}</span>
-      </a>
+      </button>
     </div>
 
     <!-- 4. 底部扩展卡片 -->
-    <a
+    <button
       v-if="extCard.enabled"
-      href="javascript:;"
+      type="button"
       class="ub-ext"
       :style="{ backgroundColor: extCard.bgColor }"
       @click="navigateDecorateLink(router, extCard.url)"
     >
       <div v-if="extCard.image" class="ub-ext-img">
-        <img :src="extCard.image" alt="" />
+        <img :src="extCard.image" width="36" height="36" loading="lazy" decoding="async" alt="" />
       </div>
       <div class="ub-ext-body">
         <div class="ub-ext-title-row">
@@ -85,15 +85,15 @@
           <span v-if="extCard.badge" class="ub-ext-badge">{{ extCard.badge }}</span>
           <span v-if="extCard.moreText" class="ub-ext-more">
             <span>{{ extCard.moreText }}</span>
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" focusable="false">
               <path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z" />
             </svg>
           </span>
         </div>
         <div v-if="extCard.subtitle" class="ub-ext-sub" :title="extCard.subtitle">{{ extCard.subtitle }}</div>
       </div>
-    </a>
-  </div>
+    </button>
+  </section>
 </template>
 
 <script setup>
@@ -293,9 +293,16 @@ function getServiceIcon(iconName) {
   user-select: none;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  a {
+  a,
+  button {
+    font: inherit;
     text-decoration: none;
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid #409eff;
+      outline-offset: 2px;
+    }
   }
 
   .ub-header {
@@ -468,7 +475,7 @@ function getServiceIcon(iconName) {
     background: #f8fafc;
     border: 1px solid transparent;
     color: #334155;
-    transition: all 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 
     &:hover {
       background: #eff6ff;
@@ -511,20 +518,23 @@ function getServiceIcon(iconName) {
     padding: 10px;
     border: 1px dashed #cbd5e1;
     border-radius: 6px;
-    color: #94a3b8;
+    color: #64748b;
     font-size: 12px;
     text-align: center;
   }
 
   .ub-ext {
     flex-shrink: 0;
+    width: calc(100% - 24px);
     margin: auto 12px 0;
     padding: 8px 10px;
     display: flex;
     align-items: center;
     gap: 8px;
+    border: 0;
     border-radius: 8px;
     color: #0f172a;
+    text-align: left;
   }
 
   .ub-ext-img {
@@ -594,7 +604,17 @@ function getServiceIcon(iconName) {
     align-items: center;
     gap: 2px;
     font-size: 11px;
-    color: #94a3b8;
+    color: #64748b;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-benefits {
+    .ub-btn,
+    .ub-metric-val,
+    .ub-service {
+      transition: none;
+    }
   }
 }
 </style>

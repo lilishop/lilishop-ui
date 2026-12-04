@@ -1,15 +1,15 @@
 <template>
-  <div class="decor-goods-grid" :style="customStyle">
+  <section class="decor-goods-grid" :style="customStyle">
     <!-- 宫格顶部标题区 -->
     <div class="grid-header" v-if="options.title">
       <div class="grid-title-wrap">
-        <span class="grid-title-decor"></span>
+        <span class="grid-title-decor" aria-hidden="true"></span>
         <h3 class="grid-main-title">{{ options.title }}</h3>
         <span class="grid-sub-title" v-if="options.subtitle">{{ options.subtitle }}</span>
       </div>
-      <a href="javascript:;" class="grid-more" v-if="options.showMoreLink !== false" @click="handleNavigate(options.moreUrl)">
+      <button type="button" class="grid-more" v-if="options.showMoreLink !== false" @click="handleNavigate(options.moreUrl)">
         {{ options.moreText || '查看全部' }} &gt;
-      </a>
+      </button>
     </div>
 
     <!-- 紧凑严谨的商品九宫格/矩阵网格 (Bordered Matrix Grid) -->
@@ -18,19 +18,24 @@
       :class="[`cols-${actualColumns}`, { 'with-grid-border': options.showBorder !== false }]"
       :style="{ gridTemplateColumns: `repeat(${actualColumns}, 1fr)` }"
     >
-      <div
+      <article
         v-for="(item, idx) in displayGoods"
         :key="item.id || idx"
         class="matrix-grid-cell"
       >
 
-        <a href="javascript:;" class="cell-thumb-box" @click="handleGoodsClick(item)">
-          <img :src="item.thumbnail || defaultThumb" :alt="item.goodsName" class="cell-thumb" />
-        </a>
+        <button
+          type="button"
+          class="cell-thumb-box"
+          :aria-label="item.goodsName ? `查看 ${item.goodsName} 详情` : '查看商品详情'"
+          @click="handleGoodsClick(item)"
+        >
+          <img :src="item.thumbnail || defaultThumb" :alt="item.goodsName || ''" loading="lazy" decoding="async" class="cell-thumb" />
+        </button>
 
         <div class="cell-body">
           <h4 class="cell-name">
-            <a href="javascript:;" @click="handleGoodsClick(item)">{{ item.goodsName }}</a>
+            <button type="button" class="cell-name-btn" @click="handleGoodsClick(item)">{{ item.goodsName }}</button>
           </h4>
           <div class="cell-bottom-row">
             <div class="price-box">
@@ -38,12 +43,19 @@
               <span class="val">{{ item.price }}</span>
               <span class="del" v-if="item.originalPrice">￥{{ item.originalPrice }}</span>
             </div>
-            <span class="action-add-pill" title="立即选购" @click="addToCart(item)">+</span>
+            <button
+              type="button"
+              class="action-add-pill"
+              :disabled="addingSkuId === item.id"
+              :aria-label="item.goodsName ? `将 ${item.goodsName} 加入购物车` : '加入购物车'"
+              title="立即选购"
+              @click="addToCart(item)"
+            >+</button>
           </div>
         </div>
-      </div>
+      </article>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -198,13 +210,24 @@ async function addToCart(item) {
     }
 
     .grid-more {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font: inherit;
       font-size: 13px;
       color: #64748b;
       text-decoration: none;
+      cursor: pointer;
       transition: color 0.2s;
 
       &:hover {
         color: #f97316;
+      }
+
+      &:focus-visible {
+        outline: 2px solid #f97316;
+        outline-offset: 2px;
+        border-radius: 4px;
       }
     }
   }
@@ -232,7 +255,7 @@ async function addToCart(item) {
       flex-direction: column;
       box-sizing: border-box;
       background: #ffffff;
-      transition: all 0.2s ease;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
 
       &:hover {
         background: #fafbfc;
@@ -272,10 +295,20 @@ async function addToCart(item) {
         align-items: center;
         justify-content: center;
         width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
         aspect-ratio: 1 / 1;
         overflow: hidden;
         margin-bottom: 12px;
         text-decoration: none;
+        cursor: pointer;
+
+        &:focus-visible {
+          outline: 2px solid #f97316;
+          outline-offset: 2px;
+          border-radius: 6px;
+        }
 
         .cell-thumb {
           width: 85%;
@@ -302,11 +335,25 @@ async function addToCart(item) {
           -webkit-box-orient: vertical;
           margin: 0 0 6px 0;
 
-          a {
+          .cell-name-btn {
+            display: inline;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            font: inherit;
             color: #334155;
+            text-align: left;
             text-decoration: none;
+            cursor: pointer;
+
             &:hover {
               color: #f97316;
+            }
+
+            &:focus-visible {
+              outline: 2px solid #f97316;
+              outline-offset: 2px;
+              border-radius: 4px;
             }
           }
         }
@@ -334,6 +381,7 @@ async function addToCart(item) {
             display: flex;
             align-items: baseline;
             gap: 1px;
+            font-variant-numeric: tabular-nums;
 
             .sym {
               font-size: 12px;
@@ -349,7 +397,7 @@ async function addToCart(item) {
 
             .del {
               font-size: 11px;
-              color: #94a3b8;
+              color: #64748b;
               text-decoration: line-through;
               margin-left: 4px;
             }
@@ -361,17 +409,44 @@ async function addToCart(item) {
             justify-content: center;
             width: 22px;
             height: 22px;
+            padding: 0;
+            border: 0;
             border-radius: 50%;
             background: #f1f5f9;
             color: #64748b;
             font-size: 15px;
             font-weight: 600;
             line-height: 1;
-            transition: all 0.2s;
+            transition: background-color 0.2s, color 0.2s;
             cursor: pointer;
+
+            &:focus-visible {
+              outline: 2px solid #f97316;
+              outline-offset: 2px;
+            }
+
+            &:disabled {
+              opacity: 0.5;
+              cursor: not-allowed;
+            }
           }
         }
       }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-goods-grid {
+    .grid-header .grid-more,
+    .matrix-grid-container .matrix-grid-cell,
+    .matrix-grid-container .matrix-grid-cell .cell-thumb-box .cell-thumb,
+    .matrix-grid-container .matrix-grid-cell .cell-body .cell-bottom-row .action-add-pill {
+      transition: none;
+    }
+
+    .matrix-grid-container .matrix-grid-cell:hover .cell-thumb {
+      transform: none;
     }
   }
 }

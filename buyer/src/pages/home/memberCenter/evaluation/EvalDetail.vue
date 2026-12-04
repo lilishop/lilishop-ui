@@ -9,17 +9,25 @@
           </div>
         </div>
         <div class="goods-row" v-if="orderGoods.goodsName">
-          <img
-            :src="orderGoods.goodsImage"
-            loading="lazy"
-            decoding="async"
-            alt=""
+          <button
+            type="button"
+            class="goods-thumb-btn"
+            :aria-label="orderGoods.goodsName ? `查看 ${orderGoods.goodsName} 详情` : '查看商品详情'"
             @click="goGoodsDetail(orderGoods.skuId, orderGoods.goodsId)"
-            @error="$event.target.style.visibility = 'hidden'"
-          />
-          <div class="goods-name" @click="goGoodsDetail(orderGoods.skuId, orderGoods.goodsId)">
+          >
+            <img
+              :src="orderGoods.goodsImage"
+              width="64"
+              height="64"
+              loading="lazy"
+              decoding="async"
+              alt=""
+              @error="$event.target.style.visibility = 'hidden'"
+            />
+          </button>
+          <button type="button" class="goods-name" @click="goGoodsDetail(orderGoods.skuId, orderGoods.goodsId)">
             {{ orderGoods.goodsName }}
-          </div>
+          </button>
         </div>
       </div>
 
@@ -45,15 +53,23 @@
         <h3>评价内容</h3>
         <p class="eval-text">{{ orderGoods.content || '暂无评价内容' }}</p>
         <div class="image-list" v-if="orderGoods.images">
-          <img
+          <button
             v-for="(img, index) in orderGoods.images.split(',')"
             :key="index"
-            :src="img"
-            loading="lazy"
-            decoding="async"
-            alt=""
+            type="button"
+            class="image-preview-btn"
+            :aria-label="`查看评价图片 ${index + 1}`"
             @click="handleView(img)"
-          />
+          >
+            <img
+              :src="img"
+              width="88"
+              height="88"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+          </button>
         </div>
       </div>
 
@@ -61,15 +77,23 @@
         <h3>商家回复</h3>
         <p class="eval-text" v-if="orderGoods.reply">{{ orderGoods.reply }}</p>
         <div class="image-list" v-if="orderGoods.replyImage">
-          <img
+          <button
             v-for="(img, index) in orderGoods.replyImage.split(',')"
             :key="index"
-            :src="img"
-            loading="lazy"
-            decoding="async"
-            alt=""
+            type="button"
+            class="image-preview-btn"
+            :aria-label="`查看商家回复图片 ${index + 1}`"
             @click="handleView(img)"
-          />
+          >
+            <img
+              :src="img"
+              width="88"
+              height="88"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+          </button>
         </div>
       </div>
 
@@ -116,7 +140,7 @@ function goGoodsDetail(skuId, goodsId) {
     path: "/goodsDetail",
     query: { skuId, goodsId },
   });
-  window.open(routerUrl.href, "_blank");
+  window.open(routerUrl.href, "_blank", "noopener,noreferrer");
 }
 function handleView(name) {
   // 预览图片
@@ -158,6 +182,7 @@ onMounted(() => {
   color: #171A26;
   font-size: 14px;
   line-height: 22px;
+  font-variant-numeric: tabular-nums;
 
   span {
     margin-left: 16px;
@@ -173,18 +198,35 @@ onMounted(() => {
   background: #fafafa;
   border-radius: 8px;
 
-  img {
-    width: 64px;
-    height: 64px;
-    object-fit: cover;
-    border: 1px solid #f0f0f0;
-    background: #f5f5f5;
+  .goods-thumb-btn {
+    padding: 0;
+    border: 0;
+    background: transparent;
     flex-shrink: 0;
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
+
+    img {
+      display: block;
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border: 1px solid #f0f0f0;
+      background: #f5f5f5;
+    }
   }
 }
 
 .goods-name {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   color: #333;
   font-size: 16px;
   line-height: 22px;
@@ -193,6 +235,12 @@ onMounted(() => {
 
   &:hover {
     color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
   }
 }
 
@@ -241,13 +289,26 @@ onMounted(() => {
   gap: 12px;
   margin-top: 12px;
 
-  img {
-    width: 88px;
-    height: 88px;
-    object-fit: cover;
-    border: 1px solid #f0f0f0;
+  .image-preview-btn {
+    padding: 0;
+    border: 0;
+    background: transparent;
     border-radius: 6px;
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
+
+    img {
+      display: block;
+      width: 88px;
+      height: 88px;
+      object-fit: cover;
+      border: 1px solid #f0f0f0;
+      border-radius: 6px;
+    }
   }
 }
 
