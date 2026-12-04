@@ -1,22 +1,23 @@
 <template>
   <div ref="rootEl">
     <el-dialog v-model="visible" title="预览图片">
-      <img alt="预览图片" v-if="visible" :src="previewPicture" style="width: 100%">
+      <img alt="预览图片" v-if="visible" :src="previewPicture" decoding="async" style="width: 100%">
     </el-dialog>
     <div class="goods-publish-page">
-      <div ref="sectionNav" class="goods-section-nav">
+      <nav ref="sectionNav" class="goods-section-nav" aria-label="商品发布分区导航">
         <button
           v-for="(tab, index) in sectionTabs"
           :key="tab.name"
           type="button"
           class="goods-section-nav-item"
           :class="{ active: activeTab === tab.name }"
+          :aria-current="activeTab === tab.name ? 'step' : undefined"
           @click="jumpToTab(tab.name)"
         >
-          <span class="goods-section-nav-index">{{ index + 1 }}</span>
+          <span class="goods-section-nav-index" aria-hidden="true">{{ index + 1 }}</span>
           {{ tab.label }}
         </button>
-      </div>
+      </nav>
       <el-form ref="baseInfoFormRef" label-width="120px" :model="baseInfoForm" :rules="baseInfoFormRule">
         <div class="base-info-item">
           <div id="goods-section-basic" class="goods-section" data-section="basic">
@@ -56,8 +57,8 @@
               >
                 <el-option v-for="item in brandList" :key="item.id" :label="item.name" :value="item.id" />
               </el-select>
-              <el-button class="refresh-icon" circle link @click="refresh('brand')">
-                <el-icon><Refresh /></el-icon>
+              <el-button class="refresh-icon" circle link aria-label="刷新商品品牌" @click="refresh('brand')">
+                <el-icon aria-hidden="true"><Refresh /></el-icon>
               </el-button>
             </el-form-item>
              
@@ -65,8 +66,8 @@
               <el-select v-model="baseInfoForm.goodsUnit" class="goods-field">
                 <el-option v-for="(item, index) in goodsUnitList" :key="index" :label="item" :value="item" />
               </el-select>
-              <el-button class="refresh-icon" circle link @click="refresh('goodsUnit')">
-                <el-icon><Refresh /></el-icon>
+              <el-button class="refresh-icon" circle link aria-label="刷新计量单位" @click="refresh('goodsUnit')">
+                <el-icon aria-hidden="true"><Refresh /></el-icon>
               </el-button>
             </el-form-item>
           </div>
@@ -113,31 +114,58 @@
                   >
                     <template #item="{ element, index }">
                       <div class="media-card-item">
-                        <img alt="商品图片" data-no-fallback :src="element" @error="handleGoodsPictureError($event, element)" />
+                        <img
+                          alt="商品图片"
+                          width="98"
+                          height="98"
+                          loading="lazy"
+                          decoding="async"
+                          data-no-fallback
+                          :src="element"
+                          @error="handleGoodsPictureError($event, element)"
+                        />
                         <span v-if="index === 0" class="media-card-badge">主图</span>
                         <div class="media-card-cover">
-                          <el-icon class="cover-icon" title="预览" @click.stop="handleViewGoodsPicture(element)"><ZoomIn /></el-icon>
-                          <el-icon class="cover-icon" title="删除" @click.stop="handleRemoveGoodsPicture(element)"><Delete /></el-icon>
+                          <button
+                            type="button"
+                            class="cover-icon-btn"
+                            title="预览"
+                            aria-label="预览商品图片"
+                            @click.stop="handleViewGoodsPicture(element)"
+                          >
+                            <el-icon class="cover-icon" aria-hidden="true"><ZoomIn /></el-icon>
+                          </button>
+                          <button
+                            type="button"
+                            class="cover-icon-btn is-danger"
+                            title="删除"
+                            aria-label="删除商品图片"
+                            @click.stop="handleRemoveGoodsPicture(element)"
+                          >
+                            <el-icon class="cover-icon" aria-hidden="true"><Delete /></el-icon>
+                          </button>
                         </div>
                       </div>
                     </template>
                   </vuedraggable>
-                  <div
+                  <button
                     v-if="(baseInfoForm.goodsGalleryFiles || []).length < 5"
+                    type="button"
                     class="media-upload-card"
                     title="上传图片"
+                    aria-label="上传商品图片"
                     @click="handleCLickImg('goodsGalleryFiles')"
                   >
-                    <el-icon class="uploader-plus-icon"><Plus /></el-icon>
-                  </div>
+                    <el-icon class="uploader-plus-icon" aria-hidden="true"><Plus /></el-icon>
+                  </button>
                 </div>
                 <div class="media-uploader-tip">
-                  <el-icon class="tip-icon"><InfoFilled /></el-icon>
+                  <el-icon class="tip-icon" aria-hidden="true"><InfoFilled /></el-icon>
                   <span>建议尺寸:800*800px,单张大小不超过2M,最多可上传5张</span>
                 </div>
               </div>
               <el-dialog v-model="goodsPictureVisible" title="图片预览" width="600px" append-to-body destroy-on-close>
-                <img alt="商品图片预览" v-if="goodsPictureVisible" :src="previewGoodsPicture" style="width: 100%; display: block;" />
+                <img alt="商品图片预览" v-if="goodsPictureVisible" :src="previewGoodsPicture" decoding="async" style="width: 100%; display: block;" />
               </el-dialog>
             </el-form-item>
 
@@ -147,8 +175,24 @@
                   <div v-if="baseInfoForm.goodsVideo" class="media-card-item video-card-item">
                     <video :src="baseInfoForm.goodsVideo" class="card-video-thumb" preload="metadata" />
                     <div class="media-card-cover">
-                      <el-icon class="cover-icon" title="播放预览" @click.stop="videoPreviewVisible = true"><VideoPlay /></el-icon>
-                      <el-icon class="cover-icon" title="删除" @click.stop="handleRemoveGoodsVideo"><Delete /></el-icon>
+                      <button
+                        type="button"
+                        class="cover-icon-btn"
+                        title="播放预览"
+                        aria-label="播放预览商品视频"
+                        @click.stop="videoPreviewVisible = true"
+                      >
+                        <el-icon class="cover-icon" aria-hidden="true"><VideoPlay /></el-icon>
+                      </button>
+                      <button
+                        type="button"
+                        class="cover-icon-btn is-danger"
+                        title="删除"
+                        aria-label="删除商品视频"
+                        @click.stop="handleRemoveGoodsVideo"
+                      >
+                        <el-icon class="cover-icon" aria-hidden="true"><Delete /></el-icon>
+                      </button>
                     </div>
                   </div>
                   <el-upload
@@ -274,19 +318,26 @@
                   <template #default="{ row }">
                     <div class="spec-sku-image-cell">
                       <div v-if="row.images && row.images.length > 0" class="spec-sku-image-preview">
-                        <img :src="row.images[0]" alt="商品图片" />
-                        <div class="spec-sku-image-mask">
-                          <el-icon @click="row.images = []"><Delete /></el-icon>
-                        </div>
+                        <img :src="row.images[0]" width="52" height="52" loading="lazy" decoding="async" alt="商品图片" />
+                        <button
+                          type="button"
+                          class="spec-sku-image-mask"
+                          aria-label="删除商品图片"
+                          @click="row.images = []"
+                        >
+                          <el-icon aria-hidden="true"><Delete /></el-icon>
+                        </button>
                       </div>
-                      <div
+                      <button
                         v-else
+                        type="button"
                         class="spec-sku-image-uploader"
                         title="点击选择图片，未选则默认取主图"
+                        aria-label="选择商品规格图片"
                         @click="handleCLickImg('selectedSingleSkuImage')"
                       >
-                        <el-icon><Plus /></el-icon>
-                      </div>
+                        <el-icon aria-hidden="true"><Plus /></el-icon>
+                      </button>
                     </div>
                   </template>
                 </el-table-column>
@@ -297,21 +348,21 @@
                 </el-table-column>
                 <el-table-column label="价格" min-width="160">
                   <template #default="{ row }">
-                    <el-input v-model="row.price" placeholder="请输入价格" type="number" clearable>
+                    <el-input v-model="row.price" inputmode="decimal" aria-label="商品价格" placeholder="请输入价格" type="number" clearable>
                       <template #append>元</template>
                     </el-input>
                   </template>
                 </el-table-column>
                 <el-table-column v-if="needsLogistics" label="物流重量" min-width="150">
                   <template #default="{ row }">
-                    <el-input v-model="row.weight" placeholder="请输入重量" type="number" clearable>
+                    <el-input v-model="row.weight" inputmode="decimal" aria-label="物流重量" placeholder="请输入重量" type="number" clearable>
                       <template #append>kg</template>
                     </el-input>
                   </template>
                 </el-table-column>
                 <el-table-column v-if="!isECouponGoods && !isAppointmentGoods" label="库存" min-width="150">
                   <template #default="{ row }">
-                    <el-input v-model="row.quantity" placeholder="请输入库存" type="number" clearable>
+                    <el-input v-model="row.quantity" inputmode="numeric" aria-label="商品库存" placeholder="请输入库存" type="number" clearable>
                       <template #append>{{ baseInfoForm.goodsUnit || "" }}</template>
                     </el-input>
                   </template>
@@ -367,19 +418,26 @@
                       <!-- 若开启规格图片（仅首个规格项生效） -->
                       <div v-if="$index === 0 && openImage" class="spec-val-img-box">
                         <div v-if="val.images && val.images.length > 0" class="spec-val-img-preview">
-                          <img :src="val.images[0]" alt="规格图" />
-                          <div class="spec-val-img-mask" @click="val.images = []">
-                            <el-icon><Delete /></el-icon>
-                          </div>
+                          <img :src="val.images[0]" width="32" height="32" loading="lazy" decoding="async" alt="规格图" />
+                          <button
+                            type="button"
+                            class="spec-val-img-mask"
+                            aria-label="删除规格图片"
+                            @click="val.images = []"
+                          >
+                            <el-icon aria-hidden="true"><Delete /></el-icon>
+                          </button>
                         </div>
-                        <div
+                        <button
                           v-else
+                          type="button"
                           class="spec-val-img-uploader"
                           title="上传规格图片"
+                          aria-label="上传规格图片"
                           @click="handleCLickSpecValueImg(val)"
                         >
-                          <el-icon><Camera /></el-icon>
-                        </div>
+                          <el-icon aria-hidden="true"><Camera /></el-icon>
+                        </button>
                       </div>
                     </div>
 
@@ -430,6 +488,8 @@
                     <span class="batch-title">批量设置：</span>
                     <el-input
                       v-model="batchFillPrice"
+                      inputmode="decimal"
+                      aria-label="批量设置价格"
                       placeholder="价格"
                       clearable
                       class="batch-fill-input"
@@ -439,6 +499,8 @@
                     <el-input
                       v-if="needsLogistics"
                       v-model="batchFillWeight"
+                      inputmode="decimal"
+                      aria-label="批量设置重量"
                       placeholder="重量"
                       clearable
                       class="batch-fill-input"
@@ -448,6 +510,8 @@
                     <el-input
                       v-if="!isECouponGoods && !isAppointmentGoods"
                       v-model="batchFillQuantity"
+                      inputmode="numeric"
+                      aria-label="批量设置库存"
                       placeholder="库存"
                       clearable
                       class="batch-fill-input"
@@ -474,6 +538,8 @@
                       <el-input
                         v-else-if="col.slot === 'weight' && needsLogistics"
                         v-model="row.weight"
+                        inputmode="decimal"
+                        aria-label="规格重量"
                         clearable
                         placeholder="请输入重量"
                         @change="updateSkuTable(row, 'weight', $index)"
@@ -491,6 +557,7 @@
                       <el-input
                         v-else-if="col.slot === 'quantity' && isECouponGoods"
                         :model-value="row.quantity ?? 0"
+                        aria-label="卡密库存"
                         disabled
                         placeholder="库存"
                       >
@@ -499,6 +566,8 @@
                       <el-input
                         v-else-if="col.slot === 'quantity'"
                         v-model="row.quantity"
+                        inputmode="numeric"
+                        aria-label="规格库存"
                         clearable
                         placeholder="请输入库存"
                         @change="updateSkuTable(row, 'quantity', $index)"
@@ -508,6 +577,8 @@
                       <el-input
                         v-else-if="col.slot === 'price'"
                         v-model="row.price"
+                        inputmode="decimal"
+                        aria-label="规格价格"
                         clearable
                         placeholder="请输入价格"
                         @change="updateSkuTable(row, 'price', $index)"
@@ -554,8 +625,8 @@
               <el-select v-model="baseInfoForm.templateId" class="goods-field">
                 <el-option v-for="item in logisticsTemplate" :key="item.id" :label="item.name" :value="item.id" />
               </el-select>
-              <el-button class="refresh-icon" circle link @click="refresh('template')">
-                <el-icon><Refresh /></el-icon>
+              <el-button class="refresh-icon" circle link aria-label="刷新运费模板" @click="refresh('template')">
+                <el-icon aria-hidden="true"><Refresh /></el-icon>
               </el-button>
             </el-form-item>
             <div class="tree-bar" :class="{ 'is-empty': !shopCategory.length }">
@@ -3076,6 +3147,12 @@ onBeforeUnmount(() => {
   color: var(--el-color-primary);
 }
 
+.goods-section-nav-item:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: -3px;
+  border-radius: 4px;
+}
+
 .goods-section {
   scroll-margin-top: 68px;
   margin-bottom: 12px;
@@ -3119,7 +3196,7 @@ onBeforeUnmount(() => {
 
 .goods-section-hd-text p {
   margin: 2px 0 0;
-  color: #85878a;
+  color: #606266;
   font-size: 12px;
   line-height: 18px;
 }
@@ -3200,6 +3277,7 @@ onBeforeUnmount(() => {
 .media-upload-card {
   width: 98px;
   height: 98px;
+  padding: 0;
   border: 1px dashed #dcdfe6;
   border-radius: 4px;
   background-color: #fafafa;
@@ -3208,7 +3286,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   cursor: pointer;
   box-sizing: border-box;
-  transition: all 0.25s ease;
+  transition: border-color 0.25s ease, background-color 0.25s ease, color 0.25s ease;
 
   &:hover {
     border-color: var(--el-color-primary, #409eff);
@@ -3219,9 +3297,14 @@ onBeforeUnmount(() => {
     }
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: 2px;
+  }
+
   .uploader-plus-icon {
     font-size: 32px;
-    color: #8c8c8c;
+    color: #606266;
     transition: color 0.25s ease;
   }
 
@@ -3300,24 +3383,41 @@ onBeforeUnmount(() => {
     opacity: 0;
     transition: opacity 0.2s ease;
 
-    .cover-icon {
+    .cover-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      border: 0;
+      background: transparent;
       color: #fff;
-      font-size: 18px;
       cursor: pointer;
-      transition: all 0.2s ease;
+      border-radius: 3px;
+      transition: transform 0.2s ease, color 0.2s ease;
 
       &:hover {
         transform: scale(1.2);
         color: var(--el-color-primary, #409eff);
       }
 
-      &[title="删除"]:hover {
+      &.is-danger:hover {
         color: #f56c6c;
       }
+
+      &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+    }
+
+    .cover-icon {
+      color: inherit;
+      font-size: 18px;
     }
   }
 
-  &:hover .media-card-cover {
+  &:hover .media-card-cover,
+  &:focus-within .media-card-cover {
     opacity: 1;
   }
 
@@ -3333,12 +3433,12 @@ onBeforeUnmount(() => {
   gap: 5px;
   margin-top: 8px;
   font-size: 12px;
-  color: #8c8c8c;
+  color: #606266;
   line-height: 18px;
 
   .tip-icon {
     font-size: 13px;
-    color: #8c8c8c;
+    color: #606266;
     flex-shrink: 0;
   }
 }
@@ -3375,6 +3475,10 @@ onBeforeUnmount(() => {
 .single-spec-table-wrapper {
   width: 100%;
   margin-bottom: 16px;
+
+  :deep(.el-table) {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .spec-sku-image-cell {
@@ -3400,6 +3504,8 @@ onBeforeUnmount(() => {
   .spec-sku-image-mask {
     position: absolute;
     inset: 0;
+    padding: 0;
+    border: 0;
     background: rgba(0, 0, 0, 0.55);
     display: flex;
     align-items: center;
@@ -3413,9 +3519,16 @@ onBeforeUnmount(() => {
     &:hover {
       color: #f56c6c;
     }
+
+    &:focus-visible {
+      opacity: 1;
+      outline: 2px solid #fff;
+      outline-offset: -3px;
+    }
   }
 
-  &:hover .spec-sku-image-mask {
+  &:hover .spec-sku-image-mask,
+  &:focus-within .spec-sku-image-mask {
     opacity: 1;
   }
 }
@@ -3423,20 +3536,26 @@ onBeforeUnmount(() => {
 .spec-sku-image-uploader {
   width: 52px;
   height: 52px;
+  padding: 0;
   border: 1px dashed #dcdfe6;
   border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: #909399;
+  color: #606266;
   background: #fafafa;
-  transition: all 0.2s;
+  transition: border-color 0.2s, color 0.2s, background-color 0.2s;
 
   &:hover {
     border-color: var(--el-color-primary, #409eff);
     color: var(--el-color-primary, #409eff);
     background: #f5f9ff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: 2px;
   }
 }
 
@@ -3548,6 +3667,8 @@ onBeforeUnmount(() => {
         .spec-val-img-mask {
           position: absolute;
           inset: 0;
+          padding: 0;
+          border: 0;
           background: rgba(0, 0, 0, 0.5);
           display: flex;
           align-items: center;
@@ -3561,9 +3682,16 @@ onBeforeUnmount(() => {
           &:hover {
             color: #f56c6c;
           }
+
+          &:focus-visible {
+            opacity: 1;
+            outline: 2px solid #fff;
+            outline-offset: -2px;
+          }
         }
 
-        &:hover .spec-val-img-mask {
+        &:hover .spec-val-img-mask,
+        &:focus-within .spec-val-img-mask {
           opacity: 1;
         }
       }
@@ -3571,20 +3699,26 @@ onBeforeUnmount(() => {
       .spec-val-img-uploader {
         width: 32px;
         height: 32px;
+        padding: 0;
         border: 1px dashed #c0c4cc;
         border-radius: 4px;
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        color: #909399;
+        color: #606266;
         font-size: 14px;
         background: #fff;
-        transition: all 0.2s;
+        transition: border-color 0.2s, color 0.2s;
 
         &:hover {
           border-color: var(--el-color-primary, #409eff);
           color: var(--el-color-primary, #409eff);
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--el-color-primary, #409eff);
+          outline-offset: 2px;
         }
       }
     }
@@ -3627,6 +3761,10 @@ onBeforeUnmount(() => {
   .multi-spec-table-section {
     margin-top: 16px;
 
+    :deep(.el-table) {
+      font-variant-numeric: tabular-nums;
+    }
+
     .spec-detail-hd {
       display: flex;
       align-items: center;
@@ -3666,7 +3804,7 @@ onBeforeUnmount(() => {
           :deep(.el-input-group__append) {
             padding: 0 10px;
             background-color: #f5f7fa;
-            color: #909399;
+            color: #606266;
             font-size: 12px;
           }
         }
@@ -3679,5 +3817,16 @@ onBeforeUnmount(() => {
   }
 }
 
-
+@media (prefers-reduced-motion: reduce) {
+  .media-upload-card,
+  .media-upload-card .uploader-plus-icon,
+  .media-card-item .media-card-cover,
+  .media-card-item .media-card-cover .cover-icon-btn,
+  .spec-sku-image-preview .spec-sku-image-mask,
+  .spec-sku-image-uploader,
+  .multi-spec-container .spec-builder-right .spec-val-img-box .spec-val-img-preview .spec-val-img-mask,
+  .multi-spec-container .spec-builder-right .spec-val-img-box .spec-val-img-uploader {
+    transition: none;
+  }
+}
 </style>

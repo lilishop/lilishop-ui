@@ -1,17 +1,27 @@
 <template>
   <div class="foot">
     <div class="information footer-bottom">
-      <div class="icp">
-        <li v-if="icp" class="footer-bottom">
-          <a href="https://beian.miit.gov.cn/" target="_blank">
+      <ul v-if="icp" class="icp">
+        <li class="footer-bottom">
+          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
             {{ icp }}
           </a>
         </li>
-      </div>
-      <a v-if="companyName" class="company-link" :href="companyUrl || undefined" target="_blank">
-        <img class="zhizhao" :src="zhizhaoImg" alt="" />
+      </ul>
+      <a
+        v-if="companyName && companyUrl"
+        class="company-link"
+        :href="companyUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img class="zhizhao" :src="zhizhaoImg" width="20" height="20" loading="lazy" decoding="async" alt="" />
         {{ companyName }}
       </a>
+      <span v-else-if="companyName" class="company-link">
+        <img class="zhizhao" :src="zhizhaoImg" width="20" height="20" loading="lazy" decoding="async" alt="" />
+        {{ companyName }}
+      </span>
     </div>
 
     <div class="copyright">
@@ -95,6 +105,13 @@ a {
 
   &:hover {
     opacity: 0.85;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 }
 </style>

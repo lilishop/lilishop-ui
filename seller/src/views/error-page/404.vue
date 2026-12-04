@@ -2,9 +2,9 @@
   <div class="error404">
     <div class="error404-body-con">
       <el-card>
-        <div class="error404-body-con-title">
-          4<span>🧭</span>4
-        </div>
+        <h1 class="error404-body-con-title" aria-label="404 页面未找到">
+          4<span aria-hidden="true">🧭</span>4
+        </h1>
         <p class="error404-body-con-message">YOU&nbsp;&nbsp;LOOK&nbsp;&nbsp;LOST</p>
         <div class="error404-btn-con">
           <el-button size="large" style="width: 200px" @click="goHome">返回首页</el-button>
@@ -85,13 +85,18 @@ function goHome() {
       font-size: 30px;
       font-weight: 500;
       letter-spacing: 12px;
-      color: #dddde2;
+      color: #606266;
     }
   }
   &-btn-con {
     text-align: center;
     padding: 20px 0;
     margin-bottom: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .error404-body-con-title span {
+    animation: none;
   }
 }
 </style>

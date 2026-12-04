@@ -2,9 +2,9 @@
   <div class="error500">
     <div class="error500-body-con">
       <el-card>
-        <div class="error500-body-con-title">
-          5<span class="error500-0-span">😈</span><span class="error500-0-span">😈</span>
-        </div>
+        <h1 class="error500-body-con-title" aria-label="500 服务器错误">
+          5<span class="error500-0-span" aria-hidden="true">😈</span><span class="error500-0-span" aria-hidden="true">😈</span>
+        </h1>
         <p class="error500-body-con-message">Oops! the server is wrong</p>
         <div class="error500-btn-con">
           <el-button size="large" style="width: 200px" @click="goHome">返回首页</el-button>
@@ -92,13 +92,18 @@ function goHome() {
       font-size: 30px;
       font-weight: 500;
       letter-spacing: 4px;
-      color: #dddde2;
+      color: #606266;
     }
   }
   &-btn-con {
     text-align: center;
     padding: 20px 0;
     margin-bottom: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .error500-body-con-title .error500-0-span {
+    animation: none;
   }
 }
 </style>

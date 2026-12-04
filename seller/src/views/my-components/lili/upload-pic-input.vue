@@ -15,14 +15,16 @@
         <template #append>
           <el-popover trigger="hover" placement="right" :width="320" title="图片预览">
             <template #reference>
-              <el-button class="see-icon">
-                <el-icon><View /></el-icon>
+              <el-button class="see-icon" aria-label="预览图片">
+                <el-icon aria-hidden="true"><View /></el-icon>
               </el-button>
             </template>
             <img
               v-if="currentValue"
               :src="currentValue"
-              alt="该资源不存在"
+              loading="lazy"
+              decoding="async"
+              alt="图片预览"
               style="max-width: 280px; display: block; margin: 0 auto"
             />
             <el-button
@@ -43,7 +45,8 @@
     <el-dialog v-model="viewImage" title="图片预览" width="480px" append-to-body :z-index="3500">
       <img
         :src="currentValue"
-        alt="该资源不存在"
+        decoding="async"
+        alt="图片预览"
         style="max-width: 100%; margin: 0 auto; display: block"
       />
       <template #footer>

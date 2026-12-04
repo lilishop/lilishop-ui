@@ -2,9 +2,9 @@
   <div class="error403">
     <div class="error403-body-con">
       <el-card>
-        <div class="error403-body-con-title">
-          4<span class="error403-0-span">🔒</span><span class="error403-key-span">⚡</span>
-        </div>
+        <h1 class="error403-body-con-title" aria-label="403 无访问权限">
+          4<span class="error403-0-span" aria-hidden="true">🔒</span><span class="error403-key-span" aria-hidden="true">⚡</span>
+        </h1>
         <p class="error403-body-con-message">You don't have permission</p>
         <div class="error403-btn-con">
           <el-button size="large" style="width: 200px" @click="goHome">返回首页</el-button>
@@ -103,13 +103,18 @@ function goHome() {
       font-size: 30px;
       font-weight: 500;
       letter-spacing: 4px;
-      color: #dddde2;
+      color: #606266;
     }
   }
   &-btn-con {
     text-align: center;
     padding: 20px 0;
     margin-bottom: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .error403-body-con-title .error403-key-span {
+    animation: none;
   }
 }
 </style>
