@@ -40,6 +40,10 @@
                     <img
                       v-if="row.thumbnail"
                       :src="row.thumbnail"
+                      width="56"
+                      height="56"
+                      loading="lazy"
+                      decoding="async"
                       alt="商品图"
                       class="recruit-goods-thumb"
                     />
@@ -74,6 +78,7 @@
               自购金额满
               <el-input-number
                 v-model="planForm.minSelfPurchaseAmount"
+                aria-label="自购金额门槛"
                 :min="0.01"
                 :precision="2"
                 :disabled="!planForm.requireSelfPurchaseAmount"
@@ -91,6 +96,7 @@
               消费笔数满
               <el-input-number
                 v-model="planForm.minConsumeCount"
+                aria-label="消费笔数门槛"
                 :min="1"
                 :precision="0"
                 :disabled="!planForm.requireConsumeCount"
@@ -120,7 +126,7 @@
             <div class="form-desc">申请人需填写对应字段，方便审核分销员信息。</div>
             <template v-if="planForm.requireApplyInfo">
               <div class="recruit-field-toolbar">
-                <a class="link-btn" @click.prevent="addRecruitField">+ 添加字段</a>
+                <button type="button" class="link-btn" @click="addRecruitField">+ 添加字段</button>
               </div>
               <div
                 v-for="(field, index) in recruitFields"
@@ -131,11 +137,16 @@
                   <span class="field-label">字段{{ index + 1 }}：</span>
                   <el-input
                     v-model="field.fieldName"
+                    :aria-label="`字段${index + 1}名称`"
                     placeholder="如：姓名"
                     maxlength="64"
                     style="width: 200px"
                   />
-                  <el-select v-model="field.fieldType" style="width: 140px; margin-left: 8px">
+                  <el-select
+                    v-model="field.fieldType"
+                    :aria-label="`字段${index + 1}格式`"
+                    style="width: 140px; margin-left: 8px"
+                  >
                     <el-option
                       v-for="item in fieldTypeOptions"
                       :key="item.value"
@@ -143,7 +154,7 @@
                       :value="item.value"
                     />
                   </el-select>
-                  <a class="link-btn delete-btn" @click.prevent="removeRecruitField(index)">删除字段</a>
+                  <button type="button" class="link-btn delete-btn" @click="removeRecruitField(index)">删除字段</button>
                 </div>
                 <div class="recruit-field-row-required">
                   <el-radio-group v-model="field.required">
@@ -171,7 +182,7 @@
       <el-form-item label="招募海报">
         <div class="recruit-poster-block">
           <div v-if="planForm.posterBackground" class="poster-preview-wrap">
-            <img :src="planForm.posterBackground" alt="招募海报" class="poster-thumb" />
+            <img :src="planForm.posterBackground" loading="lazy" decoding="async" alt="招募海报" class="poster-thumb" />
           </div>
           <upload-pic-input v-model="planForm.posterBackground" :show-input="false" />
         </div>
@@ -527,8 +538,29 @@ function savePlan() {
   color: #606266;
 }
 
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--el-color-primary, #409eff);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary, #409eff);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
 .delete-btn {
   margin-left: 8px;
+  color: #f56c6c;
 }
 
 .recruit-field-row-required {
@@ -538,7 +570,7 @@ function savePlan() {
 
 .form-desc {
   margin-top: 8px;
-  color: #909399;
+  color: #606266;
   font-size: 12px;
   line-height: 1.6;
 }

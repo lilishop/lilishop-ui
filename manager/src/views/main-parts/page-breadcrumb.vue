@@ -4,14 +4,21 @@
       v-for="(item, idx) in items"
       :key="idx"
     >
-      <a
+      <router-link
         v-if="idx < items.length - 1 && item.target"
-        class="bc-link"
-        @click.prevent="go(item.target)"
+        v-slot="{ href }"
+        :to="item.target"
+        custom
       >
-        {{ item.title }}
-      </a>
-      <span v-else :class="{ 'is-current': idx === items.length - 1 }">
+        <a :href="href" class="bc-link" @click="handleBreadcrumbClick($event, item.target)">
+          {{ item.title }}
+        </a>
+      </router-link>
+      <span
+        v-else
+        :class="{ 'is-current': idx === items.length - 1 }"
+        :aria-current="idx === items.length - 1 ? 'page' : undefined"
+      >
         {{ item.title }}
       </span>
     </el-breadcrumb-item>
@@ -81,6 +88,19 @@ function go(target) {
   if (!target || !target.name) return;
   if (route.name === target.name) return;
   router.push(target);
+}
+
+/**
+ * 保留修饰键/中键新标签打开行为，普通左键点击时执行站内路由跳转。
+ * @param {MouseEvent} event 点击事件
+ * @param {object} target 路由目标
+ */
+function handleBreadcrumbClick(event, target) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  go(target);
 }
 
 function findInMenu(name) {
@@ -195,6 +215,12 @@ function buildChain(name, depth = 0) {
 
     &:hover {
       color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--el-color-primary);
+      outline-offset: 2px;
+      border-radius: 2px;
     }
   }
 

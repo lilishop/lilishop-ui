@@ -9,10 +9,10 @@
           </el-menu>
         </div>
         <div style="padding: 8px 40px;width:100%">
-          <div class="title">{{ currMenu }}</div>
+          <h2 class="title">{{ currMenu }}</h2>
           <div>
             <div v-show="currMenu=='基本信息'">
-              <el-form ref="userFormRef" :model="userForm" label-width="90px" label-position="left">
+              <el-form ref="userFormRef" :model="userForm" label-width="90px" label-position="left" @submit.prevent="saveEdit">
                 <el-form-item label="用户头像：">
                   <upload-pic-thumb
                     v-model="userForm.avatar"
@@ -43,7 +43,7 @@
                   <div class="title">账户密码</div>
                 </div>
                 <div>
-                  <a @click="changePassword">修改</a>
+                  <button type="button" class="link-text link-btn" @click="changePassword">修改</button>
                 </div>
               </div>
             </div>
@@ -196,6 +196,31 @@ onMounted(() => {
     width: 100%;
     height: 100%;
   }
+}
+
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    color: #66b1ff;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
 }
 
 </style>

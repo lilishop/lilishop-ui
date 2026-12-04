@@ -37,11 +37,11 @@
         <el-table-column label="操作" width="150" align="center" fixed="right">
           <template #default="{ row }">
             <template v-if="canOperate(row)">
-              <a class="link-text" @click="edit(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" :class="{ disabled: statusBusy }" @click="toggle(row)">
+              <button type="button" class="link-text link-btn" @click="edit(row)">编辑</button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" :disabled="statusBusy" @click="toggle(row)">
                 {{ row.enabled ? '下架' : '上架' }}
-              </a>
+              </button>
             </template>
             <span v-else>-</span>
           </template>
@@ -61,7 +61,7 @@
       </div>
     </el-card>
     <el-drawer v-model="drawer" :title="form.id ? '编辑积分兑券' : '新增积分兑换券'" size="min(620px, 100%)" append-to-body :close-on-click-modal="false">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="110px" @submit.prevent="save">
         <el-form-item label="活动名称" prop="name"><el-input v-model="form.name" maxlength="100" /></el-form-item>
         <el-form-item label="优惠券" prop="couponId">
           <span>{{ form.couponName || '尚未选择' }}</span>
@@ -178,13 +178,32 @@ onMounted(load);
 .mt_10 {
   margin-top: 10px;
 }
+:deep(.el-table) {
+  font-variant-numeric: tabular-nums;
+}
 .link-text {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
 }
-.link-text.disabled {
-  pointer-events: none;
+.link-text:hover:not(:disabled) {
+  color: #66b1ff;
+  text-decoration: underline;
+}
+.link-text:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+}
+.link-btn:disabled {
+  cursor: not-allowed;
   opacity: 0.5;
 }
 .op-split {

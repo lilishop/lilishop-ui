@@ -15,12 +15,12 @@
           </el-col>
           <el-col :span="6">
             <el-form-item label="分销员手机" prop="mobile">
-              <el-input v-model="searchForm.mobile" placeholder="请输入分销员手机号" clearable />
+              <el-input v-model="searchForm.mobile" type="tel" inputmode="tel" placeholder="请输入分销员手机号" clearable />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="邀请人手机" prop="inviterMobile">
-              <el-input v-model="searchForm.inviterMobile" placeholder="请输入邀请人手机号" clearable />
+              <el-input v-model="searchForm.inviterMobile" type="tel" inputmode="tel" placeholder="请输入邀请人手机号" clearable />
             </el-form-item>
           </el-col>
           <el-col :span="6">
@@ -71,7 +71,7 @@
           <el-tab-pane label="审核拒绝" name="REFUSE" />
           <el-tab-pane label="已清退" name="RETREAT" />
         </el-tabs>
-        <span class="mgmt-total-count">
+        <span class="mgmt-total-count" aria-live="polite">
           共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 位分销员
         </span>
       </div>
@@ -158,16 +158,16 @@
           <template #default="{ row }">
             <div v-if="row" class="mgmt-row-actions">
               <el-button link type="primary" class="mgmt-action-link" @click="openDetail(row)">详情</el-button>
-              <span class="mgmt-action-divider">|</span>
+              <span class="mgmt-action-divider" aria-hidden="true">|</span>
               <el-button link type="primary" class="mgmt-action-link" @click="openEdit(row)">编辑</el-button>
               <template v-if="row.distributionStatus == 'APPLY'">
-                <span class="mgmt-action-divider">|</span>
+                <span class="mgmt-action-divider" aria-hidden="true">|</span>
                 <el-button link type="success" class="mgmt-action-link" @click="audit(row, 'PASS')">通过</el-button>
-                <span class="mgmt-action-divider">|</span>
+                <span class="mgmt-action-divider" aria-hidden="true">|</span>
                 <el-button link type="danger" class="mgmt-action-link" @click="audit(row, 'REFUSE')">拒绝</el-button>
               </template>
               <template v-else>
-                <span class="mgmt-action-divider">|</span>
+                <span class="mgmt-action-divider" aria-hidden="true">|</span>
                 <el-button
                   v-if="row.distributionStatus != 'RETREAT'"
                   link
@@ -260,15 +260,15 @@
             <div class="detail-stat-card">
               <div class="detail-stat-label">累计客户数</div>
               <div class="detail-stat-value">
-                <a class="detail-stat-link" @click.prevent="openCustomerRelationPage">{{ detail.totalCustomerCount || 0 }}</a>
+                <button type="button" class="detail-stat-link" @click="openCustomerRelationPage">{{ detail.totalCustomerCount || 0 }}</button>
                 <span class="detail-stat-sub">(有效数: {{ detail.validCustomerCount || 0 }})</span>
               </div>
             </div>
             <div class="detail-stat-card">
               <div class="detail-stat-label">邀请分销员数</div>
-              <a class="detail-stat-link detail-stat-value detail-stat-highlight" @click.prevent="openInviteeDistributionPage">
+              <button type="button" class="detail-stat-link detail-stat-value detail-stat-highlight" @click="openInviteeDistributionPage">
                 {{ detail.inviteCount || 0 }}
-              </a>
+              </button>
             </div>
           </div>
 
@@ -317,6 +317,7 @@
         :model="editForm"
         :rules="editRules"
         label-width="110px"
+        @submit.prevent="submitEdit"
       >
         <el-form-item label="分销员手机号">
           <el-input v-model="editForm.mobile" disabled />
@@ -327,6 +328,8 @@
         <el-form-item label="邀请人手机号" prop="inviterMobile">
           <el-input
             v-model="editForm.inviterMobile"
+            type="tel"
+            inputmode="tel"
             maxlength="11"
             placeholder="留空则清除与上级的分销关系"
             clearable
@@ -1126,7 +1129,7 @@ onMounted(() => {
   line-height: 22px;
 }
 .distribution-detail-drawer .detail-meta-label {
-  color: #808695;
+  color: #606266;
   min-width: 98px;
   flex-shrink: 0;
 }
@@ -1184,7 +1187,7 @@ onMounted(() => {
 }
 .distribution-detail-drawer .detail-stat-label {
   font-size: 12px;
-  color: #808695;
+  color: #606266;
   margin-bottom: 8px;
   line-height: 1.4;
 }
@@ -1194,23 +1197,33 @@ onMounted(() => {
   color: #17233d;
   line-height: 1.3;
   word-break: break-all;
+  font-variant-numeric: tabular-nums;
 }
 .distribution-detail-drawer .detail-stat-sub {
   display: block;
   margin-top: 2px;
   font-size: 12px;
   font-weight: 400;
-  color: #808695;
+  color: #606266;
 }
 .distribution-detail-drawer .detail-stat-highlight {
   color: #2d8cf0;
 }
 .distribution-detail-drawer .detail-stat-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   color: #2d8cf0;
   cursor: pointer;
   text-decoration: none;
 }
 .distribution-detail-drawer .detail-stat-link:hover {
   text-decoration: underline;
+}
+.distribution-detail-drawer .detail-stat-link:focus-visible {
+  outline: 2px solid #2d8cf0;
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 </style>

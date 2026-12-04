@@ -3,12 +3,12 @@
     <el-tabs v-model="activeTab" @tab-change="handleTabChange">
       <el-tab-pane label="客户绑定" name="customer">
         <el-card>
-          <el-form ref="searchFormRef" :model="searchForm" inline class="search-form" @keyup.enter="handleSearch">
+          <el-form ref="searchFormRef" :model="searchForm" inline class="search-form" @submit.prevent="handleSearch" @keyup.enter="handleSearch">
             <el-form-item label="客户昵称">
               <el-input v-model="searchForm.memberName" clearable placeholder="客户昵称" style="width: 180px" />
             </el-form-item>
             <el-form-item label="手机号">
-              <el-input v-model="searchForm.memberMobile" clearable placeholder="手机号" style="width: 180px" />
+              <el-input v-model="searchForm.memberMobile" type="tel" inputmode="tel" clearable placeholder="手机号" style="width: 180px" />
             </el-form-item>
             <el-form-item label="分销员">
               <el-input v-model="searchForm.distributionName" clearable placeholder="分销员名称" style="width: 180px" />
@@ -58,9 +58,9 @@
             </el-table-column>
             <el-table-column label="操作" width="160" fixed="right" align="center">
               <template #default="{ row }">
-                <a class="link-text" @click="openRebind(row)">换绑</a>
-                <span class="split">|</span>
-                <a class="link-text" @click="viewMemberLog(row)">日志</a>
+                <button type="button" class="link-text link-btn" @click="openRebind(row)">换绑</button>
+                <span class="split" aria-hidden="true">|</span>
+                <button type="button" class="link-text link-btn" @click="viewMemberLog(row)">日志</button>
               </template>
             </el-table-column>
           </el-table>
@@ -80,7 +80,7 @@
 
       <el-tab-pane label="绑定日志" name="log">
         <el-card>
-          <el-form ref="logSearchFormRef" :model="logSearchForm" inline class="search-form" @keyup.enter="handleLogSearch">
+          <el-form ref="logSearchFormRef" :model="logSearchForm" inline class="search-form" @submit.prevent="handleLogSearch" @keyup.enter="handleLogSearch">
             <el-form-item label="客户昵称">
               <el-input v-model="logSearchForm.memberName" clearable placeholder="客户昵称" style="width: 180px" />
             </el-form-item>
@@ -133,7 +133,7 @@
     </el-tabs>
 
     <el-dialog v-model="rebindVisible" title="手动换绑" width="520px">
-      <el-form ref="rebindFormRef" :model="rebindForm" :rules="rebindRules" label-width="100px">
+      <el-form ref="rebindFormRef" :model="rebindForm" :rules="rebindRules" label-width="100px" @submit.prevent="submitRebind">
         <el-form-item label="客户">
           <el-input :model-value="rebindForm.memberLabel" disabled />
         </el-form-item>
@@ -351,9 +351,30 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+:deep(.el-table) {
+  font-variant-numeric: tabular-nums;
+}
 .link-text {
   color: #2d8cf0;
   cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #2d8cf0;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
 }
 .split {
   margin: 0 8px;

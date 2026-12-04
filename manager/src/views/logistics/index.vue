@@ -19,6 +19,7 @@
             <el-switch
               v-if="row"
               v-model="row.switch"
+              :aria-label="`切换${row.name || '物流公司'}启用状态`"
               inline-prompt
               active-text="开启"
               inactive-text="禁用"
@@ -30,9 +31,9 @@
         <el-table-column label="操作" width="150" align="center">
           <template #default="{ row }">
             <template v-if="row">
-              <a class="link-text"  @click="detail(row)">修改</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="remove(row)">删除</a>
+              <button type="button" class="link-text link-btn" @click="detail(row)">修改</button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="remove(row)">删除</button>
             </template>
           </template>
         </el-table-column>
@@ -60,7 +61,7 @@
       :close-on-click-modal="false"
       destroy-on-close
     >
-      <el-form ref="formRef" :model="form" :rules="formValidate" label-width="120px">
+      <el-form ref="formRef" :model="form" :rules="formValidate" label-width="120px" @submit.prevent="handleSubmit">
         <el-form-item label="物流公司名称" prop="name">
           <el-input v-model="form.name" clearable style="width: 100%" />
         </el-form-item>
@@ -268,3 +269,36 @@ onMounted(() => {
   init();
 });
 </script>
+
+<style lang="scss" scoped>
+:deep(.el-table) {
+  font-variant-numeric: tabular-nums;
+}
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    color: #66b1ff;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+}
+.op-split {
+  margin: 0 8px;
+  color: #dcdee2;
+}
+</style>
