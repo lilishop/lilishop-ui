@@ -7,11 +7,11 @@
 
       <el-form ref="liveFormRef" :model="liveForm" :rules="liveRulesForm" label-width="120px">
         <el-form-item label="直播标题" prop="name">
-          <el-input :disabled="liveStatus != 'NEW'" v-model="liveForm.name" style="width: 460px" />
+          <el-input :disabled="liveStatus != 'NEW'" v-model="liveForm.name" placeholder="请输入直播标题" style="width: 460px" />
           <div class="tips">直播间名字，最短3个汉字，最长17个汉字，1个汉字相当于2个字符</div>
         </el-form-item>
         <el-form-item label="主播昵称" prop="anchorName">
-          <el-input :disabled="liveStatus != 'NEW'" v-model="liveForm.anchorName" style="width: 360px" />
+          <el-input :disabled="liveStatus != 'NEW'" v-model="liveForm.anchorName" placeholder="请输入主播昵称" style="width: 360px" />
           <div class="tips">主播昵称，最短2个汉字，最长15个汉字，1个汉字相当于2个字符</div>
         </el-form-item>
         <el-form-item label="直播时间" prop="startTime">
@@ -43,6 +43,7 @@
             主播微信号，如果未实名认证，需要先前往“小程序直播”小程序进行
             <a
               target="_blank"
+              rel="noopener noreferrer"
               href="https://res.wx.qq.com/op_res/9rSix1dhHfK4rR049JL0PHJ7TpOvkuZ3mE0z7Ou_Etvjf-w1J_jVX0rZqeStLfwh"
             >实名验证</a>
           </div>
@@ -69,7 +70,15 @@
               <template #default="{ row, $index }">
                 <div class="flex-goods">
                   <el-badge v-if="$index === 0 || $index === 1" value=" " type="danger" />
-                  <img class="thumbnail" :src="row.thumbnail || row.goodsImage" alt="" />
+                  <img
+                    class="thumbnail"
+                    :src="row.thumbnail || row.goodsImage"
+                    width="50"
+                    height="50"
+                    loading="lazy"
+                    decoding="async"
+                    alt=""
+                  />
                   {{ row.goodsName || row.name }}
                 </div>
               </template>
@@ -93,11 +102,11 @@
               <template #default="{ row, $index }">
                 <div class="action">
                   <template v-if="liveStatus == 'NEW'">
-                    <a class="link-text" @click="deleteGoods(row, $index)">删除</a>
-                    <span class="op-split">|</span>
-                    <a class="link-text" @click="onMove(row.id, 1)">上移</a>
-                    <span class="op-split">|</span>
-                    <a class="link-text" @click="onMove(row.id, 0)">下移</a>
+                    <button type="button" class="link-text link-btn" @click="deleteGoods(row, $index)">删除</button>
+                    <span class="op-split" aria-hidden="true">|</span>
+                    <button type="button" class="link-text link-btn" @click="onMove(row.id, 1)">上移</button>
+                    <span class="op-split" aria-hidden="true">|</span>
+                    <button type="button" class="link-text link-btn" @click="onMove(row.id, 0)">下移</button>
                   </template>
                 </div>
               </template>
@@ -113,7 +122,7 @@
     </el-card>
 
     <el-dialog v-model="imageVisible" title="查看图片" width="600px">
-      <img v-if="imageVisible" :src="imageSrc" style="width: 100%" alt="" />
+      <img v-if="imageVisible" :src="imageSrc" decoding="async" style="width: 100%" alt="直播间图片预览" />
     </el-dialog>
 
     <el-dialog v-model="liveGoodsVisible" width="800px">
@@ -317,16 +326,20 @@ function createLives() {
 
 .action {
   display: flex;
+  justify-content: flex-end;
+  align-items: center;
 }
 .original-price {
   margin-left: 10px;
-  color: #999;
+  color: #606266;
   text-decoration: line-through;
 }
 .thumbnail {
   width: 50px;
   height: 50px;
+  object-fit: cover;
   border-radius: 0.4em;
+  flex-shrink: 0;
 }
 .flex-goods {
   margin: 10px;
@@ -345,17 +358,51 @@ function createLives() {
   max-width: 460px;
   margin-top: 6px;
   line-height: 1.6;
-  color: #999;
+  color: #606266;
   font-size: 12px;
+
+  a {
+    color: #409eff;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #409eff;
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+  }
 }
 .goods-table {
   width: 1000px;
   margin: 10px 0;
+  font-variant-numeric: tabular-nums;
 }
 .link-text {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    color: #66b1ff;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
 }
 .op-split {
   margin: 0 8px;

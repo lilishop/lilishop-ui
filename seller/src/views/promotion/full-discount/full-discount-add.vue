@@ -76,10 +76,23 @@
           <el-table-column label="商品名称" min-width="220">
             <template #default="{ row }">
               <div v-if="row" class="goods-cell">
-                <img v-if="row.thumbnail" :src="row.thumbnail" class="goods-thumb" alt="" />
-                <a class="link-text mr_10 goods-name" @click="linkTo(row.goodsId, row.skuId)">
+                <img
+                  v-if="row.thumbnail"
+                  :src="row.thumbnail"
+                  class="goods-thumb"
+                  width="40"
+                  height="40"
+                  loading="lazy"
+                  decoding="async"
+                  alt=""
+                />
+                <button
+                  type="button"
+                  class="link-text link-btn mr_10 goods-name"
+                  @click="linkTo(row.goodsId, row.skuId)"
+                >
                   {{ row.goodsName }}
-                </a>
+                </button>
               </div>
             </template>
           </el-table-column>
@@ -263,7 +276,16 @@
                 <el-table-column label="赠品名称" min-width="220">
                   <template #default="{ row }">
                     <div v-if="row" class="goods-cell">
-                      <img v-if="row.thumbnail" :src="row.thumbnail" class="goods-thumb" alt="" />
+                      <img
+                        v-if="row.thumbnail"
+                        :src="row.thumbnail"
+                        class="goods-thumb"
+                        width="40"
+                        height="40"
+                        loading="lazy"
+                        decoding="async"
+                        alt=""
+                      />
                       <span class="goods-name">{{ formatGiftDisplayName(row) }}</span>
                     </div>
                   </template>
@@ -283,6 +305,7 @@
                   <template #default="{ row }">
                     <el-input-number
                       v-model="row.num"
+                      aria-label="赠送数量"
                       :min="1"
                       :max="10"
                       :step="1"
@@ -294,7 +317,13 @@
                 </el-table-column>
                 <el-table-column label="操作" width="90" align="right">
                   <template #default="{ $index }">
-                    <a class="link-text" @click="removeGiftFromTier(tier, $index)">删除</a>
+                    <button
+                      type="button"
+                      class="link-text link-btn"
+                      @click="removeGiftFromTier(tier, $index)"
+                    >
+                      删除
+                    </button>
                   </template>
                 </el-table-column>
               </el-table>
@@ -338,10 +367,23 @@
             <el-table-column label="商品名称" min-width="220">
               <template #default="{ row }">
                 <div v-if="row" class="goods-cell">
-                  <img v-if="row.thumbnail" :src="row.thumbnail" class="goods-thumb" alt="" />
-                  <a class="link-text mr_10 goods-name" @click="linkTo(row.goodsId, row.skuId)">
+                  <img
+                    v-if="row.thumbnail"
+                    :src="row.thumbnail"
+                    class="goods-thumb"
+                    width="40"
+                    height="40"
+                    loading="lazy"
+                    decoding="async"
+                    alt=""
+                  />
+                  <button
+                    type="button"
+                    class="link-text link-btn mr_10 goods-name"
+                    @click="linkTo(row.goodsId, row.skuId)"
+                  >
                     {{ row.goodsName }}
-                  </a>
+                  </button>
                 </div>
               </template>
             </el-table-column>
@@ -365,7 +407,9 @@
             </el-table-column>
             <el-table-column v-if="!fieldDisabled" label="操作" width="100" align="right">
               <template #default="{ $index }">
-                <a class="link-text" @click="delGoods($index)">删除</a>
+                <button type="button" class="link-text link-btn" @click="delGoods($index)">
+                  删除
+                </button>
               </template>
             </el-table-column>
           </el-table>
@@ -990,13 +1034,40 @@ function selectedGoodsData(item) {
 .describe {
   font-size: 12px;
   margin-left: 10px;
-  color: #999;
+  color: #606266;
 }
 
 .link-text {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    color: #66b1ff;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+}
+
+.full-discount-add {
+  :deep(.el-table),
+  :deep(.el-descriptions) {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .foot-btn {

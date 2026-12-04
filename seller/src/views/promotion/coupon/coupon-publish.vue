@@ -8,7 +8,7 @@
       <el-button @click="closeCurrentPage">返回优惠券列表</el-button>
     </div>
     <el-card v-if="disabled" shadow="never" class="detail-card">
-      <h4>基本信息</h4>
+      <h2>基本信息</h2>
       <el-descriptions border :column="2" class="desc-block">
         <el-descriptions-item label="活动名称">{{ form.promotionName }}</el-descriptions-item>
         <el-descriptions-item label="优惠券名称">{{ form.couponName }}</el-descriptions-item>
@@ -34,7 +34,7 @@
         </template>
       </el-descriptions>
 
-      <h4>使用限制</h4>
+      <h2>使用限制</h2>
       <el-descriptions border :column="2" class="desc-block">
         <el-descriptions-item label="消费门槛">
           {{
@@ -60,12 +60,21 @@
       </el-descriptions>
 
       <template v-if="form.scopeType === 'PORTION_GOODS'">
-        <h4>指定商品</h4>
+        <h2>指定商品</h2>
         <el-table border :data="form.promotionGoodsList" style="width: 100%">
           <el-table-column label="商品名称" min-width="220">
             <template #default="{ row }">
               <div v-if="row" class="goods-cell">
-                <img v-if="row.thumbnail" :src="row.thumbnail" class="goods-thumb" alt="" />
+                <img
+                  v-if="row.thumbnail"
+                  :src="row.thumbnail"
+                  class="goods-thumb"
+                  width="40"
+                  height="40"
+                  loading="lazy"
+                  decoding="async"
+                  alt=""
+                />
                 <span class="goods-name">{{ row.goodsName }}</span>
               </div>
             </template>
@@ -133,7 +142,7 @@
           <el-card shadow="never" class="editor-card">
             <section class="form-section">
               <div class="section-heading">
-                <span class="section-number">01</span>
+                <span class="section-number" aria-hidden="true">01</span>
                 <h2>基本信息</h2>
               </div>
               <div class="form-grid">
@@ -150,7 +159,7 @@
             </section>
             <section class="form-section">
               <div class="section-heading">
-                <span class="section-number">02</span>
+                <span class="section-number" aria-hidden="true">02</span>
                 <h2>优惠规则</h2>
               </div>
               <div class="form-grid">
@@ -161,6 +170,7 @@
                 >
                   <el-input
                     v-model="form.consumeThreshold"
+                    inputmode="decimal"
                     :validate-event="false"
                     @blur="formRef?.validateField('consumeThreshold').catch(() => {})"
                     placeholder="请输入最低消费金额"
@@ -170,7 +180,11 @@
                   <div class="form-tip">适用商品金额达到门槛后可使用</div>
                 </el-form-item>
                 <el-form-item v-if="form.couponType === 'PRICE'" label="减免金额" prop="price">
-                  <el-input v-model="form.price" placeholder="请输入减免金额" clearable
+                  <el-input
+                    v-model="form.price"
+                    inputmode="decimal"
+                    placeholder="请输入减免金额"
+                    clearable
                     ><template #append>元</template></el-input
                   >
                   <div class="form-tip">最多支持两位小数</div>
@@ -197,13 +211,16 @@
             </section>
             <section class="form-section">
               <div class="section-heading">
-                <span class="section-number">03</span>
+                <span class="section-number" aria-hidden="true">03</span>
                 <h2>发放与使用</h2>
               </div>
               <div class="form-grid">
                 <template v-if="form.getType === 'FREE'">
                   <el-form-item label="发放数量" prop="publishNum"
-                    ><el-input v-model="form.publishNum" placeholder="请输入发放数量"
+                    ><el-input
+                      v-model="form.publishNum"
+                      inputmode="numeric"
+                      placeholder="请输入发放数量"
                       ><template #append>张</template></el-input
                     >
                     <div class="form-tip">设为 0 表示不限发放数量</div></el-form-item
@@ -211,6 +228,7 @@
                   <el-form-item label="每人限领" prop="couponLimitNum"
                     ><el-input
                       v-model="form.couponLimitNum"
+                      inputmode="numeric"
                       placeholder="请输入每人可领取张数"
                       clearable
                       ><template #append>张</template></el-input
@@ -282,6 +300,10 @@
                               v-if="row.thumbnail"
                               :src="row.thumbnail"
                               class="goods-thumb"
+                              width="40"
+                              height="40"
+                              loading="lazy"
+                              decoding="async"
                               alt=""
                             />
                             <span class="goods-name">{{ row.goodsName }}</span>
@@ -833,7 +855,7 @@ function filterCategoryId(list, idArr) {
   }
   p {
     margin: 0;
-    color: #909399;
+    color: #606266;
     font-size: 13px;
   }
 }
@@ -894,7 +916,7 @@ function filterCategoryId(list, idArr) {
 .type-description {
   font-size: 12px;
   line-height: 18px;
-  color: #909399;
+  color: #606266;
 }
 .coupon-layout {
   display: grid;
@@ -970,14 +992,14 @@ function filterCategoryId(list, idArr) {
   font-size: 12px;
   line-height: 18px;
   margin-top: 7px;
-  color: #909399;
+  color: #606266;
 }
 .input-with-unit {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  color: #909399;
+  color: #606266;
 }
 .no-threshold-note {
   display: flex;
@@ -986,7 +1008,7 @@ function filterCategoryId(list, idArr) {
   align-items: flex-start;
   gap: 8px;
   margin-bottom: 24px;
-  color: #909399;
+  color: #606266;
   font-size: 12px;
   line-height: 18px;
 }
@@ -1016,6 +1038,9 @@ function filterCategoryId(list, idArr) {
 }
 .goods-selection-content {
   width: 100%;
+  :deep(.el-table) {
+    font-variant-numeric: tabular-nums;
+  }
 }
 .goods-toolbar {
   display: flex;
@@ -1055,7 +1080,7 @@ function filterCategoryId(list, idArr) {
   span {
     font-size: 12px;
     font-weight: normal;
-    color: #909399;
+    color: #606266;
   }
 }
 .coupon-ticket {
@@ -1087,6 +1112,7 @@ function filterCategoryId(list, idArr) {
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
 }
 .amount-unit {
   font-size: 20px;
@@ -1106,7 +1132,7 @@ function filterCategoryId(list, idArr) {
   gap: 10px;
   border-top: 1px dashed #c9ddfa;
   padding: 22px 20px;
-  color: #909399;
+  color: #606266;
   font-size: 12px;
   line-height: 18px;
   overflow-wrap: anywhere;
@@ -1135,7 +1161,7 @@ function filterCategoryId(list, idArr) {
 }
 .preview-note {
   padding: 12px 4px;
-  color: #a0a6af;
+  color: #606266;
   font-size: 12px;
   line-height: 20px;
 }
@@ -1154,7 +1180,7 @@ function filterCategoryId(list, idArr) {
   border-radius: 8px;
   box-shadow: 0 -4px 16px rgb(31 45 61 / 3%);
   > span {
-    color: #909399;
+    color: #606266;
     font-size: 13px;
   }
 }
@@ -1166,12 +1192,16 @@ function filterCategoryId(list, idArr) {
   }
 }
 .detail-card {
-  h4 {
+  h2 {
     font-size: 15px;
     margin: 8px 0 16px;
   }
   .desc-block {
     margin-bottom: 24px;
+    font-variant-numeric: tabular-nums;
+  }
+  :deep(.el-table) {
+    font-variant-numeric: tabular-nums;
   }
   .foot-btn {
     margin-top: 20px;

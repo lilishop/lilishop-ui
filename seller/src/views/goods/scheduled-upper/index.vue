@@ -35,7 +35,7 @@
         <el-form-item :label="form.status === 'UPPER' ? '上架时间' : '下架时间'" required>
           <el-date-picker v-model="form.triggerTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" placeholder="请选择执行时间" :disabled-date="disabledPastDate" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="原因"><el-input v-model="form.reason" maxlength="200" placeholder="选填" /></el-form-item>
+        <el-form-item label="原因"><el-input v-model="form.reason" maxlength="200" placeholder="选填" @keyup.enter="saveSchedule" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button :disabled="saving" @click="dialogVisible = false">取消</el-button>
@@ -53,14 +53,44 @@
  * @since 2026-11-03
  */
 import GoodsList from "@/views/goods/goods-seller/goods.vue";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { scheduleGoodsMarket, cancelGoodsMarketSchedule } from "@/api/goods";
 import LiliDialog from "@/views/lili-dialog/index.vue";
 import { Message, Modal } from "@/utils/message";
 
 defineOptions({ name: "goodsScheduledUpper" });
 
-const activeStatus = ref("SCHEDULED_UPPER");
+const VALID_TABS = new Set(["SCHEDULED_UPPER", "SCHEDULED_DOWN"]);
+const route = useRoute();
+const router = useRouter();
+
+/**
+ * 解析路由查询参数中的定时上下架标签页，非法值回退到定时上架。
+ * @param {unknown} tab 路由 query.tab 参数
+ * @returns {string} 合法标签页标识
+ */
+function resolveTab(tab) {
+  return typeof tab === "string" && VALID_TABS.has(tab) ? tab : "SCHEDULED_UPPER";
+}
+
+const activeStatus = ref(resolveTab(route.query.tab));
+
+watch(
+  () => route.query.tab,
+  (tab) => {
+    const resolved = resolveTab(tab);
+    if (resolved !== activeStatus.value) {
+      activeStatus.value = resolved;
+    }
+  }
+);
+
+watch(activeStatus, (tab) => {
+  if (route.query.tab !== tab) {
+    router.replace({ query: { ...route.query, tab } });
+  }
+});
 const refreshKey = ref(0);
 const dialogVisible = ref(false);
 const saving = ref(false);
@@ -152,7 +182,7 @@ async function saveSchedule() {
 <style scoped>
 .schedule-actions { margin: 10px 0; }
 .selected-goods-field { width: 100%; min-width: 0; }
-.selected-count { margin-left: 12px; color: #909399; }
+.selected-count { margin-left: 12px; color: #606266; font-variant-numeric: tabular-nums; }
 .selected-products {
   width: 100%;
   max-height: 320px;
@@ -164,8 +194,8 @@ async function saveSchedule() {
 .selected-product { display: flex; align-items: center; gap: 12px; padding: 12px; }
 .selected-product + .selected-product { border-top: 1px solid #ebeef5; }
 .selected-product-image { width: 48px; height: 48px; flex-shrink: 0; border-radius: 4px; background: #f5f7fa; }
-.selected-product-placeholder { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 11px; color: #909399; }
+.selected-product-placeholder { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 11px; color: #606266; }
 .selected-product-info { flex: 1; min-width: 0; }
 .selected-product-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #303133; line-height: 20px; }
-.selected-product-code { margin-top: 4px; color: #909399; font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.selected-product-code { margin-top: 4px; color: #606266; font-size: 12px; line-height: 18px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 </style>

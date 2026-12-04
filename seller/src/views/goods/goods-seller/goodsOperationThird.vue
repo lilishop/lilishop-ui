@@ -3,14 +3,14 @@
     <div class="success" style="text-align: left">
       <h1>恭喜您，商品发布成功!</h1>
       <div class="operation">
-        <h3>您还可以：</h3>
+        <h2>您还可以：</h2>
         <div>
           1、继续
-          <a @click="gotoBack">发布商品</a>
+          <button type="button" class="action-link link-btn" @click="gotoBack">发布商品</button>
         </div>
         <div>
           2、进入卖家中心，管理
-          <a @click="gotoGoodsList">商品列表</a>
+          <router-link class="action-link" :to="{ name: 'goods' }">商品列表</router-link>
         </div>
       </div>
     </div>
@@ -21,11 +21,6 @@ import { useRouter } from "vue-router";
 
 const router = useRouter();
 
-// 跳转商品列表
-function gotoGoodsList() {
-  router.push({name: "goods"});
-}
-
 // 刷新页面
 function gotoBack() {
   router.go();
@@ -35,14 +30,34 @@ function gotoBack() {
 @import "./addGoods.scss";
 
 .success {
-  a {
+  .operation h2 {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .action-link {
     color: #409eff;
     cursor: pointer;
     text-decoration: none;
 
     &:hover {
       color: #66b1ff;
+      text-decoration: underline;
     }
+
+    &:focus-visible {
+      outline: 2px solid #409eff;
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+  }
+
+  .link-btn {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    line-height: inherit;
   }
 }
 </style>

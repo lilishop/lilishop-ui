@@ -12,11 +12,12 @@
           type="button"
           class="goods-type-card"
           :class="{ active: pendingGoodsType === item.type }"
+          :aria-pressed="pendingGoodsType === item.type"
           v-for="item in goodsTypeWay"
           :key="item.type"
           @click="handleClickGoodsType(item)"
         >
-          <div class="card-icon" :class="item.tone">
+          <div class="card-icon" :class="item.tone" aria-hidden="true">
             <el-icon :size="26"><component :is="item.icon" /></el-icon>
           </div>
           <div class="card-copy">
@@ -35,33 +36,48 @@
 
     <div class="content-goods-publish">
       <div class="goods-category">
-        <ul v-if="categoryListLevel1.length > 0">
+        <ul v-if="categoryListLevel1.length > 0" aria-label="一级分类">
           <li
             v-for="(item, index) in categoryListLevel1"
             :class="{ activeClass: category[0].name === item.name }"
+            tabindex="0"
+            role="button"
+            :aria-pressed="category[0].name === item.name"
             @click="handleSelectCategory(item, index, 1)"
+            @keydown.enter="handleSelectCategory(item, index, 1)"
+            @keydown.space.prevent="handleSelectCategory(item, index, 1)"
             :key="index"
           >
             <span>{{ item.name }}</span>
-            <span>&gt;</span>
+            <span aria-hidden="true">&gt;</span>
           </li>
         </ul>
-        <ul v-if="categoryListLevel2.length > 0">
+        <ul v-if="categoryListLevel2.length > 0" aria-label="二级分类">
           <li
             v-for="(item, index) in categoryListLevel2"
             :class="{ activeClass: category[1].name === item.name }"
+            tabindex="0"
+            role="button"
+            :aria-pressed="category[1].name === item.name"
             @click="handleSelectCategory(item, index, 2)"
+            @keydown.enter="handleSelectCategory(item, index, 2)"
+            @keydown.space.prevent="handleSelectCategory(item, index, 2)"
             :key="index"
           >
             <span>{{ item.name }}</span>
-            <span>&gt;</span>
+            <span aria-hidden="true">&gt;</span>
           </li>
         </ul>
-        <ul v-if="categoryListLevel3.length > 0">
+        <ul v-if="categoryListLevel3.length > 0" aria-label="三级分类">
           <li
             v-for="(item, index) in categoryListLevel3"
             :class="{ activeClass: category[2].name === item.name }"
+            tabindex="0"
+            role="button"
+            :aria-pressed="category[2].name === item.name"
             @click="handleSelectCategory(item, index, 3)"
+            @keydown.enter="handleSelectCategory(item, index, 3)"
+            @keydown.space.prevent="handleSelectCategory(item, index, 3)"
             :key="index"
           >
             <span>{{ item.name }}</span>
@@ -244,6 +260,12 @@ defineExpose({ selectGoodsType });
 }
 
 .content-goods-publish {
+  .goods-category li:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
+
   .goods-category li.activeClass {
     background-color: #409eff;
     border-color: #409eff;
@@ -275,6 +297,11 @@ defineExpose({ selectGoodsType });
 .goods-type-card:hover {
   border-color: #c6e2ff;
   box-shadow: 0 4px 12px rgba(64, 158, 255, 0.08);
+}
+
+.goods-type-card:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
 }
 
 .goods-type-card.active {
@@ -322,6 +349,12 @@ defineExpose({ selectGoodsType });
   margin: 4px 0 0;
   font-size: 12px;
   line-height: 18px;
-  color: #909399;
+  color: #606266;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goods-type-card {
+    transition: none;
+  }
 }
 </style>
