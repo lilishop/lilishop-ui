@@ -3,7 +3,7 @@
     <BaseHeader></BaseHeader>
     <SearchHeader></SearchHeader>
     <div class="content">
-      <h2 class="coupon-page-title">领券中心</h2>
+      <h1 class="coupon-page-title">领券中心</h1>
 
       <empty v-if="!loading && list.length === 0" />
       <ul class="coupon-list" v-else-if="list.length > 0">
@@ -24,11 +24,13 @@
             </p>
             <p class="coupon-time">有效期：{{ item.endTime }}</p>
           </div>
-          <a
+          <button
+            type="button"
             class="c-right"
             :class="{ 'is-finished': isFinished(item) }"
+            :disabled="isFinished(item)"
             @click="receive(item)"
-          >{{ isFinished(item) ? "已领完" : "立即领取" }}</a>
+          >{{ isFinished(item) ? "已领完" : "立即领取" }}</button>
         </li>
       </ul>
       <el-pagination
@@ -225,6 +227,7 @@ onMounted(() => {
       flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
     }
 
     .price {
@@ -270,10 +273,11 @@ onMounted(() => {
 
     .coupon-time {
       margin: 0;
-      color: #999;
+      color: #606266;
       font-size: 12px;
       font-weight: 400;
       line-height: 18px;
+      font-variant-numeric: tabular-nums;
     }
   }
 
@@ -286,6 +290,8 @@ onMounted(() => {
     width: 48px;
     height: auto;
     padding: 0;
+    border: 0;
+    font: inherit;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -301,6 +307,11 @@ onMounted(() => {
 
     &:hover {
       opacity: 0.92;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: -2px;
     }
 
     &.is-finished {

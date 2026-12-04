@@ -1,18 +1,21 @@
 <template>
   <div class="user-center-page">
-    <div v-if="title" class="user-center-title">{{ title }}</div>
+    <h1 v-if="title" class="user-center-title">{{ title }}</h1>
     <div class="user-center-panel">
       <div v-if="showToolbar" class="user-center-toolbar" :class="{ 'is-actions-only': !tabs.length }">
-        <div class="user-center-tabs">
-          <div
+        <div class="user-center-tabs" role="tablist">
+          <button
             v-for="(item, index) in tabs"
             :key="index"
+            type="button"
+            role="tab"
             class="user-center-tab"
             :class="{ active: activeTab === index }"
+            :aria-selected="activeTab === index"
             @click="$emit('tab-change', index)"
           >
             {{ item }}
-          </div>
+          </button>
         </div>
         <div class="user-center-extra">
           <slot name="extra">
@@ -85,7 +88,7 @@ function handleMore() {
   height: 54px;
   line-height: 54px;
   padding: 0 20px;
-  margin-bottom: 12px;
+  margin: 0 0 12px;
   background: #fff;
   border: 1px solid #eee;
   color: #333;
@@ -130,6 +133,10 @@ function handleMore() {
   flex-shrink: 0;
   height: 54px;
   line-height: 54px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   margin-right: 28px;
   color: #333;
   cursor: pointer;
@@ -138,6 +145,12 @@ function handleMore() {
   &:hover,
   &.active {
     color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -4px;
+    border-radius: 3px;
   }
 
   &.active::after {

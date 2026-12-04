@@ -1,15 +1,15 @@
 <template>
-    <div class="shadow-box">
-        <div class="shadow-item flex flex-a-c flex-j-c" v-for="(item,index) in iconList" @click="handleClickIcon(item)" :key="index">
-          <img class="icon" :src="getIconUrl(item.icon)">
+    <nav class="shadow-box" aria-label="快捷导航">
+        <button type="button" class="shadow-item flex flex-a-c flex-j-c" v-for="(item,index) in iconList" @click="handleClickIcon(item)" :key="index">
+          <img class="icon" :src="getIconUrl(item.icon)" width="20" height="20" alt="">
           <div class="shadow-label">{{item.label}}</div>
-          <div class="line" v-if="iconList.length-1 !=index"></div>
-        </div>
-    </div>
+          <div class="line" aria-hidden="true" v-if="iconList.length-1 !=index"></div>
+        </button>
+    </nav>
 </template>
 
 <script setup>
-import { onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getIconUrl } from "@/assets/iconfont/iconMap";
 import storage from "@/plugins/storage.js";
@@ -51,28 +51,41 @@ const iconList = ref([
   },
 ]);
 let isScrolling = false;
-let timeoutId = "";
+let timeoutId = 0;
+
+/** 用户主动滚轮滚动时中止平滑回顶动画 */
+function handleWheel() {
+  if (isScrolling) {
+    window.cancelAnimationFrame(timeoutId);
+    isScrolling = false;
+  }
+}
 
 onMounted(() => {
-  // 添加滚轮事件监听器
-  window.addEventListener('wheel', function() {
-    if (isScrolling) {
-      // 如果页面正在滚动，则取消定时器并设置 isScrolling 为 false
-      window.cancelAnimationFrame(timeoutId);
-      isScrolling  = false;
-    }
-  });
+  window.addEventListener('wheel', handleWheel, { passive: true });
+});
 
-
+onBeforeUnmount(() => {
+  window.removeEventListener('wheel', handleWheel);
+  if (timeoutId) {
+    window.cancelAnimationFrame(timeoutId);
+    timeoutId = 0;
+  }
+  isScrolling = false;
 });
 
 function scrollToTop() {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.scrollTo(0, 0);
+    isScrolling = false;
+    return;
+  }
   const c = document.documentElement.scrollTop || document.body.scrollTop;
   if (c > 0) {
     timeoutId = window.requestAnimationFrame(scrollToTop);
     window.scrollTo(0, c - c / 4);
     isScrolling = true;
-  }else {
+  } else {
     isScrolling = false;
   }
 }
@@ -135,9 +148,19 @@ function handleClickIcon (val) {
   margin-bottom: 5px;
 }
 .shadow-item{
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   cursor: pointer;
   flex-direction: column;
   height: 70px;
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -2px;
+    border-radius: 6px;
+  }
   >.line{
     width: 34px;
     height: 1px;

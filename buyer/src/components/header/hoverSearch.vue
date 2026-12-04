@@ -11,25 +11,25 @@
 
       <!-- 2. 中间搜索区域：与 SearchHeader 样式完全一致（蓝底色、圆角4px、搜索按钮） -->
       <div class="search-main">
-        <div class="search-box">
+        <form class="search-box" role="search" @submit.prevent="handleSearch">
           <input
             v-model="keyword"
-            type="text"
+            type="search"
+            aria-label="搜索商品"
             class="search-input"
             :placeholder="placeholderText"
-            @keyup.enter="handleSearch"
           />
-          <button type="button" class="search-btn" @click="handleSearch">
-            <el-icon><Search /></el-icon>
+          <button type="submit" class="search-btn">
+            <el-icon aria-hidden="true"><Search /></el-icon>
             <span>搜索</span>
           </button>
-        </div>
+        </form>
       </div>
 
       <!-- 3. 右侧“我的购物车”胶囊入口：与 SearchHeader 样式完全一致 -->
       <div class="cart-entry">
         <router-link to="/cart" class="cart-btn" @mouseenter="getCartList">
-          <el-icon class="cart-icon"><ShoppingCart /></el-icon>
+          <el-icon class="cart-icon" aria-hidden="true"><ShoppingCart /></el-icon>
           <span class="cart-text">{{ options.cartText || '我的购物车' }}</span>
           <span class="cart-count">{{ Number(cartNum) > 99 ? '99+' : cartNum }}</span>
         </router-link>
@@ -135,6 +135,12 @@ onMounted(() => {
     text-decoration: none;
     height: 40px;
 
+    &:focus-visible {
+      outline: 2px solid #409EFF;
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
     .site-logo {
       max-height: 36px;
       max-width: 160px;
@@ -165,6 +171,10 @@ onMounted(() => {
     box-sizing: border-box;
     background: #ffffff;
 
+    &:focus-within {
+      box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.25);
+    }
+
     .search-input {
       flex: 1;
       min-width: 0;
@@ -172,11 +182,14 @@ onMounted(() => {
       padding: 0 14px;
       font-size: 13px;
       color: #334155;
-      outline: none;
       background: #ffffff;
 
+      &:focus {
+        outline: none;
+      }
+
       &::placeholder {
-        color: #94a3b8;
+        color: #64748b;
       }
     }
 
@@ -191,11 +204,16 @@ onMounted(() => {
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s;
+      transition: background-color 0.15s;
       flex-shrink: 0;
 
       &:hover {
         background: #66b1ff;
+      }
+
+      &:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: -3px;
       }
     }
   }
@@ -218,7 +236,7 @@ onMounted(() => {
     text-decoration: none;
     cursor: pointer;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-    transition: all 0.15s ease;
+    transition: border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
     box-sizing: border-box;
 
     .cart-icon {
@@ -236,6 +254,7 @@ onMounted(() => {
       color: #ffffff;
       font-size: 11px;
       font-weight: 700;
+      font-variant-numeric: tabular-nums;
       padding: 0 6px;
       height: 18px;
       line-height: 18px;
@@ -246,6 +265,18 @@ onMounted(() => {
       border-color: #409EFF;
       color: #409EFF;
     }
+
+    &:focus-visible {
+      outline: 2px solid #409EFF;
+      outline-offset: 2px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-main .search-box .search-btn,
+  .cart-entry .cart-btn {
+    transition: none;
   }
 }
 </style>

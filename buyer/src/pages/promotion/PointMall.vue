@@ -13,6 +13,7 @@
           v-model="cateId"
           size="small"
           class="cate-select-con"
+          aria-label="选择积分商品分类"
           placeholder="全部分类"
           @change="selectCate"
         >
@@ -24,15 +25,16 @@
         <!-- 列表 -->
         <div class="goods-list">
           <empty v-if="goodsList.length === 0" />
-          <div
+          <button
             v-else
+            type="button"
             class="goods-show-info"
             v-for="(item, index) in goodsList"
-            :key="index"
+            :key="item.id || index"
             @click="goGoodsDetail(item.id)"
           >
             <div class="goods-show-img">
-              <img :src="itemThumbnail(item)" loading="lazy" decoding="async" />
+              <img :src="itemThumbnail(item)" loading="lazy" decoding="async" alt="" />
             </div>
             <div class="goods-show-price">
               <span>
@@ -48,7 +50,7 @@
             <div class="goods-show-seller">
               <span>{{ item.storeName }}</span>
             </div>
-          </div>
+          </button>
         </div>
         <div v-if="total > 0" class="page-size">
           <el-pagination v-model:current-page="params.pageNumber" v-model:page-size="params.pageSize"
@@ -184,8 +186,24 @@ function changePageSize(val) {
 .page-size {
   width: 100%;
 }
+.goods-show-info {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
+}
 .seckill-price {
   font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.goods-show-num {
+  font-variant-numeric: tabular-nums;
 }
 .point-mall{
   position: relative;

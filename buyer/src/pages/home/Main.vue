@@ -2,11 +2,11 @@
   <div class="member-home">
     <div class="home-head">
       <div>
-        <div class="home-hello">你好，{{ displayName }}</div>
+        <h1 class="home-hello">你好，{{ displayName }}</h1>
         <div class="home-sub">查看订单进度、优惠券和账户余额</div>
       </div>
       <button type="button" class="msg-entry" @click="go('MsgList')">
-        <el-icon :size="18"><Bell /></el-icon>
+        <el-icon :size="18" aria-hidden="true"><Bell /></el-icon>
         <span>我的消息</span>
         <i v-if="unreadMsg > 0" class="msg-badge">{{ unreadLabel }}</i>
       </button>
@@ -58,7 +58,7 @@
 
     <div class="panel">
       <div class="panel-head">
-        <span class="panel-title">最近订单</span>
+        <h2 class="panel-title">最近订单</h2>
         <button type="button" class="panel-more" @click="go('MyOrder')">全部订单 ›</button>
       </div>
       <div v-if="recentOrders.length" class="order-list">
@@ -97,7 +97,7 @@
 
     <div class="panel">
       <div class="panel-head">
-        <span class="panel-title">我的足迹</span>
+        <h2 class="panel-title">我的足迹</h2>
         <button type="button" class="panel-more" @click="go('MyTracks')">查看更多 ›</button>
       </div>
       <div v-if="tracks.length" class="goods-strip">
@@ -120,7 +120,7 @@
 
     <div class="panel">
       <div class="panel-head">
-        <span class="panel-title">我的收藏</span>
+        <h2 class="panel-title">我的收藏</h2>
         <button type="button" class="panel-more" @click="go('Favorites')">查看更多 ›</button>
       </div>
       <div v-if="favorites.length" class="goods-strip">
@@ -286,7 +286,7 @@ function goOrderDetail(sn) {
 
 function openGoods(skuId, goodsId) {
   const routeUrl = router.resolve({ path: "/goodsDetail", query: { skuId, goodsId } });
-  window.open(routeUrl.href, "_blank");
+  window.open(routeUrl.href, "_blank", "noopener,noreferrer");
 }
 
 onMounted(() => {
@@ -311,6 +311,7 @@ onMounted(() => {
 }
 
 .home-hello {
+  margin: 0;
   color: #333;
   font-size: 18px;
   font-weight: 600;
@@ -319,7 +320,7 @@ onMounted(() => {
 
 .home-sub {
   margin-top: 4px;
-  color: #999;
+  color: #606266;
   font-size: 14px;
   line-height: 22px;
 }
@@ -341,6 +342,11 @@ onMounted(() => {
     color: $theme_color;
     border-color: $theme_color;
   }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
 
 .msg-badge {
@@ -354,6 +360,7 @@ onMounted(() => {
   font-style: normal;
   line-height: 16px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .status-grid,
@@ -381,6 +388,11 @@ onMounted(() => {
   &:hover {
     border-color: $theme_color;
   }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
 
 .stat-card {
@@ -395,6 +407,7 @@ onMounted(() => {
   font-size: 24px;
   font-weight: 600;
   line-height: 32px;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-label {
@@ -416,7 +429,7 @@ onMounted(() => {
 }
 
 .asset-label {
-  color: #999;
+  color: #606266;
   font-size: 14px;
   line-height: 22px;
 }
@@ -427,13 +440,14 @@ onMounted(() => {
   font-size: 20px;
   font-weight: 600;
   line-height: 28px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 
   span {
     margin-left: 4px;
-    color: #999;
+    color: #606266;
     font-size: 14px;
     font-weight: 400;
   }
@@ -465,6 +479,7 @@ onMounted(() => {
 }
 
 .panel-title {
+  margin: 0;
   color: #333;
   font-size: 16px;
   font-weight: 600;
@@ -474,7 +489,7 @@ onMounted(() => {
 .panel-more {
   border: none;
   background: none;
-  color: #999;
+  color: #606266;
   font-size: 14px;
   cursor: pointer;
   padding: 0;
@@ -482,11 +497,17 @@ onMounted(() => {
   &:hover {
     color: $theme_color;
   }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
 }
 
 .panel-empty {
   padding: 32px 0;
-  color: #999;
+  color: #606266;
   font-size: 14px;
   text-align: center;
 }
@@ -511,6 +532,11 @@ onMounted(() => {
 
   &:hover {
     border-color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
 
@@ -545,15 +571,16 @@ onMounted(() => {
 }
 
 .order-more {
-  color: #999;
+  color: #606266;
   font-size: 13px;
 }
 
 .order-meta {
   margin-top: 4px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
   line-height: 20px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -569,6 +596,7 @@ onMounted(() => {
   font-size: 15px;
   font-weight: 600;
   line-height: 22px;
+  font-variant-numeric: tabular-nums;
 }
 
 .order-status {
@@ -600,6 +628,11 @@ onMounted(() => {
   &:hover {
     border-color: $theme_color;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
 
@@ -635,5 +668,6 @@ onMounted(() => {
   font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 </style>

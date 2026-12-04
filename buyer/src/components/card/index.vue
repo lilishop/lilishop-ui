@@ -4,8 +4,11 @@
       <div class="card-header">
         <div class="cardTitle">
           <span :style="{ fontSize: `${_Size}px` }">{{ _Title }}</span>
-          <div v-if="_Tabs" class="cardTabs">
-            <div
+          <div v-if="_Tabs" class="cardTabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="isActive == index"
               @click="tabsChange(index)"
               :class="{ active: isActive == index }"
               class="cardTabsItem"
@@ -14,12 +17,12 @@
               :key="index"
             >
               {{ item }}
-            </div>
+            </button>
           </div>
         </div>
-        <div class="cardExtra" v-if="_More" @click="callBack()">
+        <button type="button" class="cardExtra" v-if="_More" @click="callBack()">
           {{ _More }}
-        </div>
+        </button>
       </div>
     </template>
     <slot />
@@ -92,7 +95,6 @@ function tabsChange(index) {
 }
 .cardTitle {
   display: flex;
-  cursor: pointer;
 }
 .active {
   color: $theme_color;
@@ -114,6 +116,17 @@ function tabsChange(index) {
 
   > .cardTabsItem {
     padding: 0 12px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: -2px;
+      border-radius: 3px;
+    }
   }
 
   > .cardTabsItem:hover {
@@ -144,8 +157,18 @@ function tabsChange(index) {
 }
 
 .cardExtra {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   color: $theme_color;
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
 }
 
 :deep(._Card .el-card__body) {
