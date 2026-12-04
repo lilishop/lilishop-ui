@@ -2,8 +2,8 @@
   <div class="shop-entry">
     <div class="content">
       <div class="page-header">
-        <div class="header-icon">
-          <el-icon><Shop /></el-icon>
+        <div class="header-icon" aria-hidden="true">
+          <el-icon aria-hidden="true"><Shop /></el-icon>
         </div>
         <div class="header-text">
           <h1>店铺入驻</h1>
@@ -11,8 +11,8 @@
         </div>
       </div>
 
-      <div class="steps-bar">
-        <div
+      <ol class="steps-bar">
+        <li
           v-for="(step, i) in steps"
           :key="i"
           class="step-item"
@@ -21,17 +21,23 @@
             done: currentIndex > i,
             clickable: canClickStep(i),
           }"
-          @click="onStepClick(i)"
         >
-          <div class="step-circle">
-            <el-icon v-if="currentIndex > i"><Check /></el-icon>
-            <span v-else>{{ i + 1 }}</span>
-          </div>
-          <div class="step-title">{{ step.title }}</div>
-          <div class="step-desc">{{ step.desc }}</div>
-          <div class="step-line" v-if="i < steps.length - 1"></div>
-        </div>
-      </div>
+          <component
+            :is="canClickStep(i) ? 'button' : 'div'"
+            :type="canClickStep(i) ? 'button' : undefined"
+            class="step-trigger"
+            @click="canClickStep(i) && onStepClick(i)"
+          >
+            <div class="step-circle">
+              <el-icon v-if="currentIndex > i" aria-hidden="true"><Check /></el-icon>
+              <span v-else>{{ i + 1 }}</span>
+            </div>
+            <div class="step-title">{{ step.title }}</div>
+            <div class="step-desc">{{ step.desc }}</div>
+          </component>
+          <div class="step-line" aria-hidden="true" v-if="i < steps.length - 1"></div>
+        </li>
+      </ol>
 
       <div v-if="initLoading" class="step-loading" v-loading="true"></div>
       <template v-else>
@@ -301,13 +307,15 @@ onMounted(() => {
   p {
     margin: 4px 0 0;
     font-size: 13px;
-    color: #909399;
+    color: #606266;
   }
 }
 
 .steps-bar {
   display: flex;
   align-items: flex-start;
+  list-style: none;
+  padding: 0;
   margin: 28px 0 36px;
 }
 
@@ -318,11 +326,30 @@ onMounted(() => {
   align-items: center;
   position: relative;
 
-  &.clickable {
-    cursor: pointer;
+  .step-trigger {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: center;
+  }
 
-    &:hover .step-title {
-      color: $theme_color;
+  &.clickable {
+    .step-trigger {
+      cursor: pointer;
+
+      &:hover .step-title {
+        color: $theme_color;
+      }
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 4px;
+        border-radius: 6px;
+      }
     }
   }
 
@@ -360,7 +387,7 @@ onMounted(() => {
   font-weight: 600;
   position: relative;
   z-index: 1;
-  transition: all 0.25s;
+  transition: border-color 0.25s, background-color 0.25s, color 0.25s;
 }
 
 .step-title {
@@ -374,7 +401,7 @@ onMounted(() => {
 .step-desc {
   margin-top: 2px;
   font-size: 12px;
-  color: #909399;
+  color: #606266;
 }
 
 .step-line {
@@ -384,7 +411,15 @@ onMounted(() => {
   width: calc(100% - 56px);
   height: 2px;
   background: #e4e7ed;
-  transition: background 0.25s;
+  transition: background-color 0.25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-circle,
+  .step-title,
+  .step-line {
+    transition: none;
+  }
 }
 
 .margin {

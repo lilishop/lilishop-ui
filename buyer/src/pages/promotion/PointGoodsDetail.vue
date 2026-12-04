@@ -21,14 +21,14 @@
         </div>
         <div class="item-detail-img-row">
           <div class="item-detail-img-small">
-            <img :src="goodsSku.thumbnail" />
+            <img :src="goodsSku.thumbnail" width="68" height="68" loading="lazy" decoding="async" alt="" />
           </div>
         </div>
       </div>
       <div class="item-detail-right">
         <div class="item-detail-title">
           <div class="item-detail-title-row">
-            <p>{{ goodsSku.goodsName }}</p>
+            <h1 class="goods-title">{{ goodsSku.goodsName }}</h1>
             <el-tag v-if="isECouponSku" class="goods-type-tag" size="small">电子卡券</el-tag>
           </div>
         </div>
@@ -82,11 +82,11 @@
         </div>
       </div>
     </div>
-    <div class="base-width item-intro" ref="itemIntroGoods">
-      <div>商品介绍</div>
+    <section class="base-width item-intro" ref="itemIntroGoods">
+      <h2 class="intro-heading">商品介绍</h2>
       <div v-html="goodsSku.intro" class="mt_10 ml_10" v-if="goodsSku.intro"></div>
       <div v-else style="margin:20px;">暂无商品介绍</div>
-    </div>
+    </section>
     <el-skeleton size="large" fix v-if="isLoading"></el-skeleton>
     <BaseFooter></BaseFooter>
   </div>
@@ -103,7 +103,7 @@ export default {
 </script>
 
 <script setup>
-import { ref, computed, onMounted, nextTick } from "vue";
+import { ref, computed, onBeforeUnmount, onMounted, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Message } from "@/utils/message";
 import TopBar from '@/components/indexDecorate/components/TopBar.vue';
@@ -219,7 +219,11 @@ function changeHeight() {
 getGoodsDetail();
 
 onMounted(() => {
-  window.addEventListener("scroll", handleScroll);
+  window.addEventListener("scroll", handleScroll, { passive: true });
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("scroll", handleScroll);
 });
 </script>
 
@@ -282,7 +286,7 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: 8px;
 }
-.item-detail-title p {
+.item-detail-title .goods-title {
   @include content_color($light_content_color);
   font-weight: bold;
   font-size: 20px;
@@ -311,7 +315,7 @@ onMounted(() => {
   flex-direction: column;
 }
 .item-price-title {
-  color: #999999;
+  color: #606266;
   font-size: 14px;
   margin-right: 15px;
 }
@@ -321,7 +325,10 @@ onMounted(() => {
 .item-price {
   color: $theme_color;
   font-size: 20px;
-  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.inventory {
+  font-variant-numeric: tabular-nums;
 }
 .add-buy-car-box {
   width: 100%;
@@ -355,7 +362,10 @@ onMounted(() => {
 }
 .item-intro {
   margin-top: 10px;
-  > div:nth-child(1) {
+  > .intro-heading {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
     height: 40px;
     line-height: 40px;
     background-color: #eee;

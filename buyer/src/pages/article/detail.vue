@@ -1,10 +1,10 @@
 <template>
   <div class="box">
     <div class="wrapper">
-      <div class="nav" @click="back">
+      <button type="button" class="nav" aria-label="返回商城首页" @click="back">
         <img src="@/assets/images/logo2.png" alt="" class="logo" />
-        <div class="title">{{ decodeHtmlEntities(detail.title) }}</div>
-      </div>
+        <h1 class="title">{{ decodeHtmlEntities(detail.title) }}</h1>
+      </button>
       <div v-html="detail.content"></div>
     </div>
   </div>
@@ -61,9 +61,22 @@ onMounted(() => {
   background: #fff;
 }
 .nav {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   text-align: center;
   font-size: 21px;
   font-weight: bold;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
 }
 .title {
   text-align: center;

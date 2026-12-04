@@ -1,5 +1,5 @@
 <template>
-  <el-dialog width="800" v-model="enableMap">
+  <el-dialog width="800" title="选择地址" v-model="enableMap">
     <el-radio-group v-if="aMapSwitch" @change="changeMap" v-model="mapDefault">
       <el-radio label="select">地区选择</el-radio>
       <el-radio label="map">高德地图</el-radio>
@@ -8,12 +8,18 @@
       <div v-if="mapDefault === 'select'">
         <div class="selector">
           <div class="selector-item" v-for="(plant, plantIndex) in Object.keys(data)" :key="plantIndex">
-            <div :class="{ 'active': chiosend[plantIndex].id == item.id }" v-for="(item, index) in data[plant]"
-              :key="index" :title="item.name"
+            <button
+              type="button"
+              :class="{ 'active': chiosend[plantIndex].id == item.id }"
+              :aria-pressed="chiosend[plantIndex].id == item.id"
+              v-for="(item, index) in data[plant]"
+              :key="index"
+              :title="item.name"
               @click="init(item, plantIndex != Object.keys(data).length - 1 ? Object.keys(data)[plantIndex + 1] : 0, plantIndex)"
-              class="map-item">
+              class="map-item"
+            >
               {{ item.name }}
-            </div>
+            </button>
           </div>
 
         </div>
@@ -130,9 +136,14 @@ function finished() {
 }
 
 .map-item {
+  display: block;
   width: 100%;
   padding: 10px;
+  border: 0;
   border-bottom: 1px solid #eee;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
   box-sizing: border-box;
   white-space: nowrap;
@@ -141,6 +152,11 @@ function finished() {
 
   &:hover {
     background: #eee;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -2px;
   }
 }
 

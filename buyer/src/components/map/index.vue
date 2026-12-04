@@ -5,11 +5,13 @@
     <div id="map-container"></div>
 
     <div class="search-con">
-      <el-input placeholder="输入关键字搜索" id="input-map" v-model="mapSearch" />
+      <el-input placeholder="输入关键字搜索" aria-label="输入关键字搜索地址" id="input-map" v-model="mapSearch" />
       <ul>
-        <li v-for="(tip, index) in tips" :key="index" @click="selectAddr(tip.location)">
-          <p>{{ tip.name }}</p>
-          <p>{{ tip.district + tip.address }}</p>
+        <li v-for="(tip, index) in tips" :key="index">
+          <button type="button" class="tip-btn" @click="selectAddr(tip.location)">
+            <p>{{ tip.name }}</p>
+            <p>{{ tip.district + tip.address }}</p>
+          </button>
         </li>
       </ul>
     </div>
@@ -163,16 +165,31 @@ onMounted(() => {
     overflow: scroll;
 
     li {
+      list-style: none;
+    }
+
+    .tip-btn {
+      display: block;
+      width: 100%;
       padding: 5px;
+      border: 0;
+      background: transparent;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
 
       p:nth-child(2) {
-        color: #999;
+        color: #606266;
         font-size: 12px;
       }
 
       &:hover {
         background-color: #eee;
-        cursor: pointer;
+      }
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: -2px;
       }
     }
   }

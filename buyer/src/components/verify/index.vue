@@ -3,12 +3,14 @@
     <div class="imgBox" :style="{width:data.originalWidth+'px',height:data.originalHeight + 'px'}">
       <img :src="data.backImage" style="width:100%;height:100%" alt="">
       <img class="slider" :src="data.slidingImage" :style="{left:distance+'px',top:data.randomY+'px'}" :width="data.sliderWidth" :height="data.sliderHeight" alt="">
-      <el-icon class="refresh" @click="init"><Refresh /></el-icon>
+      <button type="button" class="refresh" aria-label="刷新验证码" @click="init">
+        <el-icon aria-hidden="true"><Refresh /></el-icon>
+      </button>
     </div>
     <div class="handle" :style="{width:data.originalWidth+'px'}">
       <span class="bgcolor" :style="{width:distance + 'px',background:bgColor}"></span>
       <span class="swiper" :style="{left:distance + 'px'}" @mousedown="mouseDown">
-        <el-icon><ArrowRight /></el-icon>
+        <el-icon aria-hidden="true"><ArrowRight /></el-icon>
       </span>
       <span class="text">{{verifyText}}</span>
     </div>
@@ -144,9 +146,21 @@ watch(() => props.verifyType, (v) => {
     position: absolute;
     right: 5px;
     top: 5px;
+    padding: 2px;
+    border: 0;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.25);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font-size: 20px;
     color: #fff;
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
   }
 }
 .handle {

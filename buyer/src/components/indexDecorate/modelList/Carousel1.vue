@@ -1,5 +1,5 @@
 <template>
-  <div class="model-carousel1" :style="{background: bgColor}">
+  <section class="model-carousel1" aria-label="轮播图" :style="{background: bgColor}">
     <div class="nav-body clearfix">
       <!-- 侧边导航 -->
       <div class="nav-side"></div>
@@ -8,13 +8,13 @@
         <el-carousel height="470px" :interval="5000" @change="autoChange">
           <el-carousel-item v-for="(item, index) in data.options.list" :key="index">
             <div style="overflow: hidden">
-              <img :src="item.img" width="1200" height="470" />
+              <img :src="item.img" width="1200" height="470" :loading="index === 0 ? 'eager' : 'lazy'" decoding="async" alt="" />
             </div>
           </el-carousel-item>
         </el-carousel>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
