@@ -4,53 +4,55 @@
       <div class="clearfix"></div>
       <div class="icon-row">
         <div class="footer-icon flex flex-a-c">
-          <h5 class="footer-icon-child">多</h5>
+          <span class="footer-icon-child" aria-hidden="true">多</span>
           <span class="footer-icon-text">品类齐全，轻松购物</span>
         </div>
         <div class="footer-icon flex flex-a-c">
-          <h5 class="footer-icon-child footer-icon-child-2">快</h5>
+          <span class="footer-icon-child footer-icon-child-2" aria-hidden="true">快</span>
           <span class="footer-icon-text">多仓直发，极速配送</span>
         </div>
         <div class="footer-icon flex flex-a-c">
-          <h5 class="footer-icon-child footer-icon-child-3">好</h5>
+          <span class="footer-icon-child footer-icon-child-3" aria-hidden="true">好</span>
           <span class="footer-icon-text">正品行货，精致服务</span>
         </div>
         <div class="footer-icon flex flex-a-c">
-          <h5 class="footer-icon-child footer-icon-child-4">省</h5>
+          <span class="footer-icon-child footer-icon-child-4" aria-hidden="true">省</span>
           <span class="footer-icon-text">天天低价，畅选无忧</span>
         </div>
       </div>
       <div class="service-intro">
-        <div class="servece-type">
+        <nav class="servece-type" aria-label="帮助中心导航">
           <div class="servece-type-info" v-for="(guide, index) in guideArr" :key="index">
             <ul>
-              <li v-for="(item, index) in guide" :key="index" @click="goArticle">{{item}}</li>
+              <li v-for="(item, itemIndex) in guide" :key="itemIndex">
+                <button type="button" class="footer-link-btn" @click="goArticle">{{item}}</button>
+              </li>
             </ul>
           </div>
-        </div>
+        </nav>
         <div class="clearfix"></div>
-        <div class="friend-link flex">
+        <nav class="friend-link flex" aria-label="站内信息链接">
           <div class="friend-link-item">
             <ul>
-              <li v-for="(link, index) in moreLink" :key="index" @click="goArticle">
-                <span class="link-item" :class="{'link-last-item': index === 4}">{{link}}</span>
+              <li v-for="(link, index) in moreLink" :key="index">
+                <button type="button" class="link-item footer-link-btn" :class="{'link-last-item': index === 4}" @click="goArticle">{{link}}</button>
               </li>
 
             </ul>
 
           </div>
 
-          </div>
+          </nav>
         <div class="information footer-bottmom">
           <div class="icp">
-            <li v-if="icp" class="footer-bottmom">
-              <a href="https://beian.miit.gov.cn/" target="_blank">
+            <div v-if="icp" class="footer-bottmom">
+              <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
                 {{icp}}
               </a>
-            </li>
+            </div>
           </div>
-          <a v-if="companyName" class="flex " :href="companyUrl || undefined">
-            <img class="zhizhao" src="@/assets/images/zhizhao.jpg" mode="" />{{companyName}}
+          <a v-if="companyName" class="flex company-link" :href="companyUrl || undefined">
+            <img class="zhizhao" src="@/assets/images/zhizhao.jpg" alt="" width="20" height="20" loading="lazy" decoding="async" />{{companyName}}
           </a>
         </div>
 
@@ -163,7 +165,6 @@ function goArticle() {
 }
 .servece-type-info li {
   font-size: 12px;
-  cursor: pointer;
   font-weight: normal;
   line-height: 15px;
   text-align: center;
@@ -179,6 +180,25 @@ function goArticle() {
   letter-spacing: 0px;
   margin-bottom: 17px;
   color: #333333;
+}
+
+.footer-link-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 3px;
+
+  &:hover {
+    color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
 
 .friend-link {
@@ -199,6 +219,12 @@ function goArticle() {
 }
 a{
   color: #3457FF;
+  border-radius: 3px;
+
+  &:focus-visible {
+    outline: 2px solid #3457FF;
+    outline-offset: 2px;
+  }
 }
 .zhizhao {
   width: 20px;
@@ -229,7 +255,6 @@ a{
 }
 .copyright {
   width: 100%;
-  cursor: pointer;
   text-align: center;
   height:25px;
   opacity: 1;
@@ -240,7 +265,7 @@ a{
 
   letter-spacing: 0px;
 
-  color: #959595;
+  color: #606266;
 }
 
 .footer-icon-text {

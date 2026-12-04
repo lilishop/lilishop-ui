@@ -1,19 +1,22 @@
 <template>
   <div class="sign-up" @click="hideVerify">
-    <div class="top-content">
+    <header class="top-content">
       <div class="top-inner">
         <div class="logo-box">
-          <img :src="logoImg" @click="$router.push('/')" />
-          <div>欢迎注册</div>
+          <router-link to="/" class="logo-link" aria-label="返回首页">
+            <img :src="logoImg" alt="商城首页" decoding="async" />
+          </router-link>
+          <h1 class="page-title">欢迎注册</h1>
         </div>
-        <div class="to-login">已有账号？<a @click.stop="$router.push('login')">立即登录</a></div>
+        <div class="to-login">已有账号？<router-link to="/login" @click.stop>立即登录</router-link></div>
       </div>
-    </div>
-    <div class="signup-banner">
+    </header>
+    <main class="signup-banner">
       <img
         class="signup-bg"
         src="https://lili-system.oss-cn-beijing.aliyuncs.com/background.jpg"
         alt=""
+        decoding="async"
       />
       <div class="signup-card">
         <el-form
@@ -21,15 +24,18 @@
           :model="formRegist"
           :rules="ruleInline"
           class="signup-form"
+          @submit.prevent="handleRegist"
         >
           <el-form-item prop="username">
             <el-input
               type="text"
               v-model="formRegist.username"
               clearable
+              autocomplete="username"
+              aria-label="用户名"
               placeholder="用户名"
             >
-              <template #prepend><el-icon><User /></el-icon></template>
+              <template #prepend><el-icon aria-hidden="true"><User /></el-icon></template>
             </el-input>
           </el-form-item>
           <el-form-item prop="password">
@@ -37,34 +43,42 @@
               type="password"
               v-model="formRegist.password"
               clearable
+              autocomplete="new-password"
+              aria-label="密码"
               placeholder="请输入大于6位密码"
             >
-              <template #prepend><el-icon><Lock /></el-icon></template>
+              <template #prepend><el-icon aria-hidden="true"><Lock /></el-icon></template>
             </el-input>
           </el-form-item>
           <el-form-item prop="mobilePhone">
             <el-input
-              type="text"
+              type="tel"
+              inputmode="tel"
               v-model="formRegist.mobilePhone"
               clearable
+              autocomplete="tel"
+              aria-label="手机号"
               placeholder="手机号"
             >
-              <template #prepend><el-icon><Iphone /></el-icon></template>
+              <template #prepend><el-icon aria-hidden="true"><Iphone /></el-icon></template>
             </el-input>
           </el-form-item>
           <el-form-item prop="code">
             <el-input
               type="text"
+              inputmode="numeric"
               v-model="formRegist.code"
               clearable
+              autocomplete="one-time-code"
+              aria-label="手机验证码"
               placeholder="手机验证码"
             >
-              <template #prepend><el-icon style="font-weight: bold"><Document /></el-icon></template>
-              <template #append><el-button @click.stop="sendCode">{{ codeMsg }}</el-button></template>
+              <template #prepend><el-icon style="font-weight: bold" aria-hidden="true"><Document /></el-icon></template>
+              <template #append><el-button :disabled="time !== 60" @click.stop="sendCode">{{ codeMsg }}</el-button></template>
             </el-input>
           </el-form-item>
           <el-form-item>
-            <el-button class="signup-btn" @click="handleRegist">注册</el-button>
+            <el-button class="signup-btn" native-type="submit">注册</el-button>
           </el-form-item>
           <p class="agreement">点击注册，表示您同意《<router-link to="/article?id=1371992704333905920">商城用户协议</router-link>》</p>
         </el-form>
@@ -75,24 +89,24 @@
           @change="verifyChange"
         ></Verify>
       </div>
-    </div>
-    <div class="foot">
-      <div type="flex" justify="space-around" class="help">
+    </main>
+    <footer class="foot">
+      <div class="help">
         <router-link to="/article" class="item">帮助</router-link>
         <router-link to="/article?id=1371779927900160000" class="item">隐私</router-link>
         <router-link to="/article?id=1371992704333905920" class="item">条款</router-link>
       </div>
-      <div type="flex" justify="center" class="copyright">
+      <div class="copyright">
         Copyright © {{year}} - Present
-        <a href="https://pickmall.cn" target="_blank" style="margin: 0 5px">{{config.title}}</a>
+        <a href="https://pickmall.cn" target="_blank" rel="noopener noreferrer" style="margin: 0 5px">{{config.title}}</a>
         版权所有
       </div>
-    </div>
+    </footer>
   </div>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref, computed } from "vue";
+import { onBeforeUnmount, onMounted, reactive, ref, computed } from "vue";
 import { useRouter } from "vue-router";
 import { Message } from "@/utils/message";
 import * as RegExp from '@/plugins/RegExp.js';
@@ -219,6 +233,10 @@ function verifyChange (con) {
   dispatchSms();
 }
 
+onBeforeUnmount(() => {
+  clearInterval(interval.value);
+});
+
 onMounted(() => {
   formRegistRef.value.resetFields();
 });
@@ -250,14 +268,25 @@ onMounted(() => {
   display: flex;
   align-items: center;
 
+  .logo-link {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 4px;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
+  }
+
   img {
     height: 36px;
     width: auto;
-    cursor: pointer;
+    display: block;
   }
 
-  div {
-    margin-left: 16px;
+  .page-title {
+    margin: 0 0 0 16px;
     padding-left: 16px;
     border-left: 1px solid #e5e5e5;
     font-size: 18px;
@@ -269,12 +298,18 @@ onMounted(() => {
 
 .to-login {
   font-size: 15px;
-  color: #666;
+  color: #606266;
 
   a {
     margin-left: 4px;
     color: $theme_color;
-    cursor: pointer;
+    text-decoration: none;
+    border-radius: 3px;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
   }
 }
 
@@ -361,6 +396,7 @@ onMounted(() => {
     color: $theme_color;
     font-size: 16px;
     background: transparent;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -378,11 +414,17 @@ onMounted(() => {
   margin: 0;
   font-size: 14px;
   line-height: 22px;
-  color: #999;
+  color: #606266;
 
   a {
     color: $theme_color;
     text-decoration: none;
+    border-radius: 3px;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
   }
 }
 
@@ -399,7 +441,7 @@ onMounted(() => {
   bottom: 24px;
   width: 420px;
   left: calc(50% - 210px);
-  color: #999;
+  color: #606266;
   font-size: 14px;
   text-align: center;
 
@@ -410,11 +452,17 @@ onMounted(() => {
     margin-bottom: 8px;
 
     .item {
-      color: #666;
+      color: #606266;
       text-decoration: none;
+      border-radius: 3px;
 
       &:hover {
         color: $theme_color;
+      }
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
       }
     }
   }
@@ -425,8 +473,14 @@ onMounted(() => {
     align-items: center;
 
     a {
-      color: #666;
+      color: #606266;
       text-decoration: none;
+      border-radius: 3px;
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
     }
   }
 }

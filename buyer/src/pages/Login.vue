@@ -1,86 +1,92 @@
 <template>
-  <div class="login" @keyup.enter="handleSubmit('formInline')">
+  <div class="login">
     <!-- 顶部logo -->
-    <div class="top-content" @click="hideVerify">
+    <header class="top-content" @click="hideVerify">
       <div class="logo-box">
-        <img :src="logoImg" @click="$router.push('/')" />
-        <div>欢迎登录</div>
+        <router-link to="/" class="logo-link" aria-label="返回首页">
+          <img :src="logoImg" alt="商城首页" decoding="async" />
+        </router-link>
+        <h1 class="page-title">欢迎登录</h1>
       </div>
-    </div>
+    </header>
     <!-- 登录主体 包含轮播图 登录模块 -->
-    <div class="login-container">
+    <main class="login-container">
       <!-- 轮播 -->
       <el-carousel :interval="5000" arrow="never" class="login-carousel" height="550px">
         <el-carousel-item>
           <div class="demo-carousel" @click="hideVerify">
-            <img src="https://lili-system.oss-cn-beijing.aliyuncs.com/background.jpg" />
+            <img src="https://lili-system.oss-cn-beijing.aliyuncs.com/background.jpg" alt="" decoding="async" />
           </div>
         </el-carousel-item>
       </el-carousel>
       <!-- 登录模块 -->
       <div class="form-box" @click="hideVerify">
-        <div class="login-tabs">
-          <span :class="{ active: type }" @click="type = true">账号登录</span>
-          <span :class="{ active: !type }" @click="type = false">验证码登录</span>
+        <div class="login-tabs" role="tablist" aria-label="登录方式">
+          <button type="button" role="tab" :aria-selected="type" :class="{ active: type }" @click="type = true">账号登录</button>
+          <button type="button" role="tab" :aria-selected="!type" :class="{ active: !type }" @click="type = false">验证码登录</button>
         </div>
 
         <div>
           <div>
           <!-- 账号密码登录 -->
           <el-form ref="formInlineRef" :model="formData" :rules="ruleInline" v-show="type === true"
-                @click.self="hideVerify">
+                @submit.prevent="handleSubmit('formInline')" @click.self="hideVerify">
             <el-form-item prop="username">
-              <el-input type="text" v-model="formData.username" clearable placeholder="用户名">
-                <template #prepend><el-icon><User /></el-icon></template>
+              <el-input type="text" v-model="formData.username" clearable autocomplete="username" aria-label="用户名" placeholder="用户名">
+                <template #prepend><el-icon aria-hidden="true"><User /></el-icon></template>
               </el-input>
             </el-form-item>
             <el-form-item prop="password">
-              <el-input type="password" v-model="formData.password" clearable placeholder="密码">
-                <template #prepend><el-icon><Lock /></el-icon></template>
+              <el-input type="password" v-model="formData.password" clearable autocomplete="current-password" aria-label="密码" placeholder="密码">
+                <template #prepend><el-icon aria-hidden="true"><Lock /></el-icon></template>
               </el-input>
             </el-form-item>
             <el-form-item>
-              <el-button class="login-btn" @click.stop="handleSubmit('formInline')">登录</el-button>
+              <el-button class="login-btn" native-type="submit" @click.stop>登录</el-button>
             </el-form-item>
           </el-form>
           <!-- 验证码登录 -->
           <el-form ref="formSmsRef" :model="formSms" :rules="ruleInline" v-show="type === false"
-                @click.self="hideVerify">
+                @submit.prevent="handleSubmit('formSms')" @click.self="hideVerify">
             <el-form-item prop="mobile">
-              <el-input type="text" v-model="formSms.mobile" clearable placeholder="手机号">
-                <template #prepend><el-icon><Iphone /></el-icon></template>
+              <el-input type="tel" inputmode="tel" v-model="formSms.mobile" clearable autocomplete="tel" aria-label="手机号" placeholder="手机号">
+                <template #prepend><el-icon aria-hidden="true"><Iphone /></el-icon></template>
               </el-input>
             </el-form-item>
             <el-form-item prop="code">
-              <el-input type="text" v-model="formSms.code" placeholder="手机验证码">
-                <template #prepend><el-icon style="font-weight: bold"><Document /></el-icon></template>
-                <template #append><el-button @click.stop="sendCode">{{ codeMsg }}</el-button></template>
+              <el-input type="text" inputmode="numeric" v-model="formSms.code" autocomplete="one-time-code" aria-label="手机验证码" placeholder="手机验证码">
+                <template #prepend><el-icon style="font-weight: bold" aria-hidden="true"><Document /></el-icon></template>
+                <template #append><el-button class="code-btn" :disabled="time !== 60" @click.stop="sendCode">{{ codeMsg }}</el-button></template>
               </el-input>
             </el-form-item>
             <el-form-item>
-              <el-button class="login-btn" @click="handleSubmit('formSms')">登录</el-button>
+              <el-button class="login-btn" native-type="submit" @click.stop>登录</el-button>
             </el-form-item>
           </el-form>
         </div>
           <div class="other">
             <div class="other-login">
-              <svg t="1631154795933" class="icon" @click="handleWebLogin('QQ')" viewBox="0 0 1024 1024" version="1.1"
-                  xmlns="http://www.w3.org/2000/svg" p-id="4969" width="32" height="32">
-                <path
-                  d="M824.8 613.2c-16-51.4-34.4-94.6-62.7-165.3C766.5 262.2 689.3 112 511.5 112 331.7 112 256.2 265.2 261 447.9c-28.4 70.8-46.7 113.7-62.7 165.3-34 109.5-23 154.8-14.6 155.8 18 2.2 70.1-82.4 70.1-82.4 0 49 25.2 112.9 79.8 159-26.4 8.1-85.7 29.9-71.6 53.8 11.4 19.3 196.2 12.3 249.5 6.3 53.3 6 238.1 13 249.5-6.3 14.1-23.8-45.3-45.7-71.6-53.8 54.6-46.2 79.8-110.1 79.8-159 0 0 52.1 84.6 70.1 82.4 8.5-1.1 19.5-46.4-14.5-155.8z"
-                  p-id="4970" fill="#1296db"></path>
-              </svg>
-              <svg t="1631154766336" class="icon" @click="handleWebLogin('WECHAT_PC')" viewBox="0 0 1024 1024"
-                  version="1.1"
-                  xmlns="http://www.w3.org/2000/svg" p-id="3844" width="32" height="32">
-                <path
-                  d="M683.058 364.695c11 0 22 1.016 32.943 1.976C686.564 230.064 538.896 128 370.681 128c-188.104 0.66-342.237 127.793-342.237 289.226 0 93.068 51.379 169.827 136.725 229.256L130.72 748.43l119.796-59.368c42.918 8.395 77.37 16.79 119.742 16.79 11 0 21.46-0.48 31.914-1.442a259.168 259.168 0 0 1-10.455-71.358c0.485-148.002 128.744-268.297 291.403-268.297l-0.06-0.06z m-184.113-91.992c25.99 0 42.913 16.79 42.913 42.575 0 25.188-16.923 42.579-42.913 42.579-25.45 0-51.38-16.85-51.38-42.58 0-25.784 25.93-42.574 51.38-42.574z m-239.544 85.154c-25.384 0-51.374-16.85-51.374-42.58 0-25.784 25.99-42.574 51.374-42.574 25.45 0 42.918 16.79 42.918 42.575 0 25.188-16.924 42.579-42.918 42.579z m736.155 271.655c0-135.647-136.725-246.527-290.983-246.527-162.655 0-290.918 110.88-290.918 246.527 0 136.128 128.263 246.587 290.918 246.587 33.972 0 68.423-8.395 102.818-16.85l93.809 50.973-25.93-84.677c68.907-51.93 120.286-119.815 120.286-196.033z m-385.275-42.58c-16.923 0-34.452-16.79-34.452-34.179 0-16.79 17.529-34.18 34.452-34.18 25.99 0 42.918 16.85 42.918 34.18 0 17.39-16.928 34.18-42.918 34.18z m188.165 0c-16.984 0-33.972-16.79-33.972-34.179 0-16.79 16.927-34.18 33.972-34.18 25.93 0 42.913 16.85 42.913 34.18 0 17.39-16.983 34.18-42.913 34.18z"
-                  fill="#09BB07" p-id="3845"></path>
-              </svg>
+              <button type="button" class="oauth-btn" aria-label="使用 QQ 登录" @click="handleWebLogin('QQ')">
+                <svg t="1631154795933" class="icon" aria-hidden="true" viewBox="0 0 1024 1024" version="1.1"
+                    xmlns="http://www.w3.org/2000/svg" p-id="4969" width="32" height="32">
+                  <path
+                    d="M824.8 613.2c-16-51.4-34.4-94.6-62.7-165.3C766.5 262.2 689.3 112 511.5 112 331.7 112 256.2 265.2 261 447.9c-28.4 70.8-46.7 113.7-62.7 165.3-34 109.5-23 154.8-14.6 155.8 18 2.2 70.1-82.4 70.1-82.4 0 49 25.2 112.9 79.8 159-26.4 8.1-85.7 29.9-71.6 53.8 11.4 19.3 196.2 12.3 249.5 6.3 53.3 6 238.1 13 249.5-6.3 14.1-23.8-45.3-45.7-71.6-53.8 54.6-46.2 79.8-110.1 79.8-159 0 0 52.1 84.6 70.1 82.4 8.5-1.1 19.5-46.4-14.5-155.8z"
+                    p-id="4970" fill="#1296db"></path>
+                </svg>
+              </button>
+              <button type="button" class="oauth-btn" aria-label="使用微信登录" @click="handleWebLogin('WECHAT_PC')">
+                <svg t="1631154766336" class="icon" aria-hidden="true" viewBox="0 0 1024 1024"
+                    version="1.1"
+                    xmlns="http://www.w3.org/2000/svg" p-id="3844" width="32" height="32">
+                  <path
+                    d="M683.058 364.695c11 0 22 1.016 32.943 1.976C686.564 230.064 538.896 128 370.681 128c-188.104 0.66-342.237 127.793-342.237 289.226 0 93.068 51.379 169.827 136.725 229.256L130.72 748.43l119.796-59.368c42.918 8.395 77.37 16.79 119.742 16.79 11 0 21.46-0.48 31.914-1.442a259.168 259.168 0 0 1-10.455-71.358c0.485-148.002 128.744-268.297 291.403-268.297l-0.06-0.06z m-184.113-91.992c25.99 0 42.913 16.79 42.913 42.575 0 25.188-16.923 42.579-42.913 42.579-25.45 0-51.38-16.85-51.38-42.58 0-25.784 25.93-42.574 51.38-42.574z m-239.544 85.154c-25.384 0-51.374-16.85-51.374-42.58 0-25.784 25.99-42.574 51.374-42.574 25.45 0 42.918 16.79 42.918 42.575 0 25.188-16.924 42.579-42.918 42.579z m736.155 271.655c0-135.647-136.725-246.527-290.983-246.527-162.655 0-290.918 110.88-290.918 246.527 0 136.128 128.263 246.587 290.918 246.587 33.972 0 68.423-8.395 102.818-16.85l93.809 50.973-25.93-84.677c68.907-51.93 120.286-119.815 120.286-196.033z m-385.275-42.58c-16.923 0-34.452-16.79-34.452-34.179 0-16.79 17.529-34.18 34.452-34.18 25.99 0 42.918 16.85 42.918 34.18 0 17.39-16.928 34.18-42.918 34.18z m188.165 0c-16.984 0-33.972-16.79-33.972-34.179 0-16.79 16.927-34.18 33.972-34.18 25.93 0 42.913 16.85 42.913 34.18 0 17.39-16.983 34.18-42.913 34.18z"
+                    fill="#09BB07" p-id="3845"></path>
+                </svg>
+              </button>
             </div>
             <div class="register">
-              <span class="register-link" @click.stop="$router.push('signUp')">立即注册</span>
-              <span @click.stop="$router.push('forgetPassword')">忘记密码</span>
+              <router-link class="register-link" to="/signUp" @click.stop>立即注册</router-link>
+              <router-link to="/forgetPassword" @click.stop>忘记密码</router-link>
             </div>
           </div>
         </div>
@@ -89,19 +95,19 @@
 
       <!-- 拼图验证码 -->
       <verify ref="verifyRef" class="verify-con" verifyType="LOGIN" @change="verifyChange"></verify>
-    </div>
-    <div class="foot">
-      <div type="flex" justify="space-around" class="help">
+    </main>
+    <footer class="foot">
+      <div class="help">
         <router-link to="/article" class="item">帮助</router-link>
         <router-link to="/article?id=1371779927900160000" class="item">隐私</router-link>
         <router-link to="/article?id=1371992704333905920" class="item">条款</router-link>
       </div>
-      <div type="flex" justify="center" class="copyright">
+      <div class="copyright">
         Copyright © {{year}} - Present
-        <a href="https://pickmall.cn" target="_blank" style="margin: 0 5px">{{config.title}}</a>
+        <a href="https://pickmall.cn" target="_blank" rel="noopener noreferrer" style="margin: 0 5px">{{config.title}}</a>
         版权所有
       </div>
-    </div>
+    </footer>
   </div>
 </template>
 
@@ -376,14 +382,25 @@ watch(
     display: flex;
     align-items: center;
 
+    .logo-link {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 4px;
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
+    }
+
     img {
       height: 36px;
       width: auto;
-      cursor: pointer;
+      display: block;
     }
 
-    div {
-      margin-left: 16px;
+    .page-title {
+      margin: 0 0 0 16px;
       padding-left: 16px;
       border-left: 1px solid #e5e5e5;
       font-size: 18px;
@@ -480,6 +497,7 @@ watch(
     color: $theme_color;
     font-size: 16px;
     background: transparent;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -489,13 +507,22 @@ watch(
   margin-bottom: 28px;
   border-bottom: 1px solid #f0f0f0;
 
-  span {
+  button {
     position: relative;
-    padding-bottom: 14px;
-    color: #666;
+    border: none;
+    background: transparent;
+    padding: 0 0 14px;
+    font-family: inherit;
+    color: #606266;
     font-size: 18px;
     line-height: 26px;
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
 
     &.active {
       color: #171A26;
@@ -546,10 +573,26 @@ watch(
   align-items: center;
   gap: 12px;
 
-  > svg {
+  .oauth-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    padding: 2px;
     cursor: pointer;
-    width: 32px;
-    height: 32px;
+    border-radius: 50%;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
+
+    svg {
+      display: block;
+      width: 32px;
+      height: 32px;
+    }
   }
 }
 
@@ -559,12 +602,18 @@ watch(
   gap: 16px;
   font-size: 15px;
 
-  span {
-    color: #666;
-    cursor: pointer;
+  a {
+    color: #606266;
+    text-decoration: none;
+    border-radius: 3px;
 
     &:hover {
       color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
     }
   }
 
@@ -578,7 +627,7 @@ watch(
   bottom: 24px;
   width: 420px;
   left: calc(50% - 210px);
-  color: #999;
+  color: #606266;
   font-size: 14px;
   text-align: center;
 
@@ -589,11 +638,17 @@ watch(
     margin-bottom: 8px;
 
     .item {
-      color: #666;
+      color: #606266;
       text-decoration: none;
+      border-radius: 3px;
 
       &:hover {
         color: $theme_color;
+      }
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
       }
     }
   }
@@ -604,8 +659,14 @@ watch(
     align-items: center;
 
     a {
-      color: #666;
+      color: #606266;
       text-decoration: none;
+      border-radius: 3px;
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
     }
   }
 }

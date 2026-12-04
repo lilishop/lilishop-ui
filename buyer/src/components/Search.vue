@@ -1,19 +1,22 @@
 <template>
   <div class="navbar" ref="rootRef" :class="{'small-search-box': useClass == 'fixed-show'}">
     <template v-if="useClass == 'fixed-show'">
-      <div class="search search-embedded">
+      <div class="search search-embedded" role="search">
         <el-input
           v-model="searchData"
           size="large"
           class="search-input"
+          name="keyword"
+          :aria-label="placeholderText"
           :placeholder="placeholderText"
           @focus="openPanel"
           @input="queueSuggest"
           @keyup.enter="search"
+          @keydown.esc="closePanel"
         />
-        <div class="search-btn" @click="search">
-          <el-icon :size="21"><SearchIcon /></el-icon>
-        </div>
+        <button type="button" class="search-btn" aria-label="搜索" @click="search">
+          <el-icon :size="21" aria-hidden="true"><SearchIcon /></el-icon>
+        </button>
         <div v-if="showPanel" class="suggest-panel" @mousedown.prevent>
           <SearchSuggest
             :keyword="trimmedKeyword"
@@ -29,37 +32,44 @@
     </template>
     <template v-else>
       <div class="container width_1200_auto flex flex-a-c">
-        <img
-          :src="logoImg"
-          v-if="showLogo"
-          class="logo-img"
-          alt=""
-          @click="$router.push('/')"
-        />
+        <router-link v-if="showLogo" to="/" class="logo-link" aria-label="返回首页">
+          <img
+            :src="logoImg"
+            class="logo-img"
+            alt="商城首页"
+            decoding="async"
+          />
+        </router-link>
         <div class="search-box">
           <!-- 搜索类型切换：商品 / 店铺（店铺内搜索时不展示） -->
-          <div v-if="showTypeSwitch" class="search-type">
-            <span
+          <div v-if="showTypeSwitch" class="search-type" role="tablist" aria-label="搜索类型">
+            <button
               v-for="item in searchTypes"
               :key="item.value"
+              type="button"
+              role="tab"
+              :aria-selected="searchType === item.value"
               class="search-type-item"
               :class="{ active: searchType === item.value }"
               @click="switchType(item.value)"
-            >{{ item.label }}</span>
+            >{{ item.label }}</button>
           </div>
-          <div class="search">
+          <div class="search" role="search">
             <el-input
               v-model="searchData"
               size="large"
               class="search-input"
+              name="keyword"
+              :aria-label="placeholderText"
               :placeholder="placeholderText"
               @focus="openPanel"
               @input="queueSuggest"
               @keyup.enter="search"
+              @keydown.esc="closePanel"
             />
-            <div class="search-btn" @click="search">
-              <el-icon :size="21"><SearchIcon /></el-icon>
-            </div>
+            <button type="button" class="search-btn" aria-label="搜索" @click="search">
+              <el-icon :size="21" aria-hidden="true"><SearchIcon /></el-icon>
+            </button>
             <div v-if="showPanel" class="suggest-panel" @mousedown.prevent>
               <SearchSuggest
                 :keyword="trimmedKeyword"
@@ -80,7 +90,7 @@
                 :key="index"
                 class="mr_10"
               >
-                <span class="history-item" @click="selectTags(item)">{{ item }}</span>
+                <button type="button" class="history-item" @click="selectTags(item)">{{ item }}</button>
               </div>
             </div>
           </template>
@@ -405,6 +415,8 @@ onUnmounted(() => {
     top: $btn-gap;
     bottom: $btn-gap;
     width: $btn-width;
+    border: none;
+    padding: 0;
     border-radius: 0 3px 3px 0;
     cursor: pointer;
     box-sizing: border-box;
@@ -414,10 +426,15 @@ onUnmounted(() => {
     z-index: 1;
     background-color: #409EFF;
     color: #ffffff;
-    transition: background 0.2s;
+    transition: background-color 0.2s;
 
     &:hover {
       background-color: #66b1ff;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #1d4ed8;
+      outline-offset: 2px;
     }
   }
 }
@@ -441,8 +458,11 @@ onUnmounted(() => {
 
 .search-type-item {
   padding: 2px 10px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
   border-radius: 4px 4px 0 0;
-  color: #666;
+  color: #606266;
   font-size: 13px;
   line-height: 18px;
   cursor: pointer;
@@ -450,6 +470,11 @@ onUnmounted(() => {
 
   &:hover {
     color: #409EFF;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409EFF;
+    outline-offset: 1px;
   }
 
   &.active {
@@ -461,9 +486,21 @@ onUnmounted(() => {
 .search-type + .search {
   margin-top: 0;
 }
+
+.logo-link {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 4px;
+
+  &:focus-visible {
+    outline: 2px solid #409EFF;
+    outline-offset: 2px;
+  }
+}
+
 .logo-img {
   max-width: 150px;
-  cursor: pointer;
+  display: block;
 }
 
 .history-list {
@@ -471,13 +508,27 @@ onUnmounted(() => {
 }
 
 .history-item {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
   font-size: 13px;
   font-weight: normal;
   line-height: 16px;
   letter-spacing: 0px;
   margin-right: 17px;
-  color: #666666;
+  color: #606266;
   cursor: pointer;
+  border-radius: 3px;
+
+  &:hover {
+    color: #409EFF;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409EFF;
+    outline-offset: 2px;
+  }
 }
 
 .suggest-panel {

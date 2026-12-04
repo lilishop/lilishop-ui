@@ -2,14 +2,18 @@
   <div class="forget-password" @click="hideVerify">
     <div style="height:50px;"></div>
     <!-- 顶部logo -->
-    <div class="logo-box">
-      <img
-        :src="logoImg" width='150'
-        @click="$router.push('/')"
-      />
-      <div>修改密码</div>
-    </div>
-    <div class="login-container">
+    <header class="logo-box">
+      <router-link to="/" class="logo-link" aria-label="返回首页">
+        <img
+          :src="logoImg"
+          width="150"
+          alt="商城首页"
+          decoding="async"
+        />
+      </router-link>
+      <h1 class="page-title">修改密码</h1>
+    </header>
+    <main class="login-container">
         <!-- 验证手机号 -->
         <el-form
           ref="formFirstRef"
@@ -17,33 +21,40 @@
           :rules="ruleInline"
           style="width:300px;"
           v-show="step === 0"
+          @submit.prevent="next"
         >
           <el-form-item prop="mobile">
             <el-input
-              type="text"
+              type="tel"
+              inputmode="tel"
               v-model="formFirst.mobile"
               clearable
+              autocomplete="tel"
+              aria-label="手机号"
               placeholder="手机号"
             >
-              <template #prepend><el-icon><Iphone /></el-icon></template>
+              <template #prepend><el-icon aria-hidden="true"><Iphone /></el-icon></template>
             </el-input>
           </el-form-item>
           <el-form-item prop="code">
             <el-input
               type="text"
+              inputmode="numeric"
               v-model="formFirst.code"
               clearable
+              autocomplete="one-time-code"
+              aria-label="手机验证码"
               placeholder="手机验证码"
             >
-              <template #prepend><el-icon style="font-weight: bold"><Document /></el-icon></template>
-              <template #append><el-button @click="sendCode">{{ codeMsg }}</el-button></template>
+              <template #prepend><el-icon style="font-weight: bold" aria-hidden="true"><Document /></el-icon></template>
+              <template #append><el-button class="code-btn" :disabled="time !== 60" @click="sendCode">{{ codeMsg }}</el-button></template>
             </el-input>
           </el-form-item>
           <el-form-item>
             <el-button @click="verifyBtnClick" style="width:100%" :type="verifyStatus?'success':'default'">{{verifyStatus?'验证通过':'点击完成安全验证'}}</el-button>
           </el-form-item>
           <el-form-item>
-            <el-button type="danger" @click="next" :loading="loading" style="width:100%">下一步</el-button>
+            <el-button type="danger" native-type="submit" :loading="loading" style="width:100%">下一步</el-button>
           </el-form-item>
         </el-form>
         <el-form
@@ -52,15 +63,18 @@
           :rules="ruleInline"
           style="width:300px;"
           v-show="step === 1"
+          @submit.prevent="handleSubmit"
         >
           <el-form-item prop="password">
             <el-input
               type="password"
               v-model="form.password"
               clearable
+              autocomplete="new-password"
+              aria-label="新密码"
               placeholder="请输入至少六位密码"
             >
-              <template #prepend><el-icon><Lock /></el-icon></template>
+              <template #prepend><el-icon aria-hidden="true"><Lock /></el-icon></template>
             </el-input>
           </el-form-item>
           <el-form-item prop="password">
@@ -68,13 +82,15 @@
               type="password"
               v-model="form.oncePasd"
               clearable
+              autocomplete="new-password"
+              aria-label="确认新密码"
               placeholder="请再次输入密码"
             >
-              <template #prepend><el-icon><Lock /></el-icon></template>
+              <template #prepend><el-icon aria-hidden="true"><Lock /></el-icon></template>
             </el-input>
           </el-form-item>
           <el-form-item>
-            <el-button type="danger" size="large" @click="handleSubmit" :loading="loading1" style="width:100%">提交</el-button>
+            <el-button type="danger" size="large" native-type="submit" :loading="loading1" style="width:100%">提交</el-button>
           </el-form-item>
         </el-form>
         <!-- 拼图验证码 -->
@@ -84,27 +100,27 @@
           :verifyType="verifyType"
           @change="verifyChange"
         ></Verify>
-        <div class="login-btn"><a @click="$router.push('login')">前往登录</a></div>
-    </div>
-    <div class="foot">
-      <div type="flex" justify="space-around" class="help">
-        <a class="item" href="https://pickmall.cn/" target="_blank">帮助</a>
-        <a class="item" href="https://pickmall.cn/" target="_blank">隐私</a>
-        <a class="item" href="https://pickmall.cn/" target="_blank">条款</a>
+        <div class="login-btn"><router-link to="/login">前往登录</router-link></div>
+    </main>
+    <footer class="foot">
+      <div class="help">
+        <a class="item" href="https://pickmall.cn/" target="_blank" rel="noopener noreferrer">帮助</a>
+        <a class="item" href="https://pickmall.cn/" target="_blank" rel="noopener noreferrer">隐私</a>
+        <a class="item" href="https://pickmall.cn/" target="_blank" rel="noopener noreferrer">条款</a>
       </div>
-      <div type="flex" justify="center" class="copyright">
+      <div class="copyright">
         Copyright © {{year}} - Present
-        <a href="https://pickmall.cn/" target="_blank" style="margin: 0 5px"
+        <a href="https://pickmall.cn/" target="_blank" rel="noopener noreferrer" style="margin: 0 5px"
           >{{config.title}}</a
         >
         版权所有
       </div>
-    </div>
+    </footer>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Message } from "@/utils/message";
 import * as RegExp from '@/plugins/RegExp.js';
@@ -252,6 +268,10 @@ function verifyBtnClick () {
   }
 }
 
+onBeforeUnmount(() => {
+  clearInterval(interval.value);
+});
+
 onMounted(() => {
   document.querySelector('.forget-password').style.height = window.innerHeight + 'px'
   formFirstRef.value.resetFields();
@@ -268,13 +288,24 @@ onMounted(() => {
   margin: 0 auto;
   display: flex;
   align-items: center;
+  .logo-link {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 4px;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
+  }
   img {
     width: 150px;
-    cursor: pointer;
+    display: block;
   }
-  div {
+  .page-title {
     font-size: 20px;
-    margin-top: 10px;
+    font-weight: normal;
+    margin: 10px 0 0;
   }
 }
 
@@ -289,6 +320,21 @@ onMounted(() => {
     position: absolute;
     right: 20px;
     top: -45px;
+
+    a {
+      color: $theme_color;
+      text-decoration: none;
+      border-radius: 3px;
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .code-btn {
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -322,17 +368,43 @@ onMounted(() => {
   bottom: 4vh;
   width: 368px;
   left: calc(50% - 184px);
-  color: rgba(0, 0, 0, 0.45);
+  color: #606266;
   font-size: 14px;
+  text-align: center;
   .help {
-    margin: 0 auto;
-    margin-bottom: 1vh;
+    display: flex;
+    justify-content: space-around;
+    margin: 0 auto 1vh;
     width: 60%;
     .item {
-      color: rgba(0, 0, 0, 0.45);
+      color: #606266;
+      text-decoration: none;
+      border-radius: 3px;
+
+      &:hover {
+        color: $theme_color;
+      }
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
     }
-    :hover {
-      color: rgba(0, 0, 0, 0.65);
+  }
+  .copyright {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    a {
+      color: #606266;
+      text-decoration: none;
+      border-radius: 3px;
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
     }
   }
 }

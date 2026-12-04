@@ -1,51 +1,49 @@
 <template>
-  <div class="box">
-    <div class="nav width_1200_auto">
+  <header class="box">
+    <nav class="nav width_1200_auto" aria-label="顶部工具栏">
       <ul class="location flex">
         <li v-if="$route.path.includes('home')" style="margin-left:10px">
           <router-link to="/">首页</router-link>
         </li>
-        <ul class="flex">
-          <li>Hi，欢迎来到{{ config.title }}</li>
-          <li class="first" v-show="!userInfo.username">
-            <router-link :to="`/signUp`" class="nav-item">
-              <span>立即注册</span>
-            </router-link>
-          </li>
-          <li v-show="!userInfo.username">
-            <router-link class="nav-item" :to="`/login?rePath=${$route.path}&query=${JSON.stringify($route.query)}`">
-              <span>请登录</span>
-            </router-link>
-          </li>
-        </ul>
+        <li class="welcome-text">Hi，欢迎来到{{ config.title }}</li>
+        <li class="first" v-show="!userInfo.username">
+          <router-link :to="`/signUp`" class="nav-item">
+            <span>立即注册</span>
+          </router-link>
+        </li>
+        <li v-show="!userInfo.username">
+          <router-link class="nav-item" :to="`/login?rePath=${$route.path}&query=${JSON.stringify($route.query)}`">
+            <span>请登录</span>
+          </router-link>
+        </li>
       </ul>
       <ul class="detail flex">
         <li v-show="!!userInfo.username">
           <div class="username-p">
-            <div>
+            <button type="button" class="user-trigger" aria-haspopup="menu" @click="goUserCenter('/home')">
               <el-avatar class="person-icon" :src="userInfo.face" :size="24" />
               <span class="username">{{ $filters.secrecyMobile(
                   userInfo.nickName ? userInfo.nickName : userInfo.username ) }}</span>
-            </div>
+            </button>
             <transition name='fade'>
-              <!-- 下拉菜单通过父级 hover 的 CSS 控制显隐，transition 内无需 v-if/v-show -->
+              <!-- 下拉菜单通过父级 hover / focus-within 的 CSS 控制显隐，transition 内无需 v-if/v-show -->
               <!-- eslint-disable-next-line vue/require-toggle-inside-transition -->
-              <ul class="drop-items">
-                <li @click="goUserCenter('/home')">我的主页</li>
-                <li @click="goUserCenter('/home/Coupons')">优惠券</li>
-                <li @click="goUserCenter('/home/Favorites')">我的收藏</li>
-                <li @click="signOutFun">退出登录</li>
+              <ul class="drop-items" role="menu">
+                <li role="none"><button type="button" role="menuitem" class="drop-item-btn" @click="goUserCenter('/home')">我的主页</button></li>
+                <li role="none"><button type="button" role="menuitem" class="drop-item-btn" @click="goUserCenter('/home/Coupons')">优惠券</button></li>
+                <li role="none"><button type="button" role="menuitem" class="drop-item-btn" @click="goUserCenter('/home/Favorites')">我的收藏</button></li>
+                <li role="none"><button type="button" role="menuitem" class="drop-item-btn" @click="signOutFun">退出登录</button></li>
               </ul>
             </transition>
           </div>
         </li>
-        <li @click="goUserCenter('/home/MyOrder')"><span class="nav-item">我的订单</span></li>
-        <li @click="goUserCenter('/home/MyTracks')"><span class="nav-item">我的足迹</span></li>
-        <li @click="goUserCenter('/home/MsgList')">
-          <span class="nav-item">
+        <li><button type="button" class="nav-item" @click="goUserCenter('/home/MyOrder')">我的订单</button></li>
+        <li><button type="button" class="nav-item" @click="goUserCenter('/home/MyTracks')">我的足迹</button></li>
+        <li>
+          <button type="button" class="nav-item" @click="goUserCenter('/home/MsgList')">
             我的消息
-            <i v-if="unreadMsg > 0" class="msg-badge">{{ unreadLabel }}</i>
-          </span>
+            <i v-if="unreadMsg > 0" class="msg-badge" aria-live="polite">{{ unreadLabel }}</i>
+          </button>
         </li>
         <li v-if="$route.name !== 'Cart'" class="cart-nav-item">
           <el-dropdown
@@ -54,20 +52,20 @@
             trigger="hover"
             @visible-change="handleCartDropdownVisible"
           >
-            <span class="nav-item" @click="goToPay">
-              <el-icon :size="18"><ShoppingCart /></el-icon>
-              购物车（{{ Number(cartNum) > 99 ? '99+' : cartNum }}）
-            </span>
+            <button type="button" class="nav-item" @click="goToPay">
+              <el-icon :size="18" aria-hidden="true"><ShoppingCart /></el-icon>
+              <span class="cart-count-text">购物车（{{ Number(cartNum) > 99 ? '99+' : cartNum }}）</span>
+            </button>
             <template #dropdown>
               <div class="shopping-cart-null" v-show="shoppingCart.length <= 0">
-                <el-icon class="cart-null-icon"><ShoppingCart /></el-icon>
+                <el-icon class="cart-null-icon" aria-hidden="true"><ShoppingCart /></el-icon>
                 <span>你的购物车没有宝贝哦</span>
                 <span>赶快去添加商品吧~</span>
               </div>
               <div class="shopping-cart-list" v-show="shoppingCart.length > 0">
-                <div class="shopping-cart-box" v-for="(item, index) in shoppingCart" @click="goToPay" :key="index">
+                <button type="button" class="shopping-cart-box" v-for="(item, index) in shoppingCart" @click="goToPay" :key="index">
                   <div class="shopping-cart-img">
-                    <img :src="item.goodsSku.thumbnail" alt="" />
+                    <img :src="item.goodsSku.thumbnail" alt="" width="64" height="64" loading="lazy" decoding="async" />
                   </div>
                   <div class="shopping-cart-info">
                     <p class="goods-title">{{ item.goodsSku.goodsName }}</p>
@@ -76,18 +74,18 @@
                       <span class="shopping-price">{{ $filters.unitPrice(item.purchasePrice, '￥') }}</span>
                     </div>
                   </div>
-                </div>
+                </button>
               </div>
             </template>
           </el-dropdown>
         </li>
         <li>
-          <span class="nav-item" @click="shopEntry">店铺入驻</span>
+          <button type="button" class="nav-item" @click="shopEntry">店铺入驻</button>
         </li>
 
       </ul>
-    </div>
-  </div>
+    </nav>
+  </header>
 </template>
 
 <script setup>
@@ -270,9 +268,7 @@ function getCartList() {
   align-items: center;
 }
 
-.nav > ul > li,
-.location > ul.flex > li {
-  cursor: pointer;
+.nav > ul > li {
   float: none;
   line-height: 40px;
   margin-right: 15px;
@@ -280,26 +276,44 @@ function getCartList() {
   align-items: center;
 }
 
+.welcome-text {
+  color: #475569;
+}
+
 .nav a,
 .nav-item {
   font-size: 12px;
   font-weight: normal;
+  font-family: inherit;
   text-decoration: none;
   cursor: pointer;
-  color: #64748b;
+  color: #475569;
+  background: transparent;
+  border: none;
+  padding: 0;
   display: inline-flex;
   align-items: center;
   line-height: 1;
+  border-radius: 3px;
   transition: color 0.15s ease;
 
   &:hover {
     color: #409EFF;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409EFF;
+    outline-offset: 2px;
   }
 }
 
 .nav-item {
   padding-left: 20px;
   gap: 4px;
+}
+
+.cart-count-text {
+  font-variant-numeric: tabular-nums;
 }
 
 .msg-badge {
@@ -313,6 +327,7 @@ function getCartList() {
   font-style: normal;
   line-height: 16px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .cart-nav-item {
@@ -329,9 +344,13 @@ function getCartList() {
   :deep(.el-tooltip__trigger),
   :deep(.el-dropdown-selfdefine),
   :deep([aria-expanded="true"]) {
-    outline: none !important;
-    border: none !important;
-    box-shadow: none !important;
+    border: none;
+    box-shadow: none;
+  }
+
+  :deep(.el-tooltip__trigger:focus-visible) {
+    outline: 2px solid #409EFF;
+    outline-offset: 2px;
   }
 }
 
@@ -384,7 +403,7 @@ function getCartList() {
 .shopping-cart-null span {
   font-size: 13px;
   line-height: 1.6;
-  color: #999;
+  color: #606266;
 }
 
 .shopping-cart-list {
@@ -397,6 +416,11 @@ function getCartList() {
 }
 
 .shopping-cart-box {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -405,6 +429,11 @@ function getCartList() {
 
   &:hover {
     background: #fafafa;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409EFF;
+    outline-offset: -2px;
   }
 
   & + .shopping-cart-box {
@@ -454,24 +483,37 @@ function getCartList() {
   align-items: center;
   justify-content: space-between;
   margin-top: 8px;
-  color: #999;
+  color: #606266;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .shopping-price {
   color: $theme_color;
   font-size: 14px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .username-p {
   position: relative;
   z-index: 100;
 
-  div {
+  .user-trigger {
     cursor: pointer;
     display: flex;
     align-items: center;
+    border: none;
+    background: transparent;
+    padding: 2px 4px;
+    font: inherit;
+    color: inherit;
+    border-radius: 4px;
+
+    &:focus-visible {
+      outline: 2px solid #409EFF;
+      outline-offset: 2px;
+    }
 
     > span {
       margin-left: 5px;
@@ -500,24 +542,39 @@ function getCartList() {
       float: none;
       width: 100%;
       margin: 0;
-      padding: 8px 16px;
-      line-height: 1.4;
-      color: #666;
-      font-size: 14px;
-      font-weight: normal;
-      text-align: center;
-      white-space: nowrap;
+      padding: 0;
       border-bottom: 1px solid #f0f0f0;
       box-sizing: border-box;
 
       &:last-child {
         border-bottom: none;
       }
+    }
 
-      &:hover {
-        cursor: pointer;
+    .drop-item-btn {
+      display: block;
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 8px 16px;
+      line-height: 1.4;
+      color: #606266;
+      font-size: 14px;
+      font-family: inherit;
+      font-weight: normal;
+      text-align: center;
+      white-space: nowrap;
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
         color: $theme_color;
         background-color: #fff7f7;
+      }
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: -2px;
       }
     }
 
@@ -543,7 +600,8 @@ function getCartList() {
     }
   }
 
-  &:hover {
+  &:hover,
+  &:focus-within {
     .drop-items {
       display: flex;
     }

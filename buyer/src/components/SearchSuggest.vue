@@ -1,7 +1,7 @@
 <template>
   <div>
     <div v-if="keyword" class="suggest-section">
-      <div v-if="suggesting && !suggestions.length" class="suggest-empty">正在查找...</div>
+      <div v-if="suggesting && !suggestions.length" class="suggest-empty" aria-live="polite">正在查找...</div>
       <button
         v-for="item in suggestions"
         :key="item"
@@ -11,7 +11,7 @@
       >
         <span v-for="(part, index) in parts(item)" :key="index" :class="{ hit: part.hit }">{{ part.text }}</span>
       </button>
-      <div v-if="!suggesting && !suggestions.length" class="suggest-empty">没有匹配的商品，回车查看全部结果</div>
+      <div v-if="!suggesting && !suggestions.length" class="suggest-empty" aria-live="polite">没有匹配的商品，回车查看全部结果</div>
     </div>
     <template v-else>
       <div v-if="history.length" class="suggest-section">
@@ -84,16 +84,26 @@ function parts(text) {
   align-items: center;
   justify-content: space-between;
   padding: 6px 16px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
 }
 
 .suggest-clear {
   border: none;
   background: transparent;
-  color: #999;
+  color: #606266;
   font-size: 13px;
   cursor: pointer;
+  border-radius: 3px;
+
+  &:hover {
+    color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
 
 .suggest-tags {
@@ -116,6 +126,11 @@ function parts(text) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
 
 .suggest-item {
@@ -133,8 +148,14 @@ function parts(text) {
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  &:hover {
+  &:hover,
+  &:focus-visible {
     background: #fafafa;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -2px;
   }
 
   .hit {
@@ -144,7 +165,7 @@ function parts(text) {
 
 .suggest-empty {
   padding: 10px 16px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
 }
 </style>
