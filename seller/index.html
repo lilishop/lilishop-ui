@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="在线购物平台" />
     <link rel="icon" href="/logo.ico" type="image/x-icon" />
     <title>store</title>
@@ -60,6 +62,12 @@
           transform: rotate(360deg);
         }
       }
+
+      @media (prefers-reduced-motion: reduce) {
+        .half-circle-spinner .circle {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -68,11 +76,11 @@
     </noscript>
     <div id="app">
       <div class="page-loading-wrap">
-        <div class="half-circle-spinner">
+        <div class="half-circle-spinner" aria-hidden="true">
           <div class="circle circle-1"></div>
           <div class="circle circle-2"></div>
         </div>
-        <h4 style="margin-top: 20px">正在加载资源...</h4>
+        <h4 style="margin-top: 20px">正在加载资源…</h4>
       </div>
     </div>
     <script type="module" src="/src/main.js"></script>

@@ -1,10 +1,10 @@
 <template>
-  <div class="login" @click="hideVerify">
+  <div class="login" @click="hideVerify" @keydown.esc="hideVerify">
     <div class="login-hero">
-      <img class="login-bg" :src="loginBg" alt="" />
+      <img class="login-bg" :src="loginBg" alt="" width="1024" height="426" fetchpriority="high" />
       <div class="login-panel" @keyup.enter="submitLogin">
         <div class="login-wrap">
-        <img class="login-logo" :src="loginLogo" alt="LILISHOP" />
+        <img class="login-logo" :src="loginLogo" alt="LILISHOP" width="168" height="48" fetchpriority="high" />
         <Header class="login-header-init" />
 
         <el-tabs v-model="loginType" class="login-tabs">
@@ -18,27 +18,32 @@
               <el-form-item prop="username">
                 <el-input
                   v-model="form.username"
+                  name="username"
+                  aria-label="用户名"
                   size="large"
                   clearable
-                  placeholder="请输入用户名"
-                  autocomplete="off"
+                  placeholder="请输入用户名…"
+                  autocomplete="username"
+                  :spellcheck="false"
                 >
                   <template #prefix>
-                    <el-icon><User /></el-icon>
+                    <el-icon aria-hidden="true"><User /></el-icon>
                   </template>
                 </el-input>
               </el-form-item>
               <el-form-item prop="password">
                 <el-input
                   v-model="form.password"
+                  name="password"
+                  aria-label="密码"
                   type="password"
                   size="large"
                   show-password
-                  placeholder="请输入密码"
-                  autocomplete="off"
+                  placeholder="请输入密码…"
+                  autocomplete="current-password"
                 >
                   <template #prefix>
-                    <el-icon><Lock /></el-icon>
+                    <el-icon aria-hidden="true"><Lock /></el-icon>
                   </template>
                 </el-input>
               </el-form-item>
@@ -55,13 +60,19 @@
               <el-form-item prop="mobile">
                 <el-input
                   v-model="formSms.mobile"
+                  name="mobile"
+                  type="tel"
+                  inputmode="tel"
+                  aria-label="手机号"
+                  autocomplete="tel"
+                  :spellcheck="false"
                   size="large"
                   maxlength="11"
                   clearable
-                  placeholder="请输入手机号"
+                  placeholder="请输入手机号…"
                 >
                   <template #prefix>
-                    <el-icon><Iphone /></el-icon>
+                    <el-icon aria-hidden="true"><Iphone /></el-icon>
                   </template>
                 </el-input>
               </el-form-item>
@@ -69,12 +80,17 @@
                 <div class="code-field">
                   <el-input
                     v-model="formSms.code"
+                    name="code"
+                    inputmode="numeric"
+                    aria-label="短信验证码"
+                    autocomplete="one-time-code"
+                    :spellcheck="false"
                     size="large"
-                    placeholder="请输入验证码"
+                    placeholder="请输入验证码…"
                     class="code-input"
                   >
                     <template #prefix>
-                      <el-icon><Message /></el-icon>
+                      <el-icon aria-hidden="true"><Message /></el-icon>
                     </template>
                   </el-input>
                   <el-button
@@ -101,7 +117,7 @@
           @click="submitLogin"
         >
           <span v-if="!loading">登录</span>
-          <span v-else>登录中</span>
+          <span v-else>登录中…</span>
         </el-button>
 
         <verify
@@ -421,7 +437,7 @@ function verifyChange(con) {
     height: auto;
     font-size: 15px;
     color: #8a9199;
-    transition: color 0.2s ease, font-size 0.2s ease;
+    transition: color 0.2s ease;
 
     &:last-child {
       margin-right: 0;
@@ -607,6 +623,14 @@ function verifyChange(con) {
     width: 100%;
     max-width: 340px;
     padding: 32px 24px 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-tabs :deep(.el-tabs__item),
+  :deep(.el-input__wrapper),
+  .login-btn {
+    transition: none;
   }
 }
 </style>

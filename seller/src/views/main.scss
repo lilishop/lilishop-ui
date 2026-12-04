@@ -6,7 +6,7 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  transition: all 3s;
+  transition: box-shadow 3s, transform 3s;
 }
 
 .main {
@@ -189,6 +189,17 @@
       .dropList {
         display: flex;
         align-items: center;
+        padding: 2px 6px 2px 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        font: inherit;
+        cursor: pointer;
+
+        &:focus-visible {
+          outline: 2px solid #315efb;
+          outline-offset: 2px;
+        }
       }
 
       /* 顶部右侧自定义按钮列表，确保水平排列 */
@@ -381,6 +392,31 @@
     .single-page-con .single-page { margin: 12px; }
   }
 }
+.skip-to-main {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 1000;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #315efb;
+  color: #fff;
+  font-size: 13px;
+  text-decoration: none;
+
+  &:focus-visible {
+    top: 12px;
+    outline: 2px solid #1d4ed8;
+    outline-offset: 2px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .main .sidebar-menu-con, .main-header-con, .main .single-page-con { transition: none; }
+  .lock-screen-back,
+  .taglist-moving-animation-move,
+  .main .sidebar-menu-con,
+  .main-header-con,
+  .main .single-page-con {
+    transition: none;
+  }
 }

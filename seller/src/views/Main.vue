@@ -4,12 +4,13 @@
 
 <template>
   <div class="main">
-    <div class="sidebar-menu-con menu-bar">
+    <a href="#seller-main-content" class="skip-to-main">跳至主内容</a>
+    <aside class="sidebar-menu-con menu-bar" aria-label="侧边导航">
       <shrinkable-menu />
-    </div>
-    <div class="main-header-con">
+    </aside>
+    <header class="main-header-con">
       <div class="logo-con">
-        <img alt="平台 Logo" :src="storeSideLogo" key="max-logo" @error="onLogoError" />
+        <img alt="平台 Logo" :src="storeSideLogo" key="max-logo" width="140" height="44" @error="onLogoError" />
       </div>
       <div class="main-header">
         <div class="header-avator-con">
@@ -38,7 +39,7 @@
                         :hidden="unreadMessageCount <= 0"
                         class="header-message-badge"
                       >
-                        <el-icon :size="18"><Bell /></el-icon>
+                        <el-icon :size="18" aria-hidden="true"><Bell /></el-icon>
                       </el-badge>
                     </button>
                   </el-tooltip>
@@ -46,23 +47,23 @@
                 <li class="nav-item">
                   <el-tooltip content="联系客服" placement="bottom">
                     <el-button type="warning" size="small" :loading="load" @click="im">
-                      <el-icon><ChatDotRound /></el-icon>
+                      <el-icon aria-hidden="true"><ChatDotRound /></el-icon>
                       客服
                     </el-button>
                   </el-tooltip>
                 </li>
               </ul>
               <el-dropdown trigger="hover" @command="handleClickUserDropdown">
-                <div class="dropList">
+                <button type="button" class="dropList" aria-label="账号菜单">
                   <el-avatar
                     :size="32"
                     :src="userInfo.storeLogo"
                     style="background: #fff; margin-left: 10px"
                   >
-                    <el-icon><UserFilled /></el-icon>
+                    <el-icon aria-hidden="true"><UserFilled /></el-icon>
                   </el-avatar>
                   <span class="header-store-name">{{ userInfo.storeName || '我的店铺' }}</span>
-                </div>
+                </button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="changePass">修改密码</el-dropdown-item>
@@ -74,23 +75,23 @@
           </div>
         </div>
       </div>
-    </div>
-    <div class="single-page-con">
+    </header>
+    <main id="seller-main-content" class="single-page-con" tabindex="-1">
       <div class="page-path-bar">
-        <div class="header-page-info">
+        <nav class="header-page-info" aria-label="当前位置">
           <template v-for="(part, index) in currentPathParts" :key="index">
-            <span v-if="index > 0" class="header-divider">/</span>
-            <strong v-if="index === currentPathParts.length - 1">{{ part }}</strong>
+            <span v-if="index > 0" class="header-divider" aria-hidden="true">/</span>
+            <strong v-if="index === currentPathParts.length - 1" aria-current="page">{{ part }}</strong>
             <span v-else class="workspace-label">{{ part }}</span>
           </template>
-        </div>
+        </nav>
       </div>
       <div class="single-page">
         <router-view v-slot="{ Component }">
           <component :is="Component" v-if="Component" :key="$route.fullPath" />
         </router-view>
       </div>
-    </div>
+    </main>
     <circleLoading class="loading-position" v-show="loading" />
   </div>
 </template>

@@ -75,25 +75,31 @@
         <el-button type="info" class="export" @click="exportOrder">导出订单</el-button>
       </div>
 
-      <div v-loading="loading" class="doudian-list mt_10">
-        <div class="doudian-head">
-          <div>商品信息</div>
-          <div>单价/数量</div>
-          <div>售后状态</div>
-          <div>应付</div>
-          <div>买家/收货人</div>
-          <div>订单状态</div>
-          <div>操作</div>
+      <div v-loading="loading" class="doudian-list mt_10" role="table" aria-label="订单列表">
+        <div class="doudian-head" role="row">
+          <div role="columnheader">商品信息</div>
+          <div role="columnheader">单价/数量</div>
+          <div role="columnheader">售后状态</div>
+          <div role="columnheader">应付</div>
+          <div role="columnheader">买家/收货人</div>
+          <div role="columnheader">订单状态</div>
+          <div role="columnheader">操作</div>
         </div>
         <div v-if="!data.length && !loading" class="doudian-empty">暂无订单</div>
-        <div v-for="row in data" :key="row.sn" class="doudian-order">
+        <div v-for="row in data" :key="row.sn" class="doudian-order" role="rowgroup">
           <div class="doudian-bar">
-            <span>下单时间：{{ row.createTime || "—" }}</span>
-            <span class="doudian-sn">
+            <span class="numeric-value">下单时间：{{ row.createTime || "—" }}</span>
+            <span class="doudian-sn numeric-value">
               订单编号：{{ row.sn }}
-              <a class="copy-icon" title="复制订单编号" @click="copyText(row.sn)">
-                <el-icon><CopyDocument /></el-icon>
-              </a>
+              <button
+                type="button"
+                class="copy-icon"
+                aria-label="复制订单编号"
+                title="复制订单编号"
+                @click="copyText(row.sn)"
+              >
+                <el-icon aria-hidden="true"><CopyDocument /></el-icon>
+              </button>
             </span>
             <span class="doudian-bar-extra">
               {{ orderPromotionText(row.orderPromotionType) }}
@@ -101,39 +107,55 @@
               · {{ paymentMethodText(row.paymentMethod) }}
             </span>
           </div>
-          <div class="doudian-body">
+          <div class="doudian-body" role="row">
             <div class="goods-stack">
               <div
                 v-for="(item, index) in orderGoods(row)"
                 :key="item.sn || index"
                 class="goods-row"
               >
-                <div class="goods-info">
-                  <img class="goods-img" :src="item.image" alt="" />
+                <div class="goods-info" role="cell">
+                  <img
+                    class="goods-img"
+                    :src="item.image"
+                    :alt="item.name ? `${item.name} 商品图` : ''"
+                    width="64"
+                    height="64"
+                    loading="lazy"
+                  />
                   <div class="goods-text">
                     <div class="goods-name">{{ item.name || "—" }}</div>
                     <div v-if="item.specs" class="goods-spec">{{ item.specs }}</div>
                   </div>
                 </div>
-                <div class="goods-price">
+                <div class="goods-price numeric-value" role="cell">
                   <div>{{ item.goodsPrice != null ? $filters.unitPrice(item.goodsPrice, "￥") : "—" }}</div>
                   <div class="goods-num">x{{ item.num || 0 }}</div>
                 </div>
-                <div class="goods-after">{{ afterSaleText(item.afterSaleStatus) }}</div>
+                <div class="goods-after" role="cell">{{ afterSaleText(item.afterSaleStatus) }}</div>
               </div>
             </div>
-            <div class="merge-cell pay-cell">{{ $filters.unitPrice(row.flowPrice, "￥") }}</div>
-            <div class="merge-cell buyer-cell">
+            <div class="merge-cell pay-cell numeric-value" role="cell">{{ $filters.unitPrice(row.flowPrice, "￥") }}</div>
+            <div class="merge-cell buyer-cell" role="cell">
               <div>{{ row.memberName || "—" }}</div>
               <div v-if="row.consigneeName">{{ row.consigneeName }}</div>
-              <div v-if="row.consigneeMobile" class="buyer-mobile">{{ row.consigneeMobile }}</div>
+              <div v-if="row.consigneeMobile" class="buyer-mobile numeric-value">{{ row.consigneeMobile }}</div>
             </div>
-            <div class="merge-cell">
+            <div class="merge-cell" role="cell">
               <el-tag :type="orderStatusTagType(row.orderStatus)">{{ orderStatusText(row.orderStatus) }}</el-tag>
             </div>
-            <div class="merge-cell action-cell">
-              <a class="link-text" @click="detail(row)">详情</a>
-              <a v-if="canShip(row)" class="link-text" @click="detail(row, true)">
+            <div class="merge-cell action-cell" role="cell">
+              <a
+                class="link-text"
+                :href="orderDetailHref(row)"
+                @click="handleDetailLinkClick($event, row, false)"
+              >详情</a>
+              <a
+                v-if="canShip(row)"
+                class="link-text"
+                :href="orderDetailHref(row, true)"
+                @click="handleDetailLinkClick($event, row, true)"
+              >
                 {{ row.orderStatus === "PARTS_DELIVERED" ? "继续发货" : "发货" }}
               </a>
             </div>
@@ -160,7 +182,7 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { useTable } from "@/utils/useTable";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { CopyDocument } from "@element-plus/icons-vue";
 import * as API_Order from "@/api/order";
 import { canShowShipButton, isNonShippableOrder } from "@/utils/orderFulfill";
@@ -170,6 +192,7 @@ import { customRouterPush } from "@/utils/filters";
 defineOptions({ name: "orderList" });
 
 const route = useRoute();
+const router = useRouter();
 
 const { loading, data, total, searchForm, getDataList } = useTable(API_Order.getOrderList, {
   pageSize: 20,
@@ -364,15 +387,34 @@ function selectDateRange(v) {
     searchForm.endDate = "";
   }
 }
-function detail(v, openFulfill = false) {
-  customRouterPush({
+/** 构造订单详情路由参数对象，复用至 href 解析与点击跳转。 */
+function buildOrderDetailRoute(v, openFulfill = false) {
+  return {
     name: "order-detail",
     query: {
       sn: v.sn,
       ...(openFulfill ? { openFulfill: "1" } : {}),
       ...(openFulfill && v.orderStatus === "PARTS_DELIVERED" ? { fulfillMode: "SPLIT" } : {}),
     },
-  });
+  };
+}
+
+/** 生成订单详情真实路由地址，支持 Cmd/Ctrl+点击与中键新标签页打开。 */
+function orderDetailHref(v, openFulfill = false) {
+  return router.resolve(buildOrderDetailRoute(v, openFulfill)).href;
+}
+
+/** 普通左键沿用 customRouterPush，按住修饰键或中键交由浏览器原生处理。 */
+function handleDetailLinkClick(event, row, openFulfill = false) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  detail(row, openFulfill);
+}
+
+function detail(v, openFulfill = false) {
+  customRouterPush(buildOrderDetailRoute(v, openFulfill));
 }
 function canShip(row) {
   if (!row) return false;
@@ -415,6 +457,13 @@ function orderStatusClick(name) {
     searchForm.orderStatus = name;
     currentStatus.value = name;
   }
+  const nextQuery = { ...route.query };
+  if (currentStatus.value === "ALL") {
+    delete nextQuery.orderStatus;
+  } else {
+    nextQuery.orderStatus = currentStatus.value;
+  }
+  router.replace({ query: nextQuery }).catch(() => {});
   getDataList();
 }
 function getOrderNumData() {
@@ -467,10 +516,24 @@ function getOrderNumData() {
     font-size: 14px;
   }
 }
+.numeric-value {
+  font-variant-numeric: tabular-nums;
+}
 .link-text {
   color: #1966ff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    color: #0e4ad4;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #315efb;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
 }
 .doudian-list {
   min-height: 120px;
@@ -527,12 +590,21 @@ function getOrderNumData() {
 }
 .copy-icon {
   display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
   color: #86909c;
   cursor: pointer;
   font-size: 14px;
 }
 .copy-icon:hover {
   color: #1966ff;
+}
+.copy-icon:focus-visible {
+  outline: 2px solid #315efb;
+  outline-offset: 1px;
 }
 .doudian-bar-extra {
   margin-left: auto;
