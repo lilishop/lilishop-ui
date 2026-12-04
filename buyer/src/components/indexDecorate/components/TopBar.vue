@@ -1,38 +1,38 @@
 <template>
-  <div class="decor-top-bar" :style="customStyle">
-    <div class="top-bar-inner">
+  <header class="decor-top-bar" :style="customStyle">
+    <nav class="top-bar-inner" aria-label="顶部快捷导航">
       <div class="bar-left">
         <span class="welcome-txt">{{ options.welcomeText || '欢迎来到商城' }}</span>
         <span class="auth-links" v-if="!username">
-          <a href="javascript:;" class="auth-item" @click.prevent="handleLink(options.loginUrl, '/login')">
+          <button type="button" class="auth-item" @click="handleLink(options.loginUrl, '/login')">
             [{{ options.loginText || '登录' }}]
-          </a>
-          <a href="javascript:;" class="auth-item" @click.prevent="handleLink(options.registerUrl, '/signUp')">
+          </button>
+          <button type="button" class="auth-item" @click="handleLink(options.registerUrl, '/signUp')">
             [{{ options.registerText || '免费注册' }}]
-          </a>
+          </button>
         </span>
         <span class="auth-links user-logged" v-else>
-          <a href="javascript:;" class="user-name" @click.prevent="handleLink(options.userCenterUrl, '/home/MyOrder')">
+          <button type="button" class="user-name" @click="handleLink(options.userCenterUrl, '/home/MyOrder')">
             欢迎，{{ username }}
-          </a>
-          <span class="sep">|</span>
-          <a class="auth-item" @click="handleLogout">{{ options.logoutText || '退出' }}</a>
+          </button>
+          <span class="sep" aria-hidden="true">|</span>
+          <button type="button" class="auth-item" @click="handleLogout">{{ options.logoutText || '退出' }}</button>
         </span>
       </div>
 
       <div class="bar-right">
-        <a
+        <button
           v-for="(menu, idx) in (options.rightMenus || defaultMenus)"
           :key="idx"
-          href="javascript:;"
+          type="button"
           class="bar-link"
-          @click.prevent="handleLink(menu.url, '/')"
+          @click="handleLink(menu.url, '/')"
         >
           {{ menu.title }}
-        </a>
+        </button>
       </div>
-    </div>
-  </div>
+    </nav>
+  </header>
 </template>
 
 <script setup>
@@ -159,12 +159,22 @@ const customStyle = computed(() => {
         white-space: nowrap;
 
         .auth-item {
+          border: none;
+          background: transparent;
+          padding: 0;
+          font: inherit;
           color: #409EFF;
           text-decoration: none;
           cursor: pointer;
+          border-radius: 3px;
 
           &:hover {
             text-decoration: underline;
+          }
+
+          &:focus-visible {
+            outline: 2px solid #409EFF;
+            outline-offset: 2px;
           }
         }
 
@@ -174,12 +184,23 @@ const customStyle = computed(() => {
         }
 
         .user-name {
+          border: none;
+          background: transparent;
+          padding: 0;
+          font: inherit;
           color: #333333;
           font-weight: 500;
           text-decoration: none;
+          cursor: pointer;
+          border-radius: 3px;
 
           &:hover {
             color: #409EFF;
+          }
+
+          &:focus-visible {
+            outline: 2px solid #409EFF;
+            outline-offset: 2px;
           }
         }
       }
@@ -192,13 +213,24 @@ const customStyle = computed(() => {
       white-space: nowrap;
 
       .bar-link {
+        border: none;
+        background: transparent;
+        padding: 0;
+        font: inherit;
         color: inherit;
         text-decoration: none;
+        cursor: pointer;
+        border-radius: 3px;
         transition: color 0.2s;
         white-space: nowrap;
 
         &:hover {
           color: #409EFF;
+        }
+
+        &:focus-visible {
+          outline: 2px solid #409EFF;
+          outline-offset: 2px;
         }
       }
     }

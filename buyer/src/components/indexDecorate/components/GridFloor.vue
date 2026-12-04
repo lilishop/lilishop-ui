@@ -1,30 +1,31 @@
 <template>
-  <div class="decor-grid-floor" :style="customStyle">
+  <section class="decor-grid-floor" :style="customStyle">
     <!-- 楼层大标题栏 (Floor Title Bar) -->
     <div class="floor-title-header" v-if="options.showFloorTitle !== false">
       <div class="floor-main-heading">
         <span class="floor-badge">{{ options.floorNum || '1F' }}</span>
-        <h3 class="floor-title-text">{{ options.title || '潮流数码' }}</h3>
+        <h2 class="floor-title-text">{{ options.title || '潮流数码' }}</h2>
         <span class="floor-subtitle-text" v-if="options.subtitle">{{ options.subtitle }}</span>
       </div>
 
       <div class="floor-header-right">
         <!-- 子分类快捷标签 -->
-        <div class="sub-category-tags" v-if="subCategories.length">
-          <router-link
+        <div class="sub-category-tags" v-if="subCategories.length" role="group" aria-label="子分类筛选">
+          <button
             v-for="(tag, idx) in subCategories"
             :key="idx"
-            to="/goodsList"
+            type="button"
             class="tag-item"
             :class="{ active: activeTagIdx === idx }"
-            @click.prevent="activeTagIdx = idx"
+            :aria-pressed="activeTagIdx === idx"
+            @click="activeTagIdx = idx"
           >
             {{ tag }}
-          </router-link>
+          </button>
         </div>
-        <a href="javascript:;" class="more-link" @click="handleNavigate(options.moreUrl)">
+        <button type="button" class="more-link" @click="handleNavigate(options.moreUrl)">
           查看更多 &gt;
-        </a>
+        </button>
       </div>
     </div>
 
@@ -32,16 +33,16 @@
     <div class="floor-main-body" :class="{ 'no-poster': !showPoster }">
       <!-- 左侧营销大促海报 -->
       <div class="floor-left-poster" v-if="showPoster">
-        <div class="poster-link" @click="handleNavigate(options.bannerUrl || options.posterUrl)">
-          <img :src="posterImg" alt="floor poster" class="poster-img" />
+        <button type="button" class="poster-link" @click="handleNavigate(options.bannerUrl || options.posterUrl)">
+          <img :src="posterImg" :alt="options.posterTitle || '楼层主题海报'" loading="lazy" decoding="async" class="poster-img" />
           <div class="poster-overlay">
-            <h4 class="poster-headline">{{ options.posterTitle || '数码潮电 酷玩季' }}</h4>
+            <h3 class="poster-headline">{{ options.posterTitle || '数码潮电 酷玩季' }}</h3>
             <p class="poster-subline">{{ options.posterSub || '领券最高立减 600 元' }}</p>
             <div class="poster-action-btn">
               <span>立即抢购 &gt;</span>
             </div>
           </div>
-        </div>
+        </button>
       </div>
 
       <!-- 右侧商品网格 (2行 x N列) -->
@@ -50,19 +51,19 @@
         :class="`cols-${rightColumns}`"
         :style="{ gridTemplateColumns: `repeat(${rightColumns}, 1fr)` }"
       >
-        <div
+        <article
           v-for="(g, idx) in displayGoods"
           :key="g.id || idx"
           class="floor-goods-card"
         >
-          <a href="javascript:;" class="card-thumb-wrap" @click="handleNavigateGoods(g)">
-            <img :src="g.thumbnail || defaultThumb" :alt="g.goodsName" class="goods-img" />
-          </a>
+          <button type="button" class="card-thumb-wrap" :aria-label="'查看商品 ' + (g.goodsName || '')" @click="handleNavigateGoods(g)">
+            <img :src="g.thumbnail || defaultThumb" :alt="g.goodsName" loading="lazy" decoding="async" class="goods-img" />
+          </button>
 
           <div class="card-detail">
-            <h4 class="goods-name-line">
-              <a href="javascript:;" @click="handleNavigateGoods(g)">{{ g.goodsName }}</a>
-            </h4>
+            <h3 class="goods-name-line">
+              <button type="button" class="goods-name-btn" @click="handleNavigateGoods(g)">{{ g.goodsName }}</button>
+            </h3>
             <div class="goods-tag-row" v-if="g.selfOperated">
               <span class="mini-tag">自营</span>
             </div>
@@ -76,18 +77,19 @@
                 type="button"
                 class="buy-action-btn"
                 title="加入购物车"
+                :aria-label="'将 ' + (g.goodsName || '商品') + ' 加入购物车'"
                 @click="addToCart(g)"
               >
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
                   <path d="M11 9h2V6h3V4h-3V1h-2v3H8v2h3v3zm-4 9c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zm-9.83-3.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.86-7.01L19.42 4h-.01l-1.1 2-2.76 5H8.53l-.13-.27L6.16 6l-.95-2-.94-2H1v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.13 0-.25-.11-.25-.25z"/>
                 </svg>
               </button>
             </div>
           </div>
-        </div>
+        </article>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -270,7 +272,7 @@ async function addToCart(item) {
       .floor-subtitle-text {
         font-size: 12px;
         font-weight: 600;
-        color: #94a3b8;
+        color: #64748b;
         text-transform: uppercase;
         letter-spacing: 1px;
         margin-left: 4px;
@@ -288,33 +290,52 @@ async function addToCart(item) {
         gap: 8px;
 
         .tag-item {
+          border: none;
+          background: transparent;
+          font-family: inherit;
           font-size: 13px;
-          color: #64748b;
+          color: #475569;
           padding: 4px 10px;
           border-radius: 14px;
           text-decoration: none;
-          transition: all 0.2s;
+          cursor: pointer;
+          transition: background-color 0.2s, color 0.2s;
 
           &:hover, &.active {
             color: #2563eb;
             background: #eff6ff;
             font-weight: 600;
           }
+
+          &:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 2px;
+          }
         }
       }
 
       .more-link {
+        border: none;
+        background: transparent;
+        padding: 0;
+        font-family: inherit;
         cursor: pointer;
         font-size: 13px;
-        color: #64748b;
+        color: #475569;
         text-decoration: none;
         display: flex;
         align-items: center;
         gap: 2px;
+        border-radius: 3px;
         transition: color 0.2s;
 
         &:hover {
           color: #2563eb;
+        }
+
+        &:focus-visible {
+          outline: 2px solid #2563eb;
+          outline-offset: 2px;
         }
       }
     }
@@ -343,6 +364,11 @@ async function addToCart(item) {
       background: #1e293b;
 
       .poster-link {
+        border: none;
+        background: transparent;
+        padding: 0;
+        font-family: inherit;
+        text-align: left;
         cursor: pointer;
         display: block;
         position: relative;
@@ -350,6 +376,11 @@ async function addToCart(item) {
         height: 100%;
         min-height: 460px;
         text-decoration: none;
+
+        &:focus-visible {
+          outline: 2px solid #2563eb;
+          outline-offset: -2px;
+        }
 
         .poster-img {
           width: 100%;
@@ -397,7 +428,7 @@ async function addToCart(item) {
             padding: 8px 18px;
             border-radius: 20px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-            transition: all 0.2s;
+            transition: background-color 0.2s, color 0.2s;
 
             &:hover {
               background: #2563eb;
@@ -420,7 +451,7 @@ async function addToCart(item) {
         padding: 12px;
         display: flex;
         flex-direction: column;
-        transition: all 0.25s ease;
+        transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 
         &:hover {
           border-color: #cbd5e1;
@@ -430,6 +461,9 @@ async function addToCart(item) {
 
         .card-thumb-wrap {
           display: block;
+          border: none;
+          padding: 0;
+          cursor: pointer;
           position: relative;
           width: 100%;
           aspect-ratio: 1 / 1;
@@ -437,6 +471,11 @@ async function addToCart(item) {
           border-radius: 6px;
           overflow: hidden;
           margin-bottom: 10px;
+
+          &:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 2px;
+          }
 
           .goods-img {
             width: 100%;
@@ -479,11 +518,23 @@ async function addToCart(item) {
             -webkit-box-orient: vertical;
             margin: 0 0 6px 0;
 
-            a {
+            .goods-name-btn {
+              border: none;
+              background: transparent;
+              padding: 0;
+              font: inherit;
+              text-align: left;
               color: #1e293b;
-              text-decoration: none;
+              cursor: pointer;
+              border-radius: 3px;
+
               &:hover {
                 color: #2563eb;
+              }
+
+              &:focus-visible {
+                outline: 2px solid #2563eb;
+                outline-offset: 1px;
               }
             }
           }
@@ -517,6 +568,7 @@ async function addToCart(item) {
               display: flex;
               align-items: baseline;
               gap: 2px;
+              font-variant-numeric: tabular-nums;
 
               .currency {
                 font-size: 12px;
@@ -532,7 +584,7 @@ async function addToCart(item) {
 
               .orig-amount {
                 font-size: 11px;
-                color: #94a3b8;
+                color: #64748b;
                 text-decoration: line-through;
                 margin-left: 4px;
               }
@@ -549,16 +601,37 @@ async function addToCart(item) {
               align-items: center;
               justify-content: center;
               cursor: pointer;
-              transition: all 0.2s;
+              transition: background-color 0.2s, color 0.2s;
 
               &:hover {
                 background: #2563eb;
                 color: #ffffff;
               }
+
+              &:focus-visible {
+                outline: 2px solid #2563eb;
+                outline-offset: 2px;
+              }
             }
           }
         }
       }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-grid-floor {
+    .floor-left-poster .poster-link .poster-img,
+    .floor-right-goods .floor-goods-card,
+    .floor-right-goods .floor-goods-card .card-thumb-wrap .goods-img {
+      transition: none;
+    }
+
+    .floor-left-poster .poster-link:hover .poster-img,
+    .floor-right-goods .floor-goods-card:hover,
+    .floor-right-goods .floor-goods-card .card-thumb-wrap:hover .goods-img {
+      transform: none;
     }
   }
 }

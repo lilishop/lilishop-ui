@@ -3,12 +3,13 @@
     <div class="header-inner">
       <!-- 1. 商城 Logo 区域：点击按 options.logoLink 跳转，未配置时回首页 -->
       <div class="logo-area">
-        <a :href="logoHref" class="logo-link" @click.prevent="handleLogoClick">
+        <a :href="logoHref" class="logo-link" aria-label="返回首页" @click.prevent="handleLogoClick">
           <img
             v-if="logoSrc"
             :src="logoSrc"
-            alt="Logo"
+            alt="商城首页"
             class="site-logo"
+            decoding="async"
           />
           <span v-else class="text-logo">LiliShop</span>
         </a>
@@ -17,55 +18,64 @@
       <!-- 2. 搜索核心区（含商品/店铺 Tab、搜索框和热门推荐词） -->
       <div class="search-main">
         <!-- 搜索类型切换：商品 / 店铺 -->
-        <div class="search-tabs" v-if="options.showSearchTypes !== false">
-          <span
+        <div class="search-tabs" role="tablist" aria-label="搜索类型" v-if="options.showSearchTypes !== false">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="currentSearchType === 'goods'"
             class="tab-item"
             :class="{ active: currentSearchType === 'goods' }"
             @click="switchSearchType('goods')"
           >
             商品
-          </span>
-          <span
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="currentSearchType === 'store'"
             class="tab-item"
             :class="{ active: currentSearchType === 'store' }"
             @click="switchSearchType('store')"
           >
             店铺
-          </span>
+          </button>
         </div>
 
         <!-- 搜索输入框与按钮 -->
-        <div class="search-box" :class="{ 'tab-store-active': currentSearchType === 'store' || options.showSearchTypes === false }">
+        <div class="search-box" role="search" :class="{ 'tab-store-active': currentSearchType === 'store' || options.showSearchTypes === false }">
           <input
             v-model="keyword"
             type="text"
+            name="keyword"
             class="search-input"
+            :aria-label="placeholderText || '搜索关键词'"
             :placeholder="placeholderText"
             @keyup.enter="handleSearch"
           />
           <button type="button" class="search-btn" @click="handleSearch">
-            <el-icon><Search /></el-icon>
+            <el-icon aria-hidden="true"><Search /></el-icon>
             <span>搜索</span>
           </button>
         </div>
 
         <!-- 热门推荐词：配置为空时不渲染 -->
         <div class="hot-words" v-if="options.showHotWords !== false && currentSearchType === 'goods' && hotWordsList.length">
-          <span
+          <button
             v-for="(word, idx) in hotWordsList"
             :key="idx"
+            type="button"
             class="hot-w"
             @click="handleHotWordClick(word)"
           >
             {{ word.text }}
-          </span>
+          </button>
         </div>
       </div>
 
       <!-- 3. 购物车入口（带数量徽标） -->
       <div class="cart-entry">
         <router-link v-if="options.showCart !== false" to="/cart" class="cart-btn" :style="cartBtnStyle">
-          <el-icon class="cart-icon"><ShoppingCart /></el-icon>
+          <el-icon class="cart-icon" aria-hidden="true"><ShoppingCart /></el-icon>
           <span class="cart-text">{{ options.cartText || '购物车' }}</span>
           <span class="cart-count" :style="cartBadgeStyle">{{ cartCount }}</span>
         </router-link>
@@ -321,6 +331,12 @@ function normalizeHotWord(word) {
         align-items: center;
         max-width: 100%;
         text-decoration: none;
+        border-radius: 4px;
+
+        &:focus-visible {
+          outline: 2px solid #409EFF;
+          outline-offset: 2px;
+        }
       }
 
       .site-logo {
@@ -351,17 +367,25 @@ function normalizeHotWord(word) {
         z-index: 2;
 
         .tab-item {
+          border: none;
+          background: transparent;
+          font-family: inherit;
           padding: 4px 16px;
           font-size: 13px;
           font-weight: 500;
-          color: #64748b;
+          color: #475569;
           cursor: pointer;
           border-radius: 4px 4px 0 0;
-          transition: all 0.15s ease;
+          transition: background-color 0.15s ease, color 0.15s ease;
           user-select: none;
 
           &:hover {
             color: #409EFF;
+          }
+
+          &:focus-visible {
+            outline: 2px solid #409EFF;
+            outline-offset: 1px;
           }
 
           &.active {
@@ -381,6 +405,10 @@ function normalizeHotWord(word) {
         background: #ffffff;
         box-sizing: border-box;
 
+        &:focus-within {
+          box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.25);
+        }
+
         &.tab-store-active {
           border-radius: 4px;
         }
@@ -391,12 +419,15 @@ function normalizeHotWord(word) {
           border: none;
           padding: 0 14px;
           font-size: 14px;
-          outline: none;
           color: #334155;
           background: #ffffff;
 
+          &:focus {
+            outline: none;
+          }
+
           &::placeholder {
-            color: #94a3b8;
+            color: #64748b;
           }
         }
 
@@ -408,14 +439,20 @@ function normalizeHotWord(word) {
           display: flex;
           align-items: center;
           gap: 4px;
+          font-family: inherit;
           font-size: 15px;
           font-weight: 600;
           cursor: pointer;
-          transition: background 0.2s;
+          transition: background-color 0.2s;
           flex-shrink: 0;
 
           &:hover {
             background: #66b1ff;
+          }
+
+          &:focus-visible {
+            outline: 2px solid #1d4ed8;
+            outline-offset: -2px;
           }
         }
       }
@@ -426,17 +463,28 @@ function normalizeHotWord(word) {
         align-items: center;
         gap: 12px;
         font-size: 12px;
-        color: #94a3b8;
+        color: #64748b;
         line-height: 1.4;
         white-space: nowrap;
         overflow: hidden;
 
         .hot-w {
+          border: none;
+          background: transparent;
+          padding: 0;
+          font: inherit;
+          color: inherit;
           cursor: pointer;
+          border-radius: 3px;
           transition: color 0.15s;
 
           &:hover {
             color: #409EFF;
+          }
+
+          &:focus-visible {
+            outline: 2px solid #409EFF;
+            outline-offset: 2px;
           }
         }
       }
@@ -489,10 +537,16 @@ function normalizeHotWord(word) {
           line-height: 18px;
           border-radius: 9px;
           flex-shrink: 0;
+          font-variant-numeric: tabular-nums;
         }
 
         &:hover {
           box-shadow: 0 2px 6px rgba(64, 158, 255, 0.15);
+        }
+
+        &:focus-visible {
+          outline: 2px solid #409EFF;
+          outline-offset: 2px;
         }
       }
     }

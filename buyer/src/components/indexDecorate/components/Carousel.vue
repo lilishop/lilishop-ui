@@ -1,7 +1,9 @@
 <template>
-  <div
+  <section
     v-if="slidesList.length"
     class="decor-carousel"
+    aria-roledescription="carousel"
+    aria-label="轮播图"
     :class="[
       isMini ? 'is-mini' : (isCompact ? 'is-compact' : ''),
       `effect-${effect}`,
@@ -10,6 +12,8 @@
     :style="rootStyle"
     @mouseenter="stopTimer"
     @mouseleave="startTimer"
+    @focusin="stopTimer"
+    @focusout="startTimer"
   >
     <div class="carousel-container">
       <!-- 轮播图层：fade 叠放淡入淡出，slide 水平平移 -->
@@ -18,6 +22,8 @@
         :key="idx"
         class="slide-view"
         :class="{ 'is-active': idx === currentIdx }"
+        :aria-hidden="idx !== currentIdx"
+        :tabindex="idx === currentIdx ? 0 : -1"
         :style="getSlideStyle(idx)"
         :href="getSlideHref(slide)"
         :title="slide.title || ''"
@@ -25,7 +31,9 @@
       >
         <img
           :src="slide.img"
-          :alt="slide.title || 'banner'"
+          :alt="slide.title || '轮播图'"
+          :loading="idx === 0 ? 'eager' : 'lazy'"
+          decoding="async"
           class="slide-img"
           draggable="false"
         />
@@ -33,29 +41,34 @@
 
       <!-- 左右切换按钮（样式：dark 深色圆形 / outline 浅色描边 / solid 实心按钮） -->
       <template v-if="options.showArrow !== false && slidesList.length > 1">
-        <div class="arrow-btn prev-btn" @click.stop="prevSlide">
-          <el-icon><ArrowLeft /></el-icon>
-        </div>
-        <div class="arrow-btn next-btn" @click.stop="nextSlide">
-          <el-icon><ArrowRight /></el-icon>
-        </div>
+        <button type="button" class="arrow-btn prev-btn" aria-label="上一张" @click.stop="prevSlide">
+          <el-icon aria-hidden="true"><ArrowLeft /></el-icon>
+        </button>
+        <button type="button" class="arrow-btn next-btn" aria-label="下一张" @click.stop="nextSlide">
+          <el-icon aria-hidden="true"><ArrowRight /></el-icon>
+        </button>
       </template>
 
       <!-- 底部指示点 -->
       <div
         v-if="options.showIndicator !== false && slidesList.length > 1"
         class="carousel-indicators"
+        role="group"
+        aria-label="轮播页码"
       >
-        <span
+        <button
           v-for="(_, idx) in slidesList"
           :key="idx"
+          type="button"
           class="indicator-dot"
           :class="{ active: currentIdx === idx }"
+          :aria-label="'切换到第 ' + (idx + 1) + ' 张'"
+          :aria-current="currentIdx === idx ? 'true' : undefined"
           @click.stop="goTo(idx)"
         />
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -323,6 +336,8 @@ onBeforeUnmount(() => {
       transform: translateY(-50%);
       width: 32px;
       height: 32px;
+      padding: 0;
+      border: none;
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -331,7 +346,12 @@ onBeforeUnmount(() => {
       font-size: 16px;
       z-index: 10;
       box-sizing: border-box;
-      transition: background 0.2s, border-color 0.2s, color 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+
+      &:focus-visible {
+        outline: 2px solid #409EFF;
+        outline-offset: 2px;
+      }
 
       &.prev-btn {
         left: 12px;
@@ -358,10 +378,12 @@ onBeforeUnmount(() => {
       .indicator-dot {
         width: 6px;
         height: 6px;
+        padding: 0;
+        border: none;
         border-radius: 50%;
         background: rgba(255, 255, 255, 0.6);
         cursor: pointer;
-        transition: all 0.25s;
+        transition: width 0.25s, background-color 0.25s;
 
         &.active {
           width: 16px;
@@ -371,6 +393,11 @@ onBeforeUnmount(() => {
 
         &:hover:not(.active) {
           background: #ffffff;
+        }
+
+        &:focus-visible {
+          outline: 2px solid #ffffff;
+          outline-offset: 2px;
         }
       }
     }
@@ -436,6 +463,13 @@ onBeforeUnmount(() => {
         }
       }
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-carousel .carousel-container .slide-view,
+  .decor-carousel .carousel-container .indicator-dot {
+    transition: none !important;
   }
 }
 </style>

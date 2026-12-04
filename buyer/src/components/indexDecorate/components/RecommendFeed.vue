@@ -1,16 +1,16 @@
 <template>
-  <div class="decor-recommend-feed" :style="customStyle">
+  <section class="decor-recommend-feed" :style="customStyle">
     <!-- 1. 推荐流居中标题栏 -->
     <div class="recommend-feed-header">
-      <div class="header-decor-line left"></div>
+      <div class="header-decor-line left" aria-hidden="true"></div>
       <div class="header-center-title">
-        <svg class="heart-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+        <svg class="heart-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
           <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
         </svg>
-        <h3 class="main-title">{{ options.title || '猜你喜欢' }}</h3>
+        <h2 class="main-title">{{ options.title || '猜你喜欢' }}</h2>
         <span class="sub-title" v-if="options.subtitle">{{ options.subtitle }}</span>
       </div>
-      <div class="header-decor-line right"></div>
+      <div class="header-decor-line right" aria-hidden="true"></div>
     </div>
 
     <!-- 2. 推荐流布局：精选大卡+网格 (featured) 或 标准网格 (grid) -->
@@ -20,17 +20,17 @@
       class="recommend-featured-layout"
     >
       <!-- 左侧精选特大卡片 (Featured Hero Card) -->
-      <div class="featured-big-card" v-if="featuredGoods">
+      <article class="featured-big-card" v-if="featuredGoods">
         <div class="big-card-badge">为你特别甄选</div>
         <router-link :to="{ path: '/goodsDetail', query: { skuId: featuredGoods.id, goodsId: featuredGoods.goodsId || featuredGoods.id } }" class="big-card-thumb">
-          <img :src="featuredGoods.thumbnail || defaultThumb" :alt="featuredGoods.goodsName" />
+          <img :src="featuredGoods.thumbnail || defaultThumb" :alt="featuredGoods.goodsName" loading="lazy" decoding="async" />
         </router-link>
         <div class="big-card-info">
-          <h4 class="big-title">
+          <h3 class="big-title">
             <router-link :to="{ path: '/goodsDetail', query: { skuId: featuredGoods.id, goodsId: featuredGoods.goodsId || featuredGoods.id } }">
               {{ featuredGoods.goodsName }}
             </router-link>
-          </h4>
+          </h3>
           <div class="big-reason">猜你喜欢 · 根据热门商品为你推荐</div>
 
           <!-- 不展示写死的正品、物流、售后、排行等承诺：这些需以商品/店铺真实服务数据为准，避免虚假宣传 -->
@@ -44,23 +44,23 @@
             <button type="button" class="big-buy-btn" @click="addToCart(featuredGoods)">立即入手 &gt;</button>
           </div>
         </div>
-      </div>
+      </article>
 
       <!-- 右侧与后续标准卡片网格 -->
       <div class="featured-sub-grid">
-        <div
+        <article
           v-for="(item, idx) in regularGoods"
           :key="item.id || idx"
           class="recommend-card"
         >
           <router-link :to="{ path: '/goodsDetail', query: { skuId: item.id, goodsId: item.goodsId || item.id } }" class="card-thumb">
-            <img :src="item.thumbnail || defaultThumb" :alt="item.goodsName" />
+            <img :src="item.thumbnail || defaultThumb" :alt="item.goodsName" loading="lazy" decoding="async" />
             <span class="rec-tag">推荐</span>
           </router-link>
           <div class="card-body">
-            <h4 class="goods-title">
+            <h3 class="goods-title">
               <router-link :to="{ path: '/goodsDetail', query: { skuId: item.id, goodsId: item.goodsId || item.id } }">{{ item.goodsName }}</router-link>
-            </h4>
+            </h3>
             <div class="recommend-meta">
               <span class="reason-tag">同品类热度榜</span>
             </div>
@@ -69,10 +69,16 @@
                 <span class="sym">￥</span>
                 <span class="val">{{ item.price }}</span>
               </div>
-              <button type="button" class="cart-pill-btn" @click="addToCart(item)">+</button>
+              <button
+                type="button"
+                class="cart-pill-btn"
+                title="加入购物车"
+                :aria-label="'将 ' + (item.goodsName || '商品') + ' 加入购物车'"
+                @click="addToCart(item)"
+              >+</button>
             </div>
           </div>
-        </div>
+        </article>
       </div>
     </div>
 
@@ -83,19 +89,19 @@
       :class="`cols-${actualCols}`"
       :style="{ gridTemplateColumns: `repeat(${actualCols}, 1fr)` }"
     >
-      <div
+      <article
         v-for="(item, idx) in displayGoods"
         :key="item.id || idx"
         class="recommend-card"
       >
         <router-link :to="{ path: '/goodsDetail', query: { skuId: item.id, goodsId: item.goodsId || item.id } }" class="card-thumb">
-          <img :src="item.thumbnail || defaultThumb" :alt="item.goodsName" />
+          <img :src="item.thumbnail || defaultThumb" :alt="item.goodsName" loading="lazy" decoding="async" />
           <span class="rec-tag">为你推荐</span>
         </router-link>
         <div class="card-body">
-          <h4 class="goods-title">
+          <h3 class="goods-title">
             <router-link :to="{ path: '/goodsDetail', query: { skuId: item.id, goodsId: item.goodsId || item.id } }">{{ item.goodsName }}</router-link>
-          </h4>
+          </h3>
           <div class="recommend-meta">
             <span class="reason-tag">甄选推荐</span>
           </div>
@@ -104,22 +110,28 @@
               <span class="sym">￥</span>
               <span class="val">{{ item.price }}</span>
             </div>
-            <button type="button" class="cart-pill-btn" @click="addToCart(item)">+</button>
+            <button
+              type="button"
+              class="cart-pill-btn"
+              title="加入购物车"
+              :aria-label="'将 ' + (item.goodsName || '商品') + ' 加入购物车'"
+              @click="addToCart(item)"
+            >+</button>
           </div>
         </div>
-      </div>
+      </article>
     </div>
 
     <!-- 底部换一批 / 探索更多推荐 -->
     <div class="recommend-footer-action">
       <button type="button" class="refresh-rec-btn" @click="handleRefresh">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
           <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
         </svg>
         <span>换一批推荐好物</span>
       </button>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -329,7 +341,7 @@ function handleRefresh() {
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
       border: 1px solid #f1f5f9;
       position: relative;
-      transition: all 0.3s ease;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
 
       &:hover {
         transform: translateY(-3px);
@@ -494,6 +506,7 @@ function handleRefresh() {
           .big-price {
             display: flex;
             align-items: baseline;
+            font-variant-numeric: tabular-nums;
 
             .sym {
               font-size: 13px;
@@ -509,7 +522,7 @@ function handleRefresh() {
 
             .del {
               font-size: 11px;
-              color: #94a3b8;
+              color: #64748b;
               text-decoration: line-through;
               margin-left: 4px;
             }
@@ -518,17 +531,23 @@ function handleRefresh() {
           .big-buy-btn {
             background: linear-gradient(135deg, #ef4444, #dc2626);
             color: #ffffff;
+            font-family: inherit;
             font-size: 12px;
             font-weight: 700;
             padding: 6px 14px;
             border-radius: 16px;
             border: none;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: opacity 0.2s, transform 0.2s;
 
             &:hover {
               opacity: 0.9;
               transform: scale(1.03);
+            }
+
+            &:focus-visible {
+              outline: 2px solid #dc2626;
+              outline-offset: 2px;
             }
           }
         }
@@ -555,7 +574,7 @@ function handleRefresh() {
     display: flex;
     flex-direction: column;
     border: 1px solid #f1f5f9;
-    transition: all 0.25s ease;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
 
     &:hover {
       transform: translateY(-2px);
@@ -638,7 +657,7 @@ function handleRefresh() {
         }
 
         .sales-num {
-          color: #94a3b8;
+          color: #64748b;
           margin-right: 6px;
         }
 
@@ -656,6 +675,7 @@ function handleRefresh() {
         .price-box {
           display: flex;
           align-items: baseline;
+          font-variant-numeric: tabular-nums;
 
           .sym {
             font-size: 11px;
@@ -676,14 +696,19 @@ function handleRefresh() {
           border-radius: 50%;
           border: none;
           background: #f1f5f9;
-          color: #64748b;
+          color: #475569;
           font-size: 14px;
           font-weight: 700;
           display: flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          transition: all 0.2s;
+          transition: background-color 0.2s, color 0.2s;
+
+          &:focus-visible {
+            outline: 2px solid #ef4444;
+            outline-offset: 2px;
+          }
         }
       }
     }
@@ -700,6 +725,7 @@ function handleRefresh() {
       gap: 6px;
       background: #ffffff;
       border: 1px solid #e2e8f0;
+      font-family: inherit;
       color: #475569;
       font-size: 13px;
       font-weight: 500;
@@ -707,13 +733,44 @@ function handleRefresh() {
       border-radius: 20px;
       cursor: pointer;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-      transition: all 0.2s;
+      transition: border-color 0.2s, color 0.2s, box-shadow 0.2s;
 
       &:hover {
         border-color: #ef4444;
         color: #ef4444;
         box-shadow: 0 4px 12px rgba(239, 68, 68, 0.12);
       }
+
+      &:focus-visible {
+        outline: 2px solid #ef4444;
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  a:focus-visible {
+    outline: 2px solid #ef4444;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-recommend-feed {
+    .featured-big-card,
+    .featured-big-card .big-card-thumb img,
+    .featured-big-card .big-buy-btn,
+    .recommend-card,
+    .recommend-card .card-thumb img {
+      transition: none;
+    }
+
+    .featured-big-card:hover,
+    .featured-big-card .big-card-thumb:hover img,
+    .featured-big-card .big-buy-btn:hover,
+    .recommend-card:hover,
+    .recommend-card:hover .card-thumb img {
+      transform: none;
     }
   }
 }

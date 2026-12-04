@@ -1,9 +1,12 @@
 <template>
-  <div
+  <nav
     class="decor-category-mega-menu"
+    aria-label="商品分类导航"
     :class="{ 'is-hovering': panelVisible && activeChildren.length }"
     :style="customStyle"
     @mouseleave="handleMouseLeave"
+    @focusout="handleFocusOut"
+    @keydown.esc="handleMouseLeave"
   >
     <!-- 顶部标题：分类 / 商品分类 -->
     <div class="menu-header">
@@ -12,22 +15,25 @@
 
     <!-- 垂直一级类目列表 -->
     <div class="category-list">
-      <div
+      <button
         v-for="(cat, idx) in displayCategories"
         :key="cat.id || idx"
+        type="button"
         class="cat-item"
         :class="{ 'is-active': activeIndex === idx && panelVisible }"
+        :aria-expanded="activeIndex === idx && panelVisible && activeChildren.length > 0"
         :style="{
           '--text-color': options.textColor || '#334155',
           '--active-color': options.activeColor || '#409EFF',
           '--font-size': `${options.fontSize || 13}px`
         }"
         @mouseenter="handleMouseEnter(idx, cat)"
+        @focus="handleMouseEnter(idx, cat)"
         @click="goGoodsList(cat.id)"
       >
         <span class="cat-name">{{ cat.name }}</span>
-        <el-icon class="arrow-icon"><ArrowRight /></el-icon>
-      </div>
+        <el-icon class="arrow-icon" aria-hidden="true"><ArrowRight /></el-icon>
+      </button>
     </div>
 
     <!-- 右侧悬浮超级大面板 (Mega Menu) -->
@@ -40,15 +46,16 @@
       >
         <!-- 顶部快捷推荐标签（展示前8个二级分类） -->
         <div class="flyout-top-tags" v-if="activeChildren && activeChildren.length">
-          <span
+          <button
             v-for="(sub, sIdx) in activeChildren.slice(0, 8)"
             :key="sub.id || sIdx"
+            type="button"
             class="top-tag-pill"
             @click.stop="goGoodsList(sub.id, sub.parentId)"
           >
             {{ sub.name }}
-            <el-icon class="pill-arrow"><ArrowRight /></el-icon>
-          </span>
+            <el-icon class="pill-arrow" aria-hidden="true"><ArrowRight /></el-icon>
+          </button>
         </div>
 
         <!-- 详细分类二级与三级平铺网格 -->
@@ -59,30 +66,32 @@
             class="cat-row"
           >
             <!-- 二级分类标题 -->
-            <div
+            <button
+              type="button"
               class="lvl2-title"
               @click.stop="goGoodsList(sub.id, sub.parentId)"
             >
               <span class="lvl2-name">{{ sub.name }}</span>
-              <el-icon class="lvl2-arrow"><ArrowRight /></el-icon>
-            </div>
+              <el-icon class="lvl2-arrow" aria-hidden="true"><ArrowRight /></el-icon>
+            </button>
 
             <!-- 三级分类细项 -->
             <div class="lvl3-tags-wrap">
-              <span
+              <button
                 v-for="(leaf, lIdx) in (sub.children || [])"
                 :key="leaf.id || lIdx"
+                type="button"
                 class="lvl3-tag"
                 @click.stop="goGoodsList(leaf.id, sub.id, sub.parentId)"
               >
                 {{ leaf.name }}
-              </span>
+              </button>
             </div>
           </div>
         </div>
       </div>
     </transition>
-  </div>
+  </nav>
 </template>
 
 <script setup>
@@ -257,6 +266,13 @@ function handleMouseLeave() {
   activeCategory.value = null;
 }
 
+/** 键盘焦点移出整个分类导航区域时收起浮层 */
+function handleFocusOut(event) {
+  if (!event.currentTarget.contains(event.relatedTarget)) {
+    handleMouseLeave();
+  }
+}
+
 function goGoodsList(id, secondId, firstId) {
   const arr = [firstId, secondId, id];
   if (!arr[1]) arr.splice(0, 2);
@@ -357,6 +373,11 @@ const customStyle = computed(() => {
     overflow: hidden;
 
     .cat-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      text-align: left;
       flex: 1 1 0;
       min-height: 0;
       display: flex;
@@ -366,7 +387,12 @@ const customStyle = computed(() => {
       box-sizing: border-box;
       cursor: pointer;
       text-decoration: none;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease;
+
+      &:focus-visible {
+        outline: 2px solid var(--active-color, #409EFF);
+        outline-offset: -2px;
+      }
 
       .cat-name {
         min-width: 0;
@@ -430,6 +456,8 @@ const customStyle = computed(() => {
       flex-shrink: 0;
 
       .top-tag-pill {
+        border: none;
+        font-family: inherit;
         display: inline-flex;
         align-items: center;
         gap: 4px;
@@ -440,11 +468,11 @@ const customStyle = computed(() => {
         font-weight: 600;
         color: #334155;
         cursor: pointer;
-        transition: all 0.15s;
+        transition: background-color 0.15s, color 0.15s;
 
         .pill-arrow {
           font-size: 10px;
-          color: #94a3b8;
+          color: #64748b;
         }
 
         &:hover {
@@ -454,6 +482,11 @@ const customStyle = computed(() => {
           .pill-arrow {
             color: #409EFF;
           }
+        }
+
+        &:focus-visible {
+          outline: 2px solid #409EFF;
+          outline-offset: 2px;
         }
       }
     }
@@ -475,6 +508,11 @@ const customStyle = computed(() => {
         .lvl2-title {
           width: 96px;
           flex-shrink: 0;
+          border: none;
+          background: transparent;
+          padding: 1px 0 0;
+          font-family: inherit;
+          text-align: left;
           display: inline-flex;
           align-items: center;
           gap: 3px;
@@ -482,7 +520,7 @@ const customStyle = computed(() => {
           color: #1e293b;
           font-weight: 600;
           font-size: 12px;
-          padding-top: 1px;
+          border-radius: 3px;
 
           .lvl2-name {
             overflow: hidden;
@@ -492,7 +530,7 @@ const customStyle = computed(() => {
 
           .lvl2-arrow {
             font-size: 10px;
-            color: #94a3b8;
+            color: #64748b;
           }
 
           &:hover {
@@ -500,6 +538,11 @@ const customStyle = computed(() => {
             .lvl2-arrow {
               color: #409EFF;
             }
+          }
+
+          &:focus-visible {
+            outline: 2px solid #409EFF;
+            outline-offset: 2px;
           }
         }
 
@@ -510,14 +553,24 @@ const customStyle = computed(() => {
           gap: 6px 14px;
 
           .lvl3-tag {
+            border: none;
+            background: transparent;
+            padding: 0;
+            font-family: inherit;
             font-size: 12px;
-            color: #64748b;
+            color: #475569;
             cursor: pointer;
+            border-radius: 3px;
             transition: color 0.15s;
             line-height: 1.6;
 
             &:hover {
               color: #409EFF;
+            }
+
+            &:focus-visible {
+              outline: 2px solid #409EFF;
+              outline-offset: 2px;
             }
           }
         }
@@ -535,5 +588,14 @@ const customStyle = computed(() => {
 .fade-flyout-leave-to {
   opacity: 0;
   transform: translateX(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-flyout-enter-active,
+  .fade-flyout-leave-active,
+  .decor-category-mega-menu .category-list .cat-item,
+  .decor-category-mega-menu .category-list .cat-item .arrow-icon {
+    transition: none;
+  }
 }
 </style>
