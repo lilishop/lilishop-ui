@@ -24,7 +24,7 @@
           <el-input v-model="searchForm.shipName" placeholder="请输入收货人姓名" clearable />
         </el-form-item>
         <el-form-item label="收货手机" prop="consigneeMobile">
-          <el-input v-model="searchForm.consigneeMobile" placeholder="请输入收货人手机号" clearable />
+          <el-input v-model="searchForm.consigneeMobile" type="tel" inputmode="tel" placeholder="请输入收货人手机号" clearable />
         </el-form-item>
         <el-form-item label="促销类型" prop="orderPromotionType">
           <el-select v-model="searchForm.orderPromotionType" placeholder="请选择促销类型" clearable>
@@ -101,7 +101,7 @@
           <template #default="{ row }">
             <div v-if="orderGoods(row).length" class="goods-cell">
               <div v-for="(item, index) in orderGoods(row)" :key="item.sn || index" class="goods-line">
-                <img v-if="item.image" class="goods-img" :src="item.image" alt="" />
+                <img v-if="item.image" class="goods-img" :src="item.image" width="48" height="48" loading="lazy" decoding="async" alt="" />
                 <div class="goods-text">
                   <div class="goods-name" :title="item.name || ''">{{ item.name || "—" }}</div>
                   <div class="goods-meta">
@@ -628,7 +628,7 @@ onMounted(() => {
 }
 .goods-meta {
   margin-top: 2px;
-  color: #909399;
+  color: #606266;
   font-size: 12px;
   line-height: 18px;
   display: flex;

@@ -51,7 +51,7 @@
     <!-- 投诉记录表格 -->
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
-        <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 条投诉记录</span>
+        <span class="mgmt-total-count" aria-live="polite">共 <strong class="mgmt-total-num">{{ total }}</strong> 条投诉记录</span>
       </list-action-bar>
 
       <el-table
@@ -115,7 +115,7 @@
 
         <el-table-column prop="createTime" label="投诉时间" width="160" align="center">
           <template #default="{ row }">
-            <span class="mgmt-time-text">{{ (row && row.createTime) || "-" }}</span>
+            <span class="mgmt-time-text mgmt-tabular">{{ (row && row.createTime) || "-" }}</span>
           </template>
         </el-table-column>
 

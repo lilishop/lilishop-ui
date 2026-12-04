@@ -39,6 +39,7 @@
                 type="primary"
                 :icon="CopyDocument"
                 class="copy-btn"
+                aria-label="复制售后单号"
                 @click="copyText(sn, '售后单号')"
               />
             </el-tooltip>
@@ -115,10 +116,14 @@
               />
             </div>
             <div class="goods-detail">
-              <div class="goods-title" @click="linkTo(afterSaleInfo.goodsId, afterSaleInfo.skuId)">
+              <button
+                type="button"
+                class="goods-title"
+                @click="linkTo(afterSaleInfo.goodsId, afterSaleInfo.skuId)"
+              >
                 <span>{{ afterSaleInfo.goodsName }}</span>
-                <el-icon class="link-icon"><TopRight /></el-icon>
-              </div>
+                <el-icon class="link-icon" aria-hidden="true"><TopRight /></el-icon>
+              </button>
               <div class="goods-sub">
                 <span class="goods-spec">{{ formatSkuSpecs(afterSaleInfo.specs, afterSaleInfo.simpleSpecs) }}</span>
                 <span class="goods-num">退货件数：<b>{{ afterSaleInfo.num || 1 }}</b> 件</span>
@@ -197,6 +202,7 @@
                   :preview-src-list="afterSaleImage"
                   :initial-index="idx"
                   preview-teleported
+                  lazy
                   fit="cover"
                   class="proof-img"
                 />
@@ -317,6 +323,7 @@
                   link
                   type="primary"
                   :icon="CopyDocument"
+                  aria-label="复制银行卡号"
                   style="margin-left: 8px"
                   @click="copyText(afterSaleInfo.bankAccountNumber, '银行卡号')"
                 />
@@ -370,6 +377,7 @@
                     link
                     type="primary"
                     :icon="CopyDocument"
+                    aria-label="复制订单号"
                     @click="copyText(afterSaleInfo.orderSn, '订单号')"
                   />
                 </el-tooltip>
@@ -405,6 +413,7 @@
                     link
                     type="primary"
                     :icon="CopyDocument"
+                    aria-label="复制银行卡号"
                     @click="copyText(afterSaleInfo.bankAccountNumber, '银行卡号')"
                   />
                 </el-tooltip>
@@ -460,6 +469,7 @@
                     link
                     type="primary"
                     :icon="CopyDocument"
+                    aria-label="复制物流单号"
                     @click="copyText(afterSaleInfo.mlogisticsNo, '物流单号')"
                   />
                 </el-tooltip>
@@ -1045,6 +1055,11 @@ onMounted(() => {
       min-width: 0;
 
       .goods-title {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-family: inherit;
+        text-align: left;
         font-size: 14px;
         font-weight: 600;
         color: #1e293b;
@@ -1064,6 +1079,12 @@ onMounted(() => {
 
         &:hover {
           color: #ff6a00;
+        }
+
+        &:focus-visible {
+          outline: 2px solid #409eff;
+          outline-offset: 2px;
+          border-radius: 2px;
         }
       }
 
@@ -1182,7 +1203,7 @@ onMounted(() => {
 
         .item-label {
           font-size: 12px;
-          color: #94a3b8;
+          color: #64748b;
         }
 
         .item-value {
@@ -1220,7 +1241,7 @@ onMounted(() => {
   }
 
   .text-gray {
-    color: #94a3b8;
+    color: #64748b;
   }
 
   .text-dark {
@@ -1248,6 +1269,16 @@ onMounted(() => {
       color: #334155;
       font-size: 13px;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .after-sale-detail-page .proof-images-list .proof-img,
+  .after-sale-detail-page .goods-info-box .goods-detail .goods-title {
+    transition: none;
+  }
+  .after-sale-detail-page .proof-images-list .proof-img:hover {
+    transform: none;
   }
 }
 </style>

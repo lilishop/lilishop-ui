@@ -57,6 +57,7 @@
                 type="primary"
                 :icon="CopyDocument"
                 class="copy-btn"
+                aria-label="复制投诉单号"
                 @click="copyText(id, '投诉单号')"
               />
             </el-tooltip>
@@ -149,10 +150,10 @@
               </el-image>
             </div>
             <div class="goods-detail">
-              <div class="goods-title" @click="goToGoods(complaintInfo.goodsId)">
+              <button type="button" class="goods-title" @click="goToGoods(complaintInfo.goodsId)">
                 <span>{{ complaintInfo.goodsName || "未获取到商品名称" }}</span>
-                <el-icon class="link-icon"><TopRight /></el-icon>
-              </div>
+                <el-icon class="link-icon" aria-hidden="true"><TopRight /></el-icon>
+              </button>
               <div class="goods-sub">
                 <span class="goods-num">购买数量：<b>{{ complaintInfo.num || 1 }}</b> 件</span>
                 <span v-if="complaintInfo.goodsPrice" class="goods-price-label">
@@ -363,17 +364,16 @@
             class="reply-box-wrap"
           >
             <div class="quick-phrase-bar">
-              <span class="phrase-label">快捷快捷用语：</span>
-              <el-tag
+              <span class="phrase-label">快捷用语：</span>
+              <button
                 v-for="(phrase, pIdx) in quickPhrases"
                 :key="pIdx"
+                type="button"
                 class="phrase-tag"
-                size="small"
-                effect="plain"
                 @click="applyQuickPhrase(phrase)"
               >
                 {{ phrase }}
-              </el-tag>
+              </button>
             </div>
             <div class="reply-input-bar">
               <el-input
@@ -452,6 +452,7 @@
                     link
                     type="primary"
                     :icon="CopyDocument"
+                    aria-label="复制订单编号"
                     style="margin-left: 6px"
                     @click="copyText(complaintInfo.orderSn, '订单编号')"
                   />
@@ -1295,18 +1296,29 @@ watch(
     flex: 1;
 
     .goods-title {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font-family: inherit;
+      text-align: left;
       font-size: 14px;
       font-weight: 600;
       color: #303133;
       line-height: 1.5;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 4px;
       margin-bottom: 8px;
 
       &:hover {
         color: #409eff;
+      }
+
+      &:focus-visible {
+        outline: 2px solid #409eff;
+        outline-offset: 2px;
+        border-radius: 2px;
       }
 
       .link-icon {
@@ -1350,7 +1362,7 @@ watch(
       width: 100px;
       flex-shrink: 0;
       font-size: 13px;
-      color: #909399;
+      color: #606266;
       text-align: right;
       padding-right: 12px;
     }
@@ -1418,7 +1430,7 @@ watch(
     }
 
     .text-muted {
-      color: #909399;
+      color: #606266;
       font-size: 13px;
     }
   }
@@ -1432,7 +1444,8 @@ watch(
 .communication-card {
   .chat-counter-text {
     font-size: 12px;
-    color: #909399;
+    color: #606266;
+    font-variant-numeric: tabular-nums;
   }
 
   .communication-stream {
@@ -1482,7 +1495,8 @@ watch(
 
           .chat-time {
             font-size: 12px;
-            color: #909399;
+            color: #606266;
+            font-variant-numeric: tabular-nums;
           }
         }
 
@@ -1538,17 +1552,30 @@ watch(
 
       .phrase-label {
         font-size: 12px;
-        color: #909399;
+        color: #606266;
       }
 
       .phrase-tag {
+        padding: 3px 8px;
+        border: 1px solid #d9ecff;
+        border-radius: 4px;
+        background-color: #fff;
+        color: #409eff;
+        font-size: 12px;
+        line-height: 1.4;
+        font-family: inherit;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 
         &:hover {
           color: #409eff;
           border-color: #409eff;
           background-color: #ecf5ff;
+        }
+
+        &:focus-visible {
+          outline: 2px solid #409eff;
+          outline-offset: 2px;
         }
       }
     }
@@ -1561,7 +1588,7 @@ watch(
 
       .reply-tip-text {
         font-size: 12px;
-        color: #909399;
+        color: #606266;
       }
     }
   }
@@ -1653,7 +1680,7 @@ watch(
       line-height: 24px;
 
       .party-label {
-        color: #909399;
+        color: #606266;
         width: 80px;
       }
 
@@ -1675,7 +1702,7 @@ watch(
     .label {
       width: 90px;
       flex-shrink: 0;
-      color: #909399;
+      color: #606266;
     }
 
     .value {
@@ -1720,7 +1747,7 @@ watch(
     .action-btn-list {
       .action-hint {
         font-size: 12px;
-        color: #909399;
+        color: #606266;
         line-height: 1.5;
         margin-bottom: 12px;
       }
@@ -1730,5 +1757,22 @@ watch(
 
 .arbitration-dialog-body {
   padding-top: 6px;
+}
+
+.status-metrics-right,
+.custom-side-descriptions {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goods-info-box .goods-image-wrap .goods-img,
+  .complain-statement-box .statement-row .proof-images-list .proof-img-item .proof-img,
+  .communication-card .reply-box-wrap .quick-phrase-bar .phrase-tag {
+    transition: none;
+  }
+  .goods-info-box .goods-image-wrap .goods-img:hover,
+  .complain-statement-box .statement-row .proof-images-list .proof-img-item .proof-img:hover {
+    transform: none;
+  }
 }
 </style>

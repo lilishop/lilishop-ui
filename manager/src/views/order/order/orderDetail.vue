@@ -361,6 +361,8 @@
               <el-image
                 :src="row.image"
                 :preview-src-list="[row.image]"
+                preview-teleported
+                lazy
                 fit="cover"
                 class="goods-thumb"
               />
@@ -1908,7 +1910,7 @@ onMounted(() => {
       border-radius: 8px;
       padding: 12px 14px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-      transition: all 0.2s ease;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
 
       &:hover {
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
@@ -1935,6 +1937,16 @@ onMounted(() => {
         word-break: break-all;
       }
     }
+  }
+}
+
+.goods-table {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-log-drawer .drawer-log-body .log-timeline-card {
+    transition: none;
   }
 }
 </style>

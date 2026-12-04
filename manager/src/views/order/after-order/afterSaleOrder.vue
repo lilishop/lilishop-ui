@@ -34,7 +34,7 @@
         <el-form-item v-if="!filterExpanded" class="after-sale-search-action">
           <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
           <el-button @click="handleReset">重置</el-button>
-          <el-button link type="primary" class="toggle-filter-btn" @click="filterExpanded = true">
+          <el-button link type="primary" class="toggle-filter-btn" :aria-expanded="filterExpanded" @click="filterExpanded = true">
             展开更多
           </el-button>
         </el-form-item>
@@ -79,7 +79,7 @@
           <el-form-item class="after-sale-search-action is-expanded">
             <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
             <el-button @click="handleReset">重置</el-button>
-            <el-button link type="primary" class="toggle-filter-btn" @click="filterExpanded = false">
+            <el-button link type="primary" class="toggle-filter-btn" :aria-expanded="filterExpanded" @click="filterExpanded = false">
               收起
             </el-button>
           </el-form-item>
@@ -135,14 +135,20 @@
                 :src="row.goodsImage"
                 :preview-src-list="[row.goodsImage]"
                 preview-teleported
+                lazy
                 fit="cover"
                 alt=""
                 class="goods-thumb"
               />
               <div class="goods-info">
-                <a class="goods-title" :title="row.goodsName" @click="linkTo(row.goodsId, row.skuId)">
+                <button
+                  type="button"
+                  class="goods-title link-btn"
+                  :title="row.goodsName"
+                  @click="linkTo(row.goodsId, row.skuId)"
+                >
                   {{ row.goodsName || "-" }}
-                </a>
+                </button>
                 <span class="mgmt-cell-secondary mgmt-tabular">SPU：{{ row.goodsId || "-" }}</span>
               </div>
             </div>
@@ -507,6 +513,7 @@ onMounted(() => {
   line-height: 1.4;
   cursor: pointer;
   text-decoration: none;
+  text-align: left;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -514,7 +521,20 @@ onMounted(() => {
 
   &:hover {
     color: #66b1ff;
+    text-decoration: underline;
   }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
 }
 .store-name {
   color: #303133;
