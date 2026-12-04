@@ -3,11 +3,18 @@
     <div class="recommend-left">
       <div class="head-recommend" :style="{ background: msgLeft.bgColor }">
         <span>{{ msgLeft.title }}</span>
-        <span class="hover-pointer" @click="linkTo(msgLeft.url)">{{ msgLeft.secondTitle }}&gt;</span>
+        <button type="button" class="head-more-btn hover-pointer" @click="linkTo(msgLeft.url)">{{ msgLeft.secondTitle }}&gt;</button>
       </div>
       <div class="content-left">
         <div>
-          <img class="hover-pointer"  @click="linkTo(msgLeft.list[0].url)" :src="msgLeft.list[0].img" loading="lazy" decoding="async" width="160" height="160" alt="" />
+          <button
+            type="button"
+            class="featured-img-btn hover-pointer"
+            :aria-label="'查看 ' + (msgLeft.list[0].name || '推荐商品')"
+            @click="linkTo(msgLeft.list[0].url)"
+          >
+            <img :src="msgLeft.list[0].img" loading="lazy" decoding="async" width="160" height="160" alt="" />
+          </button>
           <div class="margin-left">{{ msgLeft.list[0].name }}</div>
           <div class="margin-left">{{ msgLeft.list[0].describe }}</div>
           <el-button
@@ -20,13 +27,13 @@
         </div>
         <div>
           <template v-for="(item, index) in msgLeft.list">
-            <div v-if="index != 0" :key="index" @click="linkTo(item.url)" class="hover-pointer">
+            <button type="button" v-if="index != 0" :key="index" @click="linkTo(item.url)" class="left-sub-card hover-pointer">
               <img :src="item.img" loading="lazy" decoding="async" width="80" height="80" alt="" />
               <div>
                 <div>{{ item.name }}</div>
                 <div>{{ item.describe }}</div>
               </div>
-            </div>
+            </button>
           </template>
         </div>
       </div>
@@ -35,14 +42,16 @@
     <div class="recommend-right">
       <div class="head-recommend" :style="{ background: msgRight.bgColor }">
         <span>{{ msgRight.title }}</span>
-        <span @click="linkTo(msgRight.url)" class="hover-pointer"
-          >{{ msgRight.secondTitle }}&gt;</span>
+        <button type="button" @click="linkTo(msgRight.url)" class="head-more-btn hover-pointer"
+          >{{ msgRight.secondTitle }}&gt;</button>
       </div>
       <div class="content-right">
-        <div
+        <button
+          type="button"
           v-for="(item, index) in msgRight.list"
           :key="index"
-          @click="linkTo(item.url)" class="hover-pointer"
+          @click="linkTo(item.url)"
+          class="right-grid-card hover-pointer"
         >
           <div class="right-item">
             <div>
@@ -53,7 +62,7 @@
               <img :src="item.img" loading="lazy" decoding="async" alt="" />
             </div>
           </div>
-        </div>
+        </button>
       </div>
     </div>
   </div>
@@ -90,8 +99,19 @@ const msgRight = ref(props.data.options.contentRight); // 右侧数据
         display: flex;
         flex-direction: column;
         box-sizing: border-box;
-        img {
+        .featured-img-btn {
+          border: none;
+          background: transparent;
+          padding: 0;
           margin: 40px 0 0 15px;
+          align-self: flex-start;
+          line-height: 0;
+          cursor: pointer;
+
+          &:focus-visible {
+            outline: 2px solid $theme_color;
+            outline-offset: 2px;
+          }
         }
         .margin-left {
           margin-left: 15px;
@@ -104,7 +124,7 @@ const msgRight = ref(props.data.options.contentRight); // 右侧数据
           padding-bottom: 10px;
         }
         div:nth-of-type(2) {
-          color: #999;
+          color: #606266;
         }
         .view-btn {
           align-self: center;
@@ -121,11 +141,24 @@ const msgRight = ref(props.data.options.contentRight); // 右侧数据
         flex-wrap: wrap;
         align-content: flex-start;
         box-sizing: border-box;
-        > div {
+        > .left-sub-card {
           display: flex;
           align-items: center;
           width: 200px;
           height: 120px;
+          border: none;
+          background: transparent;
+          padding: 0;
+          font: inherit;
+          color: inherit;
+          text-align: left;
+          cursor: pointer;
+
+          &:focus-visible {
+            outline: 2px solid $theme_color;
+            outline-offset: -2px;
+          }
+
           img {
             margin: 0 10px;
           }
@@ -153,14 +186,27 @@ const msgRight = ref(props.data.options.contentRight); // 右侧数据
       padding-top: 10px;
       box-sizing: content-box;
 
-      > div {
+      > .right-grid-card {
+        display: block;
         width: 100%;
         height: 100%;
         text-align: center;
         padding: 0;
-        border-right: 1px solid #eee;
-        border-bottom: 1px solid #eee;
+        background: transparent;
+        font: inherit;
+        color: inherit;
+        border-style: solid;
+        border-color: #eee;
+        border-width: 0;
+        border-right-width: 1px;
+        border-bottom-width: 1px;
         box-sizing: border-box;
+        cursor: pointer;
+
+        &:focus-visible {
+          outline: 2px solid $theme_color;
+          outline-offset: -2px;
+        }
 
         &:nth-child(2n) {
           border-right: none;
@@ -234,8 +280,20 @@ const msgRight = ref(props.data.options.contentRight); // 右侧数据
     span:nth-child(1) {
       font-size: 20px;
     }
-    span:nth-child(2) {
+    .head-more-btn {
+      border: none;
+      background: transparent;
+      padding: 2px 4px;
+      font-family: inherit;
       font-size: 12px;
+      color: #fff;
+      cursor: pointer;
+      border-radius: 3px;
+
+      &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
     }
   }
 }

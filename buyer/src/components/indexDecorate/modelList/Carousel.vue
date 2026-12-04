@@ -16,11 +16,20 @@
             :key="carouselItemKey(item, index)"
           >
             <div class="swiper-img">
-              <img
-                :src="item.img"
+              <button
+                type="button"
+                class="swiper-img-btn"
+                :aria-label="item.title || '查看轮播活动'"
                 @click="linkTo(item.url)"
-                class="hover-pointer"
-              />
+              >
+                <img
+                  :src="item.img"
+                  :alt="item.title || '轮播图'"
+                  :loading="index === 0 ? 'eager' : 'lazy'"
+                  decoding="async"
+                  class="hover-pointer"
+                />
+              </button>
             </div>
           </el-carousel-item>
         </el-carousel>
@@ -28,14 +37,14 @@
       </div>
       <div class="nav-right">
         <div class="person-msg">
-          <div class="user-box" @click="entryControl({ path: 'home' })">
-            <img class="user-face" :src="userInfo.face || defaultAvatar"  alt />
+          <button type="button" class="user-box" @click="entryControl({ path: 'home' })">
+            <img class="user-face" :src="userInfo.face || defaultAvatar" width="70" height="70" decoding="async" alt="" />
             <div class="welcome">
               Hi, {{
                 $filters.secrecyMobile(userInfo.nickName || `欢迎来到${config.title}`)
               }}
             </div>
-          </div>
+          </button>
           <div v-if="userInfo.id">
             <div class="icon-list"></div>
             <!-- #TODO 后续增加 -->
@@ -51,26 +60,26 @@
             </div> -->
           </div>
           <div v-else class="flex flex-a-c ">
-            <div class="btns" @click="goLogin">登录</div>
-            <div class="btns sign-up" @click="$router.push('signUp')">注册</div>
+            <button type="button" class="btns" @click="goLogin">登录</button>
+            <button type="button" class="btns sign-up" @click="$router.push('signUp')">注册</button>
           </div>
 
           <div class="gray-line"></div>
           <div class="icon-list flex flex-j-sb" >
-            <div class="icon-item" @click="entryControl(item)" :key="index" v-for="(item, index) in entranceList">
-              <img class="icon" :src="getIconUrl(item.icon)">
+            <button type="button" class="icon-item" @click="entryControl(item)" :key="index" v-for="(item, index) in entranceList">
+              <img class="icon" :src="getIconUrl(item.icon)" width="20" height="20" loading="lazy" decoding="async" alt="">
               <div>
                 {{ item.label }}
               </div>
-            </div>
+            </button>
           </div>
           <div class="icon-list flex flex-j-sb" >
-            <div class="icon-item" :key="index"  @click="entryControl(item)" v-for="(item, index) in appendList">
-              <img class="icon" :src="getIconUrl(item.icon)">
+            <button type="button" class="icon-item" :key="index" @click="entryControl(item)" v-for="(item, index) in appendList">
+              <img class="icon" :src="getIconUrl(item.icon)" width="20" height="20" loading="lazy" decoding="async" alt="">
               <div>
                 {{ item.label }}
               </div>
-            </div>
+            </button>
           </div>
 
 
@@ -248,6 +257,21 @@ onMounted(() => {
   height: 329.9px;
 }
 
+.swiper-img-btn {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -2px;
+  }
+}
+
 .carousel-placeholder {
   border-radius: 10px;
   background: #ececec;
@@ -294,9 +318,18 @@ onMounted(() => {
 }
 
 .icon-item {
-
+  border: none;
+  background: transparent;
+  padding: 2px;
+  font-family: inherit;
   cursor: pointer;
   text-align: center;
+  border-radius: 4px;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 
   >div {
     font-size: 11px;
@@ -370,6 +403,9 @@ onMounted(() => {
   margin-bottom: 13px;
   width: 77px;
   height: 28px;
+  border: none;
+  padding: 0;
+  font-family: inherit;
   border-radius: 14px;
   opacity: 1;
   font-size: 13px;
@@ -381,6 +417,11 @@ onMounted(() => {
 
   color: #FFFFFF;
   background: $theme_color;
+
+  &:focus-visible {
+    outline: 2px solid #171A26;
+    outline-offset: 2px;
+  }
 }
 
 .sign-up {
@@ -462,7 +503,6 @@ onMounted(() => {
   background: #FFFFFF;
 
   .person-msg {
-    cursor: pointer;
     height: 333px;
     display: flex;
     align-items: center;
@@ -471,7 +511,18 @@ onMounted(() => {
     padding-bottom: 25px;
 
     >.user-box{
+      border: none;
+      background: transparent;
+      padding: 4px;
+      font-family: inherit;
+      cursor: pointer;
       text-align: center;
+      border-radius: 6px;
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
     }
   }
 

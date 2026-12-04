@@ -1,9 +1,12 @@
 <template>
-  <div class="goods-type-wrapper">
+  <section class="goods-type-wrapper">
     <div class="flex goods-type-line">
-      <div class="goods-type-title">{{ paramData.options.title }}</div>
-      <div class="flex goods-type-labels">
-        <div
+      <h2 class="goods-type-title">{{ paramData.options.title }}</h2>
+      <div class="flex goods-type-labels" role="tablist" aria-label="商品分类标签">
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="current === item.___index"
           :class="{ active: current === item.___index }"
           class="goods-type-item"
           v-for="(item, index) in paramData.options.labels"
@@ -11,13 +14,14 @@
           @click="handleClickLabel(item, index)"
         >
           {{ item.label }}
-        </div>
+        </button>
       </div>
     </div>
     <!-- 商品部分 -->
     <div class="only-goods-list flex-j-sb" v-if="paramData.options">
-      <div
-        class="only-goods-list-item "
+      <button
+        type="button"
+        class="only-goods-list-item"
         v-for="(item, index) in paramData.options.list.filter((client) => {
           return client.___index == current;
         })"
@@ -25,7 +29,7 @@
         @click="linkTo(item.url)"
       >
         <div class="goods-img">
-          <img :src="item.img" loading="lazy" decoding="async" />
+          <img :src="item.img" alt="" loading="lazy" decoding="async" />
         </div>
         <div>
           <div class="goods-name wes-2">{{ item.title }}</div>
@@ -35,12 +39,12 @@
           {{ $filters.unitPrice($filters.goodsDisplayPrice(item), "￥") }}
         </div>
         <!-- 查看 -->
-        <div class="white-shadow">
+        <div class="white-shadow" aria-hidden="true">
           <div class="search">去查看</div>
         </div>
-      </div>
+      </button>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -79,7 +83,7 @@ function handleClickLabel(val, index) {
   opacity: 0;
   display: flex;
   justify-content: center;
-  transition: 0.35s;
+  transition: opacity 0.35s ease;
   align-items: center;
   background: linear-gradient(
     180deg,
@@ -106,7 +110,11 @@ function handleClickLabel(val, index) {
 
 }
 .only-goods-list-item {
-  padding-top: 30px;
+  display: block;
+  border: none;
+  padding: 30px 0 0;
+  font-family: inherit;
+  text-align: center;
   width: 287px;
   height: 343.7px;
   border-radius: 9.8px;
@@ -114,10 +122,11 @@ function handleClickLabel(val, index) {
   margin-bottom: 14.3px;
   cursor: pointer;
   background: #ffffff;
-  transition: all 0.4s ease;
+  transition: transform 0.4s ease, box-shadow 0.4s ease;
   box-shadow: 0px 1px 13px 0px #e5e5e5;
   position: relative;
-  &:hover {
+  &:hover,
+  &:focus-visible {
     transform: translateY(-5px);
     box-shadow: 0px 1px 14px 0px #c5c5c5;
     > .white-shadow {
@@ -129,12 +138,16 @@ function handleClickLabel(val, index) {
       }
     }
   }
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
 .goods-img {
   margin-bottom: 9.8px;
   text-align: center;
   > img {
-    transition: all 0.4s ease;
+    transition: opacity 0.4s ease;
     width: auto;
     max-height: 183px;
   }
@@ -168,6 +181,7 @@ function handleClickLabel(val, index) {
   line-height: 30px;
   text-align: center;
   letter-spacing: 0px;
+  font-variant-numeric: tabular-nums;
 
   color: $theme_color;
   -webkit-text-stroke: #979797 0.7px; /* 浏览器可能不支持 */
@@ -178,6 +192,7 @@ function handleClickLabel(val, index) {
   margin-bottom: 25px;
 }
 .goods-type-title {
+  margin: 0;
   font-size: 31px;
   font-weight: normal;
   line-height: 37px;
@@ -189,7 +204,6 @@ function handleClickLabel(val, index) {
   color: $theme_color;
 }
 .goods-type-labels {
-  cursor: pointer;
   font-size: 21px;
   font-weight: normal;
   line-height: 25px;
@@ -197,5 +211,30 @@ function handleClickLabel(val, index) {
 }
 .goods-type-item {
   margin-left: 28px;
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .only-goods-list-item,
+  .goods-img > img,
+  .white-shadow {
+    transition: none;
+  }
+
+  .only-goods-list-item:hover,
+  .only-goods-list-item:focus-visible {
+    transform: none;
+  }
 }
 </style>

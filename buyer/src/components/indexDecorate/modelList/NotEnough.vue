@@ -2,37 +2,46 @@
   <div class="not-enough" ref="obtain" id="demo">
     <el-affix :offset-top="62" @change="change" class="nav-affix">
       <div class="nav-bar" v-show="topSearchShow">
-        <ul class="nav-list">
+        <ul class="nav-list" role="tablist" aria-label="推荐分类">
           <li
             v-for="(item, index) in conData.options.navList"
+            role="presentation"
             :class="currentIndex === index ? 'curr' : ''"
-            @click="changeCurr(index)"
             :key="index"
           >
-            <p @click="gotoDemo">{{ item.title }}</p>
-            <p @click="gotoDemo">{{ item.desc }}</p>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="currentIndex === index"
+              class="nav-tab-btn"
+              @click="selectTab(index)"
+            >
+              <span class="nav-tab-title">{{ item.title }}</span>
+              <span class="nav-tab-desc">{{ item.desc }}</span>
+            </button>
           </li>
         </ul>
       </div>
     </el-affix>
     <div class="content" v-if="showContent">
-      <div
+      <button
+        type="button"
         v-for="(item, index) in conData.options.list[currentIndex]"
         :key="index"
-        class="hover-pointer"
+        class="not-enough-card hover-pointer"
         @click="linkTo(item.url)"
       >
         <img :src="item.img" loading="lazy" decoding="async" width="210" height="210" :alt="item.name" />
         <p>{{ item.name }}</p>
-        <p>
+        <p class="card-price">
           <span>{{ $filters.unitPrice(Number(item.price), "￥") }}</span>
         </p>
-      </div>
+      </button>
     </div>
   </div>
 </template>
 <script setup>
-import { onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
 const props = defineProps({
@@ -102,8 +111,18 @@ function changeCurr(index) {
   currentIndex.value = index;
 }
 
+/** 切换分类并按需滚动至楼层顶部 */
+function selectTab(index) {
+  changeCurr(index);
+  gotoDemo();
+}
+
 onMounted(() => {
   window.addEventListener('scroll', handleScrollx, true)
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', handleScrollx, true)
 });
 </script>
 <style lang="scss" scoped>
@@ -138,7 +157,32 @@ onMounted(() => {
   li {
     padding: 0 30px;
     text-align: center;
-    p:nth-child(1) {
+    border-right: 1px solid #eee;
+
+    .nav-tab-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      border: none;
+      background: transparent;
+      padding: 2px 4px;
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+
+      &:hover .nav-tab-title,
+      &:hover .nav-tab-desc {
+        color: $theme_color;
+      }
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
+    }
+
+    .nav-tab-title {
       font-size: 16px;
       border-radius: 50px;
       padding: 0 7px;
@@ -146,20 +190,12 @@ onMounted(() => {
       line-height: 1.2;
     }
 
-    p:nth-child(2) {
+    .nav-tab-desc {
       font-size: 14px;
-      color: #999;
+      color: #606266;
       margin: 2px 0 0;
       line-height: 1.2;
     }
-
-    &:hover {
-      p {
-        color: $theme_color;
-      }
-      cursor: pointer;
-    }
-    border-right: 1px solid #eee;
   }
 
   li:last-of-type {
@@ -167,11 +203,11 @@ onMounted(() => {
   }
 
   .curr {
-    p:nth-child(1) {
+    .nav-tab-title {
       background-color: $theme_color;
       color: #fff;
     }
-    p:nth-child(2) {
+    .nav-tab-desc {
       color: $theme_color;
     }
   }
@@ -183,15 +219,26 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  > div {
+  > .not-enough-card {
+    display: block;
+    background: #fff;
+    font-family: inherit;
+    color: inherit;
+    text-align: left;
     padding: 10px;
     box-sizing: border-box;
     border: 1px solid #eee;
     margin-bottom: 10px;
+    cursor: pointer;
 
     &:hover {
       border-color: $theme_color;
       color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
     }
 
     p:nth-of-type(1) {
@@ -201,16 +248,17 @@ onMounted(() => {
       text-overflow: ellipsis;
       margin: 10px 0 5px 0;
     }
-    p:nth-of-type(2) {
+    p.card-price {
       color: $theme_color;
       font-size: 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      font-variant-numeric: tabular-nums;
       span:nth-child(2) {
         text-decoration: line-through;
         font-size: 12px;
-        color: #999;
+        color: #606266;
       }
     }
   }

@@ -8,7 +8,7 @@
         <el-carousel height="470px" :interval="5000">
           <el-carousel-item v-for="(item, index) in data.options.list" :key="index">
             <div style="overflow: hidden">
-              <img :src="item.img" width="590" height="470" />
+              <img :src="item.img" alt="" width="590" height="470" :loading="index === 0 ? 'eager' : 'lazy'" decoding="async" />
             </div>
           </el-carousel-item>
         </el-carousel>
@@ -17,21 +17,21 @@
         <el-carousel height="470px" :interval="5000">
           <el-carousel-item v-for="(item, index) in data.options.listRight" :key="index">
             <div class="mb_10">
-              <img :src="item[0].img" width="190" height="150" />
+              <img :src="item[0].img" alt="" width="190" height="150" loading="lazy" decoding="async" />
             </div>
             <div class="mb_10">
-              <img :src="item[1].img" width="190" height="150" />
+              <img :src="item[1].img" alt="" width="190" height="150" loading="lazy" decoding="async" />
             </div>
             <div>
-              <img :src="item[2].img" width="190" height="150" />
+              <img :src="item[2].img" alt="" width="190" height="150" loading="lazy" decoding="async" />
             </div>
           </el-carousel-item>
         </el-carousel>
       </div>
       <div class="nav-right">
         <div class="person-msg">
-          <img :src="userInfo.face" v-if="userInfo.face" alt />
-          <el-avatar v-else :size="80" class="mb_10"><el-icon><User /></el-icon></el-avatar>
+          <img :src="userInfo.face" v-if="userInfo.face" width="80" height="80" decoding="async" alt="" />
+          <el-avatar v-else :size="80" class="mb_10"><el-icon aria-hidden="true"><User /></el-icon></el-avatar>
           <div>Hi，{{ $filters.secrecyMobile(userInfo.nickName || `欢迎来到${config.title}`) }}</div>
           <div v-if="userInfo.id">
             <el-button type="danger">会员中心</el-button>
@@ -44,8 +44,10 @@
           <div>
             <span>常见问题</span>
             <ul class="article-list">
-              <li class="ellipsis" :alt="article.title" v-for="(article, index) in articleList" :key="index" @click="goArticle(article.id)">
-                {{article.title}}
+              <li v-for="(article, index) in articleList" :key="index">
+                <button type="button" class="article-link-btn ellipsis" :title="article.title" @click="goArticle(article.id)">
+                  {{article.title}}
+                </button>
               </li>
             </ul>
           </div>
@@ -197,14 +199,33 @@ onMounted(() => {
       }
     }
     ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
       li {
-        cursor: pointer;
         margin: 5px 0;
-        color: #999395;
         width: 150px;
+      }
+      .article-link-btn {
+        display: block;
+        width: 100%;
+        border: none;
+        background: transparent;
+        padding: 0;
+        font-family: inherit;
+        text-align: left;
+        color: #606266;
         font-size: 12px;
+        cursor: pointer;
+        border-radius: 3px;
+
         &:hover {
           color: $theme_color;
+        }
+
+        &:focus-visible {
+          outline: 2px solid $theme_color;
+          outline-offset: 2px;
         }
       }
     }

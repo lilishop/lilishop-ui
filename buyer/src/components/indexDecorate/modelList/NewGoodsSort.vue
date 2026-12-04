@@ -3,12 +3,13 @@
     <div class="left">
       <div class="top-header" :style="{ background: options.left.bgColor }">
         <span>{{ options.left.title }}</span>
-        <span @click="linkTo(options.left.url)" class="hover-pointer"
-          >{{ options.left.secondTitle }} &gt;</span>
+        <button type="button" @click="linkTo(options.left.url)" class="header-more-btn hover-pointer"
+          >{{ options.left.secondTitle }} &gt;</button>
       </div>
       <div class="content">
-        <div
-          class="con-item hover-pointer"
+        <button
+          type="button"
+          class="con-item sort-card-btn hover-pointer"
           v-for="(item, index) in options.left.list"
           :key="index"
           @click="linkTo(item.url)"
@@ -18,19 +19,20 @@
             <p class="describe">{{ item.describe }}</p>
           </div>
           <img :src="item.img" loading="lazy" decoding="async" alt="" />
-        </div>
+        </button>
       </div>
     </div>
 
     <div class="middle">
       <div class="top-header" :style="{ background: options.middle.bgColor }">
         <span>{{ options.middle.title }}</span>
-        <span class="hover-pointer" @click="linkTo(options.middle.url)"
-          >{{ options.middle.secondTitle }} &gt;</span>
+        <button type="button" class="header-more-btn hover-pointer" @click="linkTo(options.middle.url)"
+          >{{ options.middle.secondTitle }} &gt;</button>
       </div>
       <div class="content">
-        <div
-          class="con-item hover-pointer"
+        <button
+          type="button"
+          class="con-item sort-card-btn hover-pointer"
           v-for="(item, index) in options.middle.list"
           :key="index"
           @click="linkTo(item.url)"
@@ -40,21 +42,22 @@
             <p class="describe">{{ item.describe }}</p>
           </div>
           <img :src="item.img" loading="lazy" decoding="async" alt="" />
-        </div>
+        </button>
       </div>
     </div>
 
     <div class="right">
       <div class="top-header" :style="{ background: options.right.bgColor }">
         <span>{{ options.right.title }}</span>
-        <span @click="linkTo(options.right.url)" class="hover-pointer"
-          >{{ options.right.secondTitle }} &gt;</span>
+        <button type="button" @click="linkTo(options.right.url)" class="header-more-btn hover-pointer"
+          >{{ options.right.secondTitle }} &gt;</button>
       </div>
       <div class="content">
-        <div
+        <button
+          type="button"
           v-for="(item, index) in options.right.list"
           :key="index"
-          class="hover-pointer"
+          class="sort-card-btn hover-pointer"
           @click="linkTo(item.url)"
         >
           <div class="img-wrap">
@@ -64,8 +67,8 @@
             </div>
           </div>
           <p>{{ item.name }}</p>
-          <p>{{ $filters.unitPrice($filters.goodsDisplayPrice(item), "￥") }}</p>
-        </div>
+          <p class="sort-price">{{ $filters.unitPrice($filters.goodsDisplayPrice(item), "￥") }}</p>
+        </button>
       </div>
     </div>
   </div>
@@ -93,13 +96,26 @@ const options = ref(props.data.options) // 装修数据
     overflow: hidden;
   }
 
+  .sort-card-btn {
+    background: transparent;
+    font-family: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: -2px;
+    }
+  }
+
   .left > .content {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: repeat(3, 1fr);
     flex-direction: unset;
     overflow: hidden;
-    > div {
+    > .sort-card-btn {
       width: 100%;
       height: 100%;
       min-width: 0;
@@ -136,7 +152,7 @@ const options = ref(props.data.options) // 装修数据
         }
       }
     }
-    > div:nth-child(1) {
+    > .sort-card-btn:nth-child(1) {
       grid-row: span 2;
       flex-direction: column;
       justify-content: space-between;
@@ -163,13 +179,13 @@ const options = ref(props.data.options) // 装修数据
         }
       }
     }
-    > div:nth-child(2),
-    > div:nth-child(3),
-    > div:nth-child(5) {
+    > .sort-card-btn:nth-child(2),
+    > .sort-card-btn:nth-child(3),
+    > .sort-card-btn:nth-child(5) {
       border-right-width: 0;
     }
-    > div:nth-child(4),
-    > div:nth-child(5) {
+    > .sort-card-btn:nth-child(4),
+    > .sort-card-btn:nth-child(5) {
       border-bottom-width: 0;
     }
   }
@@ -179,7 +195,7 @@ const options = ref(props.data.options) // 装修数据
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: repeat(3, 1fr);
     flex-direction: unset;
-    > div {
+    > .sort-card-btn {
       width: 100%;
       height: 100%;
       min-width: 0;
@@ -191,10 +207,10 @@ const options = ref(props.data.options) // 装修数据
       border-bottom-width: 1px;
       border-right-width: 1px;
     }
-    > div:nth-child(2n) {
+    > .sort-card-btn:nth-child(2n) {
       border-right-width: 0;
     }
-    > div:nth-child(n + 5) {
+    > .sort-card-btn:nth-child(n + 5) {
       border-bottom-width: 0;
     }
   }
@@ -207,7 +223,7 @@ const options = ref(props.data.options) // 装修数据
     flex-wrap: unset;
     font-size: 12px;
     overflow: hidden;
-    > div {
+    > .sort-card-btn {
       position: relative;
       width: 100%;
       height: 100%;
@@ -218,8 +234,11 @@ const options = ref(props.data.options) // 装修数据
       flex-direction: column;
       align-items: center;
       overflow: hidden;
-      border-bottom: 1px solid #eee;
-      border-right: 1px solid #eee;
+      border-style: solid;
+      border-color: #eee;
+      border-width: 0;
+      border-bottom-width: 1px;
+      border-right-width: 1px;
       .img-wrap {
         position: relative;
         width: 80px;
@@ -275,17 +294,18 @@ const options = ref(props.data.options) // 装修数据
         -webkit-box-orient: vertical;
         text-align: center;
       }
-      > p:nth-child(3) {
+      > p.sort-price {
         color: $theme_color;
         margin-top: 2px;
         line-height: 1.2;
         flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
       }
     }
-    > div:nth-child(3n) {
+    > .sort-card-btn:nth-child(3n) {
       border-right: none;
     }
-    > div:nth-child(n + 4) {
+    > .sort-card-btn:nth-child(n + 4) {
       border-bottom: none;
     }
   }
@@ -301,8 +321,20 @@ const options = ref(props.data.options) // 装修数据
     span:nth-child(1) {
       font-size: 20px;
     }
-    span:nth-child(2) {
+    .header-more-btn {
+      border: none;
+      background: transparent;
+      padding: 2px 4px;
+      font-family: inherit;
       font-size: 12px;
+      color: #fff;
+      cursor: pointer;
+      border-radius: 3px;
+
+      &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
     }
   }
   .content {
@@ -363,7 +395,7 @@ const options = ref(props.data.options) // 装修数据
     height: 100%;
   }
   .describe {
-    color: #999;
+    color: #606266;
     font-size: 12px;
     margin-top: 15px;
   }

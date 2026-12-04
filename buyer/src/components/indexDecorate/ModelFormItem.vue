@@ -19,21 +19,32 @@
     <template v-if="element.type == 'hotAdvert'">
       <div class="hot-advert mb_20 width_1200_auto">
         <div class="hot-advert-banner">
-          <img
-            class="hover-pointer"
-            :src="element.options.list[0].img"
+          <button
+            type="button"
+            class="advert-img-btn"
+            aria-label="查看热门活动"
             @click="linkTo(element.options.list[0].url)"
-            alt=""
-          />
+          >
+            <img
+              class="hover-pointer"
+              :src="element.options.list[0].img"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+          </button>
         </div>
         <ul class="advert-list">
           <template v-for="(item, index) in element.options.list" :key="index">
-            <li
-              v-if="index !== 0"
-              @click="linkTo(item.url)"
-              class="hover-pointer"
-            >
-              <img :src="item.img" alt="" />
+            <li v-if="index !== 0">
+              <button
+                type="button"
+                class="advert-card-btn hover-pointer"
+                aria-label="查看热门活动"
+                @click="linkTo(item.url)"
+              >
+                <img :src="item.img" loading="lazy" decoding="async" alt="" />
+              </button>
             </li>
           </template>
         </ul>
@@ -53,28 +64,42 @@
           }"
         >
           <div>
-            <img
-              @click="linkTo(item.url)"
-              class="hover-pointer"
+            <button
+              type="button"
+              class="discount-img-btn hover-pointer"
+              aria-label="查看折扣分类活动"
               v-for="(item, index) in element.options.classification"
               :key="index"
-              :src="item.img"
-              width="190"
-              height="210"
-              alt=""
-            />
+              @click="linkTo(item.url)"
+            >
+              <img
+                :src="item.img"
+                width="190"
+                height="210"
+                loading="lazy"
+                decoding="async"
+                alt=""
+              />
+            </button>
           </div>
           <div>
-            <img
-              @click="linkTo(item.url)"
-              class="hover-pointer"
+            <button
+              type="button"
+              class="discount-img-btn hover-pointer"
+              aria-label="查看品牌折扣活动"
               v-for="(item, index) in element.options.brandList"
               :key="'discount' + index"
-              :src="item.img"
-              width="240"
-              height="105"
-              alt=""
-            />
+              @click="linkTo(item.url)"
+            >
+              <img
+                :src="item.img"
+                width="240"
+                height="105"
+                loading="lazy"
+                decoding="async"
+                alt=""
+              />
+            </button>
           </div>
         </div>
       </div>
@@ -121,12 +146,14 @@
     </template>
     <!-- 横幅广告 -->
     <template v-if="element.type == 'bannerAdvert' && element.options.img">
-      <div
+      <button
+        type="button"
         class="horizontal-advert width_1200_auto mb_20 hover-pointer"
+        aria-label="查看横幅广告"
         @click="linkTo(element.options.url)"
       >
-        <img class="bannerAd" :src="element.options.img" alt="" />
-      </div>
+        <img class="bannerAd" :src="element.options.img" loading="lazy" decoding="async" alt="" />
+      </button>
     </template>
     <template v-if="element.type == 'notEnough'"
         >
@@ -179,11 +206,21 @@ const selected = ref({}); // 已选数据
 }
 /** 横幅广告 */
 .horizontal-advert {
+  display: block;
   width: 100%;
   max-width: 1200px;
+  border: none;
+  background: transparent;
+  padding: 0;
   overflow: hidden;
   border-radius: 10px;
   line-height: 0;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
 .bannerAd {
   display: block;
@@ -200,6 +237,20 @@ const selected = ref({}); // 已选数据
 
   .hot-advert-banner {
     line-height: 0;
+
+    .advert-img-btn {
+      display: block;
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: -2px;
+      }
+    }
 
     img {
       display: block;
@@ -222,13 +273,27 @@ const selected = ref({}); // 已选数据
   > li {
     flex: 1 1 0;
     min-width: 0;
+    .advert-card-btn {
+      display: block;
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 0;
+      border-radius: 10px;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+    }
     img {
       display: block;
       width: 100%;
       height: 190px;
       cursor: pointer;
       border-radius: 10px;
-      transition: all 150ms ease-in-out;
+      transition: transform 150ms ease-in-out, box-shadow 150ms ease-in-out;
       &:hover {
         transform: translateY(-3px);
         box-shadow: rgba(0, 0, 0, 0.4) 0px 5px 20px 0px;
@@ -252,30 +317,63 @@ const selected = ref({}); // 已选数据
   background-size: 1300px 585px;
   background-position: left top;
   position: relative;
+  .discount-img-btn {
+    border: none;
+    background: transparent;
+    padding: 0;
+    line-height: 0;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+
+    img {
+      display: block;
+    }
+  }
+
   > div {
     padding-left: 295px;
     display: flex;
     flex-wrap: wrap;
     box-sizing: border-box;
-    &:nth-child(1) img {
+    &:nth-child(1) .discount-img-btn {
       margin: 10px 10px 0 0;
-      transition: all 150ms ease-in-out;
-      &:hover {
+      img {
+        transition: transform 150ms ease-in-out, box-shadow 150ms ease-in-out;
+      }
+      &:hover img {
         box-shadow: 0 5px 12px 0 rgba(0, 0, 0, 0.4);
         transform: translateY(-2px);
       }
     }
     &:nth-child(2) {
       margin-top: 10px;
-      img {
+      .discount-img-btn {
         margin: 0 10px 0 0;
-        transition: all 150ms ease-in-out;
-        &:hover {
+        img {
+          transition: transform 150ms ease-in-out, box-shadow 150ms ease-in-out;
+        }
+        &:hover img {
           box-shadow: 0 5px 12px 0 rgba(0, 0, 0, 0.4);
           transform: translateY(-2px);
         }
       }
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .advert-list > li img,
+  .discountAdvert > div .discount-img-btn img {
+    transition: none;
+  }
+
+  .advert-list > li img:hover,
+  .discountAdvert > div .discount-img-btn:hover img {
+    transform: none;
   }
 }
 
