@@ -1,10 +1,10 @@
 <template>
   <div class="message-con">
     <el-dropdown trigger="click" popper-class="todo-dropdown" @command="navigateTo">
-      <a href="javascript:void(0)" class="message-link">
+      <button type="button" class="message-link">
         {{ value > 0 ? "有" + value + "条待办事项" : "无待办事项" }}
-        <el-icon v-if="value != 0"><ArrowDown /></el-icon>
-      </a>
+        <el-icon v-if="value != 0" aria-hidden="true"><ArrowDown /></el-icon>
+      </button>
       <template #dropdown>
         <el-dropdown-menu v-if="value != 0">
           <el-dropdown-item v-if="res.balanceCash" command="withdrawApply">
@@ -78,11 +78,22 @@ function navigateTo(name) {
 
 <style scoped>
 .message-link {
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
   color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 4px;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.message-link:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
 }
 </style>
 

@@ -3,17 +3,18 @@
 </style>
 <template>
   <div class="main" :class="{ 'home-only': !menuList.length }">
-    <div class="sidebar-menu-con menu-bar">
+    <a class="skip-to-main" href="#main-content">跳至主内容</a>
+    <aside class="sidebar-menu-con menu-bar" aria-label="主导航">
       <shrinkable-menu />
-    </div>
-    <div
+    </aside>
+    <header
       class="main-header-con"
       :class="{ 'has-tabs': setting.isUseTabsRouter }"
       :style="{ height: setting.isUseTabsRouter ? '106px' : '60px' }"
     >
       <div class="main-header">
         <div class="header-logo-con">
-          <img alt="平台 Logo" :src="domainLogo" key="max-logo" />
+          <img alt="平台 Logo" :src="domainLogo" decoding="async" key="max-logo" @error="onLogoError" />
         </div>
         <div class="header-avator-con">
           <div class="flex flex-a-c user-module" style="height: 100%">
@@ -26,7 +27,7 @@
                 class="user-dropdown-innercon"
               >
                 <el-dropdown trigger="hover" @command="handleClickUserDropdown">
-                  <div class="dropList">
+                  <button type="button" class="dropList" aria-label="管理员账号菜单">
                     <span class="main-user-name">{{ userInfo.nickName }}</span>
                     <el-avatar
                       :size="32"
@@ -35,9 +36,9 @@
                       @error="onAvatarError"
                     >
                       <span v-if="avatarInitial" class="header-avatar-initial">{{ avatarInitial }}</span>
-                      <el-icon v-else><UserFilled /></el-icon>
+                      <el-icon v-else aria-hidden="true"><UserFilled /></el-icon>
                     </el-avatar>
-                  </div>
+                  </button>
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item command="personalCenter">
@@ -60,10 +61,12 @@
       <div class="tags-con" v-if="setting.isUseTabsRouter">
         <tags-page-opened :pageTagsList="pageTagsList" />
       </div>
-    </div>
-    <div
+    </header>
+    <main
+      id="main-content"
       ref="singlePageConRef"
       class="single-page-con"
+      tabindex="-1"
       :style="{
         top: setting.isUseTabsRouter ? '106px' : '60px',
         height: setting.isUseTabsRouter ? 'calc(100% - 116px)' : 'calc(100% - 70px)',
@@ -75,7 +78,7 @@
           <component :is="Component" v-if="Component" :key="['managerGoods', 'manager-goods'].includes($route.name) ? $route.name : $route.fullPath" />
         </router-view>
       </div>
-    </div>
+    </main>
     <circleLoading class="loading-position" v-show="loading" />
   </div>
 </template>

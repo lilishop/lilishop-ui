@@ -4,42 +4,42 @@
     <div class="card">
       <h4>基本信息</h4>
       <div class="count-list flex">
-        <div class="count-item" @click="navigateTo('managerGoods')">
-          <div>
+        <button type="button" class="count-item" @click="navigateTo('managerGoods')">
+          <div aria-hidden="true">
             <el-icon class="icon" :size="31"><Picture /></el-icon>
           </div>
           <div>
             <div class="counts">{{ homeMetric("goodsNum") }}</div>
             <div>商品数量</div>
           </div>
-        </div>
-        <div class="count-item" @click="navigateTo('memberList')">
-          <div>
+        </button>
+        <button type="button" class="count-item" @click="navigateTo('memberList')">
+          <div aria-hidden="true">
             <el-icon class="icon" :size="31"><User /></el-icon>
           </div>
           <div>
             <div class="counts">{{ homeMetric("memberNum") }}</div>
             <div>会员数量</div>
           </div>
-        </div>
-        <div class="count-item" @click="navigateTo('orderList')">
-          <div>
+        </button>
+        <button type="button" class="count-item" @click="navigateTo('orderList')">
+          <div aria-hidden="true">
             <el-icon class="icon" :size="31"><List /></el-icon>
           </div>
           <div>
             <div class="counts">{{ homeMetric("orderNum") }}</div>
             <div>订单数量</div>
           </div>
-        </div>
-        <div class="count-item" @click="navigateTo('shopList')">
-          <div>
+        </button>
+        <button type="button" class="count-item" @click="navigateTo('shopList')">
+          <div aria-hidden="true">
             <el-icon class="icon" :size="31"><DataLine /></el-icon>
           </div>
           <div>
             <div class="counts">{{ homeMetric("storeNum") }}</div>
             <div>店铺数量</div>
           </div>
-        </div>
+        </button>
       </div>
     </div>
 
@@ -47,40 +47,40 @@
     <div class="card">
       <h4>今日待办</h4>
       <div class="todo-list flex">
-        <div class="todo-item" @click="navigateTo('applyGoods')">
+        <button type="button" class="todo-item" @click="navigateTo('applyGoods')">
           <div class="counts">{{ notices.goods || 0 }}</div>
           <div>待审核商品</div>
-        </div>
-        <div class="todo-item" @click="navigateTo('shopAuth')">
+        </button>
+        <button type="button" class="todo-item" @click="navigateTo('shopAuth')">
           <div class="counts">{{ notices.store || 0 }}</div>
           <div>待审核店铺</div>
-        </div>
-        <div class="todo-item" @click="navigateTo('orderComplaint')">
+        </button>
+        <button type="button" class="todo-item" @click="navigateTo('orderComplaint')">
           <div class="counts">{{ notices.complain || 0 }}</div>
           <div>待审核投诉</div>
-        </div>
-        <div class="todo-item" @click="navigateTo('afterSaleOrder')">
+        </button>
+        <button type="button" class="todo-item" @click="navigateTo('afterSaleOrder')">
           <div class="counts">{{ notices.refund || 0 }}</div>
           <div>待审核售后</div>
-        </div>
-        <div class="todo-item" @click="goDistributionCash">
+        </button>
+        <button type="button" class="todo-item" @click="goDistributionCash">
           <div class="counts">
             {{ notices.distributionCash || 0 }}
           </div>
           <div>待审核分销提现</div>
-        </div>
-        <div class="todo-item" @click="navigateTo('accountStatementBill')">
+        </button>
+        <button type="button" class="todo-item" @click="navigateTo('accountStatementBill')">
           <div class="counts">{{ notices.waitPayBill || 0 }}</div>
           <div>待审核分账</div>
-        </div>
-        <div class="todo-item" @click="goAppointmentWorkOrders">
+        </button>
+        <button type="button" class="todo-item" @click="goAppointmentWorkOrders">
           <div class="counts">{{ notices.appointmentWorkOrder || 0 }}</div>
           <div>未完成预约工单</div>
-        </div>
-        <div class="todo-item" @click="goMemberWithdrawApply">
+        </button>
+        <button type="button" class="todo-item" @click="goMemberWithdrawApply">
           <div class="counts">{{ notices.balanceCash || 0 }}</div>
           <div>待审核会员提现</div>
-        </div>
+        </button>
       </div>
     </div>
 
@@ -168,16 +168,20 @@
     <div class="card range-card">
       <div class="range-bar">
         <h4>统计范围</h4>
-        <div class="range-options">
-          <span
+        <div class="range-options" role="group" aria-label="快捷时间范围">
+          <button
             v-for="item in rangeOptions"
             :key="item.searchType"
+            type="button"
+            class="range-option-btn"
             :class="{ active: !rangeMonth && rangeKey === item.searchType }"
+            :aria-pressed="!rangeMonth && rangeKey === item.searchType"
             @click="changeRange(item)"
-          >{{ item.title }}</span>
+          >{{ item.title }}</button>
           <el-select
             v-model="rangeMonth"
             clearable
+            aria-label="按月筛选统计范围"
             placeholder="按月"
             style="width: 140px"
             @change="changeMonth"

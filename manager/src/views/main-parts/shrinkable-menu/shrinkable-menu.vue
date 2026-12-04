@@ -1,5 +1,5 @@
 <template>
-  <div class="shrinkable-menu" :class="{ 'no-sub-menu': !menuList.length }">
+  <nav class="shrinkable-menu" aria-label="侧边菜单" :class="{ 'no-sub-menu': !menuList.length }">
     <el-menu
       :key="currNav" class="nav-menu-dark"
       :default-active="currNav"
@@ -28,7 +28,7 @@
         </el-menu-item-group>
       </template>
     </el-menu>
-  </div>
+  </nav>
 </template>
 
 <script setup>
@@ -221,6 +221,23 @@ watch(
   :deep(.el-menu-item-group__title) {
     padding-left: 14px;
     line-height: 40px;
+  }
+
+  :deep(.el-menu-item:focus-visible) {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: -2px;
+  }
+}
+
+.nav-menu-dark :deep(.el-menu-item:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shrinkable-menu,
+  .nav-menu-dark :deep(.el-menu-item) {
+    transition: none;
   }
 }
 </style>

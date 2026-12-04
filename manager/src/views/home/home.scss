@@ -51,6 +51,10 @@ h4 {
   width: 100%;
   min-width: 0;
   margin-right: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
   flex-direction: column;
   background: #f5f7fa;
   border: 1px solid #ebeef5;
@@ -74,20 +78,26 @@ h4 {
 .today-item,
 .charts,
 .transform {
-  transition: 0.35s;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 .todo-item:hover,
-.count-item:hover,
-.today-item:hover,
-.charts:hover,
-.transform:hover {
+.count-item:hover {
   cursor: pointer;
-  transform: translateY(-10px);
+  transform: translateY(-6px);
   z-index: 99;
 }
+.todo-item:focus-visible,
+.count-item:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
 .count-item {
-  transition: 0.35s;
   cursor: pointer;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
   color: #fff;
   justify-content: flex-start;
   flex: 1 1 200px;
@@ -124,6 +134,7 @@ h4 {
 .counts {
   line-height: 1;
   font-size: 21px;
+  font-variant-numeric: tabular-nums;
 }
 .flow-box-item {
   > .counts {
@@ -295,6 +306,7 @@ h4 {
     margin-top: 8px;
     word-break: break-all;
     line-height: 1.2;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -340,8 +352,23 @@ h4 {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  span {
+  .range-option-btn {
+    padding: 4px 6px;
+    border: 0;
+    background: transparent;
+    color: #303133;
+    font: inherit;
     cursor: pointer;
+    border-radius: 4px;
+
+    &:hover {
+      color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--el-color-primary);
+      outline-offset: 2px;
+    }
   }
   .active {
     color: $theme_color;
@@ -350,8 +377,21 @@ h4 {
 }
 .range-tip {
   margin: 0 0 12px;
-  color: #909399;
+  color: #606266;
   font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .todo-item,
+  .count-item,
+  .today-item,
+  .charts,
+  .transform {
+    transition: none;
+  }
+  .todo-item:hover,
+  .count-item:hover {
+    transform: none;
+  }
 }
 
 

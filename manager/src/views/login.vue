@@ -34,11 +34,12 @@
               v-model="form.username"
               size="large"
               clearable
+              aria-label="管理员账号"
               placeholder="请输入用户名"
-              autocomplete="off"
+              autocomplete="username"
             >
               <template #prefix>
-                <el-icon><User /></el-icon>
+                <el-icon aria-hidden="true"><User /></el-icon>
               </template>
             </el-input>
           </el-form-item>
@@ -48,11 +49,12 @@
               type="password"
               size="large"
               show-password
+              aria-label="登录密码"
               placeholder="请输入密码"
-              autocomplete="off"
+              autocomplete="current-password"
             >
               <template #prefix>
-                <el-icon><Lock /></el-icon>
+                <el-icon aria-hidden="true"><Lock /></el-icon>
               </template>
             </el-input>
           </el-form-item>
@@ -314,7 +316,7 @@ function verifyChange(con) {
   .login-subtitle {
     margin: 10px 0 0;
     font-size: 14px;
-    color: #8a9199;
+    color: #606266;
   }
 }
 
@@ -387,16 +389,16 @@ function verifyChange(con) {
   position: static;
   width: 100%;
   margin-top: 28px;
-  color: #9aa3ad;
+  color: #606266;
 }
 
 :deep(.foot .item),
 :deep(.foot .href) {
-  color: #9aa3ad !important;
+  color: #606266 !important;
 }
 
 :deep(.foot .item:hover) {
-  color: #6b7280 !important;
+  color: #303133 !important;
 }
 
 @media (max-width: 992px) {
@@ -433,6 +435,13 @@ function verifyChange(con) {
     width: 100%;
     max-width: 400px;
     padding: 32px 24px 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :deep(.el-input__wrapper),
+  .login-btn {
+    transition: none;
   }
 }
 </style>

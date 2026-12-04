@@ -210,6 +210,18 @@
       .dropList {
         display: flex;
         align-items: center;
+        padding: 4px 6px;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        border-radius: 4px;
+
+        &:focus-visible {
+          outline: 2px solid var(--el-color-primary);
+          outline-offset: 2px;
+        }
       }
 
       .header-user-avatar {
@@ -364,4 +376,39 @@
 }
 .user-module{
   align-items: center;
+}
+
+.skip-to-main {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 12000;
+  padding: 8px 14px;
+  background: var(--el-color-primary, #409eff);
+  color: #fff;
+  border-radius: 4px;
+  font-size: 13px;
+  text-decoration: none;
+  transform: translateY(-200%);
+
+  &:focus-visible {
+    transform: translateY(0);
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+}
+
+.single-page-con:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main .sidebar-menu-con,
+  .main-header-con,
+  .main .tags-con,
+  .main .tags-con .tags-outer-scroll-con .tags-inner-scroll-body,
+  .main .single-page-con,
+  .taglist-moving-animation-move {
+    transition: none;
+  }
 }

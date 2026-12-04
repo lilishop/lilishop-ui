@@ -7,19 +7,30 @@
   >
     <ul
       v-show="visible"
+      role="menu"
+      aria-label="页面标签操作"
       :style="{ left: contextMenuLeft + 'px', top: contextMenuTop + 'px' }"
       class="contextmenu"
     >
       <li
         v-for="(item, key) of actionList"
         :key="key"
-        @click="handleTagsOption(key)"
+        role="none"
       >
-        {{ item }}
+        <button
+          type="button"
+          role="menuitem"
+          class="contextmenu-btn"
+          @click="handleTagsOption(key)"
+        >
+          {{ item }}
+        </button>
       </li>
     </ul>
     <div
       ref="scrollBody"
+      role="tablist"
+      aria-label="已打开页面标签"
       class="tags-inner-scroll-body"
       :style="{ left: tagBodyLeft + 'px' }"
     >
@@ -29,10 +40,15 @@
         :closable="item.name !== 'home_index'"
         :type="tagType(item)"
         :effect="isActive(item) ? 'dark' : 'plain'"
+        role="tab"
+        tabindex="0"
+        :aria-selected="isActive(item)"
         class="page-tag"
         size="large"
         @close="closePage($event, item.name)"
         @click="linkTo(item)"
+        @keydown.enter="linkTo(item)"
+        @keydown.space.prevent="linkTo(item)"
         @contextmenu.prevent="contextMenu(item, $event)"
       >
         {{ itemTitle(item) }}
@@ -196,6 +212,16 @@ const closeMenu = () => {
   visible.value = false;
 };
 
+/**
+ * 右键菜单打开时支持按 Escape 键关闭。
+ * @param {KeyboardEvent} e 键盘事件
+ */
+const handleMenuKeydown = (e) => {
+  if (e.key === "Escape") {
+    closeMenu();
+  }
+};
+
 watch(
   () => route.name,
   (name) => {
@@ -206,13 +232,16 @@ watch(
 watch(visible, (value) => {
   if (value) {
     document.body.addEventListener("click", closeMenu);
+    window.addEventListener("keydown", handleMenuKeydown);
   } else {
     document.body.removeEventListener("click", closeMenu);
+    window.removeEventListener("keydown", handleMenuKeydown);
   }
 });
 
 onBeforeUnmount(() => {
   document.body.removeEventListener("click", closeMenu);
+  window.removeEventListener("keydown", handleMenuKeydown);
 });
 </script>
 
@@ -229,10 +258,24 @@ onBeforeUnmount(() => {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 0, 0, 0.04);
   li {
     margin: 0;
+    padding: 0;
+  }
+  .contextmenu-btn {
+    display: block;
+    width: 100%;
     padding: 5px 15px;
+    border: 0;
+    background: transparent;
+    color: #303133;
+    font: inherit;
+    text-align: left;
     cursor: pointer;
     &:hover {
       background: rgba($color: $theme_color, $alpha: 0.1);
+    }
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: -2px;
     }
   }
 }
@@ -252,10 +295,10 @@ onBeforeUnmount(() => {
   }
 
   &.el-tag--info.el-tag--plain .el-tag__close {
-    color: #909399;
+    color: #606266;
 
     &:hover {
-      color: #606266;
+      color: #303133;
       background-color: transparent;
     }
   }
@@ -268,8 +311,18 @@ onBeforeUnmount(() => {
     opacity: 0.85;
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
+  }
+
   .el-tag__close {
     margin-left: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-tag {
+    transition: none;
   }
 }
 </style>
