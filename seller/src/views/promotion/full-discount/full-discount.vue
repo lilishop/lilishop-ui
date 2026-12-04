@@ -66,11 +66,11 @@
         <el-table-column prop="promotionName" label="活动名称" min-width="140" show-overflow-tooltip />
         <el-table-column label="优惠规则" min-width="240" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row">{{ formatRowRules(row) }}</span>
+            <span v-if="row" class="numeric-value">{{ formatRowRules(row) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="startTime" label="开始时间" width="170" />
-        <el-table-column prop="endTime" label="结束时间" width="170" />
+        <el-table-column prop="startTime" label="开始时间" width="170" class-name="numeric-cell" />
+        <el-table-column prop="endTime" label="结束时间" width="170" class-name="numeric-cell" />
         <el-table-column v-if="currentActivityType !== 'SINGLE_REDUCTION'" label="适用范围" width="100">
           <template #default="{ row }">
             <span v-if="row">{{ row.scopeType === "ALL" ? "全品类" : "指定商品" }}</span>
@@ -93,16 +93,18 @@
         <el-table-column label="操作" align="right" width="160" fixed="right">
           <template #default="{ row }">
             <template v-if="row">
-              <a class="link-text" @click="goDetail(row)">
+              <router-link class="link-text" :to="detailRoute(row)">
                 {{ row.promotionStatus === "NEW" ? "编辑" : "查看" }}
-              </a>
+              </router-link>
               <template v-if="row.promotionStatus === 'NEW' || row.promotionStatus === 'START'">
-                <span class="op-split">|</span>
-                <a class="link-text" @click="openOrClose(row)">关闭</a>
+                <span class="op-split" aria-hidden="true">|</span>
+                <button type="button" class="link-text link-btn" @click="openOrClose(row)">
+                  关闭
+                </button>
               </template>
               <template v-if="row.promotionStatus === 'CLOSE' || row.promotionStatus === 'END'">
-                <span class="op-split">|</span>
-                <a class="link-text" @click="copyActivity(row)">复制</a>
+                <span class="op-split" aria-hidden="true">|</span>
+                <router-link class="link-text" :to="copyRoute(row)">复制</router-link>
               </template>
             </template>
           </template>
@@ -340,18 +342,28 @@ function add() {
   });
 }
 
-function goDetail(row) {
-  router.push({
+/**
+ * 生成满额活动编辑或查看详情的路由位置
+ * @param {object} row 活动行数据
+ * @returns {object} 路由定位对象
+ */
+function detailRoute(row) {
+  return {
     name: "full-discount-detail",
     query: { id: row.id, activityType: resolveRowType(row) },
-  });
+  };
 }
 
-function copyActivity(row) {
-  router.push({
+/**
+ * 生成复制满额活动的路由位置
+ * @param {object} row 活动行数据
+ * @returns {object} 路由定位对象
+ */
+function copyRoute(row) {
+  return {
     name: "full-discount-detail",
     query: { copyId: row.id, activityType: resolveRowType(row) },
-  });
+  };
 }
 </script>
 
@@ -360,11 +372,33 @@ function copyActivity(row) {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
 }
 
 .op-split {
   margin: 0 8px;
   color: #dcdfe6;
+}
+
+.numeric-value,
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 
 .mt_10 {

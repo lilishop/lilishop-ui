@@ -50,12 +50,12 @@
       </div>
 
       <el-table v-loading="loading" border :data="data" ref="table" class="mt_10" style="width: 100%">
-        <el-table-column prop="sn" label="账单号" min-width="250" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="生成时间" min-width="120" />
-        <el-table-column label="结算时间段" width="200" show-overflow-tooltip>
+        <el-table-column prop="sn" label="账单号" min-width="250" show-overflow-tooltip class-name="numeric-cell" />
+        <el-table-column prop="createTime" label="生成时间" min-width="120" class-name="numeric-cell" />
+        <el-table-column label="结算时间段" width="200" show-overflow-tooltip class-name="numeric-cell">
           <template #default="{ row }">{{ row.startTime }}~{{ row.endTime }}</template>
         </el-table-column>
-        <el-table-column label="结算金额" min-width="100">
+        <el-table-column label="结算金额" min-width="100" class-name="numeric-cell">
           <template #default="{ row }">
             <priceColorScheme :value="row.billPrice" :color="$mainColor" />
           </template>
@@ -69,7 +69,13 @@
         </el-table-column>
         <el-table-column label="操作" align="right" fixed="right" width="100">
           <template #default="{ row }">
-            <a class="link-text" @click="detail(row)">查看</a>
+            <a
+              class="link-text"
+              :href="billDetailHref(row)"
+              @click="handleDetailClick($event, row)"
+            >
+              查看
+            </a>
           </template>
         </el-table-column>
       </el-table>
@@ -92,7 +98,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from "vue";
-import { onBeforeRouteLeave, useRoute } from "vue-router";
+import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import * as API_Shop from "@/api/shops";
 import * as API_Finance from "@/api/finance";
 import { downloadBlob } from "@/utils/downloadBlob";
@@ -101,6 +107,7 @@ import { customRouterPush } from "@/utils/filters";
 defineOptions({ name: "storeBill" });
 
 const route = useRoute();
+const router = useRouter();
 
 const searchFormRef = ref(null);
 
@@ -130,13 +137,17 @@ function onStatusTabClick(tab) {
   billStatusClick(tab.paneName);
 }
 function billStatusClick(name) {
+  const nextQuery = { ...route.query };
   if (name === "ALL" || name === "" || name === undefined || name === null) {
     delete searchForm.value.billStatus;
+    delete nextQuery.billStatus;
     currentStatus.value = "ALL";
   } else {
     searchForm.value.billStatus = name;
+    nextQuery.billStatus = name;
     currentStatus.value = name;
   }
+  router.replace({ query: nextQuery });
   searchForm.value.pageNumber = 1;
   getDataList();
 }
@@ -180,6 +191,29 @@ function getDataList() {
     }
   });
 }
+/**
+ * 解析结算单详情链接地址，支持新标签页打开与右键复制链接
+ * @param {object} v 结算单行数据
+ * @returns {string} 解析后的路由 href
+ */
+function billDetailHref(v) {
+  return router.resolve({
+    name: "bill-detail",
+    query: { id: v.id },
+  }).href;
+}
+/**
+ * 拦截普通左键点击沿用系统跳转逻辑，保留 Cmd/Ctrl 或中键新标签打开行为
+ * @param {MouseEvent} event 点击事件对象
+ * @param {object} v 结算单行数据
+ */
+function handleDetailClick(event, v) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  detail(v);
+}
 function detail(v) {
   customRouterPush({
     name: "bill-detail",
@@ -221,5 +255,18 @@ onBeforeRouteLeave((to, from) => {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>

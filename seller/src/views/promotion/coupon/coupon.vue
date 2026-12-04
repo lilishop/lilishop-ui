@@ -74,7 +74,7 @@
         <el-table-column prop="couponName" label="优惠券名称" min-width="180" show-overflow-tooltip />
         <el-table-column label="面额/折扣" width="150">
           <template #default="{ row }">
-            <span v-if="row">
+            <span v-if="row" class="numeric-value">
               <span v-if="row.couponType === 'PRICE'" :style="{ color: $mainColor }">
                 {{ $filters.unitPrice(row.price, "￥") }}</span>
               <span v-else>{{ row.couponDiscount }}折</span>
@@ -83,13 +83,13 @@
         </el-table-column>
         <el-table-column label="已领取数量/总数量" width="180">
           <template #default="{ row }">
-            <span v-if="row">
+            <span v-if="row" class="numeric-value">
               {{ row.receivedNum }}/{{ row.publishNum === 0 ? "不限制" : row.publishNum }}</span>
           </template>
         </el-table-column>
         <el-table-column label="已被使用的数量/已领取数量" width="200">
           <template #default="{ row }">
-            <span v-if="row">{{ row.usedNum }}/{{ row.receivedNum }}</span>
+            <span v-if="row" class="numeric-value">{{ row.usedNum }}/{{ row.receivedNum }}</span>
           </template>
         </el-table-column>
         <el-table-column label="获取方式" width="120">
@@ -132,29 +132,33 @@
         >
           <template #default="{ row }">
             <template v-if="row">
-              <a
+              <router-link
                 v-if="row.promotionStatus === 'CLOSE' || row.promotionStatus === 'NEW'"
                 class="link-text"
-                @click="see(row)"
+                :to="couponDetailRoute(row)"
               >
                 编辑
-              </a>
-              <a v-else class="link-text" @click="see(row, 'onlyView')">查看</a>
+              </router-link>
+              <router-link v-else class="link-text" :to="couponDetailRoute(row, true)">
+                查看
+              </router-link>
               <span
                 v-if="row.promotionStatus === 'START' || row.promotionStatus === 'NEW'"
                 class="op-split"
+                aria-hidden="true"
               >
                 |
               </span>
-              <a
+              <button
                 v-if="row.promotionStatus === 'START' || row.promotionStatus === 'NEW'"
-                class="link-text"
+                type="button"
+                class="link-text link-btn"
                 @click="close(row)"
               >
                 关闭
-              </a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="receivePage(row.id)">领取记录</a>
+              </button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <router-link class="link-text" :to="receiveRoute(row.id)">领取记录</router-link>
             </template>
           </template>
         </el-table-column>
@@ -326,12 +330,19 @@ function check() {
   emit("selected", selectList.value);
 }
 
+/**
+ * 生成优惠券领取记录路由位置
+ * @param {string|number} [id] 优惠券ID，不传时查看全部记录
+ * @returns {object} 路由定位对象
+ */
+function receiveRoute(id) {
+  return id
+    ? { name: "coupon-receive", query: { couponId: id } }
+    : { name: "coupon-receive" };
+}
+
 function receivePage(id) {
-  if (id) {
-    router.push({ name: "coupon-receive", query: { couponId: id } });
-  } else {
-    router.push({ name: "coupon-receive" });
-  }
+  router.push(receiveRoute(id));
 }
 
 function init() {
@@ -400,9 +411,15 @@ function getDataList() {
     });
 }
 
-function see(v, only) {
-  const data = only ? { onlyView: true, id: v.id } : { id: v.id };
-  router.push({ name: "add-coupon", query: data });
+/**
+ * 生成优惠券编辑或只读查看的路由位置
+ * @param {object} v 优惠券行数据
+ * @param {boolean} [only=false] 是否仅查看模式
+ * @returns {object} 路由定位对象
+ */
+function couponDetailRoute(v, only = false) {
+  const query = only ? { onlyView: true, id: v.id } : { id: v.id };
+  return { name: "add-coupon", query };
 }
 
 function close(v) {
@@ -487,13 +504,31 @@ onMounted(() => {
   cursor: pointer;
   text-decoration: none;
 }
+.link-text:hover {
+  text-decoration: underline;
+}
+.link-text:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
 .op-split {
   margin: 0 8px;
   color: #dcdee2;
 }
+.numeric-value {
+  font-variant-numeric: tabular-nums;
+}
 .activity-time {
   line-height: 1.5;
   word-break: break-all;
+  font-variant-numeric: tabular-nums;
 }
 .mb_10 {
   margin-bottom: 10px;

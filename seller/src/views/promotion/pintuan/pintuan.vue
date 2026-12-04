@@ -48,7 +48,7 @@
 
     <el-card>
       <div class="operation padding-row mb_10">
-        <el-button type="primary" @click="newAct">添加</el-button>
+        <el-button type="primary" @click="newAct">添加拼团</el-button>
       </div>
       <el-table
         ref="table"
@@ -72,25 +72,25 @@
           </template>
         </el-table-column>
         <el-table-column prop="storeName" label="所属店铺" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="startTime" label="活动开始时间" width="180" />
-        <el-table-column prop="endTime" label="活动结束时间" width="180" />
+        <el-table-column prop="startTime" label="活动开始时间" width="180" class-name="numeric-cell" />
+        <el-table-column prop="endTime" label="活动结束时间" width="180" class-name="numeric-cell" />
         <el-table-column label="操作" width="220" align="right" fixed="right">
           <template #default="{ row }">
             <template v-if="row">
               <template v-if="row.promotionStatus === 'NEW'">
-                <a class="link-text" @click="edit(row)">编辑</a>
-                <span class="op-split">|</span>
-                <a class="link-text" @click="manage(row, 'manager')">管理</a>
+                <router-link class="link-text" :to="editRoute(row)">编辑</router-link>
+                <span class="op-split" aria-hidden="true">|</span>
+                <router-link class="link-text" :to="manageRoute(row, 'manager')">管理</router-link>
               </template>
               <template v-else-if="row.promotionStatus !== 'CLOSE'">
-                <a class="link-text" @click="manage(row, 'view')">查看</a>
+                <router-link class="link-text" :to="manageRoute(row, 'view')">查看</router-link>
                 <template v-if="row.promotionStatus === 'START'">
-                  <span class="op-split">|</span>
-                  <a class="link-text" @click="close(row)">关闭</a>
+                  <span class="op-split" aria-hidden="true">|</span>
+                  <button type="button" class="link-text link-btn" @click="close(row)">关闭</button>
                 </template>
               </template>
               <template v-else>
-                <a class="link-text" @click="open(row)">开启</a>
+                <button type="button" class="link-text link-btn" @click="open(row)">开启</button>
               </template>
             </template>
           </template>
@@ -201,11 +201,22 @@ function getDataList() {
 function newAct() {
   router.push({ name: "pintuan-edit" });
 }
-function edit(v) {
-  router.push({ name: "pintuan-edit", query: { id: v.id } });
+/**
+ * 生成拼团活动编辑页路由位置
+ * @param {object} v 拼团活动行数据
+ * @returns {object} 路由定位对象
+ */
+function editRoute(v) {
+  return { name: "pintuan-edit", query: { id: v.id } };
 }
-function manage(v, status) {
-  router.push({ name: "pintuan-goods", query: { id: v.id, status } });
+/**
+ * 生成拼团商品管理或查看页路由位置
+ * @param {object} v 拼团活动行数据
+ * @param {string} status 模式标识（manager/view）
+ * @returns {object} 路由定位对象
+ */
+function manageRoute(v, status) {
+  return { name: "pintuan-goods", query: { id: v.id, status } };
 }
 function open(v) {
   const sTime = new Date();
@@ -261,10 +272,31 @@ function close(v) {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
 }
 
 .op-split {
   margin: 0 8px;
   color: #dcdee2;
+}
+
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>

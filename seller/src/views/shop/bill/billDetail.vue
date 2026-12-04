@@ -1,19 +1,24 @@
 <template>
-  <div>
+  <div class="bill-detail-page">
     <el-card>
       <template #header>
-        <span>结算单详情</span>
+        <h1 class="card-title">结算单详情</h1>
       </template>
       <div class="flex flex_align_item">
-        <div class="procedure">
-          <div class="procedure_item" v-for="(item, index) in billStatusStep" :key="index">
-            <div class="icon" :class="item.className">
+        <ol class="procedure" aria-label="结算单进度">
+          <li
+            class="procedure_item"
+            v-for="(item, index) in billStatusStep"
+            :key="index"
+            :aria-current="item.className === 'current' ? 'step' : undefined"
+          >
+            <div class="icon" :class="item.className" aria-hidden="true">
               <span v-if="item.className === '' || bill.billStatus === 'COMPLETE'">✓</span>
               <span v-else>{{ index + 1 }}</span>
             </div>
             <div class="text">{{ item.title }}</div>
-          </div>
-        </div>
+          </li>
+        </ol>
         <div>
           <el-button
             v-if="bill.billStatus == 'OUT'"
@@ -30,12 +35,12 @@
 
     <el-card class="mt_10">
       <template #header>
-        <span>账单详细</span>
+        <h2 class="card-title">账单详细</h2>
       </template>
-      <table>
+      <table class="bill-info-table">
         <tbody>
           <tr v-for="(item, index) in data" :key="index">
-            <td>{{ item.name }}</td>
+            <th scope="row">{{ item.name }}</th>
             <td>{{ item.value }}</td>
           </tr>
         </tbody>
@@ -564,7 +569,20 @@ function getOrder() {
   }
 }
 
-table {
+.card-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.bill-detail-page {
+  :deep(.el-table .cell) {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bill-info-table {
   font-size: 14px;
   margin-left: 40px;
 
@@ -573,8 +591,14 @@ table {
     height: 40px;
     padding: 10px;
 
-    td:nth-child(1) {
+    th {
       width: 120px;
+      text-align: left;
+      font-weight: normal;
+    }
+
+    td {
+      font-variant-numeric: tabular-nums;
     }
   }
 }
@@ -608,6 +632,8 @@ table {
   justify-content: flex-start;
   font-size: 14px;
   font-weight: bold;
+  list-style: none;
+  padding: 0;
   margin: 12px 0 12px 20px;
   .procedure_item {
     width: 160px;

@@ -61,8 +61,8 @@
           min-width="140"
           show-overflow-tooltip
         />
-        <el-table-column prop="startTime" label="开始时间" width="180" />
-        <el-table-column prop="applyEndTime" label="申请截止时间" width="180" />
+        <el-table-column prop="startTime" label="开始时间" width="180" class-name="numeric-cell" />
+        <el-table-column prop="applyEndTime" label="申请截止时间" width="180" class-name="numeric-cell" />
         <el-table-column label="活动状态" width="110">
           <template #default="{ row }">
             <el-tag v-if="row" :type="promotionStatusTagType(row.promotionStatus)">
@@ -79,14 +79,14 @@
         <el-table-column label="操作" width="120" align="right" fixed="right">
           <template #default="{ row }">
             <template v-if="row">
-              <a
+              <router-link
                 v-if="row.promotionStatus === 'NEW'"
                 class="link-text"
-                @click="manage(row)"
+                :to="manageRoute(row)"
               >
                 管理
-              </a>
-              <a v-else class="link-text" @click="view(row)">查看</a>
+              </router-link>
+              <router-link v-else class="link-text" :to="viewRoute(row)">查看</router-link>
             </template>
           </template>
         </el-table-column>
@@ -110,12 +110,9 @@
 
 <script setup>
 import { onMounted, reactive, ref } from "vue";
-import { useRouter } from "vue-router";
 import { seckillList } from "@/api/promotion";
 
 defineOptions({ name: "seckill" });
-
-const router = useRouter();
 
 const selectDate = ref([]);
 const loading = ref(true);
@@ -176,12 +173,22 @@ function handleSearch() {
   getDataList();
 }
 
-function view(v) {
-  router.push({ name: "seckill-goods", query: { id: v.id, mode: "view" } });
+/**
+ * 生成秒杀活动只读查看页路由位置
+ * @param {object} v 秒杀活动行数据
+ * @returns {object} 路由定位对象
+ */
+function viewRoute(v) {
+  return { name: "seckill-goods", query: { id: v.id, mode: "view" } };
 }
 
-function manage(v) {
-  router.push({ name: "seckill-goods", query: { id: v.id } });
+/**
+ * 生成秒杀商品管理页路由位置
+ * @param {object} v 秒杀活动行数据
+ * @returns {object} 路由定位对象
+ */
+function manageRoute(v) {
+  return { name: "seckill-goods", query: { id: v.id } };
 }
 
 function getDataList() {
@@ -212,6 +219,19 @@ function getDataList() {
   cursor: pointer;
   text-decoration: none;
   margin-right: 5px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 .op-split {
   margin: 0 8px;
