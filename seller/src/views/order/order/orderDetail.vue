@@ -211,7 +211,7 @@
             <div class="pkg-bar">
               <div class="pkg-bar-left">
                 <div class="pkg-index-tag">
-                  <el-icon class="pkg-icon"><Box /></el-icon>
+                  <el-icon class="pkg-icon" aria-hidden="true"><Box /></el-icon>
                   <span>包裹 {{ orderPackages.length > 1 ? `#${pkgIdx + 1}` : '' }}</span>
                 </div>
 
@@ -226,16 +226,18 @@
 
                 <div v-if="!isNoDeliveryPackage(pkg)" class="pkg-express-group">
                   <span class="express-name">{{ pkg.logisticsName || "快递物流" }}</span>
-                  <span class="express-divider">/</span>
+                  <span class="express-divider" aria-hidden="true">/</span>
                   <span class="express-no-label">运单号：</span>
-                  <span class="express-no">{{ pkg.logisticsNo || "-" }}</span>
+                  <span class="express-no numeric-value">{{ pkg.logisticsNo || "-" }}</span>
                   <el-tooltip content="复制运单号" placement="top" v-if="pkg.logisticsNo">
-                    <span
+                    <button
+                      type="button"
                       class="copy-icon-btn"
+                      aria-label="复制运单号"
                       @click="copyText(pkg.logisticsNo, '运单号')"
                     >
-                      <el-icon><DocumentCopy /></el-icon>
-                    </span>
+                      <el-icon aria-hidden="true"><DocumentCopy /></el-icon>
+                    </button>
                   </el-tooltip>
                 </div>
 
@@ -246,8 +248,8 @@
               </div>
 
               <div class="pkg-bar-right">
-                <div v-if="pkg.logisticsTime" class="pkg-time">
-                  <el-icon class="clock-icon" style="margin-right: 4px;"><Clock /></el-icon>
+                <div v-if="pkg.logisticsTime" class="pkg-time numeric-value">
+                  <el-icon class="clock-icon" aria-hidden="true" style="margin-right: 4px;"><Clock /></el-icon>
                   <span>发货时间：{{ pkg.logisticsTime }}</span>
                 </div>
                 <el-button
@@ -258,7 +260,7 @@
                   class="pkg-track-btn"
                   @click="checkLogistics"
                 >
-                  <el-icon style="margin-right: 3px;"><Van /></el-icon>查看物流
+                  <el-icon aria-hidden="true" style="margin-right: 3px;"><Van /></el-icon>查看物流
                 </el-button>
               </div>
             </div>
@@ -275,7 +277,10 @@
                   <img
                     :src="getPackageItemThumb(item)"
                     class="pkg-goods-img"
-                    alt="商品图片"
+                    :alt="item.goodsName ? `${item.goodsName} 商品图` : '商品图片'"
+                    width="52"
+                    height="52"
+                    loading="lazy"
                   />
                 </div>
 
@@ -292,7 +297,7 @@
                 <!-- 发货数量 -->
                 <div class="pkg-goods-num-col">
                   <span class="pkg-num-label">发货数量</span>
-                  <span class="pkg-num-val">× {{ item.deliverNumber || 1 }}</span>
+                  <span class="pkg-num-val numeric-value">× {{ item.deliverNumber || 1 }}</span>
                 </div>
               </div>
             </div>
@@ -362,18 +367,27 @@
               <tr v-for="row in data" :key="row.sn || row.id">
                 <td>
                   <div class="order-goods-cell">
-                    <img alt="商品图片" :src="row.image" class="order-goods-img" />
+                    <img
+                      :alt="row.goodsName ? `${row.goodsName} 商品图` : '商品图片'"
+                      :src="row.image"
+                      width="64"
+                      height="64"
+                      loading="lazy"
+                      class="order-goods-img"
+                    />
                     <div class="order-goods-meta">
                       <div class="div-zoom">
                         <el-tag v-if="isGiftItem(row)" size="small" type="danger" effect="plain" style="margin-right: 5px;">赠品</el-tag>
-                        <a class="link-text" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName }}</a>
+                        <button type="button" class="link-text link-btn" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName }}</button>
                       </div>
                       <span v-for="(item, key) in parseOrderItemSpecs(row.specs)" :key="key">
                         <span v-show="key != 'images'" class="order-goods-spec">{{ key }} : {{ item }}</span>
                       </span>
                       <el-popover trigger="hover" title="扫码在手机中查看" width="180">
                         <template #reference>
-                          <img src="../../../assets/qrcode.svg" class="hover-pointer" width="20" height="20" alt="" />
+                          <button type="button" class="qr-trigger-btn" aria-label="扫码在手机中查看">
+                            <img src="../../../assets/qrcode.svg" class="hover-pointer" width="20" height="20" alt="" />
+                          </button>
                         </template>
                         <vue-qr :text="wapLinkTo(row.goodsId, row.skuId)" :margin="0" colorDark="#000" colorLight="#fff" :size="150" />
                       </el-popover>
@@ -381,10 +395,10 @@
                   </div>
                 </td>
                 <td>{{ getPromotionText(row) }}</td>
-                <td>{{ $filters.unitPrice(row.unitPrice || 0, "￥") }}</td>
-                <td>{{ row.num }}</td>
-                <td>{{ row.returnGoodsNumber }}</td>
-                <td>{{ $filters.unitPrice(row.flowPrice, "￥") }}</td>
+                <td class="numeric-value">{{ $filters.unitPrice(row.unitPrice || 0, "￥") }}</td>
+                <td class="numeric-value">{{ row.num }}</td>
+                <td class="numeric-value">{{ row.returnGoodsNumber }}</td>
+                <td class="numeric-value">{{ $filters.unitPrice(row.flowPrice, "￥") }}</td>
               </tr>
             </tbody>
           </table>
@@ -2158,7 +2172,7 @@ function editAddressSubmit () {
   border-radius: 8px;
   background: #ffffff;
   overflow: hidden;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
   &:hover {
     border-color: #cbd5e1;
@@ -2235,6 +2249,10 @@ function editAddressSubmit () {
 
       .copy-icon-btn {
         margin-left: 6px;
+        padding: 2px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
@@ -2244,6 +2262,11 @@ function editAddressSubmit () {
         &:hover {
           color: #2563eb;
           transform: scale(1.15);
+        }
+
+        &:focus-visible {
+          outline: 2px solid #315efb;
+          outline-offset: 1px;
         }
       }
     }
@@ -2674,6 +2697,53 @@ function editAddressSubmit () {
   html,
   body {
     height: inherit;
+  }
+}
+.numeric-value,
+.goods-total .txt {
+  font-variant-numeric: tabular-nums;
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: #409eff;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: #2563eb;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #315efb;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}
+
+.qr-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #315efb;
+    outline-offset: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delivery-package-item,
+  .delivery-package-item .pkg-bar .pkg-express-group .copy-icon-btn {
+    transition: none;
   }
 }
 </style>

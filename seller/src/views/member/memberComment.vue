@@ -73,8 +73,10 @@
               <el-image
                 v-if="row.goodsImage"
                 :src="row.goodsImage"
+                :alt="row.goodsName ? `${row.goodsName} 商品图` : '商品图片'"
                 :preview-src-list="[row.goodsImage]"
                 preview-teleported
+                lazy
                 fit="cover"
                 style="width: 40px; height: 40px; flex-shrink: 0; border-radius: 4px"
               />
@@ -106,10 +108,10 @@
             <el-tag v-else type="primary">未回复</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建日期" width="170" />
+        <el-table-column prop="createTime" label="创建日期" width="170" class-name="numeric-cell" />
         <el-table-column label="操作" align="right" fixed="right" width="100">
           <template #default="{ row }">
-            <a class="link-text" @click="detail(row)">{{ row.replyStatus ? "查看" : "回复" }}</a>
+            <button type="button" class="link-text link-btn" @click="detail(row)">{{ row.replyStatus ? "查看" : "回复" }}</button>
           </template>
         </el-table-column>
       </el-table>
@@ -160,9 +162,11 @@
               v-for="(img, index) in image"
               :key="index"
               :src="img"
+              :alt="`买家评价图片 ${index + 1}`"
               :preview-src-list="image"
               :initial-index="index"
               preview-teleported
+              lazy
               fit="cover"
               class="detail-image"
             />
@@ -187,13 +191,15 @@
               <el-image
                 v-if="detailInfo.goodsImage"
                 :src="detailInfo.goodsImage"
+                :alt="detailInfo.goodsName ? `${detailInfo.goodsName} 商品图` : '商品图片'"
                 :preview-src-list="[detailInfo.goodsImage]"
                 preview-teleported
+                lazy
                 fit="cover"
                 class="meta-goods-image"
               />
               <span class="meta-goods-name" :title="detailInfo.goodsName">{{ detailInfo.goodsName }}</span>
-              <span class="meta-order-no">订单号：{{ detailInfo.orderNo || "-" }}</span>
+              <span class="meta-order-no numeric-value">订单号：{{ detailInfo.orderNo || "-" }}</span>
             </div>
           </div>
 
@@ -206,9 +212,11 @@
                   v-for="(img, index) in form.replyImage"
                   :key="index"
                   :src="img"
+                  :alt="`商家回复图片 ${index + 1}`"
                   :preview-src-list="form.replyImage"
                   :initial-index="index"
                   preview-teleported
+                  lazy
                   fit="cover"
                   class="detail-image"
                 />
@@ -219,11 +227,12 @@
                 <el-input
                   v-model="form.reply"
                   type="textarea"
+                  aria-label="商家回复内容"
                   maxlength="200"
                   :rows="4"
                   resize="none"
                   show-word-limit
-                  placeholder="请输入回复内容，回复后将展示在商品评价中"
+                  placeholder="请输入回复内容，回复后将展示在商品评价中…"
                 />
               </el-form-item>
               <el-form-item label="回复图片" class="reply-upload-item">
@@ -396,10 +405,32 @@ function detail(v) {
 
 <style lang="scss" scoped>
 @import "@/styles/table-common.scss";
+.numeric-value,
+.detail-time,
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
+}
 .link-text {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    color: #2563eb;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #315efb;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
 }
 .comment-tab {
   :deep(.el-tabs__item) {
@@ -414,7 +445,9 @@ function detail(v) {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   .cell-name {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -435,6 +468,7 @@ function detail(v) {
   gap: 12px;
   .detail-header-info {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -497,6 +531,7 @@ function detail(v) {
     }
     .meta-goods-name {
       flex: 1;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

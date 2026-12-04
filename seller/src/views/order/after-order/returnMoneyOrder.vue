@@ -79,34 +79,37 @@
         class="mt_10"
         style="width: 100%"
       >
-        <el-table-column prop="sn" label="售后服务单号" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="orderSn" label="订单编号" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="sn" label="售后服务单号" min-width="140" show-overflow-tooltip class-name="numeric-cell" />
+        <el-table-column prop="orderSn" label="订单编号" min-width="120" show-overflow-tooltip class-name="numeric-cell" />
         <el-table-column label="商品" min-width="300">
           <template #default="{ row }">
             <div v-if="row" style="margin-top: 5px; height: 80px; display: flex">
               <div>
                 <img
                   :src="row.goodsImage"
+                  :alt="row.goodsName ? `${row.goodsName} 商品图` : '商品图片'"
+                  width="60"
+                  height="60"
+                  loading="lazy"
                   style="width: 60px; height: 60px; margin-top: 3px; object-fit: cover; border-radius: 4px"
-                  alt=""
                 />
               </div>
-              <div style="margin-left: 13px">
+              <div style="margin-left: 13px; min-width: 0">
                 <div class="div-zoom">
-                  <a class="link-text" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName }}</a>
+                  <button type="button" class="link-text link-btn" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName }}</button>
                 </div>
-                <div style="color: #999; font-size: 12px; margin-top: 5px">
+                <div class="numeric-value" style="color: #999; font-size: 12px; margin-top: 5px">
                   SPU编码: {{ row.goodsId }}
                 </div>
               </div>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="memberId" label="会员ID" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="memberId" label="会员ID" min-width="120" show-overflow-tooltip class-name="numeric-cell" />
         <el-table-column prop="memberName" label="会员名称" width="140" />
-        <el-table-column label="售后金额" width="110">
+        <el-table-column label="售后金额" width="110" class-name="numeric-cell">
           <template #default="{ row }">
-            <span v-if="row" :style="{ color: $mainColor }">
+            <span v-if="row" class="numeric-value" :style="{ color: $mainColor }">
               {{ $filters.unitPrice(row.applyRefundPrice, "￥") }}</span>
           </template>
         </el-table-column>
@@ -121,10 +124,15 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="申请时间" width="180" />
+        <el-table-column prop="createTime" label="申请时间" width="180" class-name="numeric-cell" />
         <el-table-column label="操作" fixed="right" align="right" width="100">
           <template #default="{ row }">
-            <a v-if="row" class="link-text" @click="detail(row)">查看</a>
+            <a
+              v-if="row"
+              class="link-text"
+              :href="afterSaleDetailHref(row)"
+              @click="handleDetailClick($event, row)"
+            >查看</a>
           </template>
         </el-table-column>
       </el-table>
@@ -147,13 +155,14 @@
 
 <script setup>
 import { computed, onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import * as API_Order from "@/api/order";
 import { customRouterPush } from "@/utils/filters";
 
 defineOptions({ name: "returnMoneyOrder" });
 
 const route = useRoute();
+const router = useRouter();
 
 const createDefaultSearchForm = () => ({
   pageNumber: 1,
@@ -308,6 +317,20 @@ function getAfterSaleNumData() {
     }
   });
 }
+/** 生成售后详情真实路由地址，支持新标签页打开。 */
+function afterSaleDetailHref(v) {
+  return router.resolve({ name: "return-goods-order-detail", query: { sn: v.sn } }).href;
+}
+
+/** 普通左键沿用 customRouterPush，修饰键或中键交由浏览器原生打开。 */
+function handleDetailClick(event, row) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  detail(row);
+}
+
 function detail(v) {
   customRouterPush({
     name: "return-goods-order-detail",
@@ -324,6 +347,13 @@ function serviceStatusClick(item) {
   } else {
     searchForm.value.serviceStatus = item;
   }
+  const nextQuery = { ...route.query };
+  if (!currentStatus.value) {
+    delete nextQuery.serviceStatus;
+  } else {
+    nextQuery.serviceStatus = currentStatus.value;
+  }
+  router.replace({ query: nextQuery }).catch(() => {});
   getDataList();
   getAfterSaleNumData();
 }
@@ -336,10 +366,34 @@ function serviceStatusClick(item) {
   }
 }
 
+.numeric-value,
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
+}
+
 .link-text {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    color: #2563eb;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #315efb;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
 }
 
 .mt_10 {

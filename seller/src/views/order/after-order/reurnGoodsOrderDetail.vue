@@ -10,21 +10,21 @@
           <span class="as-sn-label">{{
             isRefundOnly ? "退款编号" : "退货退款编号"
           }}</span>
-          <span class="as-sn-value">{{ afterSaleInfo.sn }}</span>
-          <span class="as-copy" @click="copySn">复制</span>
+          <span class="as-sn-value numeric-value">{{ afterSaleInfo.sn }}</span>
+          <button type="button" class="as-copy" @click="copySn">复制</button>
         </div>
         <div class="as-type">{{ sectionTitle }}</div>
       </div>
       <div class="as-amounts">
         <div class="as-amount">
           <span class="as-amount-label">申请退款金额</span>
-          <span class="as-amount-value"
+          <span class="as-amount-value numeric-value"
             >¥{{ fmtPrice(afterSaleInfo.applyRefundPrice) }}</span
           >
         </div>
         <div class="as-amount" v-if="afterSaleInfo.actualRefundPrice">
           <span class="as-amount-label">实际退款金额</span>
-          <span class="as-amount-value strong"
+          <span class="as-amount-value strong numeric-value"
             >¥{{ fmtPrice(afterSaleInfo.actualRefundPrice) }}</span
           >
         </div>
@@ -38,17 +38,20 @@
           <div class="as-sec-title">申请信息</div>
           <div class="as-goods">
             <img
-              alt="商品图片"
+              :alt="afterSaleInfo.goodsName ? `${afterSaleInfo.goodsName} 商品图` : '商品图片'"
               class="as-goods-img"
+              width="56"
+              height="56"
               :src="afterSaleInfo.goodsImage"
             />
             <div class="as-goods-info">
-              <a
+              <button
+                type="button"
                 class="as-goods-name"
                 @click="linkTo(afterSaleInfo.goodsId, afterSaleInfo.skuId)"
-                >{{ afterSaleInfo.goodsName }}</a
+                >{{ afterSaleInfo.goodsName }}</button
               >
-              <div class="as-goods-num">
+              <div class="as-goods-num numeric-value">
                 {{ isRefundOnly ? "退款数量" : "退货数量" }}：{{
                   afterSaleInfo.num
                 }}
@@ -101,7 +104,10 @@
                 <img
                   v-for="(item, index) in afterSaleImage"
                   :key="index"
-                  alt="售后凭证"
+                  :alt="`售后凭证 ${index + 1}`"
+                  width="80"
+                  height="80"
+                  loading="lazy"
                   class="as-voucher-img"
                   :src="item"
                 />
@@ -166,6 +172,7 @@
                 <el-input-number
                   :min="0"
                   v-model="params.actualRefundPrice"
+                  aria-label="实际退款金额"
                   style="width: 260px"
                 />
               </span>
@@ -176,6 +183,8 @@
                 <el-input
                   v-model="params.remark"
                   type="textarea"
+                  aria-label="审核备注信息"
+                  placeholder="请输入审核备注…"
                   maxlength="200"
                   :rows="4"
                   clearable
@@ -240,10 +249,13 @@
           <div class="as-rows">
             <div class="as-row">
               <span class="as-row-label">订单编号</span>
-              <span class="as-row-value">
-                <a class="as-link" @click="goOrderDetail">{{
-                  afterSaleInfo.orderSn
-                }}</a>
+              <span class="as-row-value numeric-value">
+                <router-link
+                  v-if="afterSaleInfo.orderSn"
+                  class="as-link"
+                  :to="{ path: '/order-detail', query: { sn: afterSaleInfo.orderSn } }"
+                >{{ afterSaleInfo.orderSn }}</router-link>
+                <span v-else>—</span>
               </span>
             </div>
             <div class="as-row" v-if="afterSaleInfo.tradeSn">
@@ -881,12 +893,22 @@ onMounted(() => {
     }
 
     .as-copy {
+      padding: 0;
+      border: 0;
+      background: transparent;
       color: var(--el-color-primary);
+      font: inherit;
       font-size: 12px;
       cursor: pointer;
 
       &:hover {
         text-decoration: underline;
+      }
+
+      &:focus-visible {
+        outline: 2px solid #315efb;
+        outline-offset: 2px;
+        border-radius: 3px;
       }
     }
   }
@@ -985,10 +1007,25 @@ onMounted(() => {
     }
 
     .as-goods-name {
+      padding: 0;
+      border: 0;
+      background: transparent;
       color: var(--el-color-primary);
       cursor: pointer;
+      font: inherit;
       font-size: 13px;
       line-height: 1.5;
+      text-align: left;
+
+      &:hover {
+        text-decoration: underline;
+      }
+
+      &:focus-visible {
+        outline: 2px solid #315efb;
+        outline-offset: 2px;
+        border-radius: 3px;
+      }
     }
 
     .as-goods-num {
@@ -1026,11 +1063,24 @@ onMounted(() => {
     .as-link {
       color: var(--el-color-primary);
       cursor: pointer;
+      text-decoration: none;
 
       &:hover {
         text-decoration: underline;
       }
+
+      &:focus-visible {
+        outline: 2px solid #315efb;
+        outline-offset: 2px;
+        border-radius: 3px;
+      }
     }
+  }
+
+  .numeric-value,
+  .as-money,
+  .as-tl-time {
+    font-variant-numeric: tabular-nums;
   }
 
   .as-voucher {
