@@ -2,7 +2,7 @@
   <div class="apply-after-sale">
     <UserCenterLayout>
     <div class="goods-row" v-for="(goods, index) in goodsData" :key="index">
-      <img class="goods-img" :src="goods.image" loading="lazy" decoding="async" alt="">
+      <img class="goods-img" :src="goods.image" width="56" height="56" loading="lazy" decoding="async" alt="">
       <div class="goods-info">
         <div class="goods-name">{{ goods.goodsName }}</div>
         <div class="goods-meta">
@@ -44,10 +44,14 @@
           <div class="upload-section">
             <div class="upload-row">
               <div class="demo-upload-list" v-for="(img, index) in uploadList" :key="index">
-                <img :src="img" loading="lazy" decoding="async">
+                <img :src="img" width="60" height="60" loading="lazy" decoding="async" alt="">
                 <div class="demo-upload-list-cover">
-                    <el-icon @click="handleView(img)"><View /></el-icon>
-                    <el-icon @click="handleRemove(index)"><Delete /></el-icon>
+                  <button type="button" class="cover-action-btn" aria-label="预览凭证图片" @click="handleView(img)">
+                    <el-icon aria-hidden="true"><View /></el-icon>
+                  </button>
+                  <button type="button" class="cover-action-btn" aria-label="删除凭证图片" @click="handleRemove(index)">
+                    <el-icon aria-hidden="true"><Delete /></el-icon>
+                  </button>
                 </div>
               </div>
               <el-upload
@@ -78,7 +82,7 @@
             <el-input v-model="form.bankAccountName" type="text" placeholder="请输入银行开户名" style="width:260px" />
           </el-form-item>
           <el-form-item label="银行账号" prop="bankAccountNumber">
-            <el-input v-model="form.bankAccountNumber" type="text" placeholder="请输入银行账号" style="width:260px" />
+            <el-input v-model="form.bankAccountNumber" type="text" inputmode="numeric" placeholder="请输入银行账号" style="width:260px" />
           </el-form-item>
         </template>
         <el-form-item label="返回方式" v-if="form.serviceType === 'RETURN_GOODS'">
@@ -89,7 +93,7 @@
         </el-form-item>
       </el-form>
       <el-dialog title="图片预览" v-model="visible">
-        <img :src="previewImage" loading="lazy" decoding="async" v-if="visible" style="width: 100%">
+        <img :src="previewImage" loading="lazy" decoding="async" alt="售后凭证图片预览" v-if="visible" style="width: 100%">
       </el-dialog>
     </div>
     </UserCenterLayout>
@@ -255,18 +259,20 @@ onMounted(() => {
   color: $theme_color;
   font-size: 14px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .goods-num {
-  color: #999;
+  color: #606266;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .order-price {
   text-align: right;
   margin-top: 30px;
   font-size: 16px;
-  color: #999;
+  color: #606266;
   > div > span:nth-child(2) {
     width: 130px;
     text-align: right;
@@ -304,16 +310,34 @@ onMounted(() => {
   bottom: 0;
   left: 0;
   right: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   background: rgba(0,0,0,.6);
 }
-.demo-upload-list:hover .demo-upload-list-cover{
-  display: block;
+.demo-upload-list:hover .demo-upload-list-cover,
+.demo-upload-list:focus-within .demo-upload-list-cover{
+  display: flex;
+}
+.demo-upload-list-cover .cover-action-btn{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
 }
 .demo-upload-list-cover i{
   color: #fff;
   font-size: 20px;
-  cursor: pointer;
-  margin: 0 2px;
 }
 .icon-upload {
   width: 60px;
@@ -352,7 +376,7 @@ onMounted(() => {
 
 .describe {
   font-size: 12px;
-  color: #999;
+  color: #606266;
   margin-top: 8px;
 }
 </style>

@@ -28,15 +28,17 @@
           <p>使用范围：{{ useScope(item.scopeType, item.storeName) }}</p>
           <p class="coupon-expire">有效期：{{ formatValidity(item) }}</p>
         </div>
-        <b></b>
-        <a
+        <b aria-hidden="true"></b>
+        <button
+          type="button"
           class="c-right"
           :class="{ 'canot-use': params.memberCouponStatus !== 'NEW' }"
+          :disabled="params.memberCouponStatus !== 'NEW'"
           @click="go(item)"
-          >立即使用</a
+          >立即使用</button
         >
-        <i class="circle-top"></i>
-        <i class="circle-bottom"></i>
+        <i class="circle-top" aria-hidden="true"></i>
+        <i class="circle-bottom" aria-hidden="true"></i>
       </li>
       </ul>
       <div class="pageration">
@@ -208,6 +210,7 @@ onMounted(() => {
 
     .coupon-amount {
       font-size: 14px;
+      font-variant-numeric: tabular-nums;
 
       .price {
         font-size: 28px;
@@ -235,6 +238,7 @@ onMounted(() => {
 
     .coupon-expire {
       font-size: 12px;
+      font-variant-numeric: tabular-nums;
     }
   }
 
@@ -248,6 +252,8 @@ onMounted(() => {
   .c-right {
     width: $claim-width;
     padding: 0;
+    border: 0;
+    font: inherit;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -263,10 +269,15 @@ onMounted(() => {
     &:hover {
       opacity: 0.9;
     }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: -2px;
+    }
   }
 
   .canot-use {
-    color: #999;
+    color: #606266;
     background-color: #eee;
     cursor: not-allowed;
 
@@ -297,17 +308,27 @@ onMounted(() => {
 
       .coupon-amount,
       .price {
-        color: #999;
+        color: #606266;
       }
 
       .describe {
         background: #f0f0f0;
-        color: #999;
+        color: #606266;
       }
 
       p {
-        color: #999 !important;
+        color: #606266 !important;
       }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coupon-item {
+    transition: none;
+
+    &:not(.is-disabled):hover {
+      transform: none;
     }
   }
 }

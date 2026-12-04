@@ -18,18 +18,29 @@
         </div>
         <div class="comment-body">
           <div class="goods">
-            <div class="goods-thumb" @click="linkTo(`/goodsDetail?goodsId=${item.goodsId}&skuId=${item.skuId}`)">
+            <button
+              type="button"
+              class="goods-thumb"
+              :aria-label="item.goodsName ? `查看 ${item.goodsName} 详情` : '查看商品详情'"
+              @click="linkTo(`/goodsDetail?goodsId=${item.goodsId}&skuId=${item.skuId}`)"
+            >
               <img
                 :src="item.goodsImage"
+                width="60"
+                height="60"
                 loading="lazy"
                 decoding="async"
                 alt=""
                 @error="$event.target.style.visibility = 'hidden'"
               />
-            </div>
-            <div class="goods-name" @click="linkTo(`/goodsDetail?goodsId=${item.goodsId}&skuId=${item.skuId}`)">
+            </button>
+            <button
+              type="button"
+              class="goods-name"
+              @click="linkTo(`/goodsDetail?goodsId=${item.goodsId}&skuId=${item.skuId}`)"
+            >
               {{ item.goodsName }}
-            </div>
+            </button>
           </div>
           <div class="comment-cell">{{ item.grade === 'GOOD' ? '好评' : item.grade === 'WORSE' ? '差评' : '中评' }}</div>
           <div class="comment-content">{{ item.content }}</div>
@@ -128,7 +139,7 @@ onMounted(() => {
 
 .comment-cols {
   padding: 0 16px 10px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
 
   span:first-child {
@@ -158,6 +169,7 @@ onMounted(() => {
   color: #171A26;
   font-size: 14px;
   line-height: 22px;
+  font-variant-numeric: tabular-nums;
 
   span {
     margin-left: 16px;
@@ -179,10 +191,16 @@ onMounted(() => {
 .goods-thumb {
   width: 60px;
   height: 60px;
+  padding: 0;
   border: 1px solid #f0f0f0;
   overflow: hidden;
   background: #f5f5f5;
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 
   img {
     width: 100%;
@@ -193,6 +211,11 @@ onMounted(() => {
 }
 
 .goods-name {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   color: #333;
   font-size: 16px;
   line-height: 22px;
@@ -206,6 +229,12 @@ onMounted(() => {
 
   &:hover {
     color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
   }
 }
 

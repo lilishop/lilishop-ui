@@ -14,8 +14,8 @@
               <el-tag size="small" class="alias-tag" v-if="item.alias">{{item.alias}}</el-tag>
             </div>
             <div class="address-action">
-              <span @click="edit(item.id)"><el-icon><Edit /></el-icon>修改</span>
-              <span class="del-btn" @click="del(item.id)"><el-icon><Delete /></el-icon>删除</span>
+              <button type="button" class="action-btn" @click="edit(item.id)"><el-icon aria-hidden="true"><Edit /></el-icon>修改</button>
+              <button type="button" class="action-btn del-btn" @click="del(item.id)"><el-icon aria-hidden="true"><Delete /></el-icon>删除</button>
             </div>
           </div>
           <div class="address-content">
@@ -136,7 +136,8 @@ onMounted(() => {
 .address-mobile {
   margin-left: 14px;
   font-size: 14px;
-  color: #909399;
+  color: #606266;
+  font-variant-numeric: tabular-nums;
 }
 
 .address-content {
@@ -154,7 +155,7 @@ onMounted(() => {
 .address-content-title {
   flex-shrink: 0;
   width: 70px;
-  color: #909399;
+  color: #606266;
 }
 
 .address-action {
@@ -164,17 +165,27 @@ onMounted(() => {
   gap: 16px;
   margin-left: 16px;
 
-  span {
+  .action-btn {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
     font-size: 13px;
-    color: #909399;
+    color: #606266;
     cursor: pointer;
     transition: color 0.2s ease;
 
     &:hover {
       color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+      border-radius: 3px;
     }
 
     .el-icon {
@@ -184,6 +195,13 @@ onMounted(() => {
 
   .del-btn:hover {
     color: $theme_color;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .address-box,
+  .address-action .action-btn {
+    transition: none;
   }
 }
 

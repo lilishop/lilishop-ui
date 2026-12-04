@@ -20,11 +20,11 @@
           :key="row.id"
           :class="{ unread: row.status === 'UN_READY' }"
         >
-          <div class="msg-title" @click="openDetail(row)">
-            <i v-if="row.status === 'UN_READY'" class="unread-dot"></i>
+          <button type="button" class="msg-title" @click="openDetail(row)">
+            <i v-if="row.status === 'UN_READY'" class="unread-dot" aria-hidden="true"></i>
             <span>{{ row.title }}</span>
-          </div>
-          <div class="msg-content" @click="openDetail(row)">{{ row.content }}</div>
+          </button>
+          <button type="button" class="msg-content" @click="openDetail(row)">{{ row.content }}</button>
           <div class="msg-time">{{ row.createTime }}</div>
           <div class="msg-ops" v-if="params.status !== 'ALREADY_REMOVE'">
             <button type="button" class="text-link" @click="openDetail(row)">查看</button>
@@ -147,7 +147,7 @@ onMounted(() => {
 
 .msg-head {
   padding: 0 8px 10px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
 
   span:last-child {
@@ -166,11 +166,22 @@ onMounted(() => {
   display: flex;
   align-items: center;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   color: #171A26;
   cursor: pointer;
 
   &:hover span {
     color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
   }
 
   span {
@@ -195,15 +206,27 @@ onMounted(() => {
 
 .msg-content {
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   color: #666;
   cursor: pointer;
   white-space: pre-wrap;
   word-break: break-all;
   line-height: 22px;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
 }
 
 .msg-time {
   color: #171A26;
+  font-variant-numeric: tabular-nums;
 }
 
 .msg-ops {
@@ -224,6 +247,12 @@ onMounted(() => {
 
   &:hover {
     color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
   }
 }
 

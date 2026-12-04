@@ -11,17 +11,27 @@
     <ul class="track-list" v-else>
       <li
         v-for="(item, index) in list"
-        :key="index"
-        @click="goodsDetail(item.id, item.goodsId)"
+        :key="item.id || index"
       >
-        <div class="thumb">
-          <img :src="item.thumbnail" loading="lazy" decoding="async" :alt="item.goodsName" />
-        </div>
-        <p class="goods-name">{{ item.goodsName }}</p>
-        <p class="goods-price">{{ $filters.unitPrice(item.price, "￥") }}</p>
-        <span class="del-icon" @click.stop="clearById(item.goodsId)">
-          <el-icon><Delete /></el-icon>
-        </span>
+        <button
+          type="button"
+          class="track-card-btn"
+          @click="goodsDetail(item.id, item.goodsId)"
+        >
+          <div class="thumb">
+            <img :src="item.thumbnail" loading="lazy" decoding="async" alt="" />
+          </div>
+          <p class="goods-name">{{ item.goodsName }}</p>
+          <p class="goods-price">{{ $filters.unitPrice(item.price, "￥") }}</p>
+        </button>
+        <button
+          type="button"
+          class="del-icon"
+          :aria-label="item.goodsName ? `删除足迹 ${item.goodsName}` : '删除足迹'"
+          @click="clearById(item.goodsId)"
+        >
+          <el-icon aria-hidden="true"><Delete /></el-icon>
+        </button>
       </li>
     </ul>
     <!-- 分页 -->
@@ -70,7 +80,7 @@ function goodsDetail(skuId, goodsId) {
     path: "/goodsDetail",
     query: { skuId, goodsId },
   });
-  window.open(routeUrl.href, "_blank");
+  window.open(routeUrl.href, "_blank", "noopener,noreferrer");
 }
 
 // 跳转店铺首页
@@ -181,13 +191,30 @@ onMounted(() => {
     position: relative;
     box-sizing: border-box;
 
-    &:hover {
-      cursor: pointer;
+    &:hover,
+    &:focus-within {
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 
       .del-icon {
         display: flex;
       }
+    }
+  }
+
+  .track-card-btn {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: -2px;
     }
   }
 
@@ -223,6 +250,7 @@ onMounted(() => {
     font-size: 16px;
     font-weight: 600;
     line-height: 1.2;
+    font-variant-numeric: tabular-nums;
   }
 
   .del-icon {
@@ -234,11 +262,18 @@ onMounted(() => {
     top: 8px;
     width: 28px;
     height: 28px;
+    padding: 0;
+    border: 0;
     border-radius: 50%;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(0, 0, 0, 0.55);
     color: #fff;
     font-size: 14px;
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
   }
 }
 .page-size {
