@@ -20,9 +20,11 @@
       <el-table-column label="商品" min-width="260">
         <template #default="{ row, $index }">
           <div class="flex-goods">
-            <span v-if="$index === 0 || $index === 1" class="cover-dot" />
+            <span v-if="$index === 0 || $index === 1" class="cover-dot" aria-hidden="true" />
             <el-image
               :src="row.thumbnail || row.goodsImage"
+              lazy
+              alt=""
               style="width: 50px; height: 50px"
               fit="cover"
             />
@@ -57,16 +59,16 @@
       </el-table-column>
       <el-table-column v-if="!readonly" label="操作" width="280" fixed="right" align="center">
         <template #default="{ row }">
-          <a v-if="!row.recommend" class="link-text" @click="handleRecommend(row)">推荐</a>
-          <a v-else class="link-text" @click="handleCancelRecommend(row)">取消推荐</a>
-          <span class="op-split">|</span>
-          <a class="link-text" @click="handleToggleSoldOut(row)">
+          <button v-if="!row.recommend" type="button" class="link-text link-btn" @click="handleRecommend(row)">推荐</button>
+          <button v-else type="button" class="link-text link-btn" @click="handleCancelRecommend(row)">取消推荐</button>
+          <span class="op-split" aria-hidden="true">|</span>
+          <button type="button" class="link-text link-btn" @click="handleToggleSoldOut(row)">
             {{ isSellOut(row) ? "取消售罄" : "设为售罄" }}
-          </a>
-          <span class="op-split">|</span>
-          <a class="link-text" @click="openPopularityModal(row)">设置热度</a>
-          <span class="op-split">|</span>
-          <a class="link-text" @click="handleRemove(row)">移除</a>
+          </button>
+          <span class="op-split" aria-hidden="true">|</span>
+          <button type="button" class="link-text link-btn" @click="openPopularityModal(row)">设置热度</button>
+          <span class="op-split" aria-hidden="true">|</span>
+          <button type="button" class="link-text link-btn" @click="handleRemove(row)">移除</button>
         </template>
       </el-table-column>
     </el-table>
@@ -79,7 +81,7 @@
     <sku-select ref="skuSelectRef" @selectedGoodsData="selectedGoodsData" />
 
     <el-dialog v-model="popularityVisible" title="设置商品热度" width="400px">
-      <el-form label-width="80px">
+      <el-form label-width="80px" @submit.prevent="handleSavePopularity">
         <el-form-item label="热度值">
           <el-input-number v-model="popularityForm.popularity" :min="0" style="width: 200px" />
         </el-form-item>
@@ -337,6 +339,36 @@ onMounted(() => {
 .tips {
   margin-top: 8px;
   font-size: 12px;
-  color: #909399;
+  color: #606266;
+}
+:deep(.el-table) {
+  font-variant-numeric: tabular-nums;
+}
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    color: #66b1ff;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+}
+.op-split {
+  margin: 0 8px;
+  color: #dcdee2;
 }
 </style>

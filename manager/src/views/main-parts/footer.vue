@@ -1,13 +1,21 @@
 <template>
   <div class="foot">
     <el-row v-if="website" justify="space-around" class="help">
-      <a class="item" :href="website" target="_blank">帮助</a>
-      <a class="item" :href="website" target="_blank">隐私</a>
-      <a class="item" :href="website" target="_blank">条款</a>
+      <a class="item" :href="website" target="_blank" rel="noopener noreferrer">帮助</a>
+      <a class="item" :href="website" target="_blank" rel="noopener noreferrer">隐私</a>
+      <a class="item" :href="website" target="_blank" rel="noopener noreferrer">条款</a>
     </el-row>
     <el-row justify="center" class="copyright">
       Copyright © {{ year }}
-      <a :href="website || undefined" class="href" target="_blank" style="margin: 0 5px">{{ copyrightOwner }}</a>
+      <a
+        v-if="website"
+        :href="website"
+        class="href"
+        target="_blank"
+        rel="noopener noreferrer"
+        style="margin: 0 5px"
+      >{{ copyrightOwner }}</a>
+      <span v-else style="margin: 0 5px">{{ copyrightOwner }}</span>
     </el-row>
   </div>
 </template>
@@ -25,17 +33,37 @@ const { website, copyrightOwner } = useSiteSettings();
   position: fixed;
   bottom: 4vh;
   width: 368px;
-  color: rgba(0, 0, 0, 0.45);
+  color: #606266;
   font-size: 14px;
   .help {
     margin: 0 auto;
     margin-bottom: 1vh;
     width: 60%;
     .item {
-      color: rgba(0, 0, 0, 0.45);
+      color: #606266;
+      text-decoration: none;
+      &:hover {
+        color: #303133;
+        text-decoration: underline;
+      }
+      &:focus-visible {
+        outline: 2px solid #409eff;
+        outline-offset: 2px;
+        border-radius: 2px;
+      }
     }
-    :hover {
-      color: rgba(0, 0, 0, 0.65);
+  }
+  .href {
+    color: #606266;
+    text-decoration: none;
+    &:hover {
+      color: #303133;
+      text-decoration: underline;
+    }
+    &:focus-visible {
+      outline: 2px solid #409eff;
+      outline-offset: 2px;
+      border-radius: 2px;
     }
   }
 }

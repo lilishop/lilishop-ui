@@ -25,9 +25,9 @@
             <el-table-column label="操作" width="200" align="center" fixed="right">
               <template #default="{ row }">
                 <template v-if="row">
-                  <a class="link-text" @click="detail(row)">修改</a>
-                  <span class="op-split">|</span>
-                  <a class="link-text" @click="remove(row)">删除</a>
+                  <button type="button" class="link-text link-btn" @click="detail(row)">修改</button>
+                  <span class="op-split" aria-hidden="true">|</span>
+                  <button type="button" class="link-text link-btn" @click="remove(row)">删除</button>
                 </template>
               </template>
             </el-table-column>
@@ -49,25 +49,37 @@
 
         <el-tab-pane label="敏感词设置" name="switch">
           <div v-loading="settingLoading" class="switch-setting">
-            <ul class="side-menu">
-              <li
-                :class="{ active: sideKey === 'func' }"
-                @click="sideKey = 'func'"
-              >
-                功能开关
+            <ul class="side-menu" role="tablist" aria-label="敏感词设置分类">
+              <li role="none">
+                <button
+                  type="button"
+                  role="tab"
+                  :aria-selected="sideKey === 'func'"
+                  class="side-menu-btn"
+                  :class="{ active: sideKey === 'func' }"
+                  @click="sideKey = 'func'"
+                >
+                  功能开关
+                </button>
               </li>
-              <li
-                :class="{ active: sideKey === 'scene' }"
-                @click="sideKey = 'scene'"
-              >
-                应用场景配置
+              <li role="none">
+                <button
+                  type="button"
+                  role="tab"
+                  :aria-selected="sideKey === 'scene'"
+                  class="side-menu-btn"
+                  :class="{ active: sideKey === 'scene' }"
+                  @click="sideKey = 'scene'"
+                >
+                  应用场景配置
+                </button>
               </li>
             </ul>
             <div class="setting-content">
               <template v-if="sideKey === 'func'">
                 <div class="setting-row">
                   <span class="row-label">敏感词过滤:</span>
-                  <el-switch v-model="settingForm.enabled" />
+                  <el-switch v-model="settingForm.enabled" aria-label="敏感词过滤总开关" />
                 </div>
                 <div class="row-desc">关闭后，所有场景的敏感词过滤均不生效</div>
               </template>
@@ -81,6 +93,7 @@
                     <span class="row-label">{{ group.name }}:</span>
                     <el-switch
                       :model-value="!settingForm.disabledGroups.includes(group.key)"
+                      :aria-label="`切换${group.name}敏感词过滤`"
                       @update:model-value="toggleGroup(group.key, $event)"
                     />
                   </div>
@@ -110,7 +123,7 @@
       :close-on-click-modal="false"
       destroy-on-close
     >
-      <el-form ref="formRef" :model="form" label-width="100px" :rules="formValidate">
+      <el-form ref="formRef" :model="form" label-width="100px" :rules="formValidate" @submit.prevent="handleSubmit">
         <el-form-item label="敏感词" prop="sensitiveWord">
           <el-input v-model="form.sensitiveWord" clearable style="width: 100%" />
         </el-form-item>
@@ -398,11 +411,22 @@ onMounted(() => {
   border-right: 1px solid #e8eaec;
 
   li {
+    margin: 0;
+    padding: 0;
+  }
+
+  .side-menu-btn {
+    display: block;
+    width: 100%;
     padding: 10px 16px;
+    border: 0;
+    border-left: 2px solid transparent;
+    background: transparent;
     color: #2d8cf0;
     font-size: 13px;
+    font-family: inherit;
+    text-align: left;
     cursor: pointer;
-    border-left: 2px solid transparent;
 
     &.active {
       color: #2d8cf0;
@@ -413,6 +437,11 @@ onMounted(() => {
 
     &:hover {
       background-color: #f5f7fa;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #2d8cf0;
+      outline-offset: -2px;
     }
   }
 }
@@ -437,7 +466,7 @@ onMounted(() => {
 
 .row-desc {
   margin: 8px 0 0 92px;
-  color: #999;
+  color: #606266;
   font-size: 12px;
 }
 
@@ -456,5 +485,39 @@ onMounted(() => {
 
 .save-bar {
   margin-top: 16px;
+}
+
+:deep(.el-table) {
+  font-variant-numeric: tabular-nums;
+}
+
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    color: #66b1ff;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+}
+
+.op-split {
+  margin: 0 8px;
+  color: #dcdee2;
 }
 </style>

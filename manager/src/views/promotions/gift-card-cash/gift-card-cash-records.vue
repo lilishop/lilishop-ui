@@ -23,6 +23,8 @@
               label-position="left"
               class="search-form mb_10 gcc-create-batch-search"
               label-width="100px"
+              @submit.prevent="handleCreateSearch"
+              @keyup.enter="handleCreateSearch"
             >
               <el-form-item label="卡号" prop="cardNo">
                 <el-input v-model="createSearchForm.cardNo" clearable style="width: 150px" />
@@ -40,6 +42,8 @@
                 <el-date-picker
                   v-model="createSearchForm.createTimeRange"
                   type="daterange"
+                  start-placeholder="开始日期"
+                  end-placeholder="结束日期"
                   clearable
                   value-format="YYYY-MM-DD"
                   style="width: 220px"
@@ -49,6 +53,8 @@
                 <el-date-picker
                   v-model="createSearchForm.expireTimeRange"
                   type="daterange"
+                  start-placeholder="开始日期"
+                  end-placeholder="结束日期"
                   clearable
                   value-format="YYYY-MM-DD"
                   style="width: 220px"
@@ -100,8 +106,9 @@
               </el-table-column>
               <el-table-column label="操作" width="150" align="center" fixed="right">
                 <template #default="{ row }">
-                  <a v-if="row" class="link-text" @click="goBatchCredentials(row)">查看
-                  </a>
+                  <button v-if="row" type="button" class="link-text link-btn" @click="goBatchCredentials(row)">
+                    查看
+                  </button>
                 </template>
               </el-table-column>
             </el-table>
@@ -129,6 +136,8 @@
               label-position="left"
               class="search-form mb_10 gcc-create-batch-search"
               label-width="100px"
+              @submit.prevent="handleIssueSearch"
+              @keyup.enter="handleIssueSearch"
             >
               <el-form-item label="卡号" prop="cardNo">
                 <el-input v-model="issueSearchForm.cardNo" clearable style="width: 150px" />
@@ -146,6 +155,8 @@
                 <el-date-picker
                   v-model="issueSearchForm.createTimeRange"
                   type="daterange"
+                  start-placeholder="开始日期"
+                  end-placeholder="结束日期"
                   clearable
                   value-format="YYYY-MM-DD"
                   style="width: 220px"
@@ -155,6 +166,8 @@
                 <el-date-picker
                   v-model="issueSearchForm.expireTimeRange"
                   type="daterange"
+                  start-placeholder="开始日期"
+                  end-placeholder="结束日期"
                   clearable
                   value-format="YYYY-MM-DD"
                   style="width: 220px"
@@ -210,8 +223,9 @@
               </el-table-column>
               <el-table-column label="操作" width="150" align="center" fixed="right">
                 <template #default="{ row }">
-                  <a v-if="row" class="link-text" @click="goIssueBatchCredentials(row)">查看
-                  </a>
+                  <button v-if="row" type="button" class="link-text link-btn" @click="goIssueBatchCredentials(row)">
+                    查看
+                  </button>
                 </template>
               </el-table-column>
             </el-table>
@@ -239,6 +253,8 @@
               label-position="left"
               class="search-form mb_10 gcc-create-batch-search"
               label-width="90px"
+              @submit.prevent="handleUsageSearch"
+              @keyup.enter="handleUsageSearch"
             >
               <el-form-item label="订单号" prop="orderSn">
                 <el-input v-model="usageSearchForm.orderSn" clearable style="width: 160px" />
@@ -253,6 +269,8 @@
                 <el-date-picker
                   v-model="usageSearchForm.transactionTimeRange"
                   type="daterange"
+                  start-placeholder="开始日期"
+                  end-placeholder="结束日期"
                   clearable
                   value-format="YYYY-MM-DD"
                   style="width: 220px"
@@ -327,7 +345,7 @@
                 <template #default="{ row }">
                   <template v-if="row">
                     <span v-if="!row.orderSn" class="gcc-disabled-action">详情</span>
-                    <a v-else class="link-text" @click="goOrderDetail(row.orderSn)">详情</a>
+                    <button v-else type="button" class="link-text link-btn" @click="goOrderDetail(row.orderSn)">详情</button>
                   </template>
                 </template>
               </el-table-column>
@@ -823,10 +841,36 @@ watch(
   text-align: left;
 }
 .gcc-sub-text {
-  color: #808695;
+  color: #606266;
   margin-top: 4px;
 }
 .gcc-disabled-action {
-  color: #c5c8ce;
+  color: #909399;
+}
+:deep(.el-table) {
+  font-variant-numeric: tabular-nums;
+}
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    color: #66b1ff;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
 }
 </style>

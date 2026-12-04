@@ -30,10 +30,10 @@
       </el-table-column>
       <el-table-column label="操作" width="200" fixed="right" align="center">
         <template #default="{ row }">
-          <a v-if="!row.recommend" class="link-text" @click="handleRecommend(row)">推荐</a>
-          <a v-else class="link-text" @click="handleCancelRecommend(row)">取消推荐</a>
-          <span class="op-split">|</span>
-          <a class="link-text" @click="handleRemove(row)">移除</a>
+          <button v-if="!row.recommend" type="button" class="link-text link-btn" @click="handleRecommend(row)">推荐</button>
+          <button v-else type="button" class="link-text link-btn" @click="handleCancelRecommend(row)">取消推荐</button>
+          <span class="op-split" aria-hidden="true">|</span>
+          <button type="button" class="link-text link-btn" @click="handleRemove(row)">移除</button>
         </template>
       </el-table-column>
     </el-table>
@@ -41,7 +41,7 @@
     <el-empty v-if="!loading && !couponList.length" description="暂无直播优惠券" />
 
     <el-dialog v-model="pickerVisible" title="选择优惠券" width="800px" append-to-body destroy-on-close>
-      <el-form inline class="mb_10">
+      <el-form inline class="mb_10" @submit.prevent="loadPickerCoupons">
         <el-form-item label="优惠券名称">
           <el-input
             v-model="pickerSearch.couponName"
@@ -306,5 +306,35 @@ function handleCancelRecommend(record) {
 <style lang="scss" scoped>
 .toolbar {
   margin-bottom: 12px;
+}
+:deep(.el-table) {
+  font-variant-numeric: tabular-nums;
+}
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    color: #66b1ff;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+}
+.op-split {
+  margin: 0 8px;
+  color: #dcdee2;
 }
 </style>

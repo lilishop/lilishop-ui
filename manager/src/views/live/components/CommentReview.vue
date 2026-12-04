@@ -3,6 +3,7 @@
     <div v-if="embedded" class="embedded-toolbar">
       <el-input
         v-model="searchKeyword"
+        aria-label="搜索用户ID、昵称或评论内容"
         placeholder="搜索用户ID/昵称/内容"
         clearable
         class="search-input"
@@ -35,12 +36,12 @@
         <el-table-column label="操作" width="160" fixed="right" align="center">
           <template #default="{ row }">
             <template v-if="canPassAuth(row)">
-              <a class="link-text" @click="handleAuth(row, 'PASS')">通过</a>
+              <button type="button" class="link-text link-btn" @click="handleAuth(row, 'PASS')">通过</button>
             </template>
             <template v-if="canPassAuth(row) && canRejectAuth(row)">
-              <span class="op-split">|</span>
+              <span class="op-split" aria-hidden="true">|</span>
             </template>
-            <a v-if="canRejectAuth(row)" class="link-text" @click="handleAuth(row, 'REFUSE')">拒绝</a>
+            <button v-if="canRejectAuth(row)" type="button" class="link-text link-btn" @click="handleAuth(row, 'REFUSE')">拒绝</button>
           </template>
         </el-table-column>
       </el-table>
@@ -83,12 +84,12 @@
           <el-table-column label="操作" width="160" fixed="right" align="center">
             <template #default="{ row }">
               <template v-if="canPassAuth(row)">
-                <a class="link-text" @click="handleAuth(row, 'PASS')">通过</a>
+                <button type="button" class="link-text link-btn" @click="handleAuth(row, 'PASS')">通过</button>
               </template>
               <template v-if="canPassAuth(row) && canRejectAuth(row)">
-                <span class="op-split">|</span>
+                <span class="op-split" aria-hidden="true">|</span>
               </template>
-              <a v-if="canRejectAuth(row)" class="link-text" @click="handleAuth(row, 'REFUSE')">拒绝</a>
+              <button v-if="canRejectAuth(row)" type="button" class="link-text link-btn" @click="handleAuth(row, 'REFUSE')">拒绝</button>
             </template>
           </el-table-column>
         </el-table>
@@ -118,11 +119,11 @@
           </el-table-column>
           <el-table-column label="操作" width="200" fixed="right" align="center">
             <template #default="{ row }">
-              <a class="link-text" @click="handleToggleMute(row)">
+              <button type="button" class="link-text link-btn" @click="handleToggleMute(row)">
                 {{ row.muteFlag ? "解除禁言" : "禁言" }}
-              </a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="handleBlock(row)">拉黑</a>
+              </button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="handleBlock(row)">拉黑</button>
             </template>
           </el-table-column>
         </el-table>
@@ -148,7 +149,7 @@
           </el-table-column>
           <el-table-column label="操作" width="120" fixed="right" align="center">
             <template #default="{ row }">
-              <a class="link-text" @click="handleUnblock(row)">解除拉黑</a>
+              <button type="button" class="link-text link-btn" @click="handleUnblock(row)">解除拉黑</button>
             </template>
           </el-table-column>
         </el-table>
@@ -484,5 +485,35 @@ onMounted(() => {
 .block-tip {
   margin: 0 0 12px;
   color: #606266;
+}
+:deep(.el-table) {
+  font-variant-numeric: tabular-nums;
+}
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    color: #66b1ff;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+}
+.op-split {
+  margin: 0 8px;
+  color: #dcdee2;
 }
 </style>
