@@ -1,21 +1,24 @@
 <template>
   <div class="message-page">
     <div class="message-panel">
-      <div class="message-tabs">
-        <div
+      <div class="message-tabs" role="tablist" aria-label="消息分类">
+        <button
           v-for="item in mesTypeList"
           :key="item.type"
+          type="button"
+          role="tab"
+          :aria-selected="currentMessageType === item.type"
           class="message-tab"
           :class="{ active: currentMessageType === item.type }"
           @click="setCurrentMesType(item.type)"
         >
-          <el-icon class="message-tab-icon"><component :is="item.icon" /></el-icon>
+          <el-icon class="message-tab-icon" aria-hidden="true"><component :is="item.icon" /></el-icon>
           <span>{{ item.title }}</span>
           <span
             v-if="item.type === 'unread' && unReadCount > 0"
             class="message-tab-badge"
           >{{ unReadCount > 99 ? "99+" : unReadCount }}</span>
-        </div>
+        </button>
       </div>
 
       <div v-loading="loading" class="message-list-wrap">
@@ -25,9 +28,14 @@
             :key="row.id"
             class="message-card"
             :class="{ expanded: expandedId === row.id }"
+            tabindex="0"
+            role="button"
+            :aria-expanded="expandedId === row.id"
             @click="toggleMessage(row)"
+            @keydown.enter.self="toggleMessage(row)"
+            @keydown.space.self.prevent="toggleMessage(row)"
           >
-            <div class="message-card-icon" :class="currentMessageType">
+            <div class="message-card-icon" :class="currentMessageType" aria-hidden="true">
               <el-icon :size="18"><component :is="currentTypeIcon" /></el-icon>
             </div>
             <div class="message-card-main">
@@ -39,20 +47,20 @@
             </div>
             <div class="message-card-side">
               <span class="message-card-time">
-                <el-icon><Clock /></el-icon>
+                <el-icon aria-hidden="true"><Clock /></el-icon>
                 <span>{{ row.createTime }}</span>
               </span>
               <span class="message-card-ops" @click.stop>
                 <template v-if="currentMessageType === 'unread'">
-                  <a class="link-text" @click="markAsRead(row)">标为已读</a>
+                  <button type="button" class="link-text link-btn" @click="markAsRead(row)">标为已读</button>
                 </template>
                 <template v-else-if="currentMessageType === 'read'">
-                  <a class="link-text danger" @click="deleteMes(row)">删除</a>
+                  <button type="button" class="link-text link-btn danger" @click="deleteMes(row)">删除</button>
                 </template>
                 <template v-else>
-                  <a class="link-text" @click="restoreMes(row)">还原</a>
-                  <span class="op-split">|</span>
-                  <a class="link-text danger" @click="deleteReal(row)">彻底删除</a>
+                  <button type="button" class="link-text link-btn" @click="restoreMes(row)">还原</button>
+                  <span class="op-split" aria-hidden="true">|</span>
+                  <button type="button" class="link-text link-btn danger" @click="deleteReal(row)">彻底删除</button>
                 </template>
               </span>
             </div>
@@ -243,6 +251,18 @@ function deleteReal(v) {
   &:hover {
     text-decoration: underline;
   }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
 }
 .op-split {
   margin: 0 8px;

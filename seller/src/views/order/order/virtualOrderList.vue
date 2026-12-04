@@ -65,8 +65,8 @@
         style="width: 100%"
         @sort-change="changeSort"
       >
-        <el-table-column prop="sn" label="订单号" min-width="230" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="下单时间" width="200" />
+        <el-table-column prop="sn" label="订单号" min-width="230" show-overflow-tooltip class-name="numeric-cell" />
+        <el-table-column prop="createTime" label="下单时间" width="200" class-name="numeric-cell" />
         <el-table-column label="订单来源" width="95">
           <template #default="{ row }">
             <span v-if="row">
@@ -79,7 +79,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="memberName" label="会员名称" width="130" />
-        <el-table-column label="订单金额" prop="flowPrice" min-width="120" sortable="custom">
+        <el-table-column label="订单金额" prop="flowPrice" min-width="120" sortable="custom" class-name="numeric-cell">
           <template #default="{ row }">
             <priceColorScheme v-if="row" :value="row.flowPrice" :color="$mainColor" />
           </template>
@@ -98,13 +98,22 @@
         <el-table-column label="操作" width="200" align="right">
           <template #default="{ row }">
             <template v-if="row">
+              <button
+                type="button"
+                class="link-text link-btn"
+                :disabled="row.orderStatus != 'UNPAID'"
+                @click="confirmPrice(row)"
+              >
+                收款
+              </button>
+              <span class="op-split" aria-hidden="true">|</span>
               <a
                 class="link-text"
-                :class="{ disabled: row.orderStatus != 'UNPAID' }"
-                @click="row.orderStatus == 'UNPAID' && confirmPrice(row)"
-              >收款</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="detail(row)">查看</a>
+                :href="detailHref(row)"
+                @click="handleDetailClick($event, row)"
+              >
+                查看
+              </a>
             </template>
           </template>
         </el-table-column>
@@ -128,12 +137,16 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useTable } from "@/utils/useTable";
 import * as API_Order from "@/api/order";
 import { Message, Modal } from "@/utils/message";
 import { customRouterPush } from "@/utils/filters";
 
 defineOptions({ name: "fictitiousOrderList" });
+
+const route = useRoute();
+const router = useRouter();
 
 const { loading, data, total, searchForm, getDataList } = useTable(API_Order.getOrderList, {
   pageSize: 20,
@@ -165,6 +178,11 @@ const searchFormRef = ref(null);
 const tableRef = ref(null);
 
 onMounted(() => {
+  const statusFromQuery = typeof route.query.orderStatus === "string" ? route.query.orderStatus : "";
+  if (statusFromQuery && orderStatus.value.some((item) => item.value === statusFromQuery)) {
+    currentStatus.value = statusFromQuery;
+    searchForm.orderStatus = statusFromQuery;
+  }
   init();
 });
 
@@ -210,6 +228,29 @@ function confirmPrice(v) {
     },
   });
 }
+/**
+ * 解析虚拟订单详情页链接地址，支持新标签页打开与右键复制
+ * @param {object} v 订单行数据
+ * @returns {string} 解析后的路由 href
+ */
+function detailHref(v) {
+  return router.resolve({
+    name: "order-detail",
+    query: { sn: v.sn, orderType: v.orderType },
+  }).href;
+}
+/**
+ * 拦截普通左键点击沿用系统跳转逻辑，保留 Cmd/Ctrl 或中键新标签打开行为
+ * @param {MouseEvent} event 点击事件对象
+ * @param {object} v 订单行数据
+ */
+function handleDetailClick(event, v) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  detail(v);
+}
 function detail(v) {
   let sn = v.sn;
   customRouterPush({
@@ -221,6 +262,14 @@ function onStatusTabClick(tab) {
   const item = tab.paneName;
   currentStatus.value = item;
   searchForm.orderStatus = item;
+  searchForm.pageNumber = 1;
+  const nextQuery = { ...route.query };
+  if (item) {
+    nextQuery.orderStatus = item;
+  } else {
+    delete nextQuery.orderStatus;
+  }
+  router.replace({ query: nextQuery });
   getDataList();
 }
 </script>
@@ -228,5 +277,39 @@ function onStatusTabClick(tab) {
 <style lang="scss" scoped>
 .order-tab {
   margin-top: 20px;
+}
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+
+  &:disabled {
+    color: #c0c4cc;
+    cursor: not-allowed;
+    text-decoration: none;
+  }
+}
+.op-split {
+  margin: 0 8px;
+  color: #dcdee2;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>

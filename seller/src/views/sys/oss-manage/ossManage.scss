@@ -27,17 +27,25 @@
 
     .oss-tab {
       padding: 7px 18px;
+      border: 0;
+      background: transparent;
+      font-family: inherit;
       border-radius: 16px;
       font-size: 14px;
       color: #606266;
       cursor: pointer;
       transition:
         color 0.2s,
-        background 0.2s;
+        background-color 0.2s;
 
       &:hover {
         color: var(--el-color-primary);
         background: var(--el-color-primary-light-9);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--el-color-primary);
+        outline-offset: 2px;
       }
 
       &.active {
@@ -174,22 +182,33 @@
             transition: opacity 0.2s;
             z-index: 3;
 
-            > div {
+            > div,
+            .oss-card-op-btn {
               flex: 1;
               display: flex;
               align-items: center;
               justify-content: center;
               height: 100%;
+              border: 0;
+              padding: 0;
+              background: transparent;
               color: #606266;
               cursor: pointer;
 
               &:hover {
                 color: var(--el-color-primary);
               }
+
+              &:focus-visible {
+                outline: 2px solid var(--el-color-primary);
+                outline-offset: -2px;
+                color: var(--el-color-primary);
+              }
             }
           }
 
-          &:hover {
+          &:hover,
+          &:focus-within {
             border-color: var(--el-color-primary);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 
@@ -286,7 +305,8 @@
     padding-right: 4px;
     font-size: 14px;
 
-    &:hover .oss-tree-more {
+    &:hover .oss-tree-more,
+    &:focus-within .oss-tree-more {
       opacity: 1;
     }
   }
@@ -306,6 +326,8 @@
 
   .oss-tree-more {
     cursor: pointer;
+    border: 0;
+    background: transparent;
     color: #909399;
     padding: 0 4px;
     font-size: 16px;
@@ -315,6 +337,13 @@
 
     &:hover {
       color: var(--el-color-primary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--el-color-primary);
+      outline-offset: 2px;
+      border-radius: 2px;
+      opacity: 1;
     }
   }
 
@@ -392,6 +421,20 @@
 
   .file-preview-tip {
     margin: 0 0 20px;
-    color: #909399;
+    color: #606266;
+  }
+}
+
+.oss-meta-footer {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oss-manage .oss-tabs .oss-tab,
+  .oss-manage .oss-manage-box .oss-grid .oss-grid-item .oss-card,
+  .oss-manage .oss-manage-box .oss-grid .oss-grid-item .oss-card .oss-card-check,
+  .oss-manage .oss-manage-box .oss-grid .oss-grid-item .oss-card .oss-card-ops,
+  .oss-manage .oss-tree-more {
+    transition: none;
   }
 }

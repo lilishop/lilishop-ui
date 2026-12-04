@@ -21,9 +21,17 @@
               <dt>投诉商品</dt>
               <dd>
                 <div>
-                  <img :src="complaintInfo.goodsImage" style="height: 60px" alt="" />
+                  <img
+                    :src="complaintInfo.goodsImage"
+                    width="60"
+                    height="60"
+                    loading="lazy"
+                    decoding="async"
+                    class="goods-thumb"
+                    alt=""
+                  />
                 </div>
-                <a class="link-text">{{ complaintInfo.goodsName }}</a><br />
+                <span class="goods-name-text">{{ complaintInfo.goodsName }}</span><br />
                 <span>{{ complaintInfo.num }}(数量)</span>
               </dd>
             </dl>
@@ -48,7 +56,15 @@
               <dd v-if="!images.length">暂无投诉凭证</dd>
               <dd v-else>
                 <div class="div-img" v-for="(item, index) in images" :key="index">
-                  <img class="complain-img" :src="item" alt="" />
+                  <img
+                    class="complain-img"
+                    :src="item"
+                    width="120"
+                    height="120"
+                    loading="lazy"
+                    decoding="async"
+                    alt="投诉凭证"
+                  />
                 </div>
               </dd>
             </dl>
@@ -64,6 +80,7 @@
                   type="textarea"
                   maxlength="200"
                   :rows="4"
+                  placeholder="请输入申诉内容（最多200字）"
                   clearable
                   style="width: 260px"
                 />
@@ -98,7 +115,15 @@
               <dd v-if="!appealImages.length">暂无申诉凭证</dd>
               <dd v-else>
                 <div class="div-img" v-for="(item, index) in appealImages" :key="index">
-                  <img class="complain-img" :src="item" alt="" />
+                  <img
+                    class="complain-img"
+                    :src="item"
+                    width="120"
+                    height="120"
+                    loading="lazy"
+                    decoding="async"
+                    alt="申诉凭证"
+                  />
                 </div>
               </dd>
             </dl>
@@ -130,6 +155,7 @@
                   type="textarea"
                   maxlength="200"
                   :rows="4"
+                  placeholder="请输入回复内容（最多200字）"
                   clearable
                   style="width: 260px"
                 />
@@ -364,6 +390,7 @@ function handleSubmit() {
           min-width: 0;
           padding-left: 12px;
           overflow-wrap: anywhere;
+          font-variant-numeric: tabular-nums;
         }
       }
     }
@@ -492,9 +519,22 @@ function handleSubmit() {
   }
 }
 
+.goods-thumb {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.goods-name-text {
+  color: #303133;
+  font-weight: 500;
+}
+
 .complain-img {
   width: 120px;
   height: 120px;
+  object-fit: cover;
   text-align: center;
 }
 

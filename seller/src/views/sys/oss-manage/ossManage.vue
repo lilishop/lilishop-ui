@@ -5,23 +5,32 @@
   <div class="search oss-manage" :class="{ 'oss-manage-picker': isComponent }">
     <div class="oss-panel">
       <div class="oss-toolbar">
-        <div class="oss-tabs">
-          <div
+        <div class="oss-tabs" role="tablist" aria-label="素材分类">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="activeCategoryTab === 'IMAGE'"
             class="oss-tab"
             :class="{ active: activeCategoryTab === 'IMAGE' }"
             @click="handleCategoryTabChange('IMAGE')"
-          >图片</div>
-          <div
+          >图片</button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="activeCategoryTab === 'VIDEO'"
             class="oss-tab"
             :class="{ active: activeCategoryTab === 'VIDEO' }"
             @click="handleCategoryTabChange('VIDEO')"
-          >视频</div>
-          <div
+          >视频</button>
+          <button
             v-if="!isComponent"
+            type="button"
+            role="tab"
+            :aria-selected="activeCategoryTab === 'FILE'"
             class="oss-tab"
             :class="{ active: activeCategoryTab === 'FILE' }"
             @click="handleCategoryTabChange('FILE')"
-          >文件</div>
+          >文件</button>
         </div>
         <div class="oss-actions">
           <el-upload
@@ -71,7 +80,7 @@
                     trigger="click"
                     @command="(cmd) => onTreeDropdownCommand(cmd, data)"
                   >
-                    <span class="oss-tree-more" @click.stop>···</span>
+                    <button type="button" class="oss-tree-more" aria-label="分组操作" @click.stop>···</button>
                     <template #dropdown>
                       <el-dropdown-menu>
                         <el-dropdown-item command="edit">编辑</el-dropdown-item>
@@ -105,6 +114,10 @@
                     <img
                       v-if="isImageFile(item) && !imgFailIds.has(item.id)"
                       :src="item.url"
+                      width="120"
+                      height="120"
+                      loading="lazy"
+                      decoding="async"
                       alt=""
                       @error="onImgError(item)"
                     />
@@ -121,23 +134,36 @@
                       <el-icon :size="28"><Document /></el-icon>
                     </div>
                     <div class="oss-card-ops">
-                      <div @click.prevent="download(item)">
-                        <el-tooltip content="下载" placement="top">
-                          <el-icon :size="18"><Download /></el-icon>
-                        </el-tooltip>
-                      </div>
-                      <div @click.prevent="remove(item)">
-                        <el-tooltip content="删除" placement="top">
-                          <el-icon :size="18"><Delete /></el-icon>
-                        </el-tooltip>
-                      </div>
-                      <div
-                        @click.prevent="previewFile(item)"
-                      >
-                        <el-tooltip content="预览" placement="top">
-                          <el-icon :size="22"><View /></el-icon>
-                        </el-tooltip>
-                      </div>
+                      <el-tooltip content="下载" placement="top">
+                        <button
+                          type="button"
+                          class="oss-card-op-btn"
+                          aria-label="下载素材"
+                          @click.stop.prevent="download(item)"
+                        >
+                          <el-icon :size="18" aria-hidden="true"><Download /></el-icon>
+                        </button>
+                      </el-tooltip>
+                      <el-tooltip content="删除" placement="top">
+                        <button
+                          type="button"
+                          class="oss-card-op-btn"
+                          aria-label="删除素材"
+                          @click.stop.prevent="remove(item)"
+                        >
+                          <el-icon :size="18" aria-hidden="true"><Delete /></el-icon>
+                        </button>
+                      </el-tooltip>
+                      <el-tooltip content="预览" placement="top">
+                        <button
+                          type="button"
+                          class="oss-card-op-btn"
+                          aria-label="预览素材"
+                          @click.stop.prevent="previewFile(item)"
+                        >
+                          <el-icon :size="22" aria-hidden="true"><View /></el-icon>
+                        </button>
+                      </el-tooltip>
                     </div>
                   </div>
                   <el-tooltip :content="item.name" placement="bottom">
@@ -189,11 +215,11 @@
     <el-dialog v-model="picVisible" :title="picTitle" width="600px">
       <img
         :src="file.url"
-        alt="图片加载失败"
+        :alt="file.name || '图片预览'"
         style="width: 100%; margin: 0 auto; display: block"
       />
       <template #footer>
-        <span>文件类型：{{ file.fileType }} 文件大小：{{ file.msize }} 创建时间：{{ file.createTime }}</span>
+        <span class="oss-meta-footer">文件类型：{{ file.fileType }} 文件大小：{{ file.msize }} 创建时间：{{ file.createTime }}</span>
       </template>
     </el-dialog>
 

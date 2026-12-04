@@ -1,18 +1,19 @@
 <template>
   <el-card>
-    <div class="step-list">
-      <div
+    <div class="step-list" role="group" aria-label="批量发货步骤">
+      <button
         v-for="(item, index) in stepList"
         :key="index"
+        type="button"
         class="step-item"
         :class="{ active: item.checked }"
+        :aria-current="item.checked ? 'step' : undefined"
+        :disabled="index === 2"
         @click="handleCheckStep(item)"
       >
-        <img class="img" :src="item.img" alt="" />
-        <div>
-          <h2>{{ item.title }}</h2>
-        </div>
-      </div>
+        <img class="img" :src="item.img" width="100" height="100" alt="" />
+        <span class="step-title">{{ item.title }}</span>
+      </button>
     </div>
 
     <div v-for="(item, index) in stepList" :key="'step-' + index">
@@ -35,7 +36,7 @@
         </el-upload>
       </div>
       <div v-if="item.checked && index === 2" class="tpl success">
-        <h1>发货完成</h1>
+        <h2>发货完成</h2>
         <div>
           <el-button class="btn" @click="close">关闭页面</el-button>
           <el-button class="btn" type="primary" @click="navigationToGoodsOrder">商品订单</el-button>
@@ -155,9 +156,14 @@ function downLoad() {
   padding: 40px;
   justify-content: space-between;
 }
-h2 {
+h2,
+.step-title {
   text-align: center;
   margin: 10px 0;
+}
+.step-title {
+  font-size: 1.5em;
+  font-weight: 600;
 }
 .tpl {
   margin: 50px 0;
@@ -170,13 +176,32 @@ h2 {
 }
 .step-item {
   width: 100%;
-  padding: 0 20px;
+  padding: 12px 20px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   display: flex;
   align-items: center;
   flex-direction: column;
   justify-content: center;
-  transition: 0.35s;
+  transition: background-color 0.25s ease;
   cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 0.8em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-item {
+    transition: none;
+  }
 }
 img {
   width: 100px;
@@ -185,7 +210,7 @@ img {
 .success {
   align-items: center;
   flex-direction: column;
-  > h1 {
+  > h2 {
     font-size: 28px;
     margin: 10px;
   }

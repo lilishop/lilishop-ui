@@ -23,17 +23,25 @@
     align-items: center;
     gap: 6px;
     padding: 7px 16px;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
     border-radius: 16px;
     font-size: 14px;
     color: #606266;
     cursor: pointer;
     transition:
       color 0.2s,
-      background 0.2s;
+      background-color 0.2s;
 
     &:hover {
       color: var(--el-color-primary);
       background: var(--el-color-primary-light-9);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--el-color-primary);
+      outline-offset: 2px;
     }
 
     &.active {
@@ -60,6 +68,7 @@
       font-size: 12px;
       line-height: 18px;
       text-align: center;
+      font-variant-numeric: tabular-nums;
     }
   }
 }
@@ -84,6 +93,12 @@
 
   &:hover {
     background: #f5f7fa;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: -2px;
+    border-radius: 4px;
   }
 
   &.expanded {
@@ -122,7 +137,7 @@
     .message-card-title {
       font-size: 14px;
       font-weight: 400;
-      color: #909399;
+      color: #606266;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -136,7 +151,7 @@
     .message-card-summary {
       margin-top: 4px;
       font-size: 12px;
-      color: #a8abb2;
+      color: #606266;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -154,7 +169,8 @@
       align-items: center;
       gap: 4px;
       font-size: 13px;
-      color: #909399;
+      color: #606266;
+      font-variant-numeric: tabular-nums;
     }
 
     .message-card-ops {
@@ -192,4 +208,11 @@
   justify-content: flex-end;
   margin-top: auto;
   padding-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-tabs .message-tab,
+  .message-card {
+    transition: none;
+  }
 }

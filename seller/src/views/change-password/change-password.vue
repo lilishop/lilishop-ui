@@ -10,11 +10,13 @@
         :rules="passwordValidate"
         style="width: 450px"
         class="mt_10"
+        @submit.prevent="editPassword"
       >
         <el-form-item label="原密码" prop="oldPass">
           <el-input
             v-model="editPasswordForm.oldPass"
             type="password"
+            autocomplete="current-password"
             show-password
             placeholder="请输入现在使用的密码"
           />
@@ -26,13 +28,14 @@
           <el-input
             v-model="editPasswordForm.rePass"
             type="password"
+            autocomplete="new-password"
             show-password
             placeholder="请再次输入新密码"
           />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="savePassLoading" @click="editPassword">
-            保存
+          <el-button type="primary" native-type="submit" :loading="savePassLoading">
+            保存密码
           </el-button>
           <el-button @click="cancelEditPass">取消</el-button>
         </el-form-item>

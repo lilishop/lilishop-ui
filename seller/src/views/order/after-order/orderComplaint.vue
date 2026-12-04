@@ -45,21 +45,33 @@
     <el-card>
       <el-table v-loading="loading" border :data="data" ref="table" class="mt_10" style="width: 100%">
         <el-table-column prop="memberName" label="会员名称" width="200" />
-        <el-table-column label="关联售后单" min-width="180" show-overflow-tooltip><template #default="{ row }">{{ row.afterSaleSn || '历史订单投诉' }}</template></el-table-column>
-        <el-table-column prop="orderSn" label="订单编号" min-width="120" show-overflow-tooltip />
+        <el-table-column label="关联售后单" min-width="180" show-overflow-tooltip class-name="numeric-cell"><template #default="{ row }">{{ row.afterSaleSn || '历史订单投诉' }}</template></el-table-column>
+        <el-table-column prop="orderSn" label="订单编号" min-width="120" show-overflow-tooltip class-name="numeric-cell" />
         <el-table-column label="商品名称" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
             <template v-if="row">
-              <a class="link-text mr_10" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName }}</a>
+              <button
+                type="button"
+                class="link-text link-btn mr_10"
+                @click="linkTo(row.goodsId, row.skuId)"
+              >
+                {{ row.goodsName }}
+              </button>
               <el-popover trigger="hover" title="扫码在手机中查看" placement="top" width="180">
                 <template #reference>
-                  <img
-                    src="../../../assets/qrcode.svg"
-                    class="hover-pointer"
-                    width="20"
-                    height="20"
-                    alt="qrcode"
-                  />
+                  <button
+                    type="button"
+                    class="qr-trigger-btn"
+                    aria-label="扫码在手机中查看商品"
+                  >
+                    <img
+                      src="../../../assets/qrcode.svg"
+                      class="hover-pointer"
+                      width="20"
+                      height="20"
+                      alt=""
+                    />
+                  </button>
                 </template>
                 <vue-qr
                   :text="wapLinkTo(row.goodsId, row.skuId)"
@@ -73,7 +85,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="complainTopic" label="投诉主题" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="投诉时间" width="180" />
+        <el-table-column prop="createTime" label="投诉时间" width="180" class-name="numeric-cell" />
         <el-table-column label="投诉状态" width="110">
           <template #default="{ row }">
             <el-tag v-if="row" :type="complainStatusTagType(row.complainStatus)">
@@ -83,7 +95,12 @@
         </el-table-column>
         <el-table-column label="操作" width="120" align="right" fixed="right">
           <template #default="{ row }">
-            <a v-if="row" class="link-text" @click="detail(row)">
+            <a
+              v-if="row"
+              class="link-text"
+              :href="detailHref(row)"
+              @click="handleDetailClick($event, row)"
+            >
               {{ row.complainStatus === "COMPLETE" ? "详情" : "处理" }}
             </a>
           </template>
@@ -109,7 +126,7 @@
 <script setup>
 import { onMounted, ref, watch } from "vue";
 import { useTable } from "@/utils/useTable";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import * as API_Order from "@/api/order";
 import vueQr from "vue-qr";
 import { customRouterPush } from "@/utils/filters";
@@ -117,6 +134,7 @@ import { customRouterPush } from "@/utils/filters";
 defineOptions({ name: "orderComplaint" });
 
 const route = useRoute();
+const router = useRouter();
 
 const { loading, data, total, searchForm, getDataList } = useTable(API_Order.getOrderComplain, {
   pageSize: 20,
@@ -181,6 +199,29 @@ function handleSearch() {
   searchForm.pageSize = 20;
   getDataList();
 }
+/**
+ * 解析投诉详情页链接地址，支持新标签页打开与右键复制
+ * @param {object} v 投诉行数据
+ * @returns {string} 解析后的路由 href
+ */
+function detailHref(v) {
+  return router.resolve({
+    name: "order-complaint-detail",
+    query: { id: v.id },
+  }).href;
+}
+/**
+ * 拦截普通左键点击沿用系统跳转逻辑，保留 Cmd/Ctrl 或中键新标签打开行为
+ * @param {MouseEvent} event 点击事件对象
+ * @param {object} v 投诉行数据
+ */
+function handleDetailClick(event, v) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  detail(v);
+}
 function detail(v) {
   customRouterPush({
     name: "order-complaint-detail",
@@ -195,11 +236,43 @@ function detail(v) {
   cursor: pointer;
   text-decoration: none;
 }
+.link-text:hover {
+  text-decoration: underline;
+}
+.link-text:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+.qr-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.qr-trigger-btn:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
 .mr_10 {
   margin-right: 10px;
 }
 .hover-pointer {
   cursor: pointer;
-  vertical-align: bottom;
+  display: block;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>

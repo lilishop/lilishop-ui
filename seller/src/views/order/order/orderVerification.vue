@@ -15,7 +15,7 @@
               />
             </el-form-item>
             <el-form-item>
-              <el-button type="primary" :loading="lookingUp" @click="confirmVerify">确定</el-button>
+              <el-button type="primary" :loading="lookingUp" @click="confirmVerify">查询核销</el-button>
             </el-form-item>
           </el-form>
         </el-tab-pane>
@@ -52,13 +52,22 @@
             </el-form-item>
           </el-form>
           <el-table v-loading="loading" :data="records" border style="width: 100%">
-            <el-table-column prop="code" label="核销码" min-width="120" />
-            <el-table-column prop="orderSn" label="订单编号" min-width="200" show-overflow-tooltip />
-            <el-table-column prop="orderItemSn" label="订单货物编号" min-width="200" show-overflow-tooltip />
+            <el-table-column prop="code" label="核销码" min-width="120" class-name="numeric-cell" />
+            <el-table-column prop="orderSn" label="订单编号" min-width="200" show-overflow-tooltip class-name="numeric-cell" />
+            <el-table-column prop="orderItemSn" label="订单货物编号" min-width="200" show-overflow-tooltip class-name="numeric-cell" />
             <el-table-column label="商品信息" min-width="260">
               <template #default="{ row }">
                 <div v-if="row" class="goods-cell">
-                  <img v-if="row.image" :src="row.image" class="goods-image" alt="" />
+                  <img
+                    v-if="row.image"
+                    :src="row.image"
+                    width="48"
+                    height="48"
+                    loading="lazy"
+                    decoding="async"
+                    class="goods-image"
+                    alt=""
+                  />
                   <div>
                     <div>{{ row.goodsName || "—" }}</div>
                     <div v-if="specText(row.specs)" class="goods-spec">{{ specText(row.specs) }}</div>
@@ -66,7 +75,7 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column prop="verifiedTime" label="核销时间" width="170" />
+            <el-table-column prop="verifiedTime" label="核销时间" width="170" class-name="numeric-cell" />
             <el-table-column prop="verifierName" label="核销员" min-width="120" show-overflow-tooltip />
           </el-table>
           <div class="pager">
@@ -91,11 +100,20 @@
         <span>订单编号：{{ preview.orderSn || "—" }}</span>
       </div>
       <el-table :data="preview.goods || []" border>
-        <el-table-column prop="orderItemSn" label="订单货物编号" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="orderItemSn" label="订单货物编号" min-width="180" show-overflow-tooltip class-name="numeric-cell" />
         <el-table-column label="商品信息" min-width="260">
           <template #default="{ row }">
             <div v-if="row" class="goods-cell">
-              <img v-if="row.image" :src="row.image" class="goods-image" alt="" />
+              <img
+                v-if="row.image"
+                :src="row.image"
+                width="48"
+                height="48"
+                loading="lazy"
+                decoding="async"
+                class="goods-image"
+                alt=""
+              />
               <div>
                 <div>{{ row.goodsName || "—" }}</div>
                 <div v-if="specText(row.specs)" class="goods-spec">{{ specText(row.specs) }}</div>
@@ -103,7 +121,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="num" label="数量" width="80" />
+        <el-table-column prop="num" label="数量" width="80" class-name="numeric-cell" />
       </el-table>
       <template #footer>
         <el-button @click="confirmVisible = false">取消</el-button>
@@ -262,6 +280,10 @@ function loadRecords() {
   gap: 24px;
   margin-bottom: 12px;
   color: #303133;
+  font-variant-numeric: tabular-nums;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 .goods-cell {
   display: flex;
@@ -276,7 +298,7 @@ function loadRecords() {
 }
 .goods-spec {
   margin-top: 4px;
-  color: #909399;
+  color: #606266;
   font-size: 12px;
 }
 .pager {
