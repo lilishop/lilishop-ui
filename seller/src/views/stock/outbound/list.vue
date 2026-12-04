@@ -6,7 +6,13 @@
 <template>
   <div class="search">
     <el-card shadow="never">
-      <el-form ref="searchFormRef" :model="searchForm" inline label-width="80px">
+      <el-form
+        ref="searchFormRef"
+        :model="searchForm"
+        inline
+        label-width="80px"
+        @keyup.enter="handleSearch"
+      >
         <el-form-item label="出库单号">
           <el-input
             v-model="searchForm.outboundSn"
@@ -49,9 +55,9 @@
       </div>
 
       <el-table v-loading="loading" :data="data" border class="mt_10" style="width: 100%">
-        <el-table-column prop="outboundSn" label="出库单号" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="outboundSn" label="出库单号" min-width="180" show-overflow-tooltip class-name="numeric-cell" />
         <el-table-column prop="reasonName" label="出库原因" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="totalQuantity" label="出库数量" width="100" align="center" />
+        <el-table-column prop="totalQuantity" label="出库数量" width="100" align="center" class-name="numeric-cell" />
         <el-table-column label="单据状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="statusTagType(row.status)">{{ statusText(row.status) }}</el-tag>
@@ -60,22 +66,34 @@
         <el-table-column prop="remark" label="出库备注" min-width="160" show-overflow-tooltip />
         <el-table-column prop="auditBy" label="审核人" width="110" show-overflow-tooltip />
         <el-table-column prop="auditRemark" label="审核备注" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="创建时间" width="170" />
+        <el-table-column prop="createTime" label="创建时间" width="170" class-name="numeric-cell" />
         <el-table-column label="操作" width="220" align="right" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="goDetail(row)">查看</el-button>
+            <a
+              class="link-text"
+              :href="detailHref(row)"
+              @click="handleNavClick($event, () => goDetail(row))"
+            >
+              查看
+            </a>
             <template v-if="['DRAFT', 'REJECTED'].includes(row.status)">
-              <span class="op-split">|</span>
-              <el-button link type="primary" @click="goEdit(row)">编辑</el-button>
-              <span class="op-split">|</span>
+              <span class="op-split" aria-hidden="true">|</span>
+              <a
+                class="link-text"
+                :href="editHref(row)"
+                @click="handleNavClick($event, () => goEdit(row))"
+              >
+                编辑
+              </a>
+              <span class="op-split" aria-hidden="true">|</span>
               <el-button link type="primary" @click="handleSubmit(row)">提交</el-button>
             </template>
             <template v-if="row.status === 'AUDITING'">
-              <span class="op-split">|</span>
+              <span class="op-split" aria-hidden="true">|</span>
               <el-button link type="success" @click="openAuditDialog(row)">审核</el-button>
             </template>
             <template v-if="['DRAFT', 'AUDITING', 'REJECTED'].includes(row.status)">
-              <span class="op-split">|</span>
+              <span class="op-split" aria-hidden="true">|</span>
               <el-button link type="danger" @click="handleCancel(row)">作废</el-button>
             </template>
           </template>
@@ -100,10 +118,10 @@
     <el-dialog v-model="auditDialogVisible" title="出库单审核" width="460px" destroy-on-close>
       <el-form ref="auditFormRef" :model="auditForm" :rules="auditRules" label-width="90px">
         <el-form-item label="出库单号">
-          <span>{{ currentOutbound?.outboundSn }}</span>
+          <span class="numeric-value">{{ currentOutbound?.outboundSn }}</span>
         </el-form-item>
         <el-form-item label="出库数量">
-          <span>{{ currentOutbound?.totalQuantity }}</span>
+          <span class="numeric-value">{{ currentOutbound?.totalQuantity }}</span>
         </el-form-item>
         <el-form-item label="审核结果" prop="pass">
           <el-radio-group v-model="auditForm.pass">
@@ -132,6 +150,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useTable } from "@/utils/useTable";
 import { Message, Modal } from "@/utils/message";
 import { customRouterPush } from "@/utils/filters";
@@ -143,6 +162,9 @@ import {
 } from "@/api/stock";
 
 defineOptions({ name: "StockOutboundList" });
+
+const route = useRoute();
+const router = useRouter();
 
 const searchFormRef = ref(null);
 const dateRange = ref([]);
@@ -198,6 +220,11 @@ const {
 });
 
 onMounted(() => {
+  const statusFromQuery = typeof route.query.status === "string" ? route.query.status : "";
+  if (statusFromQuery && STATUS_MAP[statusFromQuery]) {
+    currentStatus.value = statusFromQuery;
+    searchForm.status = statusFromQuery;
+  }
   getDataList();
 });
 
@@ -210,18 +237,62 @@ function resetSearch() {
   currentStatus.value = "ALL";
   searchForm.outboundSn = "";
   searchForm.status = "";
+  const nextQuery = { ...route.query };
+  delete nextQuery.status;
+  router.replace({ query: nextQuery });
   reset();
 }
 
 function onStatusTabClick(tab) {
   const name = tab.paneName;
+  const nextQuery = { ...route.query };
   if (name === "ALL") {
     searchForm.status = "";
+    delete nextQuery.status;
   } else {
     searchForm.status = name;
+    nextQuery.status = name;
   }
+  router.replace({ query: nextQuery });
   searchForm.pageNumber = 1;
   getDataList();
+}
+
+/**
+ * 解析出库单编辑页链接地址，支持新标签页打开与右键复制
+ * @param {object} row 出库单行数据
+ * @returns {string} 解析后的路由 href
+ */
+function editHref(row) {
+  return router.resolve({
+    name: "stock-outbound-operation",
+    query: { id: row.id },
+  }).href;
+}
+
+/**
+ * 解析出库单只读详情页链接地址，支持新标签页打开与右键复制
+ * @param {object} row 出库单行数据
+ * @returns {string} 解析后的路由 href
+ */
+function detailHref(row) {
+  return router.resolve({
+    name: "stock-outbound-operation",
+    query: { id: row.id, readonly: 1 },
+  }).href;
+}
+
+/**
+ * 拦截普通左键点击沿用系统跳转逻辑，保留 Cmd/Ctrl 或中键新标签打开行为
+ * @param {MouseEvent} event 点击事件对象
+ * @param {Function} navigate 默认跳转回调
+ */
+function handleNavClick(event, navigate) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  navigate();
 }
 
 function goCreate() {
@@ -332,6 +403,24 @@ function confirmAudit() {
 .op-split {
   margin: 0 4px;
   color: #dcdfe6;
+}
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+  font-size: 14px;
+}
+.link-text:hover {
+  text-decoration: underline;
+}
+.link-text:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.numeric-value,
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 .order-tab :deep(.el-tabs__item) {
   font-size: 14px;

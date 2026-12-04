@@ -1,7 +1,14 @@
 <template>
   <div class="search">
     <el-card>
-      <el-form ref="searchFormRef" :model="searchForm" inline label-width="80px" class="search-form">
+      <el-form
+        ref="searchFormRef"
+        :model="searchForm"
+        inline
+        label-width="80px"
+        class="search-form"
+        @keyup.enter="handleSearch"
+      >
         <el-form-item label="单据编号">
           <el-input v-model="searchForm.orderSn" placeholder="采购单号" clearable style="width: 200px" />
         </el-form-item>
@@ -40,9 +47,9 @@
         <el-button type="primary" @click="goCreate">新建采购单</el-button>
       </div>
       <el-table v-loading="loading" :data="data" border class="mt_10" style="width: 100%">
-        <el-table-column prop="orderSn" label="采购单号" width="220" show-overflow-tooltip />
-        <el-table-column prop="totalQuantity" label="采购数量" width="90" align="center" />
-        <el-table-column label="采购金额" width="110" align="right">
+        <el-table-column prop="orderSn" label="采购单号" width="220" show-overflow-tooltip class-name="numeric-cell" />
+        <el-table-column prop="totalQuantity" label="采购数量" width="90" align="center" class-name="numeric-cell" />
+        <el-table-column label="采购金额" width="110" align="right" class-name="numeric-cell">
           <template #default="{ row }">￥{{ formatMoney(row.totalAmount) }}</template>
         </el-table-column>
         <el-table-column prop="makerName" label="制单人" width="120" show-overflow-tooltip />
@@ -51,29 +58,41 @@
             <el-tag :type="procurementStatusTag(row.status)">{{ procurementStatusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="170" />
-        <el-table-column prop="auditTime" label="审核时间" width="170" />
+        <el-table-column prop="createTime" label="创建时间" width="170" class-name="numeric-cell" />
+        <el-table-column prop="auditTime" label="审核时间" width="170" class-name="numeric-cell" />
         <el-table-column prop="auditorName" label="审核人" width="120" show-overflow-tooltip />
         <el-table-column label="操作" width="220" align="right" fixed="right">
           <template #default="{ row }">
-            <a class="link-text" @click="goDetail(row)">查看</a>
+            <a
+              class="link-text"
+              :href="detailHref(row)"
+              @click="handleNavClick($event, () => goDetail(row))"
+            >
+              查看
+            </a>
             <template v-if="row.status === 'DRAFT'">
-              <span class="op-split">|</span>
-              <a class="link-text" @click="handleSubmit(row)">提交</a>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="handleSubmit(row)">提交</button>
             </template>
             <template v-if="row.status === 'SUBMITTED'">
-              <span class="op-split">|</span>
-              <a class="link-text" @click="handleAudit(row, true)">通过</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="handleAudit(row, false)">驳回</a>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="handleAudit(row, true)">通过</button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="handleAudit(row, false)">驳回</button>
             </template>
             <template v-if="['DRAFT', 'SUBMITTED', 'PENDING_INBOUND', 'PARTIAL_INBOUND', 'REJECTED'].includes(row.status)">
-              <span class="op-split">|</span>
-              <a class="link-text" @click="handleClose(row)">关闭</a>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="handleClose(row)">关闭</button>
             </template>
             <template v-if="['PENDING_INBOUND', 'PARTIAL_INBOUND'].includes(row.status)">
-              <span class="op-split">|</span>
-              <a class="link-text" @click="goInbound(row)">入库</a>
+              <span class="op-split" aria-hidden="true">|</span>
+              <a
+                class="link-text"
+                :href="inboundHref(row)"
+                @click="handleNavClick($event, () => goInbound(row))"
+              >
+                入库
+              </a>
             </template>
           </template>
         </el-table-column>
@@ -97,7 +116,7 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { useTable } from "@/utils/useTable";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import {
   getProcurementOrderPage,
   getProcurementOrderStatusCount,
@@ -117,6 +136,7 @@ import { Message, Modal } from "@/utils/message";
 defineOptions({ name: "procurement-purchase-order-list" });
 
 const route = useRoute();
+const router = useRouter();
 
 const createRange = ref([]);
 const currentStatus = ref("ALL");
@@ -185,6 +205,9 @@ function handleSearch() {
 function resetSearch() {
   createRange.value = [];
   currentStatus.value = "ALL";
+  const nextQuery = { ...route.query };
+  delete nextQuery.status;
+  router.replace({ query: nextQuery });
   getStatusCount();
   reset();
 }
@@ -194,13 +217,17 @@ function onStatusTabClick(tab) {
 }
 
 function statusClick(name) {
+  const nextQuery = { ...route.query };
   if (name === "ALL" || name === "" || name === undefined) {
     searchForm.status = "";
+    delete nextQuery.status;
     currentStatus.value = "ALL";
   } else {
     searchForm.status = name;
+    nextQuery.status = name;
     currentStatus.value = name;
   }
+  router.replace({ query: nextQuery });
   searchForm.pageNumber = 1;
   getDataList();
 }
@@ -220,6 +247,43 @@ function refreshList() {
 
 function goCreate() {
   customRouterPush({ name: "procurement-purchase-order-operation" });
+}
+
+/**
+ * 解析采购单详情页链接地址，支持新标签页打开与右键复制
+ * @param {object} row 采购单行数据
+ * @returns {string} 解析后的路由 href
+ */
+function detailHref(row) {
+  return router.resolve({
+    name: "procurement-purchase-order-operation",
+    query: { id: row.id, readonly: 1 },
+  }).href;
+}
+
+/**
+ * 解析采购入库操作页链接地址，支持新标签页打开与右键复制
+ * @param {object} row 采购单行数据
+ * @returns {string} 解析后的路由 href
+ */
+function inboundHref(row) {
+  return router.resolve({
+    name: "procurement-inbound-operation",
+    query: { procurementOrderId: row.id },
+  }).href;
+}
+
+/**
+ * 拦截普通左键点击沿用系统跳转逻辑，保留 Cmd/Ctrl 或中键新标签打开行为
+ * @param {MouseEvent} event 点击事件对象
+ * @param {Function} navigate 默认跳转回调
+ */
+function handleNavClick(event, navigate) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  navigate();
 }
 
 function goDetail(row) {
@@ -284,9 +348,31 @@ function handleClose(row) {
 </script>
 
 <style scoped>
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+}
+.link-text:hover {
+  text-decoration: underline;
+}
+.link-text:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
 .op-split {
   margin: 0 6px;
   color: #dcdfe6;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 .order-tab :deep(.el-tabs__item) {
   font-size: 14px;

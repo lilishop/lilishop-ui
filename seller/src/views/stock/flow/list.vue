@@ -66,7 +66,7 @@
 
     <el-card>
       <div class="order-tab">
-        <el-tabs v-model="directionTab" @tab-change="handleSearch">
+        <el-tabs v-model="directionTab" @tab-change="handleDirectionTabChange">
           <el-tab-pane label="全部" name="ALL" />
           <el-tab-pane label="入库" name="IN" />
           <el-tab-pane label="出库" name="OUT" />
@@ -106,16 +106,16 @@
             </span>
           </template>
         </el-table-column>
-        <el-table-column prop="afterStock" label="变动后库存" width="110" align="right">
+        <el-table-column prop="afterStock" label="变动后库存" width="110" align="right" class-name="numeric-cell">
           <template #default="{ row }">{{ row.afterStock ?? "-" }}</template>
         </el-table-column>
-        <el-table-column prop="bizSn" label="关联业务单号" min-width="210" class-name="biz-sn-column">
+        <el-table-column prop="bizSn" label="关联业务单号" min-width="210" class-name="biz-sn-column numeric-cell">
           <template #default="{ row }">{{ row.bizSn || "-" }}</template>
         </el-table-column>
         <el-table-column prop="operator" label="操作人" width="120" show-overflow-tooltip>
           <template #default="{ row }">{{ row.operator || "-" }}</template>
         </el-table-column>
-        <el-table-column prop="createTime" label="发生时间" width="170" />
+        <el-table-column prop="createTime" label="发生时间" width="170" class-name="numeric-cell" />
       </el-table>
 
       <div class="pagination-wrapper mt_10">
@@ -135,12 +135,16 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useTable } from "@/utils/useTable";
 import { formatGoodsSpecs } from "@/utils/goodsSpecs";
 import { getStockFlowPage } from "@/api/stock";
 
 defineOptions({ name: "stock-flow-list" });
+
+const route = useRoute();
+const router = useRouter();
 
 const searchFormRef = ref(null);
 const dateRange = ref([]);
@@ -183,8 +187,16 @@ const {
     direction: "",
     bizSn: "",
   },
-  immediate: true,
+  immediate: false,
   beforeRequest: (p) => buildSearchParams(p),
+});
+
+onMounted(() => {
+  const directionFromQuery = typeof route.query.direction === "string" ? route.query.direction : "";
+  if (directionFromQuery === "IN" || directionFromQuery === "OUT") {
+    searchForm.direction = directionFromQuery;
+  }
+  getDataList();
 });
 
 // Tab 与实际查询条件共用方向状态；全部对应空条件，重置后自动回到全部。
@@ -194,6 +206,18 @@ const directionTab = computed({
     searchForm.direction = value === "ALL" ? "" : value;
   },
 });
+
+/** 切换出入库方向 Tab 时同步 URL 查询参数并重新查询 */
+function handleDirectionTabChange(value) {
+  const nextQuery = { ...route.query };
+  if (value === "IN" || value === "OUT") {
+    nextQuery.direction = value;
+  } else {
+    delete nextQuery.direction;
+  }
+  router.replace({ query: nextQuery });
+  handleSearch();
+}
 
 /** 按后端库存流水枚举展示业务来源，出入库方向由独立字段表示。 */
 function flowTypeText(type) {
@@ -213,6 +237,9 @@ function resetSearch() {
   searchForm.flowType = "";
   searchForm.direction = "";
   searchForm.bizSn = "";
+  const nextQuery = { ...route.query };
+  delete nextQuery.direction;
+  router.replace({ query: nextQuery });
   reset();
 }
 
@@ -283,8 +310,9 @@ function resetSearch() {
 .goods-code {
   margin-top: 6px;
   font-size: 12px;
-  color: #909399;
+  color: #606266;
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 .goods-thumb {
   width: 48px;
@@ -299,8 +327,11 @@ function resetSearch() {
   align-items: center;
   justify-content: center;
   font-size: 11px;
-  color: #a8abb2;
+  color: #606266;
   background: #f5f7fa;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 :deep(.goods-info-column .cell) {
   white-space: normal;

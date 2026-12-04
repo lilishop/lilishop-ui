@@ -1,7 +1,13 @@
 <template>
   <div class="search">
     <el-card>
-      <el-form ref="searchFormRef" :model="searchForm" inline label-width="80px">
+      <el-form
+        ref="searchFormRef"
+        :model="searchForm"
+        inline
+        label-width="80px"
+        @keyup.enter="handleSearch"
+      >
         <el-form-item label="创建时间">
           <el-date-picker
             v-model="dateRange"
@@ -34,38 +40,44 @@
         <el-button type="primary" @click="goCreate">新建报损单</el-button>
       </div>
       <el-table v-loading="loading" :data="data" border class="mt_10" style="width: 100%">
-        <el-table-column prop="sn" label="报损单号" width="220" show-overflow-tooltip />
-        <el-table-column prop="totalQuantity" label="报损数量" width="90" align="center" />
-        <el-table-column label="报损金额" width="110" align="right">
+        <el-table-column prop="sn" label="报损单号" width="220" show-overflow-tooltip class-name="numeric-cell" />
+        <el-table-column prop="totalQuantity" label="报损数量" width="90" align="center" class-name="numeric-cell" />
+        <el-table-column label="报损金额" width="110" align="right" class-name="numeric-cell">
           <template #default="{ row }">￥{{ formatMoney(row.totalAmount) }}</template>
         </el-table-column>
-        <el-table-column prop="damageDate" label="报损日期" width="120" />
+        <el-table-column prop="damageDate" label="报损日期" width="120" class-name="numeric-cell" />
         <el-table-column label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="damageStatusTag(row.status)">{{ damageStatusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="170" />
+        <el-table-column prop="createTime" label="创建时间" width="170" class-name="numeric-cell" />
         <el-table-column label="操作" width="260" align="right" fixed="right">
           <template #default="{ row }">
-            <a class="link-text" @click="goDetail(row)">查看</a>
+            <a
+              class="link-text"
+              :href="detailHref(row)"
+              @click="handleDetailClick($event, row)"
+            >
+              查看
+            </a>
             <template v-if="row.status === 'DRAFT'">
-              <span class="op-split">|</span>
-              <a class="link-text" @click="handleSubmit(row)">提交</a>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="handleSubmit(row)">提交</button>
             </template>
             <template v-if="row.status === 'SUBMITTED'">
-              <span class="op-split">|</span>
-              <a class="link-text" @click="handleApprove(row)">通过</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="handleReject(row)">驳回</a>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="handleApprove(row)">通过</button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="handleReject(row)">驳回</button>
             </template>
             <template v-if="row.status === 'APPROVED'">
-              <span class="op-split">|</span>
-              <a class="link-text" @click="handleComplete(row)">完成报损</a>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="handleComplete(row)">完成报损</button>
             </template>
             <template v-if="['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED'].includes(row.status)">
-              <span class="op-split">|</span>
-              <a class="link-text" @click="handleCancel(row)">作废</a>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="handleCancel(row)">作废</button>
             </template>
           </template>
         </el-table-column>
@@ -88,6 +100,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useTable } from "@/utils/useTable";
 import { ElMessageBox } from "element-plus";
 import {
@@ -109,6 +122,9 @@ import { Message, Modal } from "@/utils/message";
 import { customRouterPush } from "@/utils/filters";
 
 defineOptions({ name: "procurement-damage-report-list" });
+
+const route = useRoute();
+const router = useRouter();
 
 // searchFormRef：模板 ref 改名避免与顶层变量互相覆盖
 const searchFormRef = ref(null);
@@ -144,6 +160,11 @@ const statusTabs = computed(() => {
 });
 
 onMounted(() => {
+  const statusFromQuery = typeof route.query.status === "string" ? route.query.status : "";
+  if (statusFromQuery && DAMAGE_STATUS[statusFromQuery]) {
+    currentStatus.value = statusFromQuery;
+    searchForm.status = statusFromQuery;
+  }
   init();
 });
 
@@ -172,6 +193,9 @@ function handleSearch() {
 function resetSearch() {
   dateRange.value = [];
   currentStatus.value = "ALL";
+  const nextQuery = { ...route.query };
+  delete nextQuery.status;
+  router.replace({ query: nextQuery });
   getStatusCount();
   reset();
 }
@@ -181,13 +205,17 @@ function onStatusTabClick(tab) {
 }
 
 function statusClick(name) {
+  const nextQuery = { ...route.query };
   if (name === "ALL" || name === "" || name === undefined) {
     searchForm.status = "";
+    delete nextQuery.status;
     currentStatus.value = "ALL";
   } else {
     searchForm.status = name;
+    nextQuery.status = name;
     currentStatus.value = name;
   }
+  router.replace({ query: nextQuery });
   searchForm.pageNumber = 1;
   getDataList();
 }
@@ -207,6 +235,31 @@ function refreshList() {
 
 function goCreate() {
   customRouterPush({ name: "procurement-damage-report-operation" });
+}
+
+/**
+ * 解析报损单详情页链接地址，支持新标签页打开与右键复制
+ * @param {object} row 报损单行数据
+ * @returns {string} 解析后的路由 href
+ */
+function detailHref(row) {
+  return router.resolve({
+    name: "procurement-damage-report-operation",
+    query: { id: row.id, readonly: 1 },
+  }).href;
+}
+
+/**
+ * 拦截普通左键点击沿用系统跳转逻辑，保留 Cmd/Ctrl 或中键新标签打开行为
+ * @param {MouseEvent} event 点击事件对象
+ * @param {object} row 报损单行数据
+ */
+function handleDetailClick(event, row) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  goDetail(row);
 }
 
 function goDetail(row) {
@@ -295,9 +348,31 @@ function handleComplete(row) {
 </script>
 
 <style scoped>
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+}
+.link-text:hover {
+  text-decoration: underline;
+}
+.link-text:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
 .op-split {
   margin: 0 6px;
   color: #dcdfe6;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 .order-tab :deep(.el-tabs__item) {
   font-size: 14px;
