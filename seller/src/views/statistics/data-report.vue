@@ -2,31 +2,28 @@
   <div class="data-report">
     <div class="report-header">
       <div>
-        <h4 class="page-title">数据报表</h4>
+        <h1 class="page-title">数据报表</h1>
         <p class="page-desc">选择报表模块，查看本店销售数据统计与分析</p>
       </div>
       <span class="module-count">共 {{ modules.length }} 个报表</span>
     </div>
 
     <div class="module-grid">
-      <div
+      <router-link
         v-for="item in modules"
         :key="item.name"
+        :to="{ name: item.name }"
         class="module-card"
         :style="{ '--accent': item.color, '--accent-bg': item.bg }"
-        role="link"
-        tabindex="0"
-        @click="goReport(item.name)"
-        @keyup.enter="goReport(item.name)"
       >
         <div class="module-top">
-          <div class="module-icon">
+          <div class="module-icon" aria-hidden="true">
             <el-icon :size="28">
               <component :is="item.icon" />
             </el-icon>
           </div>
           <div class="module-body">
-            <div class="module-title">{{ item.title }}</div>
+            <h2 class="module-title">{{ item.title }}</h2>
             <div class="module-desc">{{ item.desc }}</div>
           </div>
         </div>
@@ -37,15 +34,14 @@
 
         <div class="module-footer">
           <span>查看报表</span>
-          <el-icon class="module-arrow"><ArrowRight /></el-icon>
+          <el-icon class="module-arrow" aria-hidden="true"><ArrowRight /></el-icon>
         </div>
-      </div>
+      </router-link>
     </div>
   </div>
 </template>
 
 <script setup>
-import { useRouter } from "vue-router";
 import {
   ArrowRight,
   DataAnalysis,
@@ -55,8 +51,6 @@ import {
 } from "@element-plus/icons-vue";
 
 defineOptions({ name: "seller-data-report" });
-
-const router = useRouter();
 
 const REPORT_MODULES = [
   {
@@ -99,10 +93,6 @@ const REPORT_MODULES = [
 
 // 图标组件为静态常量，不能放进 ref/reactive（否则 Vue 会警告组件被转成响应式对象）
 const modules = REPORT_MODULES;
-
-function goReport(name) {
-  router.push({ name });
-}
 </script>
 
 <style scoped lang="scss">
@@ -130,12 +120,13 @@ function goReport(name) {
   .page-desc {
     margin: 0;
     font-size: 14px;
-    color: #909399;
+    color: #606266;
   }
 
   .module-count {
     font-size: 13px;
-    color: #909399;
+    color: #606266;
+    font-variant-numeric: tabular-nums;
   }
 
   .module-grid {
@@ -154,8 +145,9 @@ function goReport(name) {
     border: 1px solid #ebeef5;
     border-radius: 8px;
     background: #fff;
+    color: inherit;
+    text-decoration: none;
     cursor: pointer;
-    outline: none;
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 
     // 顶部强调色条
@@ -179,6 +171,11 @@ function goReport(name) {
       .module-arrow {
         transform: translateX(4px);
       }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
 
     &:active {
@@ -210,7 +207,7 @@ function goReport(name) {
   }
 
   .module-title {
-    margin-bottom: 6px;
+    margin: 0 0 6px;
     font-size: 16px;
     font-weight: 600;
     color: #303133;
@@ -219,7 +216,7 @@ function goReport(name) {
   .module-desc {
     font-size: 13px;
     line-height: 1.6;
-    color: #909399;
+    color: #606266;
   }
 
   .module-tags {
@@ -262,6 +259,25 @@ function goReport(name) {
 
     .module-grid {
       grid-template-columns: 1fr;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .data-report {
+    .module-card,
+    .module-arrow {
+      transition: none;
+    }
+
+    .module-card:hover,
+    .module-card:focus-visible,
+    .module-card:active {
+      transform: none;
+
+      .module-arrow {
+        transform: none;
+      }
     }
   }
 }

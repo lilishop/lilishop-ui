@@ -1,7 +1,7 @@
 <template>
-  <div class="search">
+  <div class="search report-page">
     <el-card>
-      <el-form inline class="goods-comparison-form">
+      <el-form inline class="goods-comparison-form" @keyup.enter="handleSearch">
         <div class="filter-row">
           <el-form-item label="时间类型">
             <el-radio-group v-model="dateType" @change="onDateTypeChange">
@@ -61,7 +61,7 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="handleSearch">查询</el-button>
-            <el-button @click="handleExport">导出</el-button>
+            <el-button @click="handleExport">导出报表</el-button>
           </el-form-item>
         </div>
       </el-form>
@@ -73,7 +73,7 @@
             {{ (params.pageNumber - 1) * params.pageSize + $index + 1 }}
           </template>
         </el-table-column>
-        <el-table-column prop="goodsName" label="商品名称" min-width="160" />
+        <el-table-column prop="goodsName" label="商品名称" min-width="160" show-overflow-tooltip />
         <el-table-column prop="reportTime" label="时间" width="200" />
         <el-table-column label="商品销售金额" width="120" align="right">
           <template #default="{ row }">{{ formatMoney(row.salesAmount) }}</template>
@@ -110,18 +110,20 @@
         <el-table-column label="销售占比" width="90" align="right">
           <template #default="{ row }">{{ formatPercent(row.salesNumPercent) }}</template>
         </el-table-column>
-        <el-table-column prop="storeName" label="店铺名称" width="140" />
+        <el-table-column prop="storeName" label="店铺名称" width="140" show-overflow-tooltip />
       </el-table>
-      <el-pagination
-        v-model:current-page="params.pageNumber"
-        v-model:page-size="params.pageSize"
-        class="mt_10"
-        :total="total"
-        :page-sizes="[20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @current-change="loadData"
-        @size-change="loadData"
-      />
+      <div class="pager mt_10">
+        <el-pagination
+          v-model:current-page="params.pageNumber"
+          v-model:page-size="params.pageSize"
+          :total="total"
+          :page-sizes="[20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          size="small"
+          @current-change="loadData"
+          @size-change="loadData"
+        />
+      </div>
     </el-card>
   </div>
 </template>
@@ -261,5 +263,12 @@ function rateClass(rate) {
 }
 .trend-down {
   color: #67c23a;
+}
+.pager {
+  display: flex;
+  justify-content: flex-end;
+}
+.report-page :deep(.el-table .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>

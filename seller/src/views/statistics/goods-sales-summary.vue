@@ -1,7 +1,7 @@
 <template>
-  <div class="search">
+  <div class="search report-page">
     <el-card>
-      <el-form inline>
+      <el-form inline @keyup.enter="handleSearch">
         <el-form-item label="日期范围">
           <el-date-picker
             v-model="dateRange"
@@ -23,7 +23,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">查询</el-button>
-          <el-button @click="handleExport">导出</el-button>
+          <el-button @click="handleExport">导出报表</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -34,43 +34,45 @@
             {{ (params.pageNumber - 1) * params.pageSize + $index + 1 }}
           </template>
         </el-table-column>
-        <el-table-column prop="goodsName" label="销售商品" min-width="160" />
-        <el-table-column prop="goodsId" label="SPU编码" width="140" />
-        <el-table-column prop="salesNum" label="商品销售数量" width="110" />
-        <el-table-column prop="salesAmount" label="商品销售金额" width="120">
+        <el-table-column prop="goodsName" label="销售商品" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="goodsId" label="SPU编码" width="140" show-overflow-tooltip />
+        <el-table-column prop="salesNum" label="商品销售数量" width="110" align="right" />
+        <el-table-column prop="salesAmount" label="商品销售金额" width="120" align="right">
           <template #default="{ row }">{{ formatMoney(row.salesAmount) }}</template>
         </el-table-column>
-        <el-table-column prop="refundNum" label="商品退货数量" width="110" />
-        <el-table-column prop="refundAmount" label="商品退款金额" width="120">
+        <el-table-column prop="refundNum" label="商品退货数量" width="110" align="right" />
+        <el-table-column prop="refundAmount" label="商品退款金额" width="120" align="right">
           <template #default="{ row }">{{ formatMoney(row.refundAmount) }}</template>
         </el-table-column>
-        <el-table-column prop="netNum" label="商品净销售数量" width="140" />
-        <el-table-column prop="netAmount" label="商品净销售金额" width="145">
+        <el-table-column prop="netNum" label="商品净销售数量" width="140" align="right" />
+        <el-table-column prop="netAmount" label="商品净销售金额" width="145" align="right">
           <template #default="{ row }">{{ formatMoney(row.netAmount) }}</template>
         </el-table-column>
-        <el-table-column prop="netAmountPercent" label="占净销售金额百分比" width="150">
+        <el-table-column prop="netAmountPercent" label="占净销售金额百分比" width="150" align="right">
           <template #default="{ row }">{{ formatPercent(row.netAmountPercent) }}</template>
         </el-table-column>
-        <el-table-column prop="avgPrice" label="商品平均单价" width="120">
+        <el-table-column prop="avgPrice" label="商品平均单价" width="120" align="right">
           <template #default="{ row }">{{ formatMoney(row.avgPrice) }}</template>
         </el-table-column>
-        <el-table-column prop="salePriceAmount" label="商品售价金额" width="120">
+        <el-table-column prop="salePriceAmount" label="商品售价金额" width="120" align="right">
           <template #default="{ row }">{{ formatMoney(row.salePriceAmount) }}</template>
         </el-table-column>
-        <el-table-column prop="discountAmount" label="商品优惠金额" width="120">
+        <el-table-column prop="discountAmount" label="商品优惠金额" width="120" align="right">
           <template #default="{ row }">{{ formatMoney(row.discountAmount) }}</template>
         </el-table-column>
       </el-table>
-      <el-pagination
-        v-model:current-page="params.pageNumber"
-        v-model:page-size="params.pageSize"
-        class="mt_10"
-        :total="total"
-        :page-sizes="[20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @current-change="loadData"
-        @size-change="loadData"
-      />
+      <div class="pager mt_10">
+        <el-pagination
+          v-model:current-page="params.pageNumber"
+          v-model:page-size="params.pageSize"
+          :total="total"
+          :page-sizes="[20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          size="small"
+          @current-change="loadData"
+          @size-change="loadData"
+        />
+      </div>
     </el-card>
   </div>
 </template>
@@ -134,3 +136,13 @@ function formatPercent(val) {
   return `${Number(val).toFixed(2)}%`;
 }
 </script>
+
+<style scoped>
+.pager {
+  display: flex;
+  justify-content: flex-end;
+}
+.report-page :deep(.el-table .cell) {
+  font-variant-numeric: tabular-nums;
+}
+</style>

@@ -1,7 +1,7 @@
 <template>
-  <div class="search">
+  <div class="search report-page">
     <el-card>
-      <el-form inline>
+      <el-form inline @keyup.enter="handleSearch">
         <el-form-item label="发生日期">
           <el-date-picker
             v-model="dateRange"
@@ -23,7 +23,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">查询</el-button>
-          <el-button @click="handleExport">导出</el-button>
+          <el-button @click="handleExport">导出报表</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -53,16 +53,18 @@
           <template #default="{ row }">{{ clientTypeText(row.clientType) }}</template>
         </el-table-column>
       </el-table>
-      <el-pagination
-        v-model:current-page="params.pageNumber"
-        v-model:page-size="params.pageSize"
-        class="mt_10"
-        :total="total"
-        :page-sizes="[20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @current-change="loadData"
-        @size-change="loadData"
-      />
+      <div class="pager mt_10">
+        <el-pagination
+          v-model:current-page="params.pageNumber"
+          v-model:page-size="params.pageSize"
+          :total="total"
+          :page-sizes="[20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          size="small"
+          @current-change="loadData"
+          @size-change="loadData"
+        />
+      </div>
     </el-card>
   </div>
 </template>
@@ -127,3 +129,13 @@ function clientTypeText(val) {
   return map[val] || val || "";
 }
 </script>
+
+<style scoped>
+.pager {
+  display: flex;
+  justify-content: flex-end;
+}
+.report-page :deep(.el-table .cell) {
+  font-variant-numeric: tabular-nums;
+}
+</style>

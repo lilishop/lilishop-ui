@@ -1,7 +1,7 @@
 <template>
-  <div class="search">
+  <div class="search report-page">
     <el-card>
-      <el-form inline>
+      <el-form inline @keyup.enter="handleSearch">
         <el-form-item label="日期范围">
           <el-date-picker
             v-model="dateRange"
@@ -14,7 +14,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">查询</el-button>
-          <el-button @click="handleExport">导出</el-button>
+          <el-button @click="handleExport">导出报表</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -25,7 +25,7 @@
             {{ (params.pageNumber - 1) * params.pageSize + $index + 1 }}
           </template>
         </el-table-column>
-        <el-table-column prop="storeName" label="店铺名称" min-width="140" />
+        <el-table-column prop="storeName" label="店铺名称" min-width="140" show-overflow-tooltip />
         <el-table-column prop="payOrderCount" label="订单支付笔数" width="120" align="right" />
         <el-table-column label="支付金额" width="110" align="right">
           <template #default="{ row }">{{ formatMoney(row.payAmount) }}</template>
@@ -71,16 +71,18 @@
           </template>
         </el-table-column>
       </el-table>
-      <el-pagination
-        v-model:current-page="params.pageNumber"
-        v-model:page-size="params.pageSize"
-        class="mt_10"
-        :total="total"
-        :page-sizes="[20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @current-change="loadData"
-        @size-change="loadData"
-      />
+      <div class="pager mt_10">
+        <el-pagination
+          v-model:current-page="params.pageNumber"
+          v-model:page-size="params.pageSize"
+          :total="total"
+          :page-sizes="[20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          size="small"
+          @current-change="loadData"
+          @size-change="loadData"
+        />
+      </div>
     </el-card>
   </div>
 </template>
@@ -152,5 +154,12 @@ function rateClass(rate) {
 }
 .trend-down {
   color: #67c23a;
+}
+.pager {
+  display: flex;
+  justify-content: flex-end;
+}
+.report-page :deep(.el-table .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>
