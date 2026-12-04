@@ -1,11 +1,13 @@
 <template>
-  <div v-if="displayImageUrl" class="decor-hot-zone" :style="customStyle">
+  <section v-if="displayImageUrl" class="decor-hot-zone" :style="customStyle">
     <div class="hot-zone-wrap" v-if="displayImageUrl">
-      <img :src="displayImageUrl" alt="hotzone" class="base-image" />
-      <div
+      <img :src="displayImageUrl" loading="lazy" decoding="async" alt="" class="base-image" />
+      <button
         v-for="(zone, idx) in displayZones"
         :key="idx"
+        type="button"
         class="zone-link"
+        :aria-label="zone.title || `活动热区 ${idx + 1}`"
         :style="{
           top: `${zone.top !== undefined ? zone.top : ((zone.topPer || 0) * 100)}%`,
           left: `${zone.left !== undefined ? zone.left : ((zone.leftPer || 0) * 100)}%`,
@@ -16,7 +18,7 @@
         @click="handleClickZone(zone)"
       />
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -66,7 +68,7 @@ function handleClickZone(zone) {
   const url = (zone?.url || zone?.link) ? String(zone.url || zone.link).trim() : '';
   if (!url) return;
   if (/^https?:\/\//i.test(url)) {
-    window.open(url, '_blank');
+    window.open(url, '_blank', 'noopener,noreferrer');
   } else {
     router.push(url);
   }
@@ -97,15 +99,30 @@ function handleClickZone(zone) {
     .zone-link {
       position: absolute;
       display: block;
+      padding: 0;
+      border: 0;
+      background: transparent;
       cursor: pointer;
       z-index: 2;
-      transition: background 0.2s, box-shadow 0.2s;
+      transition: background-color 0.2s, box-shadow 0.2s;
 
       &:hover {
         background: rgba(255, 255, 255, 0.12);
         box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4);
       }
+
+      &:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: -2px;
+        background: rgba(255, 255, 255, 0.16);
+      }
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-hot-zone .hot-zone-wrap .zone-link {
+    transition: none;
   }
 }
 </style>

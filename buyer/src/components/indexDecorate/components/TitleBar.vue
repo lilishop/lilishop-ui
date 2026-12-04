@@ -10,28 +10,35 @@
       <img
         v-if="options.titleImg || options.icon"
         :src="options.titleImg || options.icon"
+        width="28"
+        height="28"
+        decoding="async"
         class="title-custom-icon"
-        alt="icon"
+        alt=""
       />
       <div class="title-text-group">
-        <h2
-          class="main-title"
-          :class="{ 'clickable': Boolean(options.titleUrl) }"
-          @click="options.titleUrl && handleNavigate(options.titleUrl)"
-        >
-          {{ options.mainTitle || '楼层标题' }}
+        <h2 class="main-title" :class="{ 'clickable': Boolean(options.titleUrl) }">
+          <button
+            v-if="options.titleUrl"
+            type="button"
+            class="main-title-btn"
+            @click="handleNavigate(options.titleUrl)"
+          >
+            {{ options.mainTitle || '楼层标题' }}
+          </button>
+          <template v-else>{{ options.mainTitle || '楼层标题' }}</template>
         </h2>
         <p class="subtitle" v-if="options.subtitle">{{ options.subtitle }}</p>
       </div>
     </div>
-    <a
-      href="javascript:;"
+    <button
+      type="button"
       class="more-link"
       v-if="options.showMore"
       @click="handleNavigate(options.moreUrl || '/goodsList')"
     >
       {{ options.moreText || '查看更多 >' }}
-    </a>
+    </button>
   </div>
 </template>
 
@@ -55,7 +62,7 @@ const props = defineProps({
 function handleNavigate(url) {
   if (!url) return;
   if (/^https?:\/\//i.test(url)) {
-    window.open(url, '_blank');
+    window.open(url, '_blank', 'noopener,noreferrer');
   } else {
     router.push(url);
   }
@@ -110,18 +117,31 @@ const isCompact = computed(() => props.componentStyle?.widthRatio === '33.33%');
         line-height: 1.2;
         word-break: break-word;
 
-        &.clickable {
+        .main-title-btn {
+          padding: 0;
+          border: 0;
+          background: transparent;
+          font: inherit;
+          color: inherit;
+          text-align: inherit;
           cursor: pointer;
           transition: color 0.15s ease;
+
           &:hover {
             color: #f97316;
+          }
+
+          &:focus-visible {
+            outline: 2px solid #f97316;
+            outline-offset: 2px;
+            border-radius: 4px;
           }
         }
       }
 
       .subtitle {
         font-size: 14px;
-        color: #94a3b8;
+        color: #64748b;
         margin: 6px 0 0 0;
         word-break: break-word;
       }
@@ -129,6 +149,10 @@ const isCompact = computed(() => props.componentStyle?.widthRatio === '33.33%');
   }
 
   .more-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
     font-size: 13px;
     color: #64748b;
     text-decoration: none;
@@ -139,6 +163,12 @@ const isCompact = computed(() => props.componentStyle?.widthRatio === '33.33%');
 
     &:hover {
       color: #e11d48;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #e11d48;
+      outline-offset: 2px;
+      border-radius: 4px;
     }
   }
 
@@ -198,6 +228,15 @@ const isCompact = computed(() => props.componentStyle?.widthRatio === '33.33%');
 
     .more-link {
       font-size: 12px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-title-bar {
+    .title-wrap .title-text-group .main-title .main-title-btn,
+    .more-link {
+      transition: none;
     }
   }
 }

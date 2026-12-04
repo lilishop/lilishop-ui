@@ -3,18 +3,23 @@
   <div v-if="hasContent" class="decor-free-layout">
     <div ref="frameRef" class="free-layout-frame" :style="frameStyle">
       <div class="free-layout-canvas" :style="canvasStyle">
-        <div
+        <component
+          :is="el.link ? 'button' : 'div'"
           v-for="el in layout.elements"
           :key="el.key"
+          :type="el.link ? 'button' : undefined"
+          :aria-label="el.link ? (el.content || '查看详情') : undefined"
           class="free-layout-element"
           :class="[`is-${el.type}`, { 'is-clickable': Boolean(el.link) }]"
           :style="buildFreeLayoutElementStyle(el)"
-          @click="handleElementClick(el)"
+          @click="el.link && handleElementClick(el)"
         >
           <div class="free-layout-element__content" :style="buildFreeLayoutContentStyle(el)">
             <img
               v-if="el.type === 'image' && el.src"
               :src="el.src"
+              loading="lazy"
+              decoding="async"
               alt=""
               class="free-layout-element__img"
               :style="{ objectFit: el.fit }"
@@ -22,7 +27,7 @@
             <div v-else-if="el.type === 'line'" :style="buildFreeLayoutLineStyle(el)"></div>
             <span v-else-if="isTextType(el.type)">{{ el.content }}</span>
           </div>
-        </div>
+        </component>
       </div>
     </div>
   </div>
@@ -113,6 +118,19 @@ function handleElementClick(el) {
 .decor-free-layout {
   position: relative;
   width: 100%;
+}
+
+.free-layout-element.is-clickable {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: inherit;
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+  }
 }
 
 .free-layout-element__img {

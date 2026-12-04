@@ -1,8 +1,9 @@
 <template>
-  <div class="goods-type-wrapper">
+  <section class="goods-type-wrapper">
     <!-- 商品部分 -->
     <div class="only-goods-list flex" >
-      <div
+      <button
+        type="button"
         class="only-goods-list-item"
         v-for="(item, index) in data.options.list"
         :key="index"
@@ -13,12 +14,12 @@
           <div class="goods-desc">{{ item.desc }}</div>
         </div>
         <div class="goods-img">
-          <img :src="item.img" loading="lazy" decoding="async" />
+          <img :src="item.img" loading="lazy" decoding="async" alt="" />
         </div>
-      </div>
+      </button>
     </div>
 
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -99,7 +100,12 @@ function handleClick(val) {
   justify-content: space-between;
 }
 .only-goods-list-item {
-  padding-top: 34.8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 34.8px 0 0;
+  border: 0;
+  font: inherit;
   margin-bottom: 14.3px;
   width: 287px;
   height: 343.7px;
@@ -107,11 +113,24 @@ function handleClick(val) {
   opacity: 1;
   cursor: pointer;
   background: #ffffff;
-  transition: 0.35s;
+  transition: box-shadow 0.35s, transform 0.35s;
   box-shadow: 0px 1px 13px 0px #e5e5e5;
   &:hover {
     box-shadow: 0px 1px 14px 0px #c5c5c5;
     transform: translateY(-2px);
+  }
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .only-goods-list-item {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
   }
 }
 .goods-img {

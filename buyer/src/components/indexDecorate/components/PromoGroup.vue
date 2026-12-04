@@ -3,15 +3,17 @@
   结构与样式需与管理端编辑器预览 manager/src/views/page-decoration/pc/template/TplPromoGroup.vue 保持一致；无卡片时不渲染。
 -->
 <template>
-  <div v-if="cards.length" class="promo-group">
+  <section v-if="cards.length" class="promo-group">
     <div class="promo-grid" :style="gridStyle">
-      <div
+      <component
+        :is="card.url ? 'button' : 'article'"
         v-for="(card, idx) in cards"
         :key="idx"
+        :type="card.url ? 'button' : undefined"
         class="promo-card"
         :class="{ 'no-image': !card.image, 'has-link': !!card.url, 'has-bg-img': !!card.bgImg }"
         :style="cardStyle(card)"
-        @click="handleClickCard(card)"
+        @click="card.url && handleClickCard(card)"
       >
         <div class="promo-info">
           <span v-if="card.tag" class="promo-tag" :style="{ backgroundColor: card.themeColor }">{{ card.tag }}</span>
@@ -22,12 +24,16 @@
           v-if="card.image"
           class="promo-img"
           :src="card.image"
-          :alt="card.title || '活动图片'"
+          width="104"
+          height="104"
+          loading="lazy"
+          decoding="async"
+          alt=""
           :style="{ borderRadius: `${radius}px` }"
         />
-      </div>
+      </component>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -130,11 +136,20 @@ function handleClickCard(card) {
   }
 
   &.has-link {
+    width: 100%;
+    border: 0;
+    font: inherit;
+    text-align: left;
     cursor: pointer;
 
     &:hover {
       transform: translateY(-2px);
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #e11d48;
+      outline-offset: 2px;
     }
   }
 }
@@ -176,7 +191,7 @@ function handleClickCard(card) {
   margin-top: 4px;
   font-size: 13px;
   line-height: 20px;
-  color: #999999;
+  color: #606266;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -187,5 +202,15 @@ function handleClickCard(card) {
   width: 104px;
   height: 104px;
   object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promo-card {
+    transition: none;
+
+    &.has-link:hover {
+      transform: none;
+    }
+  }
 }
 </style>

@@ -1,5 +1,5 @@
 <template>
-  <div class="decor-category-nav" :style="customStyle">
+  <nav class="decor-category-nav" aria-label="分类导航" :style="customStyle">
     <div class="nav-inner">
       <!-- 1. 全部分类入口 (当开启显示全部分类时) -->
       <div
@@ -10,12 +10,15 @@
         <img
           v-if="options.allCategoryIcon"
           :src="options.allCategoryIcon"
+          width="18"
+          height="18"
+          decoding="async"
           class="all-icon-img"
-          alt="icon"
+          alt=""
         />
-        <el-icon v-else class="all-icon-svg"><Menu /></el-icon>
+        <el-icon v-else class="all-icon-svg" aria-hidden="true"><Menu /></el-icon>
         <span class="all-text">{{ options.allCategoryText || '全部分类' }}</span>
-        <el-icon class="all-arrow"><ArrowDown /></el-icon>
+        <el-icon class="all-arrow" aria-hidden="true"><ArrowDown /></el-icon>
       </div>
 
       <!-- 2. 分类导航项水平列表 -->
@@ -25,17 +28,18 @@
           :key="idx"
           class="nav-li"
         >
-          <a
-            href="javascript:;"
+          <button
+            type="button"
             class="nav-link"
             :class="{ 'is-active': isActive(item.url) }"
+            :aria-current="isActive(item.url) ? 'page' : undefined"
             :style="{
               '--text-color': options.textColor || '#334155',
               '--active-color': options.activeColor || '#e11d48'
             }"
-            @click.prevent="handleLink(item.url)"
+            @click="handleLink(item.url)"
           >
-            <img v-if="item.img" :src="item.img" class="cat-icon" alt="cat-icon" />
+            <img v-if="item.img" :src="item.img" width="22" height="22" loading="lazy" decoding="async" class="cat-icon" alt="" />
             <span class="cat-title">{{ item.title }}</span>
             <span
               class="badge"
@@ -44,11 +48,11 @@
             >
               {{ item.badge }}
             </span>
-          </a>
+          </button>
         </li>
       </ul>
     </div>
-  </div>
+  </nav>
 </template>
 
 <script setup>
@@ -175,6 +179,10 @@ const customStyle = computed(() => {
 
         .nav-link {
           position: relative;
+          padding: 0;
+          border: 0;
+          background: transparent;
+          font: inherit;
           text-decoration: none;
           font-size: 14px;
           font-weight: 500;
@@ -184,7 +192,14 @@ const customStyle = computed(() => {
           gap: 6px;
           height: 100%;
           white-space: nowrap;
+          cursor: pointer;
           transition: color 0.2s;
+
+          &:focus-visible {
+            outline: 2px solid var(--active-color, #e11d48);
+            outline-offset: -2px;
+            border-radius: 4px;
+          }
 
           .cat-icon {
             width: 22px;
@@ -216,6 +231,21 @@ const customStyle = computed(() => {
           }
         }
       }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-category-nav {
+    .nav-inner .all-category-btn,
+    .nav-inner .nav-items-ul .nav-li .nav-link,
+    .nav-inner .nav-items-ul .nav-li .nav-link .cat-icon {
+      transition: none;
+    }
+
+    .nav-inner .nav-items-ul .nav-li .nav-link:hover .cat-icon,
+    .nav-inner .nav-items-ul .nav-li .nav-link.is-active .cat-icon {
+      transform: none;
     }
   }
 }
