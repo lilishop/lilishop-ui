@@ -10,7 +10,7 @@
         />
       </el-tabs>
       <div class="operation mb_10">
-        <el-button type="primary" tag="a" :href="addHref" target="_blank" class="add-page-btn">添加页面</el-button>
+        <el-button type="primary" tag="a" :href="addHref" target="_blank" rel="noopener noreferrer" class="add-page-btn">添加页面</el-button>
       </div>
       <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column prop="name" label="页面名称" min-width="180" show-overflow-tooltip>
@@ -33,6 +33,7 @@
               inline-prompt
               active-text="开"
               inactive-text="关"
+              :aria-label="`切换${row.name || '模板'}启用状态`"
               :before-change="() => beforeRelease(row)"
             />
           </template>
@@ -40,11 +41,11 @@
         <el-table-column label="操作" width="200" align="right" fixed="right">
           <template #default="{ row }">
             <template v-if="row">
-              <a class="link-text" @click="Template(row)">编辑</a>
-              <span class="op-split">|</span>
-              <a class="link-text" :href="decorateHref(row)" target="_blank">装修</a>
-              <span class="op-split">|</span>
-              <a class="link-text" @click="confirmDel(row.id)">删除</a>
+              <button type="button" class="link-text link-btn" @click="Template(row)">编辑</button>
+              <span class="op-split" aria-hidden="true">|</span>
+              <a class="link-text" :href="decorateHref(row)" target="_blank" rel="noopener noreferrer">装修</a>
+              <span class="op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn" @click="confirmDel(row.id)">删除</button>
             </template>
           </template>
         </el-table-column>
@@ -71,7 +72,7 @@
       append-to-body
       destroy-on-close
     >
-      <el-form ref="formRef" :model="formData" label-width="80px">
+      <el-form ref="formRef" :model="formData" label-width="80px" @submit.prevent="newTemplate">
         <el-form-item label="模板名称" prop="name">
           <el-input v-model="formData.name" placeholder="请输入模板名称" />
         </el-form-item>
@@ -86,13 +87,24 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import * as API_floor from "@/api/other.js";
 import { Message, Modal } from "@/utils/message";
 
 defineOptions({ name: "floorList" });
 
+const VALID_PAGE_TYPES = new Set(["INDEX", "SPECIAL"]);
+const route = useRoute();
 const router = useRouter();
+
+/**
+ * 解析路由查询参数中的模板类型，非法值回退到首页模板。
+ * @param {unknown} tab 路由 query.tab 参数
+ * @returns {string} 合法页面类型
+ */
+function resolvePageType(tab) {
+  return typeof tab === "string" && VALID_PAGE_TYPES.has(tab) ? tab : "INDEX";
+}
 
 const showModal = ref(false);
 const total = ref(0);
@@ -105,7 +117,7 @@ const searchForm = reactive({
   pageSize: 20,
   sort: "createTime",
   order: "desc",
-  pageType: "INDEX",
+  pageType: resolvePageType(route.query.tab),
   pageClientType: "PC",
 });
 const loading = ref(false);
@@ -152,6 +164,9 @@ function newTemplate() {
 function handleTabChange(type) {
   searchForm.pageNumber = 1;
   searchForm.pageType = type;
+  if (route.query.tab !== type) {
+    router.replace({ query: { ...route.query, tab: type } });
+  }
   getTemplateList();
 }
 
@@ -252,5 +267,35 @@ function delTemplate(id) {
 }
 .add-page-btn {
   text-decoration: none;
+}
+:deep(.el-table) {
+  font-variant-numeric: tabular-nums;
+}
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    color: #66b1ff;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+}
+.op-split {
+  margin: 0 8px;
+  color: #dcdee2;
 }
 </style>

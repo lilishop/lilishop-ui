@@ -24,11 +24,11 @@
         <el-table-column prop="updateTime" label="修改时间" width="170" align="center" />
         <el-table-column label="操作" width="200" align="right" fixed="right">
           <template #default="{ row }">
-            <a class="link-text" @click="openAdd(row.id)">添加子级</a>
-            <span class="op-split">|</span>
-            <a class="link-text" @click="openEdit(row)">编辑</a>
-            <span class="op-split">|</span>
-            <a class="link-text" @click="delOne(row)">删除</a>
+            <button type="button" class="link-text link-btn" @click="openAdd(row.id)">添加子级</button>
+            <span class="op-split" aria-hidden="true">|</span>
+            <button type="button" class="link-text link-btn" @click="openEdit(row)">编辑</button>
+            <span class="op-split" aria-hidden="true">|</span>
+            <button type="button" class="link-text link-btn" @click="delOne(row)">删除</button>
           </template>
         </el-table-column>
       </el-table>
@@ -41,7 +41,7 @@
       :close-on-click-modal="false"
       destroy-on-close
     >
-      <el-form ref="formRef" :model="form" label-width="85px" :rules="formValidate">
+      <el-form ref="formRef" :model="form" label-width="85px" :rules="formValidate" @submit.prevent="handleSubmit">
         <el-form-item label="上级部门">
           <el-tree-select
             v-model="form.parentId"
@@ -321,10 +321,31 @@ onMounted(() => {
 .operation {
   margin-bottom: 12px;
 }
+:deep(.el-table) {
+  font-variant-numeric: tabular-nums;
+}
 .link-text {
   color: #2d8cf0;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    color: #57a3f3;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #2d8cf0;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
 }
 .op-split {
   margin: 0 8px;

@@ -2,8 +2,10 @@
   <div class="forget-password" @click="hideVerify">
     <div style="height: 50px"></div>
     <div class="logo-box">
-      <img alt="店铺 Logo" :src="logoImg" width="150" @click="$router.push('/')" />
-      <div>修改密码</div>
+      <router-link to="/" class="logo-link" aria-label="返回首页">
+        <img alt="店铺 Logo" :src="logoImg" width="150" decoding="async" />
+      </router-link>
+      <h1>修改密码</h1>
     </div>
     <div class="login-container">
       <el-form
@@ -14,19 +16,35 @@
         v-show="step === 0"
       >
         <el-form-item prop="mobile">
-          <el-input v-model="formFirst.mobile" clearable placeholder="手机号">
+          <el-input
+            v-model="formFirst.mobile"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            aria-label="手机号"
+            clearable
+            placeholder="手机号"
+          >
             <template #prepend>
-              <el-icon><Iphone /></el-icon>
+              <el-icon aria-hidden="true"><Iphone /></el-icon>
             </template>
           </el-input>
         </el-form-item>
         <el-form-item prop="code">
-          <el-input v-model="formFirst.code" clearable placeholder="手机验证码">
+          <el-input
+            v-model="formFirst.code"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            aria-label="手机验证码"
+            clearable
+            placeholder="手机验证码"
+            @keyup.enter="next"
+          >
             <template #prepend>
-              <el-icon><Message /></el-icon>
+              <el-icon aria-hidden="true"><Message /></el-icon>
             </template>
             <template #append>
-              <el-button @click="sendCode">{{ codeMsg }}</el-button>
+              <el-button class="code-btn" @click="sendCode">{{ codeMsg }}</el-button>
             </template>
           </el-input>
         </el-form-item>
@@ -56,12 +74,14 @@
           <el-input
             v-model="form.password"
             type="password"
+            autocomplete="new-password"
+            aria-label="新密码"
             show-password
             clearable
             placeholder="请输入至少六位密码"
           >
             <template #prepend>
-              <el-icon><Lock /></el-icon>
+              <el-icon aria-hidden="true"><Lock /></el-icon>
             </template>
           </el-input>
         </el-form-item>
@@ -69,12 +89,15 @@
           <el-input
             v-model="form.oncePasd"
             type="password"
+            autocomplete="new-password"
+            aria-label="确认新密码"
             show-password
             clearable
             placeholder="请再次输入密码"
+            @keyup.enter="handleSubmit"
           >
             <template #prepend>
-              <el-icon><Lock /></el-icon>
+              <el-icon aria-hidden="true"><Lock /></el-icon>
             </template>
           </el-input>
         </el-form-item>
@@ -96,19 +119,27 @@
         :verifyType="verifyType"
         @change="verifyChange"
       />
-      <div class="login-btn"><a @click="$router.push('login')">前往登录</a></div>
+      <div class="login-btn">
+        <router-link class="login-link" to="/login">前往登录</router-link>
+      </div>
     </div>
     <div class="foot">
       <el-row v-if="website" justify="space-around" class="help">
-        <a class="item" :href="website" target="_blank">帮助</a>
-        <a class="item" :href="website" target="_blank">隐私</a>
-        <a class="item" :href="website" target="_blank">条款</a>
+        <a class="item" :href="website" target="_blank" rel="noopener noreferrer">帮助</a>
+        <a class="item" :href="website" target="_blank" rel="noopener noreferrer">隐私</a>
+        <a class="item" :href="website" target="_blank" rel="noopener noreferrer">条款</a>
       </el-row>
       <el-row justify="center" class="copyright">
         Copyright © {{ year }}
-        <a :href="website || undefined" target="_blank" style="margin: 0 5px">{{
-          copyrightOwner
-        }}</a>
+        <a
+          v-if="website"
+          :href="website"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="copyright-link"
+          style="margin: 0 5px"
+        >{{ copyrightOwner }}</a>
+        <span v-else style="margin: 0 5px">{{ copyrightOwner }}</span>
         版权所有
       </el-row>
     </div>
@@ -116,7 +147,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Iphone, Message, Lock } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
@@ -281,6 +312,13 @@ onMounted(() => {
   document.querySelector(".forget-password").style.height = window.innerHeight + "px";
   formFirstRef.value.resetFields();
 });
+
+onBeforeUnmount(() => {
+  if (interval.value) {
+    clearInterval(interval.value);
+    interval.value = "";
+  }
+});
 </script>
 
 <style scoped lang="scss">
@@ -293,13 +331,23 @@ onMounted(() => {
   margin: 0 auto;
   display: flex;
   align-items: center;
+  .logo-link {
+    display: inline-flex;
+    align-items: center;
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  }
   img {
     width: 150px;
     cursor: pointer;
   }
-  div {
+  h1 {
     font-size: 20px;
-    margin-top: 10px;
+    font-weight: 500;
+    margin: 10px 0 0;
   }
 }
 
@@ -315,6 +363,21 @@ onMounted(() => {
     right: 20px;
     top: -45px;
   }
+  .login-link {
+    color: #409eff;
+    text-decoration: none;
+    &:hover {
+      text-decoration: underline;
+    }
+    &:focus-visible {
+      outline: 2px solid #409eff;
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+  }
+  .code-btn {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .verify-con {
@@ -329,17 +392,37 @@ onMounted(() => {
   bottom: 4vh;
   width: 368px;
   left: calc(50% - 184px);
-  color: rgba(0, 0, 0, 0.45);
+  color: #606266;
   font-size: 14px;
   .help {
     margin: 0 auto;
     margin-bottom: 1vh;
     width: 60%;
     .item {
-      color: rgba(0, 0, 0, 0.45);
+      color: #606266;
+      text-decoration: none;
+      &:hover {
+        color: #303133;
+        text-decoration: underline;
+      }
+      &:focus-visible {
+        outline: 2px solid #409eff;
+        outline-offset: 2px;
+        border-radius: 2px;
+      }
     }
-    :hover {
-      color: rgba(0, 0, 0, 0.65);
+  }
+  .copyright-link {
+    color: #606266;
+    text-decoration: none;
+    &:hover {
+      color: #303133;
+      text-decoration: underline;
+    }
+    &:focus-visible {
+      outline: 2px solid #409eff;
+      outline-offset: 2px;
+      border-radius: 2px;
     }
   }
 }

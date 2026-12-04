@@ -89,25 +89,25 @@
             <div class="range-group">
               <span class="filter-row-label">价格</span>
               <div class="range-group-inputs">
-                <el-input v-model="filterForm.priceMin" placeholder="≥" clearable />
-                <span class="range-sep">~</span>
-                <el-input v-model="filterForm.priceMax" placeholder="≤" clearable />
+                <el-input v-model="filterForm.priceMin" inputmode="decimal" aria-label="最低价格" placeholder="≥" clearable />
+                <span class="range-sep" aria-hidden="true">~</span>
+                <el-input v-model="filterForm.priceMax" inputmode="decimal" aria-label="最高价格" placeholder="≤" clearable />
               </div>
             </div>
             <div class="range-group">
               <span class="filter-row-label">销量</span>
               <div class="range-group-inputs">
-                <el-input v-model="filterForm.salesMin" placeholder="≥" clearable />
-                <span class="range-sep">~</span>
-                <el-input v-model="filterForm.salesMax" placeholder="≤" clearable />
+                <el-input v-model="filterForm.salesMin" inputmode="numeric" aria-label="最低销量" placeholder="≥" clearable />
+                <span class="range-sep" aria-hidden="true">~</span>
+                <el-input v-model="filterForm.salesMax" inputmode="numeric" aria-label="最高销量" placeholder="≤" clearable />
               </div>
             </div>
             <div class="range-group">
               <span class="filter-row-label">库存</span>
               <div class="range-group-inputs">
-                <el-input v-model="filterForm.stockMin" placeholder="≥" clearable />
-                <span class="range-sep">~</span>
-                <el-input v-model="filterForm.stockMax" placeholder="≤" clearable />
+                <el-input v-model="filterForm.stockMin" inputmode="numeric" aria-label="最低库存" placeholder="≥" clearable />
+                <span class="range-sep" aria-hidden="true">~</span>
+                <el-input v-model="filterForm.stockMax" inputmode="numeric" aria-label="最高库存" placeholder="≤" clearable />
               </div>
             </div>
           </div>
@@ -115,7 +115,7 @@
         <el-form-item>
           <el-button type="primary" @click="onSearchGoods">搜索</el-button>
           <el-button @click="resetFilter">重置</el-button>
-          <el-button link type="primary" @click="showAdvanced = !showAdvanced">{{ showAdvanced ? '收起筛选' : '更多筛选' }}</el-button>
+          <el-button link type="primary" :aria-expanded="showAdvanced" @click="showAdvanced = !showAdvanced">{{ showAdvanced ? '收起筛选' : '更多筛选' }}</el-button>
         </el-form-item>
       </el-form>
       </div>
@@ -142,7 +142,7 @@
         <el-table-column label="商品信息" min-width="320" class-name="goods-name-column">
           <template #default="{ row }">
             <div v-if="row" class="goods-info">
-              <el-image :src="row.thumbnail || row.original" fit="contain" class="goods-thumb">
+              <el-image :src="row.thumbnail || row.original" fit="contain" lazy class="goods-thumb">
                 <template #error><span class="no-image">暂无图片</span></template>
               </el-image>
               <div class="goods-info-copy">
@@ -626,12 +626,13 @@ defineExpose({ type });
 
 .range-sep {
   margin: 0 4px;
-  color: #909399;
+  color: #606266;
   user-select: none;
 }
 
 .goods-sku-table {
   width: 100%;
+  font-variant-numeric: tabular-nums;
 }
 
 .goods-name-text {
@@ -645,8 +646,8 @@ defineExpose({ type });
 }
 .goods-info { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
 .goods-info-copy { min-width: 0; }
-.goods-code { margin-top: 6px; font-size: 12px; color: #909399; overflow-wrap: anywhere; }
-.no-image { display: flex; height: 100%; align-items: center; justify-content: center; font-size: 11px; color: #a8abb2; background: #f5f7fa; }
+.goods-code { margin-top: 6px; font-size: 12px; color: #606266; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.no-image { display: flex; height: 100%; align-items: center; justify-content: center; font-size: 11px; color: #606266; background: #f5f7fa; }
 
 :deep(.goods-name-column .cell) {
   white-space: normal;
@@ -671,7 +672,7 @@ defineExpose({ type });
 .empty {
   text-align: center;
   padding: 24px 0;
-  color: #909399;
+  color: #606266;
 }
 
 .pageration {

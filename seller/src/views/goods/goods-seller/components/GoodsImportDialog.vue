@@ -11,6 +11,8 @@
     title="批量导入商品"
     width="560px"
     :close-on-click-modal="false"
+    :close-on-press-escape="!importing"
+    :show-close="!importing"
     @closed="handleClosed"
   >
     <template v-if="!importResult">
@@ -40,7 +42,7 @@
     </template>
 
     <template v-else>
-      <p>
+      <p class="import-summary" aria-live="polite">
         导入完成：成功 {{ importResult.successCount || 0 }} 条，失败
         {{ importResult.failCount || 0 }} 条
       </p>
@@ -49,7 +51,7 @@
         :data="failList"
         max-height="320"
         border
-        class="mt_10"
+        class="mt_10 fail-table"
       >
         <el-table-column label="商品序号" min-width="120">
           <template #default="{ row }">
@@ -180,5 +182,9 @@ function handleClosed() {
 }
 .mt_10 {
   margin-top: 10px;
+}
+.import-summary,
+.fail-table {
+  font-variant-numeric: tabular-nums;
 }
 </style>
