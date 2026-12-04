@@ -104,7 +104,7 @@
         <div class="header-title-group">
           <span class="section-indicator"></span>
           <span class="section-title">已报名拼团商品</span>
-          <span class="total-badge">共 {{ total }} 件商品</span>
+          <span class="total-badge" aria-live="polite">共 {{ total }} 件商品</span>
         </div>
       </div>
 
@@ -124,6 +124,8 @@
             <div v-if="row && (row.thumbnail || row.small || row.goodsImage)" class="goods-thumb-box">
               <el-image
                 :src="row.thumbnail || row.small || row.goodsImage"
+                lazy
+                alt=""
                 fit="cover"
                 preview-teleported
                 :preview-src-list="[row.thumbnail || row.small || row.goodsImage]"
@@ -142,12 +144,13 @@
         <el-table-column prop="goodsName" label="商品名称" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">
             <div v-if="row">
-              <a
+              <button
+                type="button"
                 class="goods-link"
                 @click="handleLinkTo(row.goodsId, row.skuId)"
               >
                 {{ row.goodsName || "-" }}
-              </a>
+              </button>
               <div v-if="row.skuId" class="sku-sub-text font-mono">
                 SKU: {{ row.skuId }}
               </div>
@@ -517,8 +520,9 @@ onMounted(() => {
 
         .total-badge {
           font-size: 13px;
-          color: #909399;
+          color: #606266;
           margin-left: 6px;
+          font-variant-numeric: tabular-nums;
         }
       }
     }
@@ -558,6 +562,12 @@ onMounted(() => {
       }
 
       .goods-link {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-family: inherit;
+        font-size: inherit;
+        text-align: left;
         color: #303133;
         font-weight: 500;
         cursor: pointer;
@@ -566,17 +576,24 @@ onMounted(() => {
 
         &:hover {
           color: #409eff;
+          text-decoration: underline;
+        }
+
+        &:focus-visible {
+          outline: 2px solid #409eff;
+          outline-offset: 2px;
+          border-radius: 2px;
         }
       }
 
       .sku-sub-text {
         font-size: 12px;
-        color: #909399;
+        color: #606266;
         margin-top: 2px;
       }
 
       .original-price {
-        color: #909399;
+        color: #606266;
         text-decoration: line-through;
         font-size: 13px;
       }

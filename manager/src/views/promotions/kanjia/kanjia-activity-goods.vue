@@ -59,7 +59,7 @@
       <list-action-bar>
         <el-button type="primary" @click="add">添加砍价</el-button>
         <template #right>
-          <span class="mgmt-total-count">
+          <span class="mgmt-total-count" aria-live="polite">
             共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 件砍价商品
           </span>
         </template>
@@ -83,6 +83,8 @@
                 <el-image
                   v-if="row.thumbnail"
                   :src="row.thumbnail"
+                  lazy
+                  alt=""
                   fit="cover"
                   preview-teleported
                   :preview-src-list="[row.thumbnail]"
@@ -95,7 +97,7 @@
                 <div v-else class="thumb-slot">无图</div>
               </div>
               <div class="goods-meta">
-                <a class="goods-name-link" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName || "—" }}</a>
+                <button type="button" class="goods-name-link" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName || "—" }}</button>
                 <div class="mgmt-cell-secondary mgmt-tabular goods-spu" :title="`SPU：${row.goodsId || ''}`">
                   SPU：{{ row.goodsId || "—" }}
                 </div>
@@ -379,6 +381,12 @@ onMounted(() => {
 
 .goods-name-link {
   display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
   color: var(--el-color-primary);
   cursor: pointer;
   white-space: normal;
@@ -389,6 +397,12 @@ onMounted(() => {
 
   &:hover {
     text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 }
 

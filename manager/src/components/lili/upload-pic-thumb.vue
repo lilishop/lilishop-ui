@@ -4,10 +4,14 @@
       <div v-if="!multiple" class="list-group">
         <div v-for="item in uploadList" :key="draggableItemKey(item)" class="upload-list">
           <div v-if="item.status == 'finished'" style="height: 60px">
-            <img :src="item.url" alt="" />
+            <img :src="item.url" width="60" height="60" loading="lazy" decoding="async" alt="" />
             <div class="upload-list-cover">
-              <el-icon class="action-icon" @click="handleView(item.url)"><View /></el-icon>
-              <el-icon class="action-icon" @click="handleRemove(item)"><Delete /></el-icon>
+              <button type="button" class="action-icon-btn" aria-label="预览图片" @click="handleView(item.url)">
+                <el-icon class="action-icon" aria-hidden="true"><View /></el-icon>
+              </button>
+              <button type="button" class="action-icon-btn" aria-label="删除图片" @click="handleRemove(item)">
+                <el-icon class="action-icon" aria-hidden="true"><Delete /></el-icon>
+              </button>
             </div>
           </div>
           <div v-else>
@@ -32,10 +36,14 @@
         <template #item="{ element: item }">
           <div class="upload-list">
             <div v-if="item.status == 'finished'" style="height: 60px">
-              <img :src="item.url" alt="" />
+              <img :src="item.url" width="60" height="60" loading="lazy" decoding="async" alt="" />
               <div class="upload-list-cover">
-                <el-icon class="action-icon" @click="handleView(item.url)"><View /></el-icon>
-                <el-icon class="action-icon" @click="handleRemove(item)"><Delete /></el-icon>
+                <button type="button" class="action-icon-btn" aria-label="预览图片" @click="handleView(item.url)">
+                  <el-icon class="action-icon" aria-hidden="true"><View /></el-icon>
+                </button>
+                <button type="button" class="action-icon-btn" aria-label="删除图片" @click="handleRemove(item)">
+                  <el-icon class="action-icon" aria-hidden="true"><Delete /></el-icon>
+                </button>
               </div>
             </div>
             <div v-else>
@@ -60,14 +68,14 @@
         :on-success="handleSuccess"
         :on-error="handleError"
       >
-        <div class="upload-trigger">
-          <el-icon :size="20"><Camera /></el-icon>
+        <div class="upload-trigger" aria-label="上传图片">
+          <el-icon :size="20" aria-hidden="true"><Camera /></el-icon>
         </div>
       </el-upload>
     </div>
 
     <el-dialog v-model="viewImage" title="图片预览" width="520px" append-to-body>
-      <img :src="imgUrl" alt="无效的图片链接" style="width: 100%; display: block; margin: 0 auto" />
+      <img :src="imgUrl" decoding="async" alt="图片预览" style="width: 100%; display: block; margin: 0 auto" />
       <template #footer>
         <el-button @click="viewImage = false">关闭</el-button>
       </template>
@@ -274,13 +282,29 @@ onMounted(() => {
   justify-content: center;
   gap: 6px;
 }
-.upload-list:hover .upload-list-cover {
+.upload-list:hover .upload-list-cover,
+.upload-list:focus-within .upload-list-cover {
   display: flex;
+}
+.action-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  border-radius: 3px;
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+  }
 }
 .action-icon {
   color: #fff;
   font-size: 20px;
-  cursor: pointer;
 }
 .list-group {
   display: inline-block;

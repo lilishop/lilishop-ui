@@ -60,12 +60,16 @@
                 <div class="points-range-row">
                   <el-input
                     v-model="searchForm.pointsS"
+                    inputmode="numeric"
+                    aria-label="最低积分"
                     placeholder="最低积分"
                     clearable
                   />
-                  <span class="range-sep">至</span>
+                  <span class="range-sep" aria-hidden="true">至</span>
                   <el-input
                     v-model="searchForm.pointsE"
+                    inputmode="numeric"
+                    aria-label="最高积分"
                     placeholder="最高积分"
                     clearable
                   />
@@ -84,7 +88,7 @@
         <list-action-bar>
           <el-button type="primary" @click="addPointsGoods">添加积分商品</el-button>
           <template #right>
-            <span class="mgmt-total-count">
+            <span class="mgmt-total-count" aria-live="polite">
               共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 件积分商品
             </span>
           </template>
@@ -107,6 +111,8 @@
                   <el-image
                     v-if="row.thumbnail"
                     :src="row.thumbnail"
+                    lazy
+                    alt=""
                     fit="cover"
                     preview-teleported
                     :preview-src-list="[row.thumbnail]"
@@ -119,7 +125,7 @@
                   <div v-else class="thumb-slot">无图</div>
                 </div>
                 <div class="goods-meta">
-                  <a class="goods-name-link" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName || "—" }}</a>
+                  <button type="button" class="goods-name-link" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName || "—" }}</button>
                   <div class="goods-sub-row">
                     <span class="mgmt-cell-secondary mgmt-tabular" :title="`SPU：${row.goodsId || ''}`">
                       SPU：{{ row.goodsId || "—" }}
@@ -430,6 +436,12 @@ function close(id) {
 }
 .goods-name-link {
   display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
   color: var(--el-color-primary);
   cursor: pointer;
   white-space: normal;
@@ -440,6 +452,12 @@ function close(id) {
 
   &:hover {
     text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 }
 .goods-sub-row {
