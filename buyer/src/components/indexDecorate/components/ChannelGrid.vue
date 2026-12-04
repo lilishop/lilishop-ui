@@ -1,5 +1,5 @@
 <template>
-  <div class="decor-channel-grid" :style="customStyle">
+  <section class="decor-channel-grid" :style="customStyle">
     <div
       class="grid-container"
       :style="{
@@ -7,16 +7,16 @@
         gap: `${options.gap ?? 12}px`
       }"
     >
-      <a
+      <button
         v-for="(item, idx) in options.items"
         :key="idx"
-        href="javascript:;"
+        type="button"
         class="channel-card"
         :class="[
           `is-${layoutMode}`,
           { 'is-compact': isCompact }
         ]"
-        @click.prevent="handleLink(item.url)"
+        @click="handleLink(item.url)"
       >
         <!-- 图标/图片 -->
         <div
@@ -26,10 +26,12 @@
           <img
             v-if="item.img"
             :src="item.img"
-            :alt="item.title"
+            loading="lazy"
+            decoding="async"
+            alt=""
             class="thumb-img"
           />
-          <div v-else class="thumb-placeholder">
+          <div v-else class="thumb-placeholder" aria-hidden="true">
             <span>{{ (item.title || '频').charAt(0) }}</span>
           </div>
         </div>
@@ -39,9 +41,9 @@
           <div class="card-title">{{ item.title || '频道名称' }}</div>
           <div class="card-sub">{{ item.subtitle || '副标题文案' }}</div>
         </div>
-      </a>
+      </button>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -123,13 +125,16 @@ const customStyle = computed(() => {
     box-sizing: border-box;
 
     .channel-card {
+      width: 100%;
+      font: inherit;
       background: #ffffff;
       border: 1px solid #f1f5f9;
       border-radius: 8px;
       text-decoration: none;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
       box-sizing: border-box;
-      transition: all 0.25s ease;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 
       &:hover {
         transform: translateY(-2px);
@@ -143,6 +148,11 @@ const customStyle = computed(() => {
         .card-info .card-title {
           color: #ea580c;
         }
+      }
+
+      &:focus-visible {
+        outline: 2px solid #ea580c;
+        outline-offset: 2px;
       }
 
       .card-thumb {
@@ -189,7 +199,7 @@ const customStyle = computed(() => {
         }
 
         .card-sub {
-          color: #94a3b8;
+          color: #64748b;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -282,6 +292,21 @@ const customStyle = computed(() => {
           }
         }
       }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-channel-grid {
+    .grid-container .channel-card,
+    .grid-container .channel-card .card-thumb .thumb-img,
+    .grid-container .channel-card .card-info .card-title {
+      transition: none;
+    }
+
+    .grid-container .channel-card:hover,
+    .grid-container .channel-card:hover .card-thumb .thumb-img {
+      transform: none;
     }
   }
 }

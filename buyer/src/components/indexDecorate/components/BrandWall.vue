@@ -1,5 +1,5 @@
 <template>
-  <div v-if="brandList.length > 0" class="decor-brand-wall" :style="customStyle">
+  <section v-if="brandList.length > 0" class="decor-brand-wall" aria-label="品牌墙" :style="customStyle">
     <div
       class="brand-grid"
       :style="{
@@ -7,25 +7,28 @@
         gap: `${options.gap ?? 12}px`
       }"
     >
-      <a
+      <button
         v-for="(item, idx) in brandList"
         :key="idx"
-        href="javascript:;"
+        type="button"
         class="brand-card"
-        @click.prevent="handleLink(item.url)"
+        :aria-label="item.title || item.name || `品牌 ${idx + 1}`"
+        @click="handleLink(item.url)"
       >
         <img
           v-if="item.img"
           :src="item.img"
-          :alt="item.title || 'brand'"
+          loading="lazy"
+          decoding="async"
+          alt=""
           class="brand-img"
         />
         <div v-else class="brand-placeholder">
           <span>{{ item.title || item.name || '品牌' }}</span>
         </div>
-      </a>
+      </button>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -94,6 +97,8 @@ const customStyle = computed(() => {
     width: 100%;
 
     .brand-card {
+      padding: 0;
+      font: inherit;
       background: #ffffff;
       border: 1px solid #f1f5f9;
       border-radius: 8px;
@@ -107,8 +112,9 @@ const customStyle = computed(() => {
       align-items: center;
       justify-content: center;
       text-decoration: none;
+      cursor: pointer;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-      transition: all 0.25s ease;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 
       &:hover {
         transform: translateY(-2px);
@@ -118,6 +124,11 @@ const customStyle = computed(() => {
         .brand-img {
           transform: scale(1.03);
         }
+      }
+
+      &:focus-visible {
+        outline: 2px solid #e11d48;
+        outline-offset: 2px;
       }
 
       .brand-img {
@@ -139,6 +150,20 @@ const customStyle = computed(() => {
         font-size: 14px;
         font-weight: 500;
       }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-brand-wall {
+    .brand-grid .brand-card,
+    .brand-grid .brand-card .brand-img {
+      transition: none;
+    }
+
+    .brand-grid .brand-card:hover,
+    .brand-grid .brand-card:hover .brand-img {
+      transform: none;
     }
   }
 }

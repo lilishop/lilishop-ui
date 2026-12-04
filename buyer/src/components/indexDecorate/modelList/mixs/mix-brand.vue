@@ -1,17 +1,24 @@
 <template>
   <div class="mix-panel flex" v-if="data.options.right.model == 'brand'">
-    <div class="left-side hover-pointer" @click="linkTo(data.options.right.data.image.url)">
+    <button
+      type="button"
+      class="left-side hover-pointer"
+      aria-label="查看品牌专题推荐"
+      @click="linkTo(data.options.right.data.image.url)"
+    >
       <img :src="data.options.right.data.image.src" loading="lazy" decoding="async" alt="" />
-    </div>
+    </button>
     <div class="right-side">
       <div class="badge-box flex">
-        <div class="round">
-          <el-icon><ArrowRight /></el-icon>
+        <div class="round" aria-hidden="true">
+          <el-icon aria-hidden="true"><ArrowRight /></el-icon>
         </div>
       </div>
       <div class="flex goods-list">
-        <div
+        <button
+          type="button"
           class="goods-item flex hover-pointer"
+          :aria-label="item.title || `推荐品牌 ${index + 1}`"
           @click="linkTo(item.url)"
           :key="index"
           v-for="(item, index) in data.options.right.data.list"
@@ -19,7 +26,7 @@
           <div class="goods-thumbnail">
             <img :src="item.img" loading="lazy" decoding="async" alt="" />
           </div>
-        </div>
+        </button>
       </div>
     </div>
   </div>
@@ -49,6 +56,15 @@ defineProps({
   flex-shrink: 0;
   width: 254px;
   height: 344px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -2px;
+    border-radius: 9.8px 0 0 9.8px;
+  }
 
   > img {
     display: block;
@@ -106,12 +122,25 @@ defineProps({
   flex: 0 0 calc(50% - 4px);
   width: calc(50% - 4px);
   height: 82px;
+  padding: 0;
+  border: 0;
   border-radius: 9.8px;
   box-sizing: border-box;
   overflow: hidden;
   background: #ffffff;
-  transition: 0.35s;
+  transition: box-shadow 0.35s;
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goods-item {
+    transition: none;
+  }
 }
 
 .goods-thumbnail {

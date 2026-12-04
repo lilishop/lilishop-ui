@@ -1,6 +1,6 @@
 <template>
-  <div class="seckill" v-if="goodsList && goodsList.length">
-    <div class="aside hover-pointer" @click="goToSeckill">
+  <section class="seckill" aria-label="限时秒杀" v-if="goodsList && goodsList.length">
+    <button type="button" class="aside hover-pointer" @click="goToSeckill">
       <div class="title">{{ actName }}</div>
       <div class="hour">
         <span>{{ currHour }}:00</span>点场 倒计时
@@ -11,23 +11,24 @@
         <span>{{ seconds }}</span>
       </div>
       <div class="act-status" v-else>未开始</div>
-    </div>
+    </button>
     <div class="goods-scroll">
-      <div
+      <button
         v-for="(item, index) in goodsList"
         :key="index"
+        type="button"
         class="content hover-pointer"
         @click.stop="goToSeckill"
       >
-        <img :src="item.goodsImage" loading="lazy" decoding="async" width="140" height="140" :alt="item.goodsName" />
+        <img :src="item.goodsImage" loading="lazy" decoding="async" width="140" height="140" alt="" />
         <div class="ellipsis">{{ item.goodsName }}</div>
-        <div>
+        <div class="seckill-prices">
           <span>{{ $filters.unitPrice(item.price, "￥") }}</span>
           <span>{{ $filters.unitPrice(item.originalPrice, "￥") }}</span>
         </div>
-      </div>
+      </button>
     </div>
-  </div>
+  </section>
 </template>
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -131,8 +132,20 @@ function getListByDay() {
     overflow: hidden;
     width: 190px;
     height: 100%;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
     color: #fff;
     background: linear-gradient(180deg, var(--theme-color, #F31947) 0%, var(--theme-light, #ff6b35) 100%);
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: -4px;
+    }
+
     .title {
       width: 100%;
       text-align: center;
@@ -142,12 +155,14 @@ function getListByDay() {
     .hour {
       margin-top: 90px;
       text-align: center;
+      font-variant-numeric: tabular-nums;
       span {
         font-size: 18px;
       }
     }
     .count-down {
       margin: 10px 0 0 30px;
+      font-variant-numeric: tabular-nums;
       > span {
         position: relative;
         float: left;
@@ -189,11 +204,21 @@ function getListByDay() {
   }
   .content {
     min-width: 200px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: #333;
     display: flex;
     justify-content: center;
     align-items: center;
     flex-direction: column;
     position: relative;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: -2px;
+    }
     &::after {
       content: "";
       display: block;
@@ -223,6 +248,7 @@ function getListByDay() {
       line-height: 24px;
       display: flex;
       text-align: center;
+      font-variant-numeric: tabular-nums;
       span:nth-child(1) {
         color: #fff;
         font-size: 16px;
@@ -230,7 +256,7 @@ function getListByDay() {
         background-color: $theme_color;
       }
       span:nth-child(2) {
-        color: #999;
+        color: #606266;
         width: 66px;
         text-decoration: line-through;
       }

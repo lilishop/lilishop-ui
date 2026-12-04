@@ -6,19 +6,20 @@
   @since 2026-12-02
 -->
 <template>
-  <div class="goods-card-block is-live" v-if="cards.length">
+  <section class="goods-card-block is-live" v-if="cards.length">
     <div class="gc-grid" :style="gridStyle">
-      <div
+      <article
         v-for="card in cards"
         :key="card.key"
         class="gc-card"
-        @click="handleNavigate(card)"
       >
         <div class="gc-thumb" :style="thumbStyle">
-          <img v-if="card.thumbnail" :src="card.thumbnail" :alt="card.name" class="gc-thumb-img" />
+          <img v-if="card.thumbnail" :src="card.thumbnail" :alt="card.name || ''" width="112" height="112" loading="lazy" decoding="async" class="gc-thumb-img" />
         </div>
         <div class="gc-info">
-          <div class="gc-title" :title="card.name">{{ card.name }}</div>
+          <div class="gc-title" :title="card.name">
+            <button type="button" class="gc-title-btn" @click="handleNavigate(card)">{{ card.name }}</button>
+          </div>
           <div class="gc-tags" v-if="(view.fields.tag && card.tag) || (view.fields.promotion && card.promotions.length)">
             <span v-if="view.fields.tag && card.tag" class="gc-tag">{{ card.tag }}</span>
             <template v-if="view.fields.promotion">
@@ -41,19 +42,20 @@
               v-if="view.fields.cart"
               type="button"
               class="gc-cart"
+              :aria-label="card.name ? `将 ${card.name} 加入购物车` : '加入购物车'"
               title="加入购物车"
               :disabled="addingSku === card.skuId"
               @click.stop="handleAddCart(card)"
             >
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
                 <path fill="currentColor" d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5.2 4l.6 3H21l-2 8H7.6L4.4 2H1v2h2.8l.4 2Zm3.2 9h9l1-4H7.6l.8 4Z" />
               </svg>
             </button>
           </div>
         </div>
-      </div>
+      </article>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -188,7 +190,7 @@ function handleAddCart(card) {
   padding: 28px 12px;
   text-align: center;
   font-size: 13px;
-  color: #94a3b8;
+  color: #64748b;
   background: #f8fafc;
   border: 1px dashed #cbd5e1;
   border-radius: 12px;
@@ -199,6 +201,7 @@ function handleAddCart(card) {
 }
 
 .gc-card {
+  position: relative;
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr);
   gap: 12px;
@@ -227,7 +230,7 @@ function handleAddCart(card) {
 
   .gc-thumb-empty {
     font-size: 12px;
-    color: #94a3b8;
+    color: #64748b;
   }
 }
 
@@ -249,6 +252,26 @@ function handleAddCart(card) {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   word-break: break-all;
+
+  .gc-title-btn {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
 }
 
 .gc-tags {
@@ -287,7 +310,8 @@ function handleAddCart(card) {
   flex-wrap: wrap;
   gap: 8px;
   font-size: 12px;
-  color: #94a3b8;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
 }
 
 .gc-store {
@@ -312,6 +336,7 @@ function handleAddCart(card) {
   flex-wrap: wrap;
   min-width: 0;
   color: #e11d48;
+  font-variant-numeric: tabular-nums;
 
   .gc-symbol {
     font-size: 13px;
@@ -327,12 +352,14 @@ function handleAddCart(card) {
   .gc-orig {
     margin-left: 6px;
     font-size: 12px;
-    color: #94a3b8;
+    color: #64748b;
     text-decoration: line-through;
   }
 }
 
 .gc-cart {
+  position: relative;
+  z-index: 1;
   flex: none;
   width: 28px;
   height: 28px;
@@ -345,11 +372,16 @@ function handleAddCart(card) {
   justify-content: center;
   padding: 0;
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #e11d48;
+    outline-offset: 2px;
+  }
 }
 
 .gc-card.is-placeholder {
   .gc-title {
-    color: #94a3b8;
+    color: #64748b;
     font-weight: 500;
   }
 
@@ -373,11 +405,26 @@ function handleAddCart(card) {
         color: #e11d48;
       }
     }
+
+    &:has(.gc-title-btn:focus-visible) {
+      outline: 2px solid #e11d48;
+      outline-offset: 2px;
+    }
   }
 
   .gc-cart:disabled {
     opacity: 0.6;
     cursor: wait;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goods-card-block.is-live .gc-card {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
   }
 }
 </style>

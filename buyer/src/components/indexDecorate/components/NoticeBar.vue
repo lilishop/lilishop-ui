@@ -1,29 +1,35 @@
 <template>
-  <div
+  <section
     v-if="noticeList.length > 0"
     class="decor-notice-bar"
+    aria-label="公告快讯"
     :class="[
       isMini ? 'is-mini' : (isCompact ? 'is-compact' : '')
     ]"
     :style="customStyle"
     @mouseenter="stopTimer"
     @mouseleave="startTimer"
+    @focusin="stopTimer"
+    @focusout="startTimer"
   >
     <!-- 左侧快讯徽章 -->
     <div class="notice-badge-box">
       <img
         v-if="options.badgeImg || options.icon"
         :src="options.badgeImg || options.icon"
+        width="18"
+        height="18"
+        decoding="async"
         class="badge-custom-img"
-        alt="icon"
+        alt=""
       />
-      <div v-else class="badge-icon">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+      <div v-else class="badge-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
           <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z"/>
         </svg>
       </div>
       <span class="badge-title">{{ options.title || '公告快讯' }}</span>
-      <span class="badge-divider"></span>
+      <span class="badge-divider" aria-hidden="true"></span>
     </div>
 
     <!-- 中间动态滚动快讯区 (Vertical Carousel) -->
@@ -40,13 +46,13 @@
           <span class="notice-item-tag" :class="getTagClass(item.tag)">
             {{ item.tag || '最新' }}
           </span>
-          <a
-            href="javascript:;"
+          <button
+            type="button"
             class="notice-item-link"
             @click="handleNavigate(item.url || item.href || '/article')"
           >
             {{ item.title || item.text }}
-          </a>
+          </button>
           <span class="notice-item-time" v-if="item.time && !isMini && !isCompact">
             {{ item.time }}
           </span>
@@ -56,15 +62,15 @@
 
     <!-- 右侧更多链接 -->
     <div class="notice-more-action" v-if="options.showMore !== false && !isMini">
-      <a
-        href="javascript:;"
+      <button
+        type="button"
         class="more-link"
         @click="handleNavigate(options.moreUrl || '/article')"
       >
         {{ options.moreText || '更多' }} &gt;
-      </a>
+      </button>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -91,7 +97,7 @@ const props = defineProps({
 function handleNavigate(url) {
   if (!url) return;
   if (/^https?:\/\//i.test(url)) {
-    window.open(url, '_blank');
+    window.open(url, '_blank', 'noopener,noreferrer');
   } else {
     router.push(url);
   }
@@ -295,7 +301,12 @@ const customStyle = computed(() => {
         .notice-item-link {
           flex: 1;
           min-width: 0;
+          padding: 0;
+          border: 0;
+          background: transparent;
+          font: inherit;
           font-size: 13px;
+          text-align: left;
           color: #334155;
           text-decoration: none;
           white-space: nowrap;
@@ -307,11 +318,18 @@ const customStyle = computed(() => {
           &:hover {
             color: #f97316;
           }
+
+          &:focus-visible {
+            outline: 2px solid #f97316;
+            outline-offset: 2px;
+            border-radius: 3px;
+          }
         }
 
         .notice-item-time {
           font-size: 11px;
-          color: #94a3b8;
+          color: #64748b;
+          font-variant-numeric: tabular-nums;
           flex-shrink: 0;
         }
       }
@@ -322,6 +340,10 @@ const customStyle = computed(() => {
     flex-shrink: 0;
 
     .more-link {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font: inherit;
       font-size: 12px;
       color: #64748b;
       text-decoration: none;
@@ -331,6 +353,22 @@ const customStyle = computed(() => {
       &:hover {
         color: #f97316;
       }
+
+      &:focus-visible {
+        outline: 2px solid #f97316;
+        outline-offset: 2px;
+        border-radius: 3px;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-notice-bar {
+    .notice-content-viewport .notice-items-strip,
+    .notice-content-viewport .notice-items-strip .notice-strip-item .notice-item-link,
+    .notice-more-action .more-link {
+      transition: none;
     }
   }
 }

@@ -1,14 +1,20 @@
 <template>
-  <div class="model" v-if="data">
-    <div class="for-your">{{ data.options.title }}</div>
+  <section class="model" v-if="data">
+    <h2 class="for-your">{{ data.options.title }}</h2>
     <div class="flex card">
-      <div class="left hover-pointer" @click="linkTo(data.options.data.image.url)">
+      <button
+        type="button"
+        class="left hover-pointer"
+        :aria-label="data.options.title ? `查看 ${data.options.title} 推荐` : '查看专题推荐'"
+        @click="linkTo(data.options.data.image.url)"
+      >
         <img :src="data.options.data.image.src" loading="lazy" decoding="async" alt="" />
-      </div>
+      </button>
       <div class="right flex">
         <!-- 商品区 -->
         <div class="for-your-goods-list">
-          <div
+          <button
+            type="button"
             class="for-your-goods-item"
             :key="index"
             v-for="(item, index) in data.options.data.list"
@@ -19,12 +25,13 @@
               <div class="goods-desc">{{ item.desc }}</div>
             </div>
             <img class="goods-img" :src="item.img" loading="lazy" decoding="async" alt="" />
-          </div>
+          </button>
         </div>
         <!-- 热卖区 -->
         <div class="hot-list">
-          <div class="hot-title">{{ data.options.data.hot.title }}</div>
-          <div
+          <h3 class="hot-title">{{ data.options.data.hot.title }}</h3>
+          <button
+            type="button"
             class="hot-item flex flex-a-c"
             v-for="(item, index) in data.options.data.hot.list"
             :key="index"
@@ -37,11 +44,11 @@
                 <div class="hot-price">￥{{ $filters.unitPrice(item.price) }}</div>
               </div>
             </div>
-          </div>
+          </button>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -72,6 +79,10 @@ const current = ref('')
   width: 278px;
   height: 277px;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   text-align: center;
   box-sizing: border-box;
   cursor: pointer;
@@ -87,6 +98,10 @@ const current = ref('')
     .goods-desc {
       color: $theme_color;
     }
+  }
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -2px;
   }
 }
 
@@ -120,12 +135,12 @@ const current = ref('')
   color: #333333;
 }
 .for-your {
+  margin: 0 0 32px;
   font-size: 35px;
   font-weight: normal;
   line-height: 42px;
   text-align: center;
   letter-spacing: 0px;
-  margin-bottom: 32px;
 
   color: #333333;
 }
@@ -163,8 +178,15 @@ const current = ref('')
   flex: 0 0 346px;
   width: 346px;
   height: 554px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   border-radius: 9.8px 0px 0px 9.8px;
   overflow: hidden;
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -2px;
+  }
   > img {
     display: block;
     width: 100%;
@@ -184,7 +206,7 @@ const current = ref('')
   width: 279px;
 }
 .hot-title {
-  margin-left: 25px;
+  margin: 0 0 0 25px;
   line-height: 63px;
   font-size: 17px;
   font-weight: normal;
@@ -194,6 +216,11 @@ const current = ref('')
   height: 63px;
 }
 .hot-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
   box-sizing: border-box;
   border-top: 1.4px solid #e2e2e2;
@@ -206,6 +233,10 @@ const current = ref('')
         color: $theme_color;
       }
     }
+  }
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -2px;
   }
 
   > img {
@@ -233,6 +264,7 @@ const current = ref('')
   font-weight: normal;
   line-height: 29px;
   letter-spacing: 0px;
+  font-variant-numeric: tabular-nums;
 
   color: $theme_color;
 }
