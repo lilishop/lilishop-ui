@@ -1,9 +1,8 @@
 <template>
-  <div
+  <section
     class="decor-video-player"
     :class="{ 'has-link': !!options.url }"
     :style="customStyle"
-    @click="handleClickPlaceholder"
   >
     <video
       v-if="options.videoUrl"
@@ -16,32 +15,36 @@
       :style="{ height: `${options.height || 450}px` }"
       class="video-element"
     />
-    <div
+    <component
       v-else
+      :is="options.url ? 'button' : 'div'"
+      :type="options.url ? 'button' : undefined"
       class="video-placeholder"
       :style="{
         height: `${options.height || 450}px`,
         backgroundImage: `url(${options.coverUrl || 'https://lilishop-pc.oss-cn-beijing.aliyuncs.com/static/video/video_cover.png'})`
       }"
+      @click="options.url && handleClickPlaceholder()"
     >
       <div class="video-play-hint">
-        <span class="play-icon">▶</span>
+        <span class="play-icon" aria-hidden="true">▶</span>
         <span class="hint-text">{{ options.title || '官方品牌宣传片' }}</span>
       </div>
-    </div>
+    </component>
 
     <!-- 跳转行动点徽标（如果配置了链接） -->
-    <div
+    <button
       v-if="options.url"
+      type="button"
       class="video-cta-badge"
       @click.stop="handleNavigate"
       title="点击查看详情"
     >
-      <span class="cta-dot"></span>
+      <span class="cta-dot" aria-hidden="true"></span>
       <span class="cta-text">查看活动详情</span>
-      <span class="cta-arrow">&gt;</span>
-    </div>
-  </div>
+      <span class="cta-arrow" aria-hidden="true">&gt;</span>
+    </button>
+  </section>
 </template>
 
 <script setup>
@@ -74,7 +77,7 @@ function handleNavigate() {
   const url = props.options?.url ? String(props.options.url).trim() : '';
   if (!url) return;
   if (/^https?:\/\//i.test(url)) {
-    window.open(url, '_blank');
+    window.open(url, '_blank', 'noopener,noreferrer');
   } else {
     router.push(url);
   }
@@ -109,6 +112,9 @@ function handleClickPlaceholder() {
 
   .video-placeholder {
     width: 100%;
+    padding: 0;
+    border: 0;
+    font: inherit;
     background: #0f172a;
     background-size: cover;
     background-position: center;
@@ -119,6 +125,11 @@ function handleClickPlaceholder() {
     color: #64748b;
     font-size: 14px;
     position: relative;
+
+    &:focus-visible {
+      outline: 2px solid #e11d48;
+      outline-offset: -2px;
+    }
 
     .video-play-hint {
       display: flex;
@@ -175,9 +186,10 @@ function handleClickPlaceholder() {
     color: #ffffff;
     font-size: 12px;
     font-weight: 500;
+    font: inherit;
     cursor: pointer;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     z-index: 10;
 
     .cta-dot {
@@ -207,6 +219,27 @@ function handleClickPlaceholder() {
       .cta-arrow {
         transform: translateX(2px);
       }
+    }
+
+    &:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-video-player {
+    .video-placeholder .video-play-hint,
+    .video-cta-badge,
+    .video-cta-badge .cta-arrow {
+      transition: none;
+    }
+
+    .video-placeholder:hover .video-play-hint,
+    .video-cta-badge:hover,
+    .video-cta-badge:hover .cta-arrow {
+      transform: none;
     }
   }
 }

@@ -1,24 +1,26 @@
 <template>
   <aside class="store-side" v-if="storeId">
     <div class="store-card">
-      <div class="store-head" @click="goStore">
+      <button type="button" class="store-head" @click="goStore">
         <img
           v-if="store.storeLogo && !logoError"
           class="store-logo"
           :src="store.storeLogo"
+          width="64"
+          height="64"
           loading="lazy"
           decoding="async"
           :alt="storeName"
           @error="logoError = true"
         />
-        <span v-else class="store-logo store-logo-fallback">{{ storeInitial }}</span>
+        <span v-else class="store-logo store-logo-fallback" aria-hidden="true">{{ storeInitial }}</span>
         <div class="store-head-text">
           <p class="store-name">
             <span v-if="isSelfOperated" class="store-self">自营</span>
             <span class="store-name-text">{{ storeName }}</span>
           </p>
         </div>
-      </div>
+      </button>
 
       <div class="store-scores">
         <div class="score-item">
@@ -37,7 +39,7 @@
 
       <div class="store-actions">
         <button type="button" class="store-btn" @click="contact">联系客服</button>
-        <button type="button" class="store-btn" :class="{ 'is-on': collected }" @click="toggleCollect">
+        <button type="button" class="store-btn" :class="{ 'is-on': collected }" :aria-pressed="collected" @click="toggleCollect">
           {{ collected ? "已收藏" : "收藏店铺" }}
         </button>
       </div>
@@ -45,14 +47,15 @@
     </div>
 
     <div class="recommend-card" v-if="recommends.length">
-      <p class="recommend-title">店铺推荐</p>
-      <div
+      <h3 class="recommend-title">店铺推荐</h3>
+      <button
+        type="button"
         class="recommend-item"
         v-for="item in recommends"
         :key="item.id"
         @click="goGoods(item)"
       >
-        <img class="recommend-img" :src="item.thumbnail || item.small" loading="lazy" decoding="async" :alt="item.goodsName" />
+        <img class="recommend-img" :src="item.thumbnail || item.small" loading="lazy" decoding="async" alt="" />
         <div class="recommend-info">
           <p class="recommend-name">{{ item.goodsName }}</p>
           <div class="recommend-meta">
@@ -60,7 +63,7 @@
             <span class="recommend-sales">销量 {{ item.buyCount || 0 }}</span>
           </div>
         </div>
-      </div>
+      </button>
     </div>
   </aside>
 </template>
@@ -184,7 +187,7 @@ function goGoods(item) {
     path: "/goodsDetail",
     query: { skuId: item.id, goodsId: item.goodsId },
   }).href;
-  window.open(href, "_blank");
+  window.open(href, "_blank", "noopener,noreferrer");
 }
 
 // 原 talkIm mixin 的登录提示
@@ -234,9 +237,9 @@ async function IMService(id, goodsId, skuId) {
     const baseUrl = `${IMLink.value}?token=${accessToken}&id=${storeId}`;
 
     if (goodsId && skuId) {
-      window.open(`${baseUrl}&goodsId=${goodsId}&skuId=${skuId}`);
+      window.open(`${baseUrl}&goodsId=${goodsId}&skuId=${skuId}`, "_blank", "noopener,noreferrer");
     } else {
-      window.open(baseUrl);
+      window.open(baseUrl, "_blank", "noopener,noreferrer");
     }
   } catch {
     // token 过期等场景由 request 拦截器处理；未登录时避免未捕获异常
@@ -298,11 +301,22 @@ async function toggleCollect() {
 }
 
 .store-head {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
 .store-logo {
@@ -372,7 +386,7 @@ async function toggleCollect() {
 
 .score-label {
   display: block;
-  color: #999;
+  color: #606266;
   font-size: 12px;
   line-height: 18px;
 }
@@ -384,6 +398,7 @@ async function toggleCollect() {
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
+  font-variant-numeric: tabular-nums;
 }
 
 .store-actions {
@@ -405,6 +420,11 @@ async function toggleCollect() {
   &:hover {
     color: $theme_color;
     border-color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
 
@@ -437,6 +457,11 @@ async function toggleCollect() {
 }
 
 .recommend-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -445,6 +470,12 @@ async function toggleCollect() {
 
   & + & {
     border-top: 1px solid #f5f5f5;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 }
 
@@ -484,12 +515,14 @@ async function toggleCollect() {
   font-size: 18px;
   font-weight: 600;
   line-height: 26px;
+  font-variant-numeric: tabular-nums;
 }
 
 .recommend-sales {
   flex-shrink: 0;
-  color: #999;
+  color: #606266;
   font-size: 15px;
   line-height: 22px;
+  font-variant-numeric: tabular-nums;
 }
 </style>

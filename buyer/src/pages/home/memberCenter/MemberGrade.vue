@@ -2,7 +2,7 @@
   <div class="memberGrade">
     <UserCenterLayout>
     <div class="grade-card">
-      <img v-if="currentGrade.gradeImage" class="grade-icon" :src="currentGrade.gradeImage" alt="" />
+      <img v-if="currentGrade.gradeImage" class="grade-icon" :src="currentGrade.gradeImage" width="64" height="64" loading="lazy" decoding="async" alt="" />
       <div class="grade-info">
         <div class="grade-name-row">
           <span class="grade-name">{{ currentGrade.gradeName || '暂无等级' }}</span>
@@ -28,9 +28,23 @@
     <MemberBenefitPanel :grade-details="gradeDetails" :current-grade-id="String(currentGradeId)" />
 
     <div class="grade-panel">
-      <div class="grade-tabs">
-        <div class="grade-tab" :class="{ active: activeGradeTab === 'rules' }" @click="activeGradeTab = 'rules'">获取经验值方式</div>
-        <div class="grade-tab" :class="{ active: activeGradeTab === 'logs' }" @click="activeGradeTab = 'logs'">经验值记录</div>
+      <div class="grade-tabs" role="tablist" aria-label="经验值信息">
+        <button
+          type="button"
+          role="tab"
+          class="grade-tab"
+          :class="{ active: activeGradeTab === 'rules' }"
+          :aria-selected="activeGradeTab === 'rules'"
+          @click="activeGradeTab = 'rules'"
+        >获取经验值方式</button>
+        <button
+          type="button"
+          role="tab"
+          class="grade-tab"
+          :class="{ active: activeGradeTab === 'logs' }"
+          :aria-selected="activeGradeTab === 'logs'"
+          @click="activeGradeTab = 'logs'"
+        >经验值记录</button>
       </div>
 
       <div v-show="activeGradeTab === 'rules'" v-loading="rulesLoading">
@@ -357,6 +371,7 @@ function getLogDeltaAbsValue (row) {
   color: #f0c46c;
   font-size: 16px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .grade-progress {
@@ -385,10 +400,19 @@ function getLogDeltaAbsValue (row) {
 .grade-tab {
   position: relative;
   padding: 10px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   color: #666;
   font-size: 14px;
   line-height: 22px;
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
 
   &.active {
     color: $theme_color;
@@ -433,7 +457,7 @@ function getLogDeltaAbsValue (row) {
   padding: 0 8px;
   border-radius: 4px;
   background: #f5f5f5;
-  color: #999;
+  color: #606266;
   font-size: 14px;
   line-height: 22px;
 
@@ -458,6 +482,7 @@ function getLogDeltaAbsValue (row) {
   color: #666;
   font-size: 14px;
   line-height: 22px;
+  font-variant-numeric: tabular-nums;
 
   b {
     color: $theme_color;
@@ -491,7 +516,7 @@ function getLogDeltaAbsValue (row) {
 
 .log-head {
   padding: 0 8px 10px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
 
   span:nth-child(n + 2) {
@@ -511,6 +536,10 @@ function getLogDeltaAbsValue (row) {
   color: #171A26;
 }
 
+.log-time {
+  font-variant-numeric: tabular-nums;
+}
+
 .log-rule,
 .log-point {
   text-align: center;
@@ -518,6 +547,7 @@ function getLogDeltaAbsValue (row) {
 
 .log-point {
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 
   &.is-plus {
     color: #19be6b;

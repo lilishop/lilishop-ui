@@ -19,13 +19,13 @@
         />
       </el-form-item>
       <el-form-item prop="companyAddressIdPath" label="公司所在地">
-        <div class="address-select" @click="openMap">
-          <el-icon class="addr-icon"><Location /></el-icon>
+        <button type="button" class="address-select" @click="openMap">
+          <el-icon class="addr-icon" aria-hidden="true"><Location /></el-icon>
           <span class="addr-text" :class="{ placeholder: !form.companyAddressPath }">
             {{ form.companyAddressPath || '请选择公司所在地' }}
           </span>
           <span class="addr-action">{{ form.companyAddressPath ? '重新选择' : '选择' }}</span>
-        </div>
+        </button>
       </el-form-item>
       <el-form-item prop="companyAddress" label="公司详细地址">
         <el-input
@@ -37,13 +37,15 @@
       <el-form-item prop="employeeNum" label="员工总数">
         <el-input
           type="text"
+          inputmode="numeric"
           v-model="form.employeeNum"
           placeholder="请填写公司员工总数"
           ><template #append><span>人</span></template></el-input>
       </el-form-item>
       <el-form-item prop="companyPhone" label="公司电话">
         <el-input
-          type="text"
+          type="tel"
+          autocomplete="tel"
           v-model="form.companyPhone"
           placeholder="请填写公司电话"
           ></el-input>
@@ -51,6 +53,7 @@
       <el-form-item prop="registeredCapital" label="注册资金">
         <el-input
           type="text"
+          inputmode="numeric"
           v-model="form.registeredCapital"
           placeholder="请填写注册资金"
           ><template #append><span>万元</span></template></el-input>
@@ -58,20 +61,23 @@
       <el-form-item prop="linkName" label="联系人姓名">
         <el-input
           type="text"
+          autocomplete="name"
           v-model="form.linkName"
           placeholder="请填写联系人姓名"
         />
       </el-form-item>
       <el-form-item prop="linkPhone" label="联系人电话">
         <el-input
-          type="text"
+          type="tel"
+          autocomplete="tel"
           v-model="form.linkPhone"
           placeholder="请填写联系人电话"
         />
       </el-form-item>
       <el-form-item prop="companyEmail" label="电子邮箱">
         <el-input
-          type="text"
+          type="email"
+          autocomplete="email"
           v-model="form.companyEmail"
           placeholder="请填写电子邮箱"
         />
@@ -124,8 +130,12 @@
             >
               <img :src="item" alt="" />
               <div class="cover">
-                <el-icon @click="handleView(item)"><View /></el-icon>
-                <el-icon @click="handleRemove(index, 'licencePhoto')"><Delete /></el-icon>
+                <button type="button" class="cover-action-btn" aria-label="预览营业执照" @click="handleView(item)">
+                  <el-icon aria-hidden="true"><View /></el-icon>
+                </button>
+                <button type="button" class="cover-action-btn" aria-label="删除营业执照" @click="handleRemove(index, 'licencePhoto')">
+                  <el-icon aria-hidden="true"><Delete /></el-icon>
+                </button>
               </div>
             </div>
           </div>
@@ -178,8 +188,12 @@
             >
               <img :src="item" alt="" />
               <div class="cover">
-                <el-icon @click="handleView(item)"><View /></el-icon>
-                <el-icon @click="handleRemove(index, 'legalPhoto')"><Delete /></el-icon>
+                <button type="button" class="cover-action-btn" aria-label="预览法人证件" @click="handleView(item)">
+                  <el-icon aria-hidden="true"><View /></el-icon>
+                </button>
+                <button type="button" class="cover-action-btn" aria-label="删除法人证件" @click="handleRemove(index, 'legalPhoto')">
+                  <el-icon aria-hidden="true"><Delete /></el-icon>
+                </button>
               </div>
             </div>
           </div>
@@ -194,7 +208,7 @@
       </el-form-item>
     </el-form>
     <el-dialog title="图片预览" v-model="visible">
-      <img :src="previewPicture" v-if="visible" style="width: 100%" />
+      <img :src="previewPicture" v-if="visible" alt="证件图片预览" style="width: 100%" />
     </el-dialog>
 
     <multipleMap ref="map" @callback="getAddress" />
@@ -495,12 +509,19 @@ onBeforeUnmount(() => {
   padding: 0 12px;
   border: 1px solid #dcdfe6;
   border-radius: 4px;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
   transition: border-color 0.2s;
   background: #fff;
 
   &:hover {
     border-color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 
   .addr-icon {
@@ -571,13 +592,31 @@ onBeforeUnmount(() => {
     background: rgba(0, 0, 0, 0.6);
     align-items: center;
     justify-content: space-around;
+
+    .cover-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: #fff;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+    }
+
     :deep(.el-icon) {
       color: #fff;
       font-size: 24px;
-      cursor: pointer;
     }
   }
-  &:hover .cover {
+  &:hover .cover,
+  &:focus-within .cover {
     display: flex;
   }
 }
@@ -607,10 +646,10 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  color: #909399;
+  color: #606266;
   font-size: 12px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.2s, color 0.2s;
 
   .el-icon {
     font-size: 26px;
@@ -629,6 +668,13 @@ onBeforeUnmount(() => {
   margin-bottom: 0;
   line-height: 1.5;
   font-size: 12px;
-  color: #999;
+  color: #606266;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .address-select,
+  .upload-box {
+    transition: none;
+  }
 }
 </style>

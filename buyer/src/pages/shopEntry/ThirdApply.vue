@@ -37,8 +37,12 @@
             >
               <img :src="item" alt="" />
               <div class="cover">
-                <el-icon @click="handleView(item)"><View /></el-icon>
-                <el-icon @click="handleRemove(index, 'storeLogo')"><Delete /></el-icon>
+                <button type="button" class="cover-action-btn" aria-label="预览店铺logo" @click="handleView(item)">
+                  <el-icon aria-hidden="true"><View /></el-icon>
+                </button>
+                <button type="button" class="cover-action-btn" aria-label="删除店铺logo" @click="handleRemove(index, 'storeLogo')">
+                  <el-icon aria-hidden="true"><Delete /></el-icon>
+                </button>
               </div>
             </div>
           </div>
@@ -61,13 +65,13 @@
       </el-form-item>
 
       <el-form-item prop="storeAddressIdPath" label="店铺所在地">
-        <div class="address-select" @click="openMap">
-          <el-icon class="addr-icon"><Location /></el-icon>
+        <button type="button" class="address-select" @click="openMap">
+          <el-icon class="addr-icon" aria-hidden="true"><Location /></el-icon>
           <span class="addr-text" :class="{ placeholder: !form.storeAddressPath }">
             {{ form.storeAddressPath || '请选择店铺所在地' }}
           </span>
           <span class="addr-action">{{ form.storeAddressPath ? '重新选择' : '选择' }}</span>
-        </div>
+        </button>
       </el-form-item>
       <el-form-item prop="storeAddressDetail" label="店铺详细地址">
         <el-input
@@ -97,7 +101,7 @@
       </el-form-item>
     </el-form>
     <el-dialog title="图片预览" v-model="visible">
-      <img :src="previewPicture" v-if="visible" style="width: 100%" />
+      <img :src="previewPicture" v-if="visible" alt="店铺logo预览" style="width: 100%" />
     </el-dialog>
     <multipleMap ref="map" @callback="getAddress" />
   </div>
@@ -375,12 +379,19 @@ onBeforeUnmount(() => {
   padding: 0 12px;
   border: 1px solid #dcdfe6;
   border-radius: 4px;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
   transition: border-color 0.2s;
   background: #fff;
 
   &:hover {
     border-color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 
   .addr-icon {
@@ -455,13 +466,31 @@ onBeforeUnmount(() => {
     background: rgba(0, 0, 0, 0.6);
     align-items: center;
     justify-content: space-around;
+
+    .cover-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: #fff;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+    }
+
     :deep(.el-icon) {
       color: #fff;
       font-size: 24px;
-      cursor: pointer;
     }
   }
-  &:hover .cover {
+  &:hover .cover,
+  &:focus-within .cover {
     display: flex;
   }
 }
@@ -492,10 +521,10 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  color: #909399;
+  color: #606266;
   font-size: 12px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.2s, color 0.2s;
 
   .el-icon {
     font-size: 26px;
@@ -514,6 +543,13 @@ onBeforeUnmount(() => {
   margin-bottom: 0;
   line-height: 1.5;
   font-size: 12px;
-  color: #999;
+  color: #606266;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .address-select,
+  .upload-box {
+    transition: none;
+  }
 }
 </style>

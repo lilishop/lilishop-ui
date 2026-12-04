@@ -27,7 +27,7 @@
                 :class="{ 'is-selected': activeName === String(menu.id) }"
               >
                 <template #title>
-                  <span class="sub-menu-label" @click.stop="onSelect(menu.id)">{{ menu.articleCategoryName }}</span>
+                  <button type="button" class="sub-menu-label" @click.stop="onSelect(menu.id)">{{ menu.articleCategoryName }}</button>
                 </template>
                 <el-menu-item
                   v-for="(child, i) in menu.children"
@@ -50,11 +50,16 @@
             <li
               v-for="(article, index) in articleList"
               :key="article.id || index"
-              class="article-item"
-              @click="openDetail(article.id)"
+              class="article-item-row"
             >
-              <span class="article-item-title">{{ decodeHtmlEntities(article.title) }}</span>
-              <span v-if="article.articleCategoryName" class="article-item-cate">{{ article.articleCategoryName }}</span>
+              <button
+                type="button"
+                class="article-item"
+                @click="openDetail(article.id)"
+              >
+                <span class="article-item-title">{{ decodeHtmlEntities(article.title) }}</span>
+                <span v-if="article.articleCategoryName" class="article-item-cate">{{ article.articleCategoryName }}</span>
+              </button>
             </li>
           </ul>
           <div
@@ -309,9 +314,22 @@ onMounted(() => {
     display: inline-block;
     flex: 1;
     min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: -2px;
+      border-radius: 3px;
+    }
   }
 
   :deep(.el-sub-menu__title),
@@ -349,29 +367,40 @@ onMounted(() => {
 
   li {
     margin: 0 -28px;
-    padding: 16px 28px;
     border-bottom: 1px solid #f0f0f0;
     color: #171A26;
     font-size: 15px;
     line-height: 22px;
-    cursor: pointer;
 
     &:last-child {
       border-bottom: none;
-    }
-
-    &:hover {
-      background: #fafafa;
-      color: $theme_color;
     }
   }
 }
 
 .article-item {
+  width: 100%;
+  padding: 16px 28px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  cursor: pointer;
+
+  &:hover {
+    background: #fafafa;
+    color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -2px;
+  }
 }
 
 .article-item-title {
@@ -393,12 +422,13 @@ onMounted(() => {
 }
 
 .article-empty {
-  color: #999 !important;
+  padding: 16px 28px;
+  color: #606266 !important;
   cursor: default !important;
 
   &:hover {
     background: transparent !important;
-    color: #999 !important;
+    color: #606266 !important;
   }
 }
 
@@ -421,6 +451,12 @@ onMounted(() => {
 
   &:hover {
     color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
   }
 }
 

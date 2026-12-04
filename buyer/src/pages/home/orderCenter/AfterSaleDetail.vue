@@ -24,7 +24,7 @@
         <div class="goods-info">
           <div class="goods-name">{{ afterSale.goodsName }}</div>
           <div class="store-line">
-            本次售后服务由<span @click="shopPage(afterSale.storeId)">{{ afterSale.storeName }}</span>为您提供
+            本次售后服务由<button type="button" class="store-link-btn" @click="shopPage(afterSale.storeId)">{{ afterSale.storeName }}</button>为您提供
           </div>
         </div>
       </div>
@@ -88,16 +88,23 @@
     <div class="panel" v-if="afterSale.afterSaleImage">
       <h3>图片信息</h3>
       <div class="image-list">
-        <img
-          v-for="img in afterSale.afterSaleImage.split(',')"
+        <button
+          v-for="(img, index) in afterSale.afterSaleImage.split(',')"
           :key="img"
-          :src="img"
-          loading="lazy"
-          decoding="async"
+          type="button"
+          class="image-preview-btn"
+          :aria-label="`查看售后图片 ${index + 1}`"
           @click="perviewImg(img)"
-          class="hover-pointer"
-          alt=""
         >
+          <img
+            :src="img"
+            width="120"
+            height="120"
+            loading="lazy"
+            decoding="async"
+            alt=""
+          >
+        </button>
       </div>
     </div>
     <el-dialog v-model="logisticsShow" width="530">
@@ -271,7 +278,7 @@ function filterOrderStatus (status) { // 获取订单状态中文
   if (ob.length) return ob[0].name
 }
 function perviewImg (img) { // 查看图片
-  window.open(img, '_blank')
+  window.open(img, '_blank', 'noopener,noreferrer')
 }
 function cancel (sn) { // 取消售后申请
   Modal.confirm({
@@ -366,9 +373,10 @@ onMounted(() => {
 
 .status-sn {
   margin: 0;
-  color: #999;
+  color: #606266;
   font-size: 14px;
   line-height: 22px;
+  font-variant-numeric: tabular-nums;
 
   span {
     margin-left: 16px;
@@ -381,9 +389,10 @@ onMounted(() => {
 }
 
 .operation-time {
-  color: #999;
+  color: #606266;
   font-size: 14px;
   line-height: 22px;
+  font-variant-numeric: tabular-nums;
 }
 
 .status-actions {
@@ -431,13 +440,23 @@ onMounted(() => {
   font-size: 14px;
   line-height: 22px;
 
-  span {
+  .store-link-btn {
     margin: 0 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
     color: #333;
     cursor: pointer;
 
     &:hover {
       color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+      border-radius: 3px;
     }
   }
 }
@@ -492,7 +511,7 @@ onMounted(() => {
 
 .info-label {
   flex: 0 0 96px;
-  color: #999;
+  color: #606266;
 }
 
 .info-value {
@@ -500,6 +519,7 @@ onMounted(() => {
   min-width: 0;
   color: #333;
   word-break: break-all;
+  font-variant-numeric: tabular-nums;
 }
 
 .image-list {
@@ -507,13 +527,26 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: 12px;
 
-  img {
-    width: 120px;
-    height: 120px;
-    object-fit: cover;
-    border: 1px solid #f0f0f0;
+  .image-preview-btn {
+    padding: 0;
+    border: 0;
+    background: transparent;
     border-radius: 6px;
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
+
+    img {
+      display: block;
+      width: 120px;
+      height: 120px;
+      object-fit: cover;
+      border: 1px solid #f0f0f0;
+      border-radius: 6px;
+    }
   }
 }
 </style>
