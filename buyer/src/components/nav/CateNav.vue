@@ -1,22 +1,31 @@
 <template>
-  <div class="cate-nav" :class="{'fixed-show':useClass == 'fixed-show'}">
+  <nav
+    class="cate-nav"
+    aria-label="商品分类与主导航"
+    :class="{'fixed-show':useClass == 'fixed-show'}"
+    @focusout="handleFocusOut"
+    @keydown.esc="closePanel"
+  >
     <div class="nav-con" :class="{'background-white':useClass == 'background-white'}">
-      <div
+      <button
+        type="button"
         class="all-categories hover-pointer"
+        :aria-expanded="showAlways || showFirstList"
         @mouseenter="showFirstLists"
+        @focus="showFirstLists"
+        @click="showFirstLists"
         @mouseleave="showFirstList = false"
       >
         商品分类
-      </div>
+      </button>
       <ul class="nav-item " v-if="showNavBar">
         <li
           class="nav-lis flex flex-a-c flex-j-c"
           v-for="(item, index) in navList.list"
           :key="index"
-          @click="linkTo(item.url)"
         >
-          {{ item.name }}
-          <div class="colum" v-if="index !== navList.list.length - 1"></div>
+          <button type="button" class="nav-lis-btn" @click="linkTo(item.url)">{{ item.name }}</button>
+          <div class="colum" v-if="index !== navList.list.length - 1" aria-hidden="true"></div>
         </li>
       </ul>
     </div>
@@ -40,8 +49,16 @@
             :class="{ 'is-active': panel && panelIndex === index }"
             @mouseenter="showDetail(index)"
           >
-            <span class="nav-side-item" @click="goGoodsList(item.id)">{{ item.name }}</span>
-            <el-icon><ArrowRight /></el-icon>
+            <button
+              type="button"
+              class="nav-side-btn"
+              :aria-expanded="panel && panelIndex === index"
+              @focus="showDetail(index)"
+              @click="goGoodsList(item.id)"
+            >
+              <span class="nav-side-item">{{ item.name }}</span>
+              <el-icon aria-hidden="true"><ArrowRight /></el-icon>
+            </button>
           </li>
         </ul>
       </div>
@@ -55,11 +72,13 @@
       >
         <div class="nav-detail-item">
           <template v-for="(item,index) in panelData">
-            <span
+            <button
+              type="button"
+              class="nav-detail-chip"
               @click="goGoodsList(item.id,item.parentId)"
               v-if="index < 8"
               :key="index"
-              >{{ item.name }}<el-icon><ArrowRight /></el-icon></span>
+              >{{ item.name }}<el-icon aria-hidden="true"><ArrowRight /></el-icon></button>
           </template>
         </div>
         <ul>
@@ -68,26 +87,28 @@
             :key="index"
             class="detail-item-row"
           >
-            <span
+            <button
+              type="button"
               class="detail-item-title"
               @click="goGoodsList(items.id, items.parentId)"
             >
-              {{ items.name }} <el-icon><ArrowRight /></el-icon>
-              <span class="glyphicon glyphicon-menu-right"></span>
-            </span>
+              {{ items.name }} <el-icon aria-hidden="true"><ArrowRight /></el-icon>
+              <span class="glyphicon glyphicon-menu-right" aria-hidden="true"></span>
+            </button>
             <div>
-              <span
+              <button
+                type="button"
                 v-for="(item, subIndex) in items.children"
                 @click="goGoodsList(item.id, items.id, items.parentId)"
                 :key="subIndex"
                 class="detail-item"
-                >{{ item.name }}</span>
+                >{{ item.name }}</button>
             </div>
           </li>
         </ul>
       </div>
     </div>
-  </div>
+  </nav>
 </template>
 
 <script setup>
@@ -197,6 +218,13 @@ function closePanel() {
   panelIndex.value = -1;
 }
 
+/** 键盘焦点离开分类导航区时关闭下拉面板 */
+function handleFocusOut(event) {
+  if (!event.currentTarget.contains(event.relatedTarget)) {
+    closePanel();
+  }
+}
+
 function goGoodsList(id, secondId, firstId) {
   // 分类共有三级，传全部分类过去
   const arr = [firstId, secondId, id];
@@ -243,6 +271,21 @@ onMounted(() => {
   text-align: center;
   position: relative;
 }
+.nav-lis-btn {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  padding: 0 8px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -3px;
+  }
+}
 .fixed-show{
   margin-top: 0 !important;
   width: 100%;
@@ -282,9 +325,11 @@ onMounted(() => {
     display: flex;
     align-items: center;
     height: 46px;
+    border: none;
+    font-family: inherit;
     border-top-left-radius: 4px;
     border-top-right-radius: 4px;
-    padding-left: 16px;
+    padding: 0 0 0 16px;
     background: #FFFFFF;
     width: 263.2px;
     border-bottom: none;
@@ -292,6 +337,11 @@ onMounted(() => {
     font-weight: 600;
     color: #171A26;
     box-sizing: border-box;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: -2px;
+    }
   }
   .nav-item {
     flex: 1;
@@ -366,20 +416,37 @@ onMounted(() => {
 }
 .nav-side li {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: stretch;
   flex: 1 1 0;
   min-height: 0;
   height: auto;
-  padding: 0 12px 0 16px;
+  padding: 0;
   font-size: 14px;
   line-height: 20px;
   box-sizing: border-box;
-  cursor: pointer;
+
+  .nav-side-btn {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 0 12px 0 16px;
+    font: inherit;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: -2px;
+    }
+  }
 
   .el-icon {
     flex-shrink: 0;
-    color: #ccc;
+    color: #909399;
     font-size: 12px;
   }
 
@@ -427,21 +494,31 @@ onMounted(() => {
   border-bottom: 1px solid #f0f0f0;
   cursor: pointer;
 }
-.nav-detail-item span {
+.nav-detail-item .nav-detail-chip {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  border: none;
+  background: transparent;
   padding: 4px 0;
+  font-family: inherit;
   font-size: 14px;
   font-weight: 600;
   color: #171A26;
+  cursor: pointer;
+  border-radius: 3px;
 
   .el-icon {
     font-size: 12px;
-    color: #ccc;
+    color: #909399;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
-.nav-detail-item span:hover {
+.nav-detail-item .nav-detail-chip:hover {
   color: $theme_color;
 
   .el-icon {
@@ -457,12 +534,17 @@ onMounted(() => {
   gap: 2px;
   flex-shrink: 0;
   width: 108px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
   font-weight: 600;
   font-size: 14px;
   line-height: 28px;
   cursor: pointer;
   color: #171A26;
   text-align: left;
+  border-radius: 3px;
 
   .glyphicon {
     display: none;
@@ -470,7 +552,12 @@ onMounted(() => {
 
   .el-icon {
     font-size: 12px;
-    color: #ccc;
+    color: #909399;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
 .detail-item-title:hover {
@@ -493,15 +580,23 @@ onMounted(() => {
   }
 }
 .detail-item {
+  border: none;
+  background: transparent;
+  font-family: inherit;
   font-size: 14px;
   line-height: 28px;
   padding: 0 12px;
-  color: #666;
+  color: #606266;
   cursor: pointer;
-  border: none;
+  border-radius: 3px;
 
   &:first-child {
     padding-left: 12px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 1px;
   }
 }
 .detail-item:hover {

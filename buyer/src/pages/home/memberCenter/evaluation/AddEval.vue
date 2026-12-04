@@ -20,9 +20,11 @@
     <ul class="goods-eval">
       <li >
         <div class="goods-con">
-          <img :src="orderGoods.image" loading="lazy" decoding="async" class="hover-pointer" alt="" width="100" @click="goGoodsDetail(orderGoods.skuId, orderGoods.goodsId)">
-          <p class="hover-pointer color999" @click="goGoodsDetail(orderGoods.skuId, orderGoods.goodsId)">{{orderGoods.goodsName}}</p>
-          <p>{{ $filters.unitPrice(orderGoods.goodsPrice, '￥') }}</p>
+          <button type="button" class="goods-link-btn" @click="goGoodsDetail(orderGoods.skuId, orderGoods.goodsId)">
+            <img :src="orderGoods.image" width="100" height="100" loading="lazy" decoding="async" alt="">
+            <span class="goods-link-name">{{orderGoods.goodsName}}</span>
+          </button>
+          <p class="goods-price-text">{{ $filters.unitPrice(orderGoods.goodsPrice, '￥') }}</p>
         </div>
 
         <div class="eval-con">
@@ -35,15 +37,15 @@
             </el-radio-group>
           </div>
           <div>
-            <el-input type="textarea" maxlength="500" show-word-limit :rows="4" v-model="orderGoods.content" />
+            <el-input type="textarea" maxlength="500" show-word-limit :rows="4" aria-label="商品评价内容" placeholder="请输入商品评价内容" v-model="orderGoods.content" />
           </div>
           <div class="upload-section">
             <div class="upload-row">
               <div class="demo-upload-list" v-for="(img, index) in orderGoods.uploadList" :key="index">
-                <img :src="img" loading="lazy" decoding="async">
+                <img :src="img" width="60" height="60" loading="lazy" decoding="async" alt="">
                 <div class="demo-upload-list-cover">
-                  <el-icon @click="handleView(img)"><View /></el-icon>
-                  <el-icon @click="handleRemove(index)"><Delete /></el-icon>
+                  <button type="button" class="upload-action-btn" aria-label="预览评价图片" @click="handleView(img)"><el-icon aria-hidden="true"><View /></el-icon></button>
+                  <button type="button" class="upload-action-btn" aria-label="删除评价图片" @click="handleRemove(index)"><el-icon aria-hidden="true"><Delete /></el-icon></button>
                 </div>
               </div>
               <el-upload
@@ -55,9 +57,9 @@
                 :action="action"
                 :headers="accessToken"
               >
-                <div class="hover-pointer icon-upload">
-                  <el-icon :size="20"><Camera /></el-icon>
-                </div>
+                <button type="button" class="hover-pointer icon-upload" aria-label="上传评价图片">
+                  <el-icon :size="20" aria-hidden="true"><Camera /></el-icon>
+                </button>
               </el-upload>
             </div>
             <div class="describe">上传评价图片，最多9张</div>
@@ -69,7 +71,7 @@
       <el-button type="primary" :loading="loading" @click="save">发表</el-button>
     </div>
     <el-dialog title="图片预览" v-model="visible">
-        <img :src="previewImage" loading="lazy" decoding="async" v-if="visible" style="width: 100%">
+        <img :src="previewImage" alt="评价图片预览" loading="lazy" decoding="async" v-if="visible" style="width: 100%">
     </el-dialog>
     </UserCenterLayout>
   </div>
@@ -231,9 +233,38 @@ onMounted(() => {
     width: 30%;
     padding: 20px;
     text-align: center;
-    p {
-      word-wrap: wrap;
-      &:hover{ color: $theme_color; }
+
+    .goods-link-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      padding: 4px;
+      font: inherit;
+      color: #606266;
+      cursor: pointer;
+      border-radius: 4px;
+
+      img {
+        object-fit: cover;
+        display: block;
+      }
+
+      &:hover .goods-link-name {
+        color: $theme_color;
+      }
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
+    }
+
+    .goods-price-text {
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
     }
   }
   .eval-con {
@@ -277,25 +308,39 @@ onMounted(() => {
 .demo-upload-list-cover{
   display: none;
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   background: rgba(0,0,0,.6);
 }
-.demo-upload-list:hover .demo-upload-list-cover{
-  display: block;
+.demo-upload-list:hover .demo-upload-list-cover,
+.demo-upload-list:focus-within .demo-upload-list-cover{
+  display: flex;
 }
-.demo-upload-list-cover i{
+.upload-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  padding: 2px;
   color: #fff;
-  font-size: 20px;
+  font-size: 18px;
   cursor: pointer;
-  margin: 0 2px;
+  border-radius: 3px;
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+  }
 }
 .icon-upload {
   width: 60px;
   height: 60px;
-  line-height: 60px;
+  padding: 0;
+  background: #fff;
+  color: #606266;
   text-align: center;
   display: flex;
   align-items: center;
@@ -306,6 +351,11 @@ onMounted(() => {
   &:hover{
     cursor: pointer;
     border-color: $theme_color;
+    color: $theme_color;
+  }
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
 
@@ -333,7 +383,7 @@ onMounted(() => {
 
 .describe {
   font-size: 14px;
-  color: #999;
+  color: #606266;
   margin-top: 8px;
 }
 </style>

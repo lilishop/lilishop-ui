@@ -7,7 +7,7 @@
       </div>
 
       <section class="panel">
-        <div class="panel-title">我的申诉信息</div>
+        <h2 class="panel-title">我的申诉信息</h2>
         <div class="info-row">
           <span class="info-label">关联售后单</span>
           <span class="info-value">{{ detail.afterSaleSn || '历史订单投诉' }}</span>
@@ -29,7 +29,7 @@
               class="goods-info"
               @click="goGoodsDetail(detail.skuId, detail.goodsId)"
             >
-              <img :src="detail.goodsImage" loading="lazy" decoding="async" alt="" />
+              <img :src="detail.goodsImage" width="56" height="56" loading="lazy" decoding="async" alt="" />
               <span class="goods-name">{{ detail.goodsName }}</span>
             </button>
             <span v-else class="empty-text">暂无</span>
@@ -47,17 +47,19 @@
           <span class="info-label">补充内容</span>
           <div class="info-value">
             <div v-if="images.length" class="img-list">
-              <div
+              <button
+                type="button"
                 v-for="(img, index) in images"
                 :key="index"
                 class="demo-upload-list"
+                aria-label="预览投诉凭证图片"
                 @click="handleView(img)"
               >
-                <img :src="img" loading="lazy" decoding="async" />
-                <div class="demo-upload-list-cover">
+                <img :src="img" width="100" height="100" loading="lazy" decoding="async" alt="" />
+                <span class="demo-upload-list-cover" aria-hidden="true">
                   <el-icon><View /></el-icon>
-                </div>
-              </div>
+                </span>
+              </button>
             </div>
             <span v-else class="empty-text">暂无</span>
           </div>
@@ -65,7 +67,7 @@
       </section>
 
       <section class="panel">
-        <div class="panel-title">商家申诉信息</div>
+        <h2 class="panel-title">商家申诉信息</h2>
         <div class="info-row">
           <span class="info-label">申诉时间</span>
           <span class="info-value">{{ detail.appealTime || "暂无" }}</span>
@@ -78,17 +80,19 @@
           <span class="info-label">申诉凭证</span>
           <div class="info-value">
             <div v-if="appealImages.length" class="img-list">
-              <div
+              <button
+                type="button"
                 v-for="(img, index) in appealImages"
                 :key="index"
                 class="demo-upload-list"
+                aria-label="预览商家申诉凭证图片"
                 @click="handleView(img)"
               >
-                <img :src="img" loading="lazy" decoding="async" />
-                <div class="demo-upload-list-cover">
+                <img :src="img" width="100" height="100" loading="lazy" decoding="async" alt="" />
+                <span class="demo-upload-list-cover" aria-hidden="true">
                   <el-icon><View /></el-icon>
-                </div>
-              </div>
+                </span>
+              </button>
             </div>
             <span v-else class="empty-text">暂无</span>
           </div>
@@ -96,7 +100,7 @@
       </section>
 
       <section class="panel">
-        <div class="panel-title">平台仲裁</div>
+        <h2 class="panel-title">平台仲裁</h2>
         <div class="info-row">
           <span class="info-label">仲裁意见</span>
           <span class="info-value">{{ detail.arbitrationResult || "暂无" }}</span>
@@ -104,7 +108,7 @@
       </section>
 
       <section class="panel">
-        <div class="panel-title">对话详情</div>
+        <h2 class="panel-title">对话详情</h2>
         <div v-if="communications.length" class="chat-list">
           <div
             v-for="(item, i) in communications"
@@ -128,6 +132,7 @@
             :rows="3"
             maxlength="200"
             show-word-limit
+            aria-label="回复内容"
             placeholder="请输入回复内容"
           />
           <el-button
@@ -142,7 +147,7 @@
       </section>
 
       <el-dialog title="图片预览" v-model="visible">
-        <img :src="previewImage" loading="lazy" decoding="async" v-if="visible" style="width: 100%" />
+        <img :src="previewImage" alt="投诉凭证预览" loading="lazy" decoding="async" v-if="visible" style="width: 100%" />
       </el-dialog>
     </UserCenterLayout>
   </div>
@@ -262,8 +267,9 @@ onMounted(() => {
 }
 
 .create-time {
-  color: #999;
+  color: #606266;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .panel {
@@ -275,6 +281,7 @@ onMounted(() => {
 }
 
 .panel-title {
+  margin: 0;
   color: #333;
   font-size: 16px;
   font-weight: 600;
@@ -297,7 +304,7 @@ onMounted(() => {
 
 .info-label {
   flex: 0 0 80px;
-  color: #999;
+  color: #606266;
   font-size: 14px;
   line-height: 22px;
 }
@@ -312,7 +319,7 @@ onMounted(() => {
 }
 
 .empty-text {
-  color: #999;
+  color: #606266;
   font-size: 14px;
 }
 
@@ -341,6 +348,12 @@ onMounted(() => {
   &:hover .goods-name {
     color: $theme_color;
   }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
 .img-list {
@@ -352,15 +365,23 @@ onMounted(() => {
 .demo-upload-list {
   width: 100px;
   height: 100px;
+  padding: 0;
+  border: none;
   border-radius: 6px;
   overflow: hidden;
   background: #f5f5f5;
   position: relative;
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
 
 .demo-upload-list img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -380,7 +401,8 @@ onMounted(() => {
   font-size: 24px;
 }
 
-.demo-upload-list:hover .demo-upload-list-cover {
+.demo-upload-list:hover .demo-upload-list-cover,
+.demo-upload-list:focus-visible .demo-upload-list-cover {
   display: flex;
 }
 
@@ -415,9 +437,10 @@ onMounted(() => {
 
 .chat-meta {
   margin-bottom: 4px;
-  color: #999;
+  color: #606266;
   font-size: 12px;
   line-height: 18px;
+  font-variant-numeric: tabular-nums;
 }
 
 .chat-bubble {

@@ -15,19 +15,21 @@
         </div>
         <div class="fav-row" v-for="(item, index) in list" :key="item.id || item.skuId || index">
           <div class="fav-goods">
-            <div class="fav-thumb" @click="openItem(item)">
+            <button type="button" class="fav-thumb" :aria-label="'查看 ' + (params.type === 'GOODS' ? (item.goodsName || '商品') : (item.storeName || '店铺'))" @click="openItem(item)">
               <img
                 :src="params.type === 'GOODS' ? item.image : item.storeLogo"
+                width="60"
+                height="60"
                 loading="lazy"
                 decoding="async"
                 alt=""
                 @error="$event.target.style.visibility = 'hidden'"
               />
-            </div>
+            </button>
             <div class="fav-info">
-              <div class="fav-name" @click="openItem(item)">
+              <button type="button" class="fav-name" @click="openItem(item)">
                 {{ params.type === 'GOODS' ? item.goodsName : item.storeName }}
-              </div>
+              </button>
               <span v-if="params.type === 'STORE' && item.selfOperated" class="self-tag">商家自营</span>
             </div>
           </div>
@@ -54,19 +56,21 @@
         </div>
         <div class="fav-row" v-for="(item, index) in list" :key="item.id || item.skuId || index">
           <div class="fav-goods">
-            <div class="fav-thumb" @click="openItem(item)">
+            <button type="button" class="fav-thumb" :aria-label="'查看 ' + (params.type === 'GOODS' ? (item.goodsName || '商品') : (item.storeName || '店铺'))" @click="openItem(item)">
               <img
                 :src="params.type === 'GOODS' ? item.image : item.storeLogo"
+                width="60"
+                height="60"
                 loading="lazy"
                 decoding="async"
                 alt=""
                 @error="$event.target.style.visibility = 'hidden'"
               />
-            </div>
+            </button>
             <div class="fav-info">
-              <div class="fav-name" @click="openItem(item)">
+              <button type="button" class="fav-name" @click="openItem(item)">
                 {{ params.type === 'GOODS' ? item.goodsName : item.storeName }}
-              </div>
+              </button>
               <span v-if="params.type === 'STORE' && item.selfOperated" class="self-tag">商家自营</span>
             </div>
           </div>
@@ -249,7 +253,7 @@ onMounted(() => {
 
 .fav-cols {
   padding: 0 8px 10px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
 
   span:first-child {
@@ -277,10 +281,16 @@ onMounted(() => {
 .fav-thumb {
   width: 60px;
   height: 60px;
+  padding: 0;
   border: 1px solid #f0f0f0;
   overflow: hidden;
   background: #f5f5f5;
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 
   img {
     width: 100%;
@@ -295,6 +305,11 @@ onMounted(() => {
 }
 
 .fav-name {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  text-align: left;
   color: #333;
   font-size: 16px;
   line-height: 22px;
@@ -305,9 +320,15 @@ onMounted(() => {
   overflow: hidden;
   word-break: break-all;
   cursor: pointer;
+  border-radius: 3px;
 
   &:hover {
     color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
 
@@ -328,6 +349,7 @@ onMounted(() => {
   font-size: 16px;
   font-weight: 600;
   line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 
 .fav-ops {

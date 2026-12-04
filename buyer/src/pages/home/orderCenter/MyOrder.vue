@@ -13,6 +13,7 @@
           <el-input
             v-model="params.keywords"
             size="large"
+            aria-label="输入订单号搜索"
             @keyup.enter="getList"
             placeholder="输入订单号搜索"
           />
@@ -37,10 +38,10 @@
         >
           <div class="order-header">
             <div class="order-sn" v-if="order.isAfterSale">
-              {{ order.createTime }}<span>售后单号 {{ order.serviceSn }}</span><span class="order-store" @click="shopPage(order.storeId)">{{ order.storeName }}</span>
+              {{ order.createTime }}<span>售后单号 {{ order.serviceSn }}</span><button type="button" class="order-store" @click="shopPage(order.storeId)">{{ order.storeName }}</button>
             </div>
             <div class="order-sn" v-else>
-              {{ order.createTime }}<span>订单号 {{ order.sn }}</span><span class="order-store" @click="shopPage(order.storeId)">{{ order.storeName }}</span>
+              {{ order.createTime }}<span>订单号 {{ order.sn }}</span><button type="button" class="order-store" @click="shopPage(order.storeId)">{{ order.storeName }}</button>
             </div>
             <div class="order-status">
               <el-tag size="small" :type="statusTagType(order.isAfterSale ? order.serviceStatus : order.orderStatus)">
@@ -55,22 +56,23 @@
                 :key="goodsIndex"
                 class="goods-item"
               >
-                <div class="goods-thumb">
+                <button type="button" class="goods-thumb" :aria-label="'查看商品 ' + (goods.name || '')" @click="goodsDetail(goods.skuId, goods.goodsId)">
                   <img
-                    @click="goodsDetail(goods.skuId, goods.goodsId)"
                     class="hover-color"
                     :src="goods.image"
+                    width="60"
+                    height="60"
                     loading="lazy"
                     decoding="async"
                     alt=""
                     @error="$event.target.style.visibility = 'hidden'"
                   />
-                </div>
+                </button>
                 <div class="goods-info">
-                  <div class="goods-name hover-color" @click="goodsDetail(goods.skuId, goods.goodsId)">
+                  <button type="button" class="goods-name hover-color" @click="goodsDetail(goods.skuId, goods.goodsId)">
                     <el-tag v-if="isGiftItem(goods)" size="small" type="danger" effect="plain" class="mr_5">赠品</el-tag>
                     {{ goods.name }}
-                  </div>
+                  </button>
                   <div class="goods-num">共{{ goods.num }}件</div>
                   <div class="goods-extra">
                     <el-tag v-if="canShowRefundTag(order, goods)" type="warning" size="small">{{ refundPriceList(goods.isRefund) }}</el-tag>
@@ -124,10 +126,10 @@
       >
         <div class="order-header">
           <div class="order-sn" v-if="order.isAfterSale">
-            {{ order.createTime }}<span>售后单号 {{ order.serviceSn }}</span><span class="order-store" @click="shopPage(order.storeId)">{{ order.storeName }}</span>
+            {{ order.createTime }}<span>售后单号 {{ order.serviceSn }}</span><button type="button" class="order-store" @click="shopPage(order.storeId)">{{ order.storeName }}</button>
           </div>
           <div class="order-sn" v-else>
-            {{ order.createTime }}<span>订单号 {{ order.sn }}</span><span class="order-store" @click="shopPage(order.storeId)">{{ order.storeName }}</span>
+            {{ order.createTime }}<span>订单号 {{ order.sn }}</span><button type="button" class="order-store" @click="shopPage(order.storeId)">{{ order.storeName }}</button>
           </div>
           <div class="order-status">
             <el-tag size="small" :type="statusTagType(order.isAfterSale ? order.serviceStatus : order.orderStatus)">
@@ -142,22 +144,23 @@
               :key="goodsIndex"
               class="goods-item"
             >
-              <div class="goods-thumb">
+              <button type="button" class="goods-thumb" :aria-label="'查看商品 ' + (goods.name || '')" @click="goodsDetail(goods.skuId, goods.goodsId)">
                 <img
-                  @click="goodsDetail(goods.skuId, goods.goodsId)"
                   class="hover-color"
                   :src="goods.image"
+                  width="60"
+                  height="60"
                   loading="lazy"
                   decoding="async"
                   alt=""
                   @error="$event.target.style.visibility = 'hidden'"
                 />
-              </div>
+              </button>
               <div class="goods-info">
-                <div class="goods-name hover-color" @click="goodsDetail(goods.skuId, goods.goodsId)">
+                <button type="button" class="goods-name hover-color" @click="goodsDetail(goods.skuId, goods.goodsId)">
                   <el-tag v-if="isGiftItem(goods)" size="small" type="danger" effect="plain" class="mr_5">赠品</el-tag>
                   {{ goods.name }}
-                </div>
+                </button>
                 <div class="goods-num">共{{ goods.num }}件</div>
                 <div class="goods-extra">
                   <el-tag v-if="canShowRefundTag(order, goods)" type="warning" size="small">{{ refundPriceList(goods.isRefund) }}</el-tag>
@@ -515,7 +518,7 @@ onMounted(() => {
   column-gap: var(--order-gap);
   align-items: center;
   padding: 0 16px 10px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
 
   span:first-child {
@@ -551,22 +554,34 @@ onMounted(() => {
     font-size: 14px;
     color: #333;
     line-height: 1.5;
+    font-variant-numeric: tabular-nums;
 
-    span {
+    span,
+    .order-store {
       margin-left: 16px;
     }
   }
 
   .order-store {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font: inherit;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: #438cde;
     cursor: pointer;
+    border-radius: 3px;
 
     &:hover {
       color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
     }
   }
 
@@ -605,9 +620,16 @@ onMounted(() => {
   .goods-thumb {
     width: 60px;
     height: 60px;
+    padding: 0;
     border: 1px solid #f0f0f0;
     overflow: hidden;
     background: #f5f5f5;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
 
     img {
       width: 100%;
@@ -623,6 +645,12 @@ onMounted(() => {
   }
 
   .goods-name {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
     max-width: 100%;
     color: #333;
     font-size: 16px;
@@ -633,13 +661,20 @@ onMounted(() => {
     -webkit-line-clamp: 2;
     overflow: hidden;
     word-break: break-all;
+    border-radius: 3px;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
   }
 
   .goods-num {
     margin-top: 6px;
-    color: #999;
+    color: #606266;
     font-size: 14px;
     line-height: 1.4;
+    font-variant-numeric: tabular-nums;
   }
 
   .goods-extra {
@@ -660,11 +695,12 @@ onMounted(() => {
     font-size: 16px;
     font-weight: 600;
     line-height: 1.4;
+    font-variant-numeric: tabular-nums;
   }
 
   .pay-method {
     margin-top: 4px;
-    color: #999;
+    color: #606266;
     font-size: 14px;
     line-height: 1.4;
   }
