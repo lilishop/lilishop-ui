@@ -4,11 +4,11 @@
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        label-width="72px"
+        label-width="68px"
         @submit.prevent="handleSearch"
       >
         <el-row :gutter="12">
-          <el-col :xs="24" :sm="12" :md="6" :lg="5">
+          <el-col :xs="24" :sm="12" :md="6" :lg="6">
             <el-form-item label="账单号" prop="sn">
               <el-input
                 v-model="searchForm.sn"
@@ -20,7 +20,7 @@
               />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="12" :md="6" :lg="5">
+          <el-col :xs="24" :sm="12" :md="6" :lg="6">
             <el-form-item label="店铺名称" prop="storeName">
               <el-input
                 v-model="searchForm.storeName"
@@ -31,7 +31,7 @@
               />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="24" :md="12" :lg="9">
+          <el-col :xs="24" :sm="24" :md="12" :lg="8">
             <el-form-item label="生成时间">
               <el-date-picker
                 v-model="selectDate"
@@ -45,7 +45,7 @@
               />
             </el-form-item>
           </el-col>
-          <el-col :xs="24" :sm="24" :md="24" :lg="5" class="mgmt-filter-actions">
+          <el-col :xs="24" :sm="24" :md="24" :lg="4" class="mgmt-filter-actions">
             <el-button type="primary" native-type="submit">搜索</el-button>
             <el-button @click="handleReset">重置</el-button>
           </el-col>
@@ -54,8 +54,8 @@
     </el-card>
 
     <el-card shadow="never" class="mt_10">
-      <div class="bill-tab-bar">
-        <el-tabs v-model="activeStatus" class="bill-tabs" @tab-change="handleStatusChange">
+      <div class="mgmt-tab-bar">
+        <el-tabs v-model="activeStatus" class="mgmt-tabs" @tab-change="handleStatusChange">
           <el-tab-pane label="全部" name="" />
           <el-tab-pane label="已出账" name="OUT" />
           <el-tab-pane label="已对账" name="CHECK" />
@@ -333,32 +333,3 @@ onMounted(() => {
   init();
 });
 </script>
-
-<style lang="scss" scoped>
-.bill-tab-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-  margin-bottom: 12px;
-}
-
-.bill-tabs {
-  flex: 1;
-  min-width: 0;
-
-  :deep(.el-tabs__header) {
-    margin-bottom: 0;
-  }
-
-  :deep(.el-tabs__nav-wrap::after) {
-    display: none;
-  }
-
-  :deep(.el-tabs__item:focus-visible) {
-    outline: 2px solid var(--el-color-primary);
-    outline-offset: -2px;
-    border-radius: 4px;
-  }
-}
-</style>

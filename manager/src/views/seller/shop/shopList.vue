@@ -54,8 +54,8 @@
     </el-card>
 
     <el-card shadow="never" class="mt_10">
-      <div class="shop-tab-bar">
-        <el-tabs v-model="activeStatus" class="shop-tabs" @tab-change="handleStatusChange">
+      <div class="mgmt-tab-bar">
+        <el-tabs v-model="activeStatus" class="mgmt-tabs" @tab-change="handleStatusChange">
           <el-tab-pane label="全部" name="" />
           <el-tab-pane label="开启中" name="OPEN" />
           <el-tab-pane label="已关闭" name="CLOSED" />
@@ -472,33 +472,6 @@ onMounted(() => {
 <style lang="scss" scoped>
 .filter-actions-right {
   justify-content: flex-end;
-}
-
-.shop-tab-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-  margin-bottom: 12px;
-}
-
-.shop-tabs {
-  flex: 1;
-  min-width: 0;
-
-  :deep(.el-tabs__header) {
-    margin-bottom: 0;
-  }
-
-  :deep(.el-tabs__nav-wrap::after) {
-    display: none;
-  }
-
-  :deep(.el-tabs__item:focus-visible) {
-    outline: 2px solid var(--el-color-primary);
-    outline-offset: -2px;
-    border-radius: 4px;
-  }
 }
 
 .shop-add-link {

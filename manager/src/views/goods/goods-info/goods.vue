@@ -88,8 +88,8 @@
 
     <el-card shadow="never" class="mt_10">
       <slot v-if="scheduledOnly" name="scheduled-controls" />
-      <div v-if="!scheduledOnly" class="goods-tab">
-        <el-tabs v-model="currentStatus" @tab-click="onStatusTabClick">
+      <div v-if="!scheduledOnly" class="mgmt-tab-bar">
+        <el-tabs v-model="currentStatus" class="mgmt-tabs" @tab-click="onStatusTabClick">
           <el-tab-pane
             v-for="item in goodsStatusWithCount"
             :key="item.value"
@@ -1071,13 +1071,6 @@ onMounted(() => {
   display: flex;
   justify-content: flex-end;
   margin-bottom: 10px;
-}
-
-// Tab组件样式
-.goods-tab {
-  :deep(.el-tabs__item) {
-    font-size: 14px;
-  }
 }
 </style>
 

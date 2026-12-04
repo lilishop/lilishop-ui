@@ -77,6 +77,31 @@
   transform: none !important;
 }
 
+/* 全局标准顶部标签页基线（不影响 card / border-card 类型）：统一字号、1px 浅底线与键盘焦点态。 */
+.el-tabs--top:not(.el-tabs--card):not(.el-tabs--border-card) {
+  > .el-tabs__header {
+    .el-tabs__nav-wrap::after {
+      height: 1px;
+      background-color: var(--el-border-color-lighter, #ebeef5);
+    }
+
+    .el-tabs__item {
+      font-size: 14px;
+    }
+
+    .el-tabs__item:focus {
+      outline: none;
+      box-shadow: none;
+    }
+
+    .el-tabs__item:focus-visible {
+      outline: 2px solid var(--el-color-primary, #409eff);
+      outline-offset: -2px;
+      border-radius: 4px;
+    }
+  }
+}
+
 /* 列表操作列统一样式 */
 .link-text {
   color: #409eff;

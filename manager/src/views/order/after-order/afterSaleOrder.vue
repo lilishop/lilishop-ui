@@ -89,8 +89,8 @@
 
     <!-- 售后单表格 -->
     <el-card shadow="never" class="table-card mt_10">
-      <div class="order-tab">
-        <el-tabs v-model="currentStatus" @tab-click="onStatusTabClick">
+      <div class="mgmt-tab-bar">
+        <el-tabs v-model="currentStatus" class="mgmt-tabs is-compact" @tab-click="onStatusTabClick">
           <el-tab-pane
             v-for="item in serviceStatusWithCount"
             :key="item.value"
@@ -98,13 +98,10 @@
             :name="item.value"
           />
         </el-tabs>
+        <span class="mgmt-total-count" aria-live="polite">
+          共 <strong class="mgmt-total-num">{{ total }}</strong> 条售后单
+        </span>
       </div>
-
-      <list-action-bar class="after-sale-action-bar">
-        <template #right>
-          <span class="mgmt-total-count">共 <strong class="mgmt-total-num">{{ total }}</strong> 条售后单</span>
-        </template>
-      </list-action-bar>
 
       <el-table
         ref="table"
@@ -226,7 +223,6 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
-import ListActionBar from "@/components/list-action-bar.vue";
 import * as API_Order from "@/api/order";
 import { unitPrice, customRouterPush } from "@/utils/filters";
 
@@ -483,19 +479,6 @@ onMounted(() => {
 .toggle-filter-btn {
   padding: 4px 2px;
   font-weight: 400;
-}
-.order-tab {
-  margin-bottom: 12px;
-  :deep(.el-tabs__header) {
-    margin-bottom: 0;
-  }
-  :deep(.el-tabs__item) {
-    font-size: 13px;
-    padding: 0 10px;
-  }
-}
-.after-sale-action-bar {
-  margin-bottom: 12px;
 }
 .goods-row {
   display: flex;

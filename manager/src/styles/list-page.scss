@@ -37,6 +37,51 @@
   }
 }
 
+/* 列表页状态筛选标签栏（左 Tab + 右计数/辅助信息同行，底部统一 1px 分隔线） */
+.mgmt-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--el-border-color-lighter, #ebeef5);
+  margin-bottom: 12px;
+
+  > .mgmt-total-count {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+.mgmt-tabs {
+  flex: 1;
+  min-width: 0;
+
+  > .el-tabs__header {
+    margin-bottom: 0;
+
+    .el-tabs__nav-wrap::after {
+      display: none;
+    }
+  }
+
+  /* 适用于状态项较多（如 8-10 个）的列表页：保持 14px 字号，适度收紧水平间距避免窄屏折出滚动箭头。 */
+  &.is-compact.el-tabs--top {
+    > .el-tabs__header {
+      .el-tabs__item.is-top {
+        padding: 0 14px;
+      }
+
+      .el-tabs__item.is-top:nth-child(2) {
+        padding-left: 0;
+      }
+
+      .el-tabs__item.is-top:last-child {
+        padding-right: 0;
+      }
+    }
+  }
+}
+
 /* 列表工具栏计数 */
 .mgmt-total-count {
   color: #606266;

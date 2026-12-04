@@ -101,11 +101,13 @@
     </el-card>
 
     <el-card shadow="never" class="mt_10">
-      <el-tabs v-if="!selectedMember" v-model="memberStatus" @tab-change="handleStatusChange">
-        <el-tab-pane label="全部" name="ALL" />
-        <el-tab-pane label="启用" name="OPEN" />
-        <el-tab-pane label="禁用" name="CLOSE" />
-      </el-tabs>
+      <div v-if="!selectedMember" class="mgmt-tab-bar">
+        <el-tabs v-model="memberStatus" class="mgmt-tabs" @tab-change="handleStatusChange">
+          <el-tab-pane label="全部" name="ALL" />
+          <el-tab-pane label="启用" name="OPEN" />
+          <el-tab-pane label="禁用" name="CLOSE" />
+        </el-tabs>
+      </div>
       <list-action-bar v-if="!selectedMember">
         <el-button type="primary" @click="addMember">添加客户</el-button>
         <el-button :disabled="!selectMember.length" @click="operateSelected">运营选中客户（{{selectMember.length}}）</el-button>

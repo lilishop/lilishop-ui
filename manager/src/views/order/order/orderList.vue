@@ -61,8 +61,8 @@
     </el-card>
 
     <el-card shadow="never" class="mt_10">
-      <div class="order-tab">
-        <el-tabs v-model="currentStatus" @tab-click="onStatusTabClick">
+      <div class="mgmt-tab-bar">
+        <el-tabs v-model="currentStatus" class="mgmt-tabs" @tab-click="onStatusTabClick">
           <el-tab-pane
             v-for="item in orderStatusWithCount"
             :key="item.value"
@@ -70,12 +70,12 @@
             :name="item.value"
           />
         </el-tabs>
+        <span class="mgmt-total-count" aria-live="polite">
+          共 <span class="mgmt-total-num">{{ total }}</span> 条订单
+        </span>
       </div>
-      <div class="order-toolbar">
-        <div v-if="allowExport">
-          <el-button class="export" :loading="exporting" @click="exportOrder">导出订单</el-button>
-        </div>
-        <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条订单</span>
+      <div v-if="allowExport" class="order-toolbar">
+        <el-button class="export" :loading="exporting" @click="exportOrder">导出订单</el-button>
       </div>
 
       <el-alert v-if="loadError" title="订单加载失败，请重试" type="error" :closable="false" show-icon class="mt_10">
@@ -589,16 +589,6 @@ onMounted(() => {
   font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
-}
-.order-tab {
-  :deep(.el-tabs__item) {
-    font-size: 14px;
-  }
-  :deep(.el-tabs__item:focus),
-  :deep(.el-tabs__item:focus-visible) {
-    outline: none !important;
-    box-shadow: none !important;
-  }
 }
 .link-text {
   color: #409eff;

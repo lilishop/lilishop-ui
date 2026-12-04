@@ -54,8 +54,8 @@
     </el-card>
 
     <el-card shadow="never" class="mt_10">
-      <div class="goods-tab-bar">
-        <el-tabs v-model="currentAuthStatus" class="auth-tabs" @tab-change="onAuthStatusChange">
+      <div class="mgmt-tab-bar">
+        <el-tabs v-model="currentAuthStatus" class="mgmt-tabs" @tab-change="onAuthStatusChange">
           <el-tab-pane label="全部" name="ALL" />
           <el-tab-pane label="待审核" name="TOBEAUDITED" />
           <el-tab-pane label="已审核" name="PASS" />
@@ -422,32 +422,6 @@ onMounted(() => {
 <style lang="scss" scoped>
 .filter-actions-right {
   justify-content: flex-end;
-}
-
-.goods-tab-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-  margin-bottom: 12px;
-}
-
-.auth-tabs {
-  flex: 1;
-
-  :deep(.el-tabs__header) {
-    margin-bottom: 0;
-  }
-
-  :deep(.el-tabs__nav-wrap::after) {
-    display: none;
-  }
-
-  :deep(.el-tabs__item:focus),
-  :deep(.el-tabs__item:focus-visible) {
-    outline: none !important;
-    box-shadow: none !important;
-  }
 }
 
 .goods-info-cell {
