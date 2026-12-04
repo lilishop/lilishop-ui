@@ -3,23 +3,25 @@
     <TopBar></TopBar>
     <SearchHeader @search="handleSearch"></SearchHeader>
 
-    <div class="container">
+    <main class="container">
       <!-- 工具栏：排序 + 筛选 -->
       <div class="store-tool">
-        <div class="store-sort">
-          <span
+        <div class="store-sort" role="group" aria-label="店铺排序">
+          <button
+            type="button"
             v-for="(item, index) in sortTools"
             :key="item.value"
             class="store-sort-item"
             :class="{ active: index === sortIndex }"
+            :aria-pressed="index === sortIndex"
             @click="changeSort(index)"
           >
             {{ item.title }}
-            <el-icon v-if="index === sortIndex && item.value"><ArrowDown /></el-icon>
-          </span>
+            <el-icon v-if="index === sortIndex && item.value" aria-hidden="true"><ArrowDown /></el-icon>
+          </button>
         </div>
         <div class="store-tool-right">
-          <span class="store-total-text">
+          <span class="store-total-text" aria-live="polite">
             <template v-if="params.storeName">
               “<span class="keyword">{{ params.storeName }}</span>”
             </template>
@@ -35,24 +37,27 @@
           <empty :_Title="emptyTitle" />
         </div>
 
-        <div v-for="store in storeList" :key="store.id" class="store-item">
+        <article v-for="store in storeList" :key="store.id" class="store-item">
           <!-- 店铺信息 -->
           <div class="store-info">
-            <div class="store-logo" @click="goShopPage(store.id)">
+            <button type="button" class="store-logo" :aria-label="'进入店铺 ' + (store.storeName || '')" @click="goShopPage(store.id)">
               <img
                 v-if="store.storeLogo"
                 :src="store.storeLogo"
                 :alt="store.storeName"
+                width="84"
+                height="84"
                 loading="lazy"
+                decoding="async"
                 @error="$event.target.style.visibility = 'hidden'"
               />
-              <span v-else class="store-logo-text">{{ (store.storeName || '店').slice(0, 1) }}</span>
-            </div>
+              <span v-else class="store-logo-text" aria-hidden="true">{{ (store.storeName || '店').slice(0, 1) }}</span>
+            </button>
             <div class="store-meta">
-              <div class="store-name" @click="goShopPage(store.id)">
+              <button type="button" class="store-name" @click="goShopPage(store.id)">
                 <span class="store-name-text" :title="store.storeName" v-html="highlight(store.storeName)"></span>
                 <span v-if="store.selfOperated" class="store-tag-self">自营</span>
-              </div>
+              </button>
 
               <!-- 结构化字段：商家名称 / 所在地区 / 工商信息 -->
               <div class="store-fields">
@@ -69,18 +74,20 @@
                 <div class="field-row">
                   <span class="field-label">工商信息</span>
                   <span class="field-value">
-                    <span class="licence-btn" @click.stop="openLicence(store)">[查看详情]</span>
+                    <button type="button" class="licence-btn" @click.stop="openLicence(store)">[查看详情]</button>
                   </span>
                 </div>
               </div>
 
               <div class="store-ops">
-                <button class="btn-enter" @click="goShopPage(store.id)">
-                  进入店铺<el-icon><ArrowRight /></el-icon>
+                <button type="button" class="btn-enter" @click="goShopPage(store.id)">
+                  进入店铺<el-icon aria-hidden="true"><ArrowRight /></el-icon>
                 </button>
                 <button
+                  type="button"
                   class="btn-collect"
                   :class="{ 'is-collected': collectedMap[store.id] }"
+                  :aria-pressed="!!collectedMap[store.id]"
                   @click="toggleCollect(store)"
                 >
                   {{ collectedMap[store.id] ? '已收藏' : '+ 收藏' }}
@@ -92,7 +99,8 @@
           <!-- 店铺热销商品 -->
           <div class="store-goods">
             <template v-if="goodsMap[store.id] && goodsMap[store.id].length">
-              <div
+              <button
+                type="button"
                 v-for="goods in goodsMap[store.id]"
                 :key="goods.id"
                 class="store-goods-item"
@@ -103,10 +111,10 @@
                 </div>
                 <div class="store-goods-name" :title="goods.goodsName">{{ goods.goodsName }}</div>
                 <div class="store-goods-price">{{ $filters.unitPrice(goods.price, '￥') }}</div>
-              </div>
+              </button>
             </template>
             <div v-else-if="goodsMap[store.id]" class="store-goods-empty">
-              店铺暂无在售商品，<span @click="goShopPage(store.id)">去店铺逛逛 ›</span>
+              店铺暂无在售商品，<button type="button" class="empty-shop-link" @click="goShopPage(store.id)">去店铺逛逛 ›</button>
             </div>
             <template v-else>
               <div v-for="n in PREVIEW_GOODS_SIZE" :key="n" class="store-goods-item is-placeholder">
@@ -114,7 +122,7 @@
               </div>
             </template>
           </div>
-        </div>
+        </article>
       </div>
 
       <div class="store-page" v-if="total > 0">
@@ -128,7 +136,7 @@
           @size-change="changePageSize"
         ></el-pagination>
       </div>
-    </div>
+    </main>
 
     <!-- 工商资质信息弹窗 -->
     <el-dialog
@@ -487,8 +495,9 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
 }
 
 .store-total-text {
-  color: #999;
+  color: #606266;
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
 
   .keyword,
   .num {
@@ -507,16 +516,23 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
   gap: 2px;
   height: 30px;
   padding: 0 16px;
+  border: none;
+  font-family: inherit;
   border-radius: 15px;
   background: #f5f5f5;
-  color: #666;
+  color: #606266;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, color 0.2s;
   user-select: none;
 
   &:hover {
     color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 
   &.active {
@@ -569,6 +585,7 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
   flex-shrink: 0;
   width: 84px;
   height: 84px;
+  padding: 0;
   border: 2px solid #f2f2f2;
   border-radius: 50%;
   overflow: hidden;
@@ -577,6 +594,11 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
   display: flex;
   align-items: center;
   justify-content: center;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 
   img {
     width: 100%;
@@ -606,7 +628,19 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
   display: flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+  border-radius: 3px;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 
   .store-name-text {
     overflow: hidden;
@@ -655,7 +689,7 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
   .field-label {
     flex-shrink: 0;
     width: 56px;
-    color: #999;
+    color: #606266;
     text-align: justify;
     text-align-last: justify;
   }
@@ -670,14 +704,24 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
   }
 
   .licence-btn {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font: inherit;
     color: #2d8cf0;
     cursor: pointer;
     font-weight: 500;
     user-select: none;
+    border-radius: 2px;
 
     &:hover {
       color: $theme_color;
       text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
     }
   }
 }
@@ -696,7 +740,13 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
     border-radius: 4px;
     font-size: 12px;
     cursor: pointer;
-    transition: opacity 0.2s, background 0.2s;
+    font-family: inherit;
+    transition: opacity 0.2s, background-color 0.2s;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
   }
 
   .btn-enter {
@@ -720,7 +770,7 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
 
     &.is-collected {
       border-color: #ddd;
-      color: #999;
+      color: #606266;
     }
   }
 }
@@ -736,7 +786,18 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
 
 .store-goods-item {
   min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+  border-radius: 6px;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 
   .store-goods-img {
     border-radius: 6px;
@@ -776,6 +837,7 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
   color: $theme_color;
   font-size: 15px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .store-goods-empty {
@@ -786,12 +848,22 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
   min-height: 120px;
   border-radius: 6px;
   background: #fafafa;
-  color: #bbb;
+  color: #606266;
   font-size: 13px;
 
-  span {
+  .empty-shop-link {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font: inherit;
     color: $theme_color;
     cursor: pointer;
+    border-radius: 3px;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
   }
 }
 
@@ -816,7 +888,7 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
     .l-label {
       flex-shrink: 0;
       width: 70px;
-      color: #999;
+      color: #606266;
       font-weight: 500;
     }
 
@@ -856,14 +928,14 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
       .photo-hint {
         margin-top: 6px;
         font-size: 12px;
-        color: #999;
+        color: #606266;
       }
     }
 
     .photo-empty {
       padding: 20px 0;
       text-align: center;
-      color: #bbb;
+      color: #606266;
       font-size: 13px;
     }
   }
@@ -871,8 +943,21 @@ $theme_light: color-mix(in srgb, #{$theme_color} 8%, #fff);
   .licence-none {
     padding: 40px 0;
     text-align: center;
-    color: #999;
+    color: #606266;
     font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-item,
+  .store-sort-item,
+  .store-goods-item .store-goods-img {
+    transition: none;
+  }
+
+  .store-item:hover,
+  .store-goods-item:hover .store-goods-img {
+    transform: none;
   }
 }
 </style>

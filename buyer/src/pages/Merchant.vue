@@ -3,10 +3,11 @@
     <TopBar></TopBar>
     <!-- 搜索栏 -->
     <SearchHeader @search="search"></SearchHeader>
+    <main>
     <div class="store-head">
       <div class="store-head-main">
         <div class="shop-info">
-          <p class="shop-name">{{ storeMsg.storeName || '店铺' }}</p>
+          <h1 class="shop-name">{{ storeMsg.storeName || '店铺' }}</h1>
           <p
             v-if="storeMsg.storeDesc"
             class="shop-desc ellipsis"
@@ -14,38 +15,48 @@
           ></p>
         </div>
         <div class="shop-actions">
-          <span
+          <button
+            type="button"
             class="store-collect-btn"
             :class="{ 'is-collected': storeCollected }"
+            :aria-pressed="storeCollected"
             @click="collect"
           >
-            <el-icon><StarFilled /></el-icon>
+            <el-icon aria-hidden="true"><StarFilled /></el-icon>
             <span>{{ storeCollected ? '已收藏店铺' : '收藏店铺' }}</span>
-          </span>
-          <span class="store-service-btn" @click="IMService(storeMsg.storeId, null, null)">联系客服</span>
+          </button>
+          <button type="button" class="store-service-btn" @click="IMService(storeMsg.storeId, null, null)">联系客服</button>
         </div>
       </div>
-      <div class="store-category">
+      <nav class="store-category" aria-label="店铺分类">
         <ul class="cate-list">
           <li
             class="cate-item"
             :class="{ active: !params.storeCatId }"
-            @click="searchByCate({ id: '', labelName: '店铺推荐' })"
           >
-            首页
+            <button
+              type="button"
+              class="cate-btn"
+              :aria-current="!params.storeCatId ? 'page' : undefined"
+              @click="searchByCate({ id: '', labelName: '店铺推荐' })"
+            >首页</button>
           </li>
           <li
             v-for="(cate, index) in cateList"
             :key="index"
             class="cate-item"
             :class="{ active: isCateActive(cate) }"
-            @click="searchByCate(cate)"
           >
             <el-dropdown v-if="cate.children && cate.children.length" trigger="hover">
-              <div class="cate-label">
+              <button
+                type="button"
+                class="cate-btn cate-label"
+                :aria-current="isCateActive(cate) ? 'page' : undefined"
+                @click="searchByCate(cate)"
+              >
                 {{ cate.labelName }}
-                <el-icon><ArrowDown /></el-icon>
-              </div>
+                <el-icon aria-hidden="true"><ArrowDown /></el-icon>
+              </button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item
@@ -56,10 +67,16 @@
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
-            <span v-else>{{ cate.labelName }}</span>
+            <button
+              v-else
+              type="button"
+              class="cate-btn"
+              :aria-current="isCateActive(cate) ? 'page' : undefined"
+              @click="searchByCate(cate)"
+            >{{ cate.labelName }}</button>
           </li>
         </ul>
-      </div>
+      </nav>
     </div>
 
 
@@ -69,12 +86,13 @@
     </div>
 
 
-    <div v-else class="store-goods-section">
-      <div class="store-goods-hd">{{ cateName }}</div>
+    <section v-else class="store-goods-section">
+      <h2 class="store-goods-hd">{{ cateName }}</h2>
       <div class="goods-list">
         <empty v-if="goodsList.length === 0"/>
         <template v-else>
-        <div
+        <button
+          type="button"
           v-for="(item, index) in goodsList"
           :key="index"
           class="goods-show-info"
@@ -96,7 +114,7 @@
           <div class="goods-show-right" v-if="item.selfOperated">
             <el-tag class="goods-show-tag goods-show-tag-self">自营</el-tag>
           </div>
-        </div>
+        </button>
         </template>
       </div>
       <div class="goods-page" v-if="total > 0">
@@ -109,7 +127,8 @@
           layout="total, prev, pager, next, sizes"
         ></el-pagination>
       </div>
-    </div>
+    </section>
+    </main>
 
     <BaseFooter/>
 
@@ -118,7 +137,7 @@
 
 <script setup>
 
-import { reactive, ref } from "vue";
+import { onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Message, Modal } from "@/utils/message";
 import { ArrowDown, StarFilled } from '@element-plus/icons-vue';
@@ -448,11 +467,21 @@ async function IMService(id, goodsId, skuId) {
 }
 
 getStoreMsg();
-window.onscroll = () => {
+
+/** 监听页面滚动以控制吸顶搜索状态 */
+function handleWindowScroll() {
   const top =
     document.documentElement.scrollTop || document.body.scrollTop;
   topSearchShow.value = top > 300;
-};
+}
+
+onMounted(() => {
+  window.addEventListener("scroll", handleWindowScroll, { passive: true });
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("scroll", handleWindowScroll);
+});
 </script>
 
 <style lang="scss" scoped>
@@ -491,7 +520,7 @@ window.onscroll = () => {
 .shop-desc {
   margin: 6px 0 0;
   max-width: 760px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
   line-height: 20px;
 }
@@ -510,10 +539,21 @@ window.onscroll = () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  font: inherit;
+  color: inherit;
   cursor: pointer;
+  border-radius: 3px;
 
   &:hover {
     color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
 
@@ -547,11 +587,10 @@ window.onscroll = () => {
 .cate-item {
   position: relative;
   height: 48px;
-  padding: 0 18px;
-  color: #666;
+  padding: 0;
+  color: #606266;
   font-size: 15px;
   line-height: 48px;
-  cursor: pointer;
 
   &:hover {
     color: #171A26;
@@ -578,19 +617,33 @@ window.onscroll = () => {
     font-size: inherit;
     line-height: inherit;
     vertical-align: top;
-    outline: none;
   }
 
-  :deep(.el-tooltip__trigger) {
-    outline: none;
+  :deep(.el-tooltip__trigger:focus-visible) {
+    outline: 2px solid $theme_color;
+    outline-offset: -3px;
+  }
+}
+
+.cate-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 18px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -3px;
   }
 }
 
 .cate-label {
-  display: inline-flex;
-  align-items: center;
   gap: 2px;
-  color: inherit;
   line-height: 48px;
 
   .el-icon {
@@ -608,6 +661,7 @@ window.onscroll = () => {
 }
 
 .store-goods-hd {
+  margin: 0;
   padding: 16px 24px 0;
   color: #171A26;
   font-size: 16px;
@@ -626,19 +680,28 @@ window.onscroll = () => {
 }
 
 .goods-show-info {
-  width: auto;
+  display: block;
+  width: 100%;
   min-width: 0;
   margin: 0;
   padding: 12px;
   border: 1px solid #f0f0f0;
   border-radius: 4px;
   background: #fff;
+  font: inherit;
+  text-align: left;
   box-sizing: border-box;
   cursor: pointer;
 
-  &:hover {
+  &:hover,
+  &:focus-visible {
     border-color: #f0d0cc;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 1px;
   }
 }
 
@@ -658,6 +721,7 @@ window.onscroll = () => {
   font-size: 20px;
   font-weight: 600;
   line-height: 28px;
+  font-variant-numeric: tabular-nums;
 }
 
 .goods-show-detail {
@@ -680,13 +744,14 @@ window.onscroll = () => {
   justify-content: space-between;
   gap: 8px;
   margin: 0;
-  color: #999;
+  color: #606266;
   font-size: 13px;
   font-weight: 400;
   line-height: 20px;
+  font-variant-numeric: tabular-nums;
 
   span {
-    color: #999;
+    color: #606266;
     font-size: 13px;
     font-weight: 400;
   }

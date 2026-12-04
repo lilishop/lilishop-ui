@@ -21,11 +21,16 @@
           </div>
         </div>
 
-        <div class="item-detail-img-row">
-          <div
+        <div class="item-detail-img-row" role="group" aria-label="商品媒体相册">
+          <button
+            type="button"
             class="item-detail-img-small"
             :class="{ 'is-active': mediaIndex === index }"
+            :aria-pressed="mediaIndex === index"
+            :aria-label="item.type === 'video' ? '查看商品视频' : '查看商品主图 ' + (index + 1)"
             @mouseover="switchMedia(index)"
+            @focus="switchMedia(index)"
+            @click="switchMedia(index)"
             v-for="(item, index) in mediaList"
             :key="index"
           >
@@ -37,29 +42,31 @@
               preload="metadata"
               playsinline
             ></video>
-            <img v-else :src="mediaThumb(item)"/>
-            <span v-if="item.type === 'video'" class="video-badge">
-              <img :src="playIcon" alt="" />
+            <img v-else :src="mediaThumb(item)" alt="" width="86" height="86" loading="lazy" decoding="async" />
+            <span v-if="item.type === 'video'" class="video-badge" aria-hidden="true">
+              <img :src="playIcon" alt="" width="22" height="22" />
             </span>
-          </div>
+          </button>
         </div>
 
         <div class="goodsConfig mt_10">
-          <span
+          <button
+            type="button"
             class="collect-btn"
             :class="{ 'is-collected': isCollected }"
+            :aria-pressed="isCollected"
             @click="collect"
           >
-            <el-icon class="collect-icon"><StarFilled /></el-icon>
+            <el-icon class="collect-icon" aria-hidden="true"><StarFilled /></el-icon>
             <span class="collect-text">{{ isCollected ? '已收藏' : '收藏' }}</span>
-          </span>
+          </button>
         </div>
       </div>
       <!-- 右侧商品信息、活动信息、操作展示 -->
       <div class="item-detail-right">
         <div class="item-detail-title">
           <div class="item-detail-title-row">
-            <span class="item-detail-name">{{ skuDetail.goodsName }}</span>
+            <h1 class="item-detail-name">{{ skuDetail.goodsName }}</h1>
           </div>
         </div>
         <div class="sell-point">
@@ -108,7 +115,8 @@
           <div class="promo-item-row" v-if="promotionMap['COUPON'] && promotionMap['COUPON'].length">
             <span class="promo-title">优惠券</span>
             <div class="coupon-tags">
-              <span
+              <button
+                type="button"
                 class="item-coupon"
                 v-for="(item, index) in promotionMap['COUPON'].slice(0, 6)"
                 :key="index"
@@ -120,12 +128,13 @@
                   >满{{ item.consumeThreshold }}打{{
                     item.couponDiscount
                   }}折</span>
-              </span>
+              </button>
 
               <div class="dropdown" v-if="promotionMap['COUPON'].length > 6">
-                <span class="dropdown-more">展开更多 ▾</span>
+                <button type="button" class="dropdown-more" aria-haspopup="true">展开更多 ▾</button>
                 <div class="dropdown-content">
-                  <span
+                  <button
+                    type="button"
                     class="item-coupon"
                     v-for="(item, index) in promotionMap['COUPON'].slice(6, promotionMap['COUPON'].length)"
                     :key="index"
@@ -137,7 +146,7 @@
                       >满{{ item.consumeThreshold }}打{{
                         item.couponDiscount
                       }}折</span>
-                  </span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -174,18 +183,20 @@
               v-for="item in sku.values"
               :key="item.value"
             >
-              <div
+              <button
+                type="button"
                 class="item-select-box"
+                :aria-pressed="item.value === currentSelceted[index]"
                 @click="select(index, item.value)"
                 :class="{
                   'item-select-box-active':
                     item.value === currentSelceted[index],
                 }"
               >
-                <div class="item-select-intro">
-                  <p>{{ item.value }}</p>
-                </div>
-              </div>
+                <span class="item-select-intro">
+                  <span>{{ item.value }}</span>
+                </span>
+              </button>
             </div>
           </div>
         </div>
@@ -202,6 +213,7 @@
                   :disabled="isOutOfStock"
                   v-model="count"
                   :precision="0"
+                  aria-label="购买数量"
                   @blur="changeCount"
                 ></el-input-number>
                 <span class="inventory">（库存：{{ displayStock }}）</span>
@@ -882,6 +894,7 @@ onBeforeUnmount(() => {
   position: relative;
   width: 86px;
   height: 86px;
+  padding: 0;
   border: 2px solid transparent;
   border-radius: 6px;
   overflow: hidden;
@@ -891,6 +904,11 @@ onBeforeUnmount(() => {
 
   &.is-active {
     border-color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
 
@@ -916,6 +934,7 @@ onBeforeUnmount(() => {
 }
 
 .item-detail-name {
+  margin: 0;
   color: #171A26;
   font-weight: 400;
   font-size: 20px;
@@ -978,12 +997,14 @@ onBeforeUnmount(() => {
   font-size: 28px;
   font-weight: 600;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .item-price-old {
-  color: gray;
+  color: #606266;
   text-decoration: line-through;
   font-size: 14px;
   margin-left: 5px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* 促销与优惠独立展示模块 */
@@ -1063,13 +1084,24 @@ onBeforeUnmount(() => {
 }
 
 .dropdown-more {
+  border: none;
+  background: transparent;
+  padding: 0 2px;
+  font-family: inherit;
   font-size: 12px;
-  color: #999;
+  color: #606266;
   line-height: 22px;
   white-space: nowrap;
+  cursor: pointer;
+  border-radius: 3px;
 
   &:hover {
     color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
 
@@ -1087,13 +1119,15 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 6px;
 }
-.dropdown:hover .dropdown-content {
+.dropdown:hover .dropdown-content,
+.dropdown:focus-within .dropdown-content {
   display: flex;
 }
 
 .item-coupon {
   position: relative;
   padding: 2px 10px;
+  font-family: inherit;
   color: $theme_color;
   font-size: 12px;
   line-height: 18px;
@@ -1107,6 +1141,11 @@ onBeforeUnmount(() => {
   &:hover {
     background-color: $theme_color;
     color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
 .item-promotion {
@@ -1131,7 +1170,7 @@ onBeforeUnmount(() => {
 }
 
 .item-remarks-sum p {
-  color: #999;
+  color: #606266;
   font-size: 13px;
   line-height: 20px;
   text-align: center;
@@ -1143,6 +1182,7 @@ onBeforeUnmount(() => {
   color: #171A26;
   font-size: 16px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .item-select {
@@ -1208,9 +1248,15 @@ onBeforeUnmount(() => {
   background: #fff;
   border: 1px solid #e5e5e5;
   border-radius: 4px;
+  font-family: inherit;
   cursor: pointer;
   color: #171A26;
   box-sizing: border-box;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
 
 .item-select-box:hover {
@@ -1224,7 +1270,8 @@ onBeforeUnmount(() => {
   color: $theme_color;
 }
 
-.item-select-intro p {
+.item-select-intro span {
+  display: inline-block;
   margin: 0;
   padding: 8px 0;
   font-size: 14px;
@@ -1326,10 +1373,23 @@ onBeforeUnmount(() => {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding-right: 10px;
-    color: #666;
+    border: none;
+    background: transparent;
+    padding: 2px 10px 2px 2px;
+    font: inherit;
+    color: #606266;
     cursor: pointer;
     line-height: 1;
+    border-radius: 3px;
+
+    &:hover {
+      color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
 
     &.is-collected {
       .collect-icon {
@@ -1351,15 +1411,16 @@ onBeforeUnmount(() => {
 .sell-point {
   font-size: 14px;
   line-height: 22px;
-  color: #999;
+  color: #606266;
   margin-bottom: 12px;
 }
 
 .inventory {
   padding-left: 8px;
-  color: #666;
+  color: #606266;
   font-size: 15px;
   line-height: 22px;
+  font-variant-numeric: tabular-nums;
 }
 /******************商品图片及购买详情结束******************/
 </style>

@@ -3,20 +3,21 @@
     <div class="goods-detail-extra__main">
     <div class="detail-layout">
     <div class="detail-main">
-    <div class="detail-anchor" ref="tabNav" :class="{ 'is-stuck': anchorStuck }">
+    <nav class="detail-anchor" ref="tabNav" aria-label="商品详情导航" :class="{ 'is-stuck': anchorStuck }">
       <button
         v-for="tab in detailTabs"
         :key="tab.name"
         type="button"
         class="detail-anchor__item"
         :class="{ 'is-active': activeDetailTab === tab.name }"
+        :aria-current="activeDetailTab === tab.name ? 'true' : undefined"
         @click="scrollToSection(tab.name)"
       >{{ tab.label }}</button>
-    </div>
+    </nav>
 
     <div class="detail-panel">
       <section class="detail-section" ref="intro">
-        <h3 class="detail-section__title">商品介绍</h3>
+        <h2 class="detail-section__title">商品介绍</h2>
         <div class="item-intro-img" v-if="skuDetail.intro">
           <div class="item-intro" v-html="skuDetail.intro"></div>
         </div>
@@ -24,18 +25,18 @@
       </section>
 
       <section class="detail-section" ref="comment">
-        <h3 class="detail-section__title">商品评价</h3>
+        <h2 class="detail-section__title">商品评价</h2>
         <div class="remarks-container">
           <div class="remarks-summary">
             <div class="remarks-score">
               <div class="remarks-score-value">{{ skuDetail.grade || 0 }}<em>%</em></div>
               <div class="remarks-score-label">好评率</div>
             </div>
-            <div class="remarks-bar">
-              <span @click="viewByGrade('')" :class="{ selectedBar: commentParams.grade === '' }">全部({{ commentTypeNum.all || 0 }})</span>
-              <span @click="viewByGrade('GOOD')" :class="{ selectedBar: commentParams.grade === 'GOOD' }">好评({{ commentTypeNum.good || 0 }})</span>
-              <span @click="viewByGrade('MODERATE')" :class="{ selectedBar: commentParams.grade === 'MODERATE' }">中评({{ commentTypeNum.moderate || 0 }})</span>
-              <span @click="viewByGrade('WORSE')" :class="{ selectedBar: commentParams.grade === 'WORSE' }">差评({{ commentTypeNum.worse || 0 }})</span>
+            <div class="remarks-bar" role="tablist" aria-label="评价筛选">
+              <button type="button" role="tab" :aria-selected="commentParams.grade === ''" @click="viewByGrade('')" :class="{ selectedBar: commentParams.grade === '' }">全部({{ commentTypeNum.all || 0 }})</button>
+              <button type="button" role="tab" :aria-selected="commentParams.grade === 'GOOD'" @click="viewByGrade('GOOD')" :class="{ selectedBar: commentParams.grade === 'GOOD' }">好评({{ commentTypeNum.good || 0 }})</button>
+              <button type="button" role="tab" :aria-selected="commentParams.grade === 'MODERATE'" @click="viewByGrade('MODERATE')" :class="{ selectedBar: commentParams.grade === 'MODERATE' }">中评({{ commentTypeNum.moderate || 0 }})</button>
+              <button type="button" role="tab" :aria-selected="commentParams.grade === 'WORSE'" @click="viewByGrade('WORSE')" :class="{ selectedBar: commentParams.grade === 'WORSE' }">差评({{ commentTypeNum.worse || 0 }})</button>
             </div>
           </div>
 
@@ -56,22 +57,26 @@
               ></el-rate>
               <p class="remarks-content">{{ item.content }}</p>
               <div class="comment-img" v-if="item.images">
-                <div
+                <button
+                  type="button"
+                  class="comment-img-btn"
+                  aria-label="预览评价图片"
                   v-for="(img, imgIndex) in item.images.split(',')"
                   @click="previewImg(img, item)"
                   :class="{ borderColor: img === item.previewImg }"
                   :key="imgIndex"
                 >
-                  <img :src="img" loading="lazy" decoding="async" alt="">
-                </div>
+                  <img :src="img" width="64" height="64" loading="lazy" decoding="async" alt="">
+                </button>
               </div>
 
               <div class="preview-img" v-if="item.previewImg" @click.prevent="hidePreviewImg(item)">
-                <div>
-                  <span @click.stop="rotatePreviewImg(0, item)"><el-icon><Refresh /></el-icon>左转</span>
-                  <span @click.stop="rotatePreviewImg(1, item)"><el-icon><Refresh /></el-icon>右转</span>
+                <div class="preview-ctrl-bar">
+                  <button type="button" class="preview-ctrl-btn preview-ctrl-left" @click.stop="rotatePreviewImg(0, item)"><el-icon aria-hidden="true"><Refresh /></el-icon>左转</button>
+                  <button type="button" class="preview-ctrl-btn" @click.stop="rotatePreviewImg(1, item)"><el-icon aria-hidden="true"><Refresh /></el-icon>右转</button>
+                  <button type="button" class="preview-ctrl-btn" @click.stop="hidePreviewImg(item)">关闭</button>
                 </div>
-                <img :src="item.previewImg" loading="lazy" decoding="async" :style="{ transform: `rotate(${item.deg || 0}deg)` }" width="198" alt="">
+                <img :src="item.previewImg" loading="lazy" decoding="async" :style="{ transform: `rotate(${item.deg || 0}deg)` }" width="198" alt="评价预览图">
               </div>
               <p class="remarks-sub">
                 <span class="remarks-item">{{ item.goodsName }}</span>
@@ -82,14 +87,17 @@
                 <p>商家回复</p>
                 <p class="remarks-content">{{ item.reply }}</p>
                 <div class="comment-img" v-if="item.replyImage">
-                  <div
+                  <button
+                    type="button"
+                    class="comment-img-btn"
+                    aria-label="预览商家回复图片"
                     v-for="(img, imgIndex) in item.replyImage.split(',')"
                     :key="imgIndex"
                     :class="{ borderColor: img === item.previewImg }"
                     @click="previewImg(img, item)"
                   >
-                    <img :src="img" loading="lazy" decoding="async" alt="">
-                  </div>
+                    <img :src="img" width="64" height="64" loading="lazy" decoding="async" alt="">
+                  </button>
                 </div>
               </div>
             </div>
@@ -110,7 +118,7 @@
       </section>
 
       <section class="detail-section" ref="params">
-        <h3 class="detail-section__title">商品参数</h3>
+        <h2 class="detail-section__title">商品参数</h2>
         <div class="item-param-grid" v-if="goodsParamsList.length">
           <div class="item-param-cell" v-for="param in goodsParamsList" :key="param.paramId || param.paramName">
             <span class="item-param-title">{{ param.paramName }}</span>
@@ -210,7 +218,8 @@ function scrollToSection (name) {
   activeDetailTab.value = name;
   lockScrollSpy.value = true;
   const top = el.getBoundingClientRect().top + window.pageYOffset - getNavOffset();
-  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'auto' : 'smooth' });
   const unlock = () => {
     lockScrollSpy.value = false;
     window.removeEventListener('scrollend', unlock);
@@ -344,13 +353,19 @@ onBeforeUnmount(() => {
   padding: 0 24px;
   border: 0;
   background: transparent;
-  color: #666;
+  font-family: inherit;
+  color: #606266;
   font-size: 15px;
   line-height: 52px;
   cursor: pointer;
 
   &:hover {
     color: #171A26;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -3px;
   }
 
   &.is-active {
@@ -391,7 +406,7 @@ onBeforeUnmount(() => {
 
 .detail-empty {
   padding: 36px 24px 40px;
-  color: #999;
+  color: #606266;
   font-size: 14px;
   line-height: 22px;
   text-align: center;
@@ -481,6 +496,7 @@ onBeforeUnmount(() => {
   font-size: 28px;
   font-weight: 600;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 
   em {
     margin-left: 2px;
@@ -492,7 +508,7 @@ onBeforeUnmount(() => {
 
 .remarks-score-label {
   margin-top: 6px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
   line-height: 18px;
 }
@@ -502,7 +518,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  color: #666;
+  color: #606266;
 
   .selectedBar {
     color: $theme_color;
@@ -510,17 +526,26 @@ onBeforeUnmount(() => {
     border-color: $theme_color;
   }
 
-  span {
+  button {
     height: 32px;
     padding: 0 14px;
     border: 1px solid #e5e5e5;
     border-radius: 4px;
+    background: #fff;
+    font-family: inherit;
+    color: inherit;
     line-height: 30px;
     font-size: 14px;
+    font-variant-numeric: tabular-nums;
     cursor: pointer;
 
     &:hover {
       color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
     }
   }
 }
@@ -562,15 +587,23 @@ onBeforeUnmount(() => {
       border-color: $theme_color;
     }
 
-    div {
+    .comment-img-btn {
       width: 64px;
       height: 64px;
+      padding: 0;
       overflow: hidden;
       border: 1px solid #eee;
       border-radius: 4px;
+      background: #fff;
       cursor: pointer;
 
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 2px;
+      }
+
       img {
+        display: block;
         width: 100%;
         height: 100%;
         object-fit: cover;
@@ -585,25 +618,35 @@ onBeforeUnmount(() => {
     border: 1px solid #eee;
     border-radius: 4px;
 
-    div {
+    .preview-ctrl-bar {
       position: absolute;
       top: 8px;
       left: 8px;
       z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 6px;
 
-      span {
+      .preview-ctrl-btn {
         display: inline-flex;
         align-items: center;
         gap: 2px;
-        margin-right: 6px;
+        border: none;
         padding: 3px 6px;
+        font-family: inherit;
+        font-size: 12px;
         color: #fff;
-        background-color: rgba(0, 0, 0, 0.5);
+        background-color: rgba(0, 0, 0, 0.65);
         border-radius: 4px;
         cursor: pointer;
+
+        &:focus-visible {
+          outline: 2px solid #fff;
+          outline-offset: 1px;
+        }
       }
 
-      span:nth-child(1) .el-icon {
+      .preview-ctrl-left .el-icon {
         transform: rotateY(180deg);
       }
     }
@@ -619,13 +662,14 @@ onBeforeUnmount(() => {
 
 .remarks-sub {
   margin: 8px 0 0;
-  color: #999;
+  color: #606266;
   font-size: 13px;
   line-height: 20px;
 }
 
 .remarks-time {
   margin-left: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .remarks-page {

@@ -3,7 +3,7 @@
     <TopBar></TopBar>
     <SearchHeader @search="handleSearch"></SearchHeader>
 
-    <div class="container">
+    <main class="container">
       <!-- 商品筛选栏 -->
       <GoodsClassNav @getParams="getParams"></GoodsClassNav>
 
@@ -12,40 +12,56 @@
         <!-- 商品列表 -->
         <div class="goods-list-box">
           <!-- 排序 -->
-          <div class="goods-list-tool">
+          <div class="goods-list-tool" role="region" aria-label="商品排序">
             <ul>
               <li
                 v-for="(item, index) in goodsTool"
                 :key="index"
-                @click="orderBy(item.en, index)"
               >
-                <span :class="{ 'goods-list-tool-active': index === sortIndex }">
+                <button
+                  type="button"
+                  class="sort-btn"
+                  :class="{ 'goods-list-tool-active': index === sortIndex }"
+                  :aria-pressed="index === sortIndex"
+                  @click="orderBy(item.en, index)"
+                >
                   {{ item.title }}
-                  <el-icon v-if="index === sortIndex" class="sort-arrow"><ArrowDown /></el-icon>
-                </span>
+                  <el-icon v-if="index === sortIndex" class="sort-arrow" aria-hidden="true"><ArrowDown /></el-icon>
+                </button>
               </li>
-              <li @click="orderBy('price', priceSortIndex)" class="price-sort">
-                <span :class="{ 'goods-list-tool-active': priceSortIndex === sortIndex }">
+              <li class="price-sort">
+                <button
+                  type="button"
+                  class="sort-btn"
+                  :class="{ 'goods-list-tool-active': priceSortIndex === sortIndex }"
+                  :aria-pressed="priceSortIndex === sortIndex"
+                  :aria-label="priceSortIndex === sortIndex ? (sortPriceIndex === 'asc' ? '按价格升序排序' : '按价格降序排序') : '按价格排序'"
+                  @click="orderBy('price', priceSortIndex)"
+                >
                   价格
-                  <span class="price-arrows">
+                  <span class="price-arrows" aria-hidden="true">
                     <el-icon :class="{ 'is-on': priceSortIndex === sortIndex && sortPriceIndex === 'asc' }"><ArrowUp /></el-icon>
                     <el-icon :class="{ 'is-on': priceSortIndex === sortIndex && sortPriceIndex === 'desc' }"><ArrowDown /></el-icon>
                   </span>
-                </span>
+                </button>
               </li>
             </ul>
           </div>
           <!-- 列表 -->
           <div v-if="searched && !loading && goodsList.length === 0" class="list-empty">
             <empty :_Title="emptyTitle" />
-            <div v-if="recommendList.length" class="recommend-title">为你推荐</div>
+            <h2 v-if="recommendList.length" class="recommend-title">为你推荐</h2>
           </div>
           <div class="goods-list" v-if="displayGoods.length">
-            <div
+            <article
               class="goods-show-info"
+              role="button"
+              tabindex="0"
               v-for="(item, index) in displayGoods"
               :key="item.id || index"
               @click="goGoodsDetail(item.id, item.goodsId)"
+              @keydown.enter.self.prevent="goGoodsDetail(item.id, item.goodsId)"
+              @keydown.space.self.prevent="goGoodsDetail(item.id, item.goodsId)"
             >
               <div class="goods-show-img">
                 <GoodsThumb :src="item.thumbnail" :alt="item.goodsName" />
@@ -63,10 +79,11 @@
                 <span class="goods-show-sales">销量 {{ item.buyCount || 0 }}</span>
               </div>
               <div class="goods-show-seller">
-                <span
-                  class="text-bottom hover-pointer"
+                <button
+                  type="button"
+                  class="store-link-btn text-bottom hover-pointer"
                   @click.stop="goShopPage(item.storeId)"
-                >{{ item.storeName }}</span>
+                >{{ item.storeName }}</button>
               </div>
 
               <div class="goods-show-right">
@@ -77,7 +94,7 @@
                   自营
                 </el-tag>
               </div>
-            </div>
+            </article>
           </div>
         </div>
       </div>
@@ -91,7 +108,7 @@
           layout="total, prev, pager, next, sizes"
         ></el-pagination>
       </div>
-    </div>
+    </main>
     <el-skeleton size="large" fix v-if="loading"></el-skeleton>
     <BaseFooter></BaseFooter>
   </div>
@@ -435,9 +452,10 @@ getGoodsList();
   }
 }
 .goods-list-tool li {
-  cursor: pointer;
+  display: flex;
+  align-items: center;
 }
-.goods-list-tool li > span {
+.goods-list-tool .sort-btn {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -446,18 +464,26 @@ getGoodsList();
   border: none;
   margin-left: 0;
   background-color: transparent;
-  color: #666;
+  font-family: inherit;
+  font-size: 14px;
+  color: #606266;
   line-height: 1;
   white-space: nowrap;
   box-sizing: border-box;
+  cursor: pointer;
+  border-radius: 3px;
 }
-.goods-list-tool li > span:hover {
+.goods-list-tool .sort-btn:hover {
   color: $theme_color;
   position: relative;
   text-decoration: none;
   z-index: 1;
 }
-.goods-list-tool li > span .el-icon {
+.goods-list-tool .sort-btn:focus-visible {
+  outline: 2px solid $theme_color;
+  outline-offset: -3px;
+}
+.goods-list-tool .sort-btn .el-icon {
   font-size: 14px;
   line-height: 1;
 }
@@ -486,6 +512,7 @@ getGoodsList();
 }
 
 .recommend-title {
+  margin: 0;
   padding: 4px 16px 12px;
   color: #333;
   font-size: 16px;
@@ -509,14 +536,21 @@ getGoodsList();
   border-radius: 4px;
 }
 
-.goods-show-info:hover {
+.goods-show-info:hover,
+.goods-show-info:focus-visible {
   border-color: #f0d0cc;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.goods-show-info:focus-visible {
+  outline: 2px solid $theme_color;
+  outline-offset: 1px;
 }
 
 .seckill-price {
   font-size: 20px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .goods-show-detail {
@@ -533,14 +567,15 @@ getGoodsList();
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 6px;
-  color: #999;
+  color: #606266;
   font-size: 13px;
   font-weight: 400;
   line-height: 20px;
+  font-variant-numeric: tabular-nums;
 }
 
 .goods-show-num span {
-  color: #999;
+  color: #606266;
   font-size: 13px;
   font-weight: 400;
 }
@@ -553,8 +588,24 @@ getGoodsList();
   color: #438cde;
   font-size: 14px;
 
-  span:hover {
-    color: $theme_color;
+  .store-link-btn {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 3px;
+    text-align: left;
+
+    &:hover {
+      color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
   }
 }
 

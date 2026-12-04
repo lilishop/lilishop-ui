@@ -1,27 +1,35 @@
 <template>
   <div class="item-class-show" ref="rootEl">
-    <div class="head-bar">
+    <nav class="head-bar" aria-label="分类筛选导航">
       <!-- 有商品分类展示商品分类 -->
       <template v-if="$route.query.categoryId">
-        <div @click="cateClick(tabBar, 1)">{{ tabBar.name }}</div>
+        <button type="button" class="head-cate-btn" @click="cateClick(tabBar, 1)">{{ tabBar.name }}</button>
         <template v-if="tabBar.first && tabBar.first.name">
-          <el-icon><ArrowRight /></el-icon>
+          <el-icon aria-hidden="true"><ArrowRight /></el-icon>
           <div class="bar">
-            {{ tabBar.first.name }} <el-icon><ArrowDown /></el-icon>
-            <ul>
-              <li v-for="item in tabBar.children" :key="item.id" @click="cateClick(item, 2)">
-                {{ item.name }}
+            <button type="button" class="bar-trigger" aria-haspopup="menu">
+              {{ tabBar.first.name }} <el-icon aria-hidden="true"><ArrowDown /></el-icon>
+            </button>
+            <ul role="menu">
+              <li v-for="item in tabBar.children" :key="item.id" role="none">
+                <button type="button" role="menuitem" class="bar-option-btn" @click="cateClick(item, 2)">
+                  {{ item.name }}
+                </button>
               </li>
             </ul>
           </div>
         </template>
         <template v-if="tabBar.second && tabBar.second.name">
-          <el-icon><ArrowRight /></el-icon>
+          <el-icon aria-hidden="true"><ArrowRight /></el-icon>
           <div class="bar">
-            {{ tabBar.second.name }} <el-icon><ArrowDown /></el-icon>
-            <ul>
-              <li v-for="item in tabBar.first.children" :key="item.id" @click="cateClick(item, 3)">
-                {{ item.name }}
+            <button type="button" class="bar-trigger" aria-haspopup="menu">
+              {{ tabBar.second.name }} <el-icon aria-hidden="true"><ArrowDown /></el-icon>
+            </button>
+            <ul role="menu">
+              <li v-for="item in tabBar.first.children" :key="item.id" role="none">
+                <button type="button" role="menuitem" class="bar-option-btn" @click="cateClick(item, 3)">
+                  {{ item.name }}
+                </button>
               </li>
             </ul>
           </div>
@@ -30,20 +38,22 @@
       <!-- 无商品分类，展示搜索结果 -->
       <template v-else>
         <div class="result-label">全部结果</div>
-        <el-icon><ArrowRight /></el-icon>
+        <el-icon aria-hidden="true"><ArrowRight /></el-icon>
         <div class="result-keyword">“{{params.keyword}}”</div>
       </template>
       <!-- 所选分类 -->
-      <a
+      <button
+        type="button"
         class="selected-item"
         @click="cancelSelected(item, index)"
         v-for="(item, index) in selectedItem"
         :key="index"
         :title="item.name"
+        :aria-label="'移除筛选 ' + item.type + '：' + item.name"
       >
-        <span>{{ item.type }}：</span><span>{{ item.name }}</span><el-icon><Close /></el-icon>
-      </a>
-    </div>
+        <span>{{ item.type }}：</span><span>{{ item.name }}</span><el-icon aria-hidden="true"><Close /></el-icon>
+      </button>
+    </nav>
 
     <!-- 筛选主体 -->
     <div class="content">
@@ -54,22 +64,21 @@
         </div>
         <div>
           <ul :class="{ 'show-more': tagsContent[0].more }">
-            <li :class="{ 'is-active': !isGroupSelected(0) }" @click="selectAll(0)">
-              <span>全部</span>
+            <li :class="{ 'is-active': !isGroupSelected(0) }">
+              <button type="button" class="filter-option-btn" :aria-pressed="!isGroupSelected(0)" @click="selectAll(0)">全部</button>
             </li>
             <li
-              @click="selectBrand(item.name, 0)"
               v-for="(item, index) in tagsContent[0].values"
               :key="index"
             >
-              <span>{{ item.name }}</span>
+              <button type="button" class="filter-option-btn" @click="selectBrand(item.name, 0)">{{ item.name }}</button>
             </li>
           </ul>
 
           <div class="btn" v-show="rowOverflow[0]">
-            <span @click="moreBrand(0)"
+            <button type="button" class="more-toggle-btn" :aria-expanded="!!tagsContent[0].more" @click="moreBrand(0)"
               >{{ tagsContent[0].more ? "收起" : "更多"
-              }}<el-icon><ArrowUp v-if="tagsContent[0].more" /><ArrowDown v-else /></el-icon></span>
+              }}<el-icon aria-hidden="true"><ArrowUp v-if="tagsContent[0].more" /><ArrowDown v-else /></el-icon></button>
           </div>
         </div>
       </div>
@@ -89,28 +98,30 @@
               <li
                 class="item"
                 :class="{ 'is-active': !isGroupSelected(tagIndex) }"
-                @click="selectAll(tagIndex)"
-              >全部</li>
+              >
+                <button type="button" class="filter-option-btn" :aria-pressed="!isGroupSelected(tagIndex)" @click="selectAll(tagIndex)">全部</button>
+              </li>
               <li
-                @click="selectBrand(item, tagIndex)"
                 class="item"
                 v-for="(item, index) in tag.values"
                 :key="index"
               >
-                {{ item }}
+                <button type="button" class="filter-option-btn" @click="selectBrand(item, tagIndex)">{{ item }}</button>
               </li>
             </ul>
 
             <div class="btn" v-show="rowOverflow[tagIndex]">
-              <span @click="moreBrand(tagIndex)"
+              <button type="button" class="more-toggle-btn" :aria-expanded="!!tag.more" @click="moreBrand(tagIndex)"
                 >{{ tag.more ? "收起" : "更多"
-                }}<el-icon><ArrowUp v-if="tag.more" /><ArrowDown v-else /></el-icon></span>
+                }}<el-icon aria-hidden="true"><ArrowUp v-if="tag.more" /><ArrowDown v-else /></el-icon></button>
             </div>
           </div>
         </div>
       </template>
-      <div @click="moreOptions" v-if="tagsContent.length>4" class="more-options">
-      {{showTagCount===5?'更多筛选项':'收起筛选项'}}
+      <div v-if="tagsContent.length>4" class="more-options-wrap">
+        <button type="button" class="more-options" :aria-expanded="showTagCount !== 5" @click="moreOptions">
+          {{showTagCount===5?'更多筛选项':'收起筛选项'}}
+        </button>
       </div>
     </div>
   </div>
@@ -383,14 +394,24 @@ onBeforeUnmount(() => {
   font-size: 14px;
   box-sizing: border-box;
 
-  > div:first-child {
+  .head-cate-btn {
+    border: none;
+    background: transparent;
     padding: 0;
+    font-family: inherit;
     font-size: 14px;
     font-weight: 400;
-    color: #666;
+    color: #606266;
+    cursor: pointer;
+    border-radius: 3px;
+
     &:hover {
       color: $theme_color;
-      cursor: pointer;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
     }
   }
 
@@ -414,10 +435,8 @@ onBeforeUnmount(() => {
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
     height: 28px;
     margin: 0 4px;
-    padding: 0 10px;
     border: 1px solid #e5e5e5;
     border-radius: 4px;
     background: #fff;
@@ -425,16 +444,35 @@ onBeforeUnmount(() => {
     font-size: 14px;
     line-height: 26px;
 
-    &:hover {
+    .bar-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+      border: none;
+      background: transparent;
+      padding: 0 10px;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border-radius: 3px;
+
+      &:focus-visible {
+        outline: 2px solid $theme_color;
+        outline-offset: 1px;
+      }
+    }
+
+    &:hover,
+    &:focus-within {
       border-color: $theme_color;
       color: $theme_color;
-      cursor: pointer;
 
       ul {
         display: flex;
       }
 
-      > .el-icon {
+      .bar-trigger > .el-icon {
         transform: rotate(180deg);
       }
     }
@@ -457,16 +495,31 @@ onBeforeUnmount(() => {
 
       li {
         width: 33.33%;
-        padding: 6px 8px;
         box-sizing: border-box;
+      }
+
+      .bar-option-btn {
+        display: block;
+        width: 100%;
+        border: none;
+        background: transparent;
+        padding: 6px 8px;
+        font-family: inherit;
         color: #171A26;
         font-size: 14px;
         line-height: 20px;
         text-align: left;
+        cursor: pointer;
+        border-radius: 3px;
 
-        &:hover {
+        &:hover,
+        &:focus-visible {
           color: $theme_color;
-          cursor: pointer;
+        }
+
+        &:focus-visible {
+          outline: 2px solid $theme_color;
+          outline-offset: -2px;
         }
       }
     }
@@ -508,7 +561,7 @@ onBeforeUnmount(() => {
       flex-shrink: 0;
       width: 14px;
       height: 14px;
-      color: #999;
+      color: #606266;
       font-size: 12px;
       line-height: 1;
       background: transparent;
@@ -522,6 +575,11 @@ onBeforeUnmount(() => {
         color: $theme_color;
         background: transparent;
       }
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
     }
   }
 }
@@ -575,26 +633,9 @@ onBeforeUnmount(() => {
         padding: 0;
         cursor: pointer;
 
-        &:hover span {
-          color: $theme_color;
-        }
-
-        &.is-active span {
+        &.is-active .filter-option-btn {
           color: $theme_color;
           font-weight: 400;
-        }
-
-        span {
-          display: block;
-          overflow: visible;
-          color: #171A26;
-          text-align: left;
-          font-size: 14px;
-          font-weight: 400;
-          line-height: 44px;
-          white-space: nowrap;
-          text-overflow: clip;
-          cursor: pointer;
         }
       }
     }
@@ -607,21 +648,6 @@ onBeforeUnmount(() => {
       position: absolute;
       right: 16px;
       top: 8px;
-      span {
-        margin-left: 12px;
-        color: #438cde;
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        padding: 0;
-        border: none;
-        font-size: 14px;
-        line-height: 28px;
-        &:hover {
-          cursor: pointer;
-          color: $theme_color;
-        }
-      }
     }
   }
 }
@@ -675,11 +701,7 @@ onBeforeUnmount(() => {
         font-weight: 400;
         padding: 0;
         cursor: pointer;
-        &:hover {
-          color: $theme_color;
-        }
-
-        &.is-active {
+        &.is-active .filter-option-btn {
           color: $theme_color;
           font-weight: 400;
         }
@@ -696,34 +718,84 @@ onBeforeUnmount(() => {
       position: absolute;
       right: 16px;
       top: 8px;
-      span {
-        margin-left: 12px;
-        color: #438cde;
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        padding: 0;
-        border: none;
-        font-size: 14px;
-        line-height: 28px;
-        &:hover {
-          cursor: pointer;
-          color: $theme_color;
-        }
-      }
     }
   }
 }
-.more-options{
-  margin: 0;
+
+.filter-option-btn {
+  display: block;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  color: #171A26;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 44px;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: 3px;
+
+  &:hover {
+    color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -2px;
+  }
+}
+
+.more-toggle-btn {
+  margin-left: 12px;
+  color: #438cde;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px;
+  border: none;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 28px;
+  cursor: pointer;
+  border-radius: 3px;
+
+  &:hover {
+    color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
+}
+
+.more-options-wrap {
   padding: 10px 16px;
+  text-align: right;
+}
+
+.more-options {
+  border: none;
+  background: transparent;
+  margin: 0;
+  padding: 0 2px;
+  font-family: inherit;
   color: #438cde;
   font-size: 14px;
   cursor: pointer;
-  text-align: right;
-}
-.more-options:hover{
-  color: $theme_color;
+  border-radius: 3px;
+
+  &:hover {
+    color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
 /** 其他筛选项  end */
 </style>
