@@ -15,7 +15,7 @@
           <span class="hint">服务人员结束服务</span>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
+          <el-button type="primary" :loading="saving" @click="handleSave">保存设置</el-button>
           <el-button @click="loadData">刷新</el-button>
         </el-form-item>
       </el-form>
@@ -72,7 +72,7 @@ function handleSave() {
 <style scoped>
 .hint {
   margin-left: 8px;
-  color: #909399;
+  color: #606266;
   font-size: 12px;
 }
 </style>

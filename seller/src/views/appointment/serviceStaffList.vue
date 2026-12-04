@@ -22,22 +22,23 @@
     <el-card class="mt_10">
       <el-table v-loading="loading" :data="data" border style="width: 100%">
         <el-table-column prop="staffName" label="员工姓名" min-width="140" />
-        <el-table-column prop="contactPhone" label="联系电话" min-width="140" />
-        <el-table-column prop="sortOrder" label="排序" width="90" align="center" />
+        <el-table-column prop="contactPhone" label="联系电话" min-width="140" class-name="numeric-cell" />
+        <el-table-column prop="sortOrder" label="排序" width="90" align="center" class-name="numeric-cell" />
         <el-table-column label="人员状态" width="110" align="center">
           <template #default="{ row }">
             <el-switch
               :model-value="row.status === 'ENABLED'"
+              :aria-label="'切换' + (row.staffName || '服务人员') + '启用状态'"
               @change="(val) => toggleStatus(row, val)"
             />
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" min-width="170" />
+        <el-table-column prop="createTime" label="创建时间" min-width="170" class-name="numeric-cell" />
         <el-table-column label="操作" width="140" align="right" fixed="right">
           <template #default="{ row }">
-            <a class="link-text" @click="openEdit(row)">编辑</a>
-            <span class="op-split">|</span>
-            <a class="link-text" @click="handleDelete(row)">删除</a>
+            <button type="button" class="link-text link-btn" @click="openEdit(row)">编辑</button>
+            <span class="op-split" aria-hidden="true">|</span>
+            <button type="button" class="link-text link-btn" @click="handleDelete(row)">删除</button>
           </template>
         </el-table-column>
       </el-table>
@@ -77,7 +78,13 @@
           <el-input v-model="createForm.staffName" placeholder="选择店员后自动填入" />
         </el-form-item>
         <el-form-item label="联系电话">
-          <el-input v-model="createForm.contactPhone" placeholder="选择店员后自动填入" />
+          <el-input
+            v-model="createForm.contactPhone"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            placeholder="选择店员后自动填入"
+          />
         </el-form-item>
         <el-form-item label="排序值">
           <el-input-number v-model="createForm.sortOrder" :min="0" :max="9999" />
@@ -263,8 +270,25 @@ function toggleStatus(row, enabled) {
   cursor: pointer;
   text-decoration: none;
 }
+.link-text:hover {
+  text-decoration: underline;
+}
+.link-text:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
 .op-split {
   margin: 0 8px;
   color: #dcdfe6;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>

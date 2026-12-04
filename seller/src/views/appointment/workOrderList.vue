@@ -3,13 +3,13 @@
     <el-card>
       <el-form ref="searchFormRef" :model="searchForm" inline label-width="80px" @keyup.enter="handleSearch">
         <el-form-item label="工单编号" prop="workOrderSn">
-          <el-input v-model="searchForm.workOrderSn" clearable style="width: 200px" />
+          <el-input v-model="searchForm.workOrderSn" placeholder="请输入工单编号" clearable style="width: 200px" />
         </el-form-item>
         <el-form-item label="订单编号" prop="orderSn">
-          <el-input v-model="searchForm.orderSn" clearable style="width: 200px" />
+          <el-input v-model="searchForm.orderSn" placeholder="请输入订单编号" clearable style="width: 200px" />
         </el-form-item>
         <el-form-item label="预约类型" prop="serviceMode">
-          <el-select v-model="searchForm.serviceMode" clearable style="width: 160px">
+          <el-select v-model="searchForm.serviceMode" placeholder="全部" clearable style="width: 160px">
             <el-option label="到店" value="IN_STORE" />
             <el-option label="上门" value="ON_SITE" />
           </el-select>
@@ -31,12 +31,12 @@
         />
       </el-tabs>
       <el-table v-loading="loading" :data="data" border class="mt_10" style="width: 100%">
-        <el-table-column prop="workOrderSn" label="工单编号" min-width="180" />
-        <el-table-column prop="orderSn" label="订单编号" min-width="180" />
+        <el-table-column prop="workOrderSn" label="工单编号" min-width="180" show-overflow-tooltip class-name="numeric-cell" />
+        <el-table-column prop="orderSn" label="订单编号" min-width="180" show-overflow-tooltip class-name="numeric-cell" />
         <el-table-column label="预约类型" width="100" align="center">
           <template #default="{ row }">{{ serviceModeText(row.serviceMode) }}</template>
         </el-table-column>
-        <el-table-column prop="appointmentTime" label="预约时间" min-width="170" />
+        <el-table-column prop="appointmentTime" label="预约时间" min-width="170" class-name="numeric-cell" />
         <el-table-column prop="staffName" label="服务人员" min-width="110" />
         <el-table-column label="服务状态" width="110" align="center">
           <template #default="{ row }">{{ statusText(row.serviceStatus) }}</template>
@@ -78,7 +78,7 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useTable } from "@/utils/useTable";
 import {
   getWorkOrderPage,
@@ -92,6 +92,7 @@ import { Message } from "@/utils/message";
 defineOptions({ name: "appointmentWorkOrderList" });
 
 const route = useRoute();
+const router = useRouter();
 const searchFormRef = ref(null);
 const statusTab = ref("ALL");
 const statusCounts = ref({});
@@ -147,11 +148,21 @@ function tabLabel(item) {
 function onTabClick(tab) {
   statusTab.value = tab.paneName;
   searchForm.serviceStatus = tab.paneName === "ALL" ? "" : tab.paneName;
+  const nextQuery = { ...route.query };
+  if (tab.paneName && tab.paneName !== "ALL") {
+    nextQuery.tab = tab.paneName;
+  } else {
+    delete nextQuery.tab;
+  }
+  router.replace({ query: nextQuery });
   handleSearch();
 }
 
 function handleReset() {
   statusTab.value = "ALL";
+  const nextQuery = { ...route.query };
+  delete nextQuery.tab;
+  router.replace({ query: nextQuery });
   resetSearch();
 }
 
@@ -183,3 +194,9 @@ function handleEnd(row) {
   });
 }
 </script>
+
+<style scoped>
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
+}
+</style>

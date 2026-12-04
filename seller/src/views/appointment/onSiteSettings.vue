@@ -1,7 +1,7 @@
 <template>
   <div class="search appointment-settings-page">
     <el-card>
-      <el-tabs v-model="activeTab">
+      <el-tabs v-model="activeTab" @tab-change="onTabChange">
         <el-tab-pane label="上门服务流程" name="flow">
           <el-form v-loading="loading" :model="form" label-width="160px" style="max-width: 760px">
             <el-form-item label="用户预约">
@@ -43,7 +43,7 @@
         </el-tab-pane>
       </el-tabs>
       <div style="margin-top: 12px">
-        <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSave">保存设置</el-button>
         <el-button @click="loadData">刷新</el-button>
       </div>
     </el-card>
@@ -52,12 +52,15 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { getOnSiteSettings, saveOnSiteSettings } from "@/api/appointment";
 import { Message } from "@/utils/message";
 import ServiceAreaFence from "./components/ServiceAreaFence.vue";
 
 defineOptions({ name: "appointmentOnSiteSettings" });
 
+const route = useRoute();
+const router = useRouter();
 const activeTab = ref("flow");
 const loading = ref(false);
 const saving = ref(false);
@@ -72,8 +75,16 @@ const form = ref({
 });
 
 onMounted(() => {
+  if (route.query.tab === "flow" || route.query.tab === "area") {
+    activeTab.value = route.query.tab;
+  }
   loadData();
 });
+
+/** 切换上门设置标签页时同步 URL 查询参数 */
+function onTabChange(name) {
+  router.replace({ query: { ...route.query, tab: name } });
+}
 
 function loadData() {
   loading.value = true;
@@ -106,7 +117,7 @@ function handleSave() {
 <style scoped>
 .hint {
   margin-left: 8px;
-  color: #909399;
+  color: #606266;
   font-size: 12px;
 }
 </style>

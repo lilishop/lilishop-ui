@@ -14,7 +14,7 @@
         <el-form-item>
           <el-button type="primary" @click="handleSearch">搜索</el-button>
           <el-button @click="resetSearch">重置</el-button>
-          <el-button type="success" @click="goDesigner()">新建</el-button>
+          <el-button type="success" @click="goDesigner()">新建表单</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -27,29 +27,33 @@
             <el-switch
               :key="`${row.id}-${row.status}`"
               :model-value="row.status === 'ENABLED'"
+              :aria-label="'切换' + (row.formName || '表单') + '启用状态'"
               @change="(val) => toggleStatus(row, val)"
             />
           </template>
         </el-table-column>
-        <el-table-column label="字段数" width="90" align="center">
+        <el-table-column label="字段数" width="90" align="center" class-name="numeric-cell">
           <template #default="{ row }">{{ fieldCount(row.formSchema) }}</template>
         </el-table-column>
-        <el-table-column prop="updateTime" label="更新时间" min-width="170" />
+        <el-table-column prop="updateTime" label="更新时间" min-width="170" class-name="numeric-cell" />
         <el-table-column label="操作" width="160" align="right" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="goDesigner(row.id)">编辑</el-button>
+            <router-link class="link-text" :to="designerRoute(row.id)">编辑</router-link>
+            <span class="op-split" aria-hidden="true">|</span>
             <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
-      <el-pagination
-        class="mt_10"
-        v-model:current-page="searchForm.pageNumber"
-        v-model:page-size="searchForm.pageSize"
-        :total="total"
-        layout="total, prev, pager, next"
-        @current-change="loadData"
-      />
+      <div class="pager mt_10">
+        <el-pagination
+          v-model:current-page="searchForm.pageNumber"
+          v-model:page-size="searchForm.pageSize"
+          :total="total"
+          layout="total, prev, pager, next"
+          size="small"
+          @current-change="loadData"
+        />
+      </div>
     </el-card>
   </div>
 </template>
@@ -77,11 +81,20 @@ const { loading, data, total, searchForm, getDataList: loadData, handleSearch, r
   }
 );
 
-function goDesigner(id) {
-  router.push({
+/**
+ * 生成系统表单设计器路由位置
+ * @param {string|number} [id] 表单ID，新建时不传
+ * @returns {object} 路由定位对象
+ */
+function designerRoute(id) {
+  return {
     name: "appointment-system-form-designer",
     query: id ? { id } : {},
-  });
+  };
+}
+
+function goDesigner(id) {
+  router.push(designerRoute(id));
 }
 
 function toggleStatus(row, enabled) {
@@ -110,3 +123,31 @@ function handleDelete(row) {
   });
 }
 </script>
+
+<style scoped>
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+  font-size: 14px;
+}
+.link-text:hover {
+  text-decoration: underline;
+}
+.link-text:focus-visible {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.op-split {
+  margin: 0 6px;
+  color: #dcdfe6;
+}
+.pager {
+  display: flex;
+  justify-content: flex-end;
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
+}
+</style>
