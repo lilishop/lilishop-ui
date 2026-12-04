@@ -44,12 +44,21 @@
               <el-table-column label="商品名称" min-width="220">
                 <template #default="{ row }">
                   <div v-if="row" class="goods-cell">
-                    <img v-if="row.thumbnail" :src="row.thumbnail" class="goods-thumb" alt="" />
+                    <img
+                      v-if="row.thumbnail"
+                      :src="row.thumbnail"
+                      width="40"
+                      height="40"
+                      loading="lazy"
+                      decoding="async"
+                      class="goods-thumb"
+                      alt=""
+                    />
                     <span class="goods-name">{{ row.goodsName }}</span>
                   </div>
                 </template>
               </el-table-column>
-              <el-table-column label="SKU编码" min-width="140" show-overflow-tooltip>
+              <el-table-column label="SKU编码" min-width="140" show-overflow-tooltip class-name="numeric-cell">
                 <template #default="{ row }">
                   {{ row?.sn || "-" }}
                 </template>
@@ -59,14 +68,14 @@
                   {{ row?.simpleSpecs || "-" }}
                 </template>
               </el-table-column>
-              <el-table-column label="商品价格" width="110" align="right">
+              <el-table-column label="商品价格" width="110" align="right" class-name="numeric-cell">
                 <template #default="{ row }">
                   <span v-if="row" :style="{ color: $mainColor }">
                     {{ $filters.unitPrice(row.originalPrice, "￥") }}
                   </span>
                 </template>
               </el-table-column>
-              <el-table-column label="库存" width="130">
+              <el-table-column label="库存" width="130" class-name="numeric-cell">
                 <template #default="{ row, $index }">
                   <el-input-number
                     v-if="row"
@@ -74,13 +83,14 @@
                     :min="1"
                     :disabled="row.promotionApplyStatus === 'PASS'"
                     :controls="false"
+                    aria-label="秒杀库存"
                     size="small"
                     style="width: 100%"
                     @change="(val) => updateGoodsField(tabIndex, $index, 'quantity', val)"
                   />
                 </template>
               </el-table-column>
-              <el-table-column label="活动价格" width="140">
+              <el-table-column label="活动价格" width="140" class-name="numeric-cell">
                 <template #default="{ row, $index }">
                   <el-input-number
                     v-if="row"
@@ -89,6 +99,7 @@
                     :precision="2"
                     :disabled="row.promotionApplyStatus === 'PASS'"
                     :controls="false"
+                    aria-label="秒杀活动价格"
                     size="small"
                     style="width: 100%"
                     @change="(val) => updateGoodsField(tabIndex, $index, 'price', val)"
@@ -97,7 +108,14 @@
               </el-table-column>
               <el-table-column label="操作" width="90" align="right">
                 <template #default="{ row, $index }">
-                  <a v-if="row" class="link-text" @click="delGoods(tabIndex, $index, row)">删除</a>
+                  <button
+                    v-if="row"
+                    type="button"
+                    class="link-text link-btn"
+                    @click="delGoods(tabIndex, $index, row)"
+                  >
+                    删除
+                  </button>
                 </template>
               </el-table-column>
             </el-table>
@@ -117,12 +135,21 @@
           <el-table-column label="商品名称" min-width="220">
             <template #default="{ row }">
               <div v-if="row" class="goods-cell">
-                <img v-if="row.thumbnail" :src="row.thumbnail" class="goods-thumb" alt="" />
+                <img
+                  v-if="row.thumbnail"
+                  :src="row.thumbnail"
+                  width="40"
+                  height="40"
+                  loading="lazy"
+                  decoding="async"
+                  class="goods-thumb"
+                  alt=""
+                />
                 <span class="goods-name">{{ row.goodsName }}</span>
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="SKU编码" min-width="140" show-overflow-tooltip>
+          <el-table-column label="SKU编码" min-width="140" show-overflow-tooltip class-name="numeric-cell">
             <template #default="{ row }">
               {{ row?.sn || "-" }}
             </template>
@@ -132,26 +159,26 @@
               {{ row?.simpleSpecs || "-" }}
             </template>
           </el-table-column>
-          <el-table-column label="商品价格" width="110" align="right">
+          <el-table-column label="商品价格" width="110" align="right" class-name="numeric-cell">
             <template #default="{ row }">
               <span v-if="row" :style="{ color: $mainColor }">
                 {{ $filters.unitPrice(row.originalPrice, "￥") }}
               </span>
             </template>
           </el-table-column>
-          <el-table-column label="库存" width="90" align="right">
+          <el-table-column label="库存" width="90" align="right" class-name="numeric-cell">
             <template #default="{ row }">
               <span v-if="row">{{ row.quantity }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="活动价格" width="100" align="right">
+          <el-table-column label="活动价格" width="100" align="right" class-name="numeric-cell">
             <template #default="{ row }">
               <span v-if="row" :style="{ color: $mainColor }">
                 {{ $filters.unitPrice(row.price, "￥") }}
               </span>
             </template>
           </el-table-column>
-          <el-table-column label="活动场次" width="100">
+          <el-table-column label="活动场次" width="100" class-name="numeric-cell">
             <template #default="{ row }">
               <el-tag v-if="row">{{ row.timeLine }}:00</el-tag>
             </template>
@@ -466,6 +493,10 @@ h4 {
 
 .activity-desc {
   margin: 10px 0;
+
+  :deep(.el-descriptions__content) {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .goods-cell {
@@ -497,7 +528,7 @@ h4 {
 }
 
 .current-slot-tip {
-  color: #909399;
+  color: #606266;
   font-size: 12px;
 }
 
@@ -512,6 +543,7 @@ h4 {
   color: #606266;
   font-size: 12px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .hour-tag {
@@ -523,6 +555,27 @@ h4 {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 
 .reason {

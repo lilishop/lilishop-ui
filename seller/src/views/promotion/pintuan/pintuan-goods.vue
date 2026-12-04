@@ -27,7 +27,7 @@
         </div>
         <el-alert v-if="selectCount > 0" type="info" show-icon :closable="false" class="select-alert">
           已选择 <span>{{ selectCount }}</span> 项
-          <a class="select-clear" @click="clearSelectAll">清空</a>
+          <button type="button" class="select-clear link-btn" @click="clearSelectAll">清空</button>
         </el-alert>
         <el-table
           ref="table"
@@ -39,8 +39,8 @@
         >
           <el-table-column type="selection" width="55" align="center" />
           <el-table-column prop="goodsName" label="商品名称" min-width="140" show-overflow-tooltip />
-          <el-table-column prop="quantity" label="库存" width="90" />
-          <el-table-column label="拼团价格" width="160">
+          <el-table-column prop="quantity" label="库存" width="90" class-name="numeric-cell" />
+          <el-table-column label="拼团价格" width="160" class-name="numeric-cell">
             <template #default="{ row, $index }">
               <el-input-number
                 v-if="row"
@@ -48,6 +48,7 @@
                 :min="promotionPriceMin(row.goodsType)"
                 :precision="2"
                 controls-position="right"
+                aria-label="拼团价格"
                 size="small"
                 @change="(val) => updateGoodsPrice($index, val)"
               />
@@ -55,7 +56,7 @@
           </el-table-column>
           <el-table-column label="操作" width="90" align="right">
             <template #default="{ $index }">
-              <a class="link-text" @click="delGoods($index)">删除</a>
+              <button type="button" class="link-text link-btn" @click="delGoods($index)">删除</button>
             </template>
           </el-table-column>
         </el-table>
@@ -72,18 +73,39 @@
           <el-table-column label="商品名称" min-width="220">
             <template #default="{ row }">
               <div v-if="row" class="goods-cell">
-                <img v-if="row.thumbnail" :src="row.thumbnail" class="goods-thumb" alt="" />
+                <img
+                  v-if="row.thumbnail"
+                  :src="row.thumbnail"
+                  width="40"
+                  height="40"
+                  loading="lazy"
+                  decoding="async"
+                  class="goods-thumb"
+                  alt=""
+                />
                 <div class="goods-info">
-                  <a class="link-text mr_10" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName }}</a>
+                  <button
+                    type="button"
+                    class="link-text link-btn mr_10"
+                    @click="linkTo(row.goodsId, row.skuId)"
+                  >
+                    {{ row.goodsName }}
+                  </button>
                   <el-popover trigger="hover" title="扫码在手机中查看" placement="top" width="180">
                     <template #reference>
-                      <img
-                        src="../../../assets/qrcode.svg"
-                        class="hover-pointer qrcode-icon"
-                        width="20"
-                        height="20"
-                        alt="qrcode"
-                      />
+                      <button
+                        type="button"
+                        class="qr-trigger-btn"
+                        aria-label="扫码在手机中查看商品"
+                      >
+                        <img
+                          src="../../../assets/qrcode.svg"
+                          class="hover-pointer qrcode-icon"
+                          width="20"
+                          height="20"
+                          alt=""
+                        />
+                      </button>
                     </template>
                     <vue-qr
                       :text="wapLinkTo(row.goodsId, row.skuId)"
@@ -97,7 +119,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="SKU编码" min-width="140" show-overflow-tooltip>
+          <el-table-column label="SKU编码" min-width="140" show-overflow-tooltip class-name="numeric-cell">
             <template #default="{ row }">
               {{ row?.sn || "-" }}
             </template>
@@ -107,13 +129,13 @@
               {{ row?.simpleSpecs || "-" }}
             </template>
           </el-table-column>
-          <el-table-column label="原价" width="110" align="right">
+          <el-table-column label="原价" width="110" align="right" class-name="numeric-cell">
             <template #default="{ row }">
               <span v-if="row">{{ $filters.unitPrice(row.originalPrice, "￥") }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="quantity" label="库存" width="90" align="right" />
-          <el-table-column label="拼团价格" width="120" align="right">
+          <el-table-column prop="quantity" label="库存" width="90" align="right" class-name="numeric-cell" />
+          <el-table-column label="拼团价格" width="120" align="right" class-name="numeric-cell">
             <template #default="{ row }">
               <span v-if="row" :style="{ color: $mainColor }">
                 {{ $filters.unitPrice(row.price, "￥") }}
@@ -390,6 +412,16 @@ h4 {
     margin-left: 12px;
     color: #409eff;
     cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #409eff;
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
   }
 }
 
@@ -397,10 +429,52 @@ h4 {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+
+.qr-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  vertical-align: middle;
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
 }
 
 .activity-desc {
   margin: 10px 0;
+
+  :deep(.el-descriptions__content) {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 
 .goods-cell {

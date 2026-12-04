@@ -3,7 +3,14 @@
     <el-button style="margin-bottom: 10px" @click="back()">返回</el-button>
 
     <el-card>
-      <el-form ref="searchFormRef" :model="searchForm" inline label-width="90px" class="search-form mb_10">
+      <el-form
+        ref="searchFormRef"
+        :model="searchForm"
+        inline
+        label-width="90px"
+        class="search-form mb_10"
+        @keyup.enter="handleSearch"
+      >
         <el-form-item label="优惠券名称" prop="couponName">
           <el-input
             v-model="searchForm.couponName"
@@ -64,7 +71,7 @@
       >
         <el-table-column prop="memberName" label="会员名称" min-width="130" fixed="left" />
         <el-table-column prop="couponName" label="优惠券名称" min-width="100" show-overflow-tooltip />
-        <el-table-column label="面额/折扣" width="100">
+        <el-table-column label="面额/折扣" width="100" class-name="numeric-cell">
           <template #default="{ row }">
             <priceColorScheme
               v-if="row && row.couponType === 'PRICE'"
@@ -74,7 +81,7 @@
             <span v-else-if="row">{{ row.discount }}折</span>
           </template>
         </el-table-column>
-        <el-table-column prop="consumeThreshold" label="使用门槛" width="130" />
+        <el-table-column prop="consumeThreshold" label="使用门槛" width="130" class-name="numeric-cell" />
         <el-table-column label="获取方式" width="120">
           <template #default="{ row }">
             <template v-if="row">
@@ -116,7 +123,7 @@
             </template>
           </template>
         </el-table-column>
-        <el-table-column label="有效时间" width="200">
+        <el-table-column label="有效时间" width="200" class-name="numeric-cell">
           <template #default="{ row }">
             <template v-if="row">
               <span v-if="row.getType === 'ACTIVITY' && row.rangeDayType === 'DYNAMICTIME'">长期有效</span>
@@ -250,3 +257,9 @@ onMounted(() => {
   init();
 });
 </script>
+
+<style scoped>
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
+}
+</style>

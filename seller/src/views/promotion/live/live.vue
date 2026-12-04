@@ -13,12 +13,12 @@
       <el-table :data="liveData" style="width: 100%">
         <el-table-column prop="name" label="直播标题" />
         <el-table-column prop="anchorName" label="主播昵称" />
-        <el-table-column label="直播开始时间">
+        <el-table-column label="直播开始时间" class-name="numeric-cell">
           <template #default="{ row }">
             <span v-if="row">{{ $filters.unixToDate(row.startTime) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="直播结束时间">
+        <el-table-column label="直播结束时间" class-name="numeric-cell">
           <template #default="{ row }">
             <span v-if="row">{{ $filters.unixToDate(row.endTime) }}</span>
           </template>
@@ -28,6 +28,7 @@
             <el-switch
               v-if="row"
               v-model="row.recommend"
+              :aria-label="'切换' + (row.name || '直播间') + '推荐状态'"
               inline-prompt
               active-text="是"
               inactive-text="否"
@@ -46,7 +47,7 @@
         </el-table-column>
         <el-table-column align="right" label="操作">
           <template #default="{ row }">
-            <a v-if="row" class="link-text" @click="getLiveDetail(row)">查看</a>
+            <router-link v-if="row" class="link-text" :to="liveDetailRoute(row)">查看</router-link>
           </template>
         </el-table-column>
       </el-table>
@@ -69,9 +70,10 @@
 
 <script setup>
 import { onMounted, reactive, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { getLiveList, whetherStar } from "@/api/promotion.js";
 
+const route = useRoute();
 const router = useRouter();
 
 const total = ref(0);
@@ -89,14 +91,21 @@ const liveData = ref([]);
 
 watch(
   () => searchForm.status,
-  () => {
+  (status) => {
+    if (route.query.status !== status) {
+      router.replace({ query: { ...route.query, status } });
+    }
     liveData.value = [];
     getStoreLives();
-  },
-  { deep: true }
+  }
 );
 
 onMounted(() => {
+  const statusFromQuery = typeof route.query.status === "string" ? route.query.status : "";
+  if (tabs.value.some((item) => item.status === statusFromQuery) && statusFromQuery !== searchForm.status) {
+    searchForm.status = statusFromQuery;
+    return;
+  }
   getStoreLives();
 });
 
@@ -132,11 +141,16 @@ async function getStoreLives() {
   }
 }
 
-function getLiveDetail(val) {
-  router.push({
+/**
+ * 生成直播详情页路由位置
+ * @param {object} val 直播间行数据
+ * @returns {object} 路由定位对象
+ */
+function liveDetailRoute(val) {
+  return {
     path: "/live-detail",
     query: { ...val, liveStatus: searchForm.status },
-  });
+  };
 }
 </script>
 
@@ -147,5 +161,23 @@ function getLiveDetail(val) {
 }
 .page {
   margin-top: 20px;
+}
+.link-text {
+  color: #409eff;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>

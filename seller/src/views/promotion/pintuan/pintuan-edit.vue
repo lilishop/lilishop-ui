@@ -32,7 +32,7 @@
         </el-form-item>
         <el-form-item label="成团人数" prop="requiredNum">
           <div class="form-field-block">
-            <el-input v-model="form.requiredNum" style="width: 260px" placeholder="请输入成团人数">
+            <el-input v-model="form.requiredNum" inputmode="numeric" style="width: 260px" placeholder="请输入成团人数">
               <template #append>人</template>
             </el-input>
             <div class="form-tip">成团人数最少为2人，最多不超过10人。</div>
@@ -40,7 +40,7 @@
         </el-form-item>
         <el-form-item label="限购数量" prop="limitNum">
           <div class="form-field-block">
-            <el-input v-model="form.limitNum" type="number" style="width: 260px" placeholder="请输入限购数量">
+            <el-input v-model="form.limitNum" type="number" inputmode="numeric" style="width: 260px" placeholder="请输入限购数量">
               <template #append>件/人</template>
             </el-input>
             <div class="form-tip">若设置为0，则为不限制购买数量。</div>
@@ -66,12 +66,21 @@
               <el-table-column label="商品名称" min-width="200">
                 <template #default="{ row }">
                   <div class="goods-cell">
-                    <img v-if="row?.thumbnail" :src="row.thumbnail" class="goods-thumb" alt="" />
+                    <img
+                      v-if="row?.thumbnail"
+                      :src="row.thumbnail"
+                      width="40"
+                      height="40"
+                      loading="lazy"
+                      decoding="async"
+                      class="goods-thumb"
+                      alt=""
+                    />
                     <span class="goods-name">{{ row?.goodsName }}</span>
                   </div>
                 </template>
               </el-table-column>
-              <el-table-column label="SKU编码" min-width="140" show-overflow-tooltip>
+              <el-table-column label="SKU编码" min-width="140" show-overflow-tooltip class-name="numeric-cell">
                 <template #default="{ row }">
                   {{ row?.sn || "-" }}
                 </template>
@@ -81,12 +90,12 @@
                   {{ row?.simpleSpecs || "-" }}
                 </template>
               </el-table-column>
-              <el-table-column label="原价" width="110">
+              <el-table-column label="原价" width="110" class-name="numeric-cell">
                 <template #default="{ row }">
                   <span v-if="row">{{ $filters.unitPrice(row.originalPrice, "￥") }}</span>
                 </template>
               </el-table-column>
-              <el-table-column label="拼团价" width="160">
+              <el-table-column label="拼团价" width="160" class-name="numeric-cell">
                 <template #default="{ row }">
                   <el-input-number
                     v-if="row"
@@ -94,12 +103,13 @@
                     :min="promotionPriceMin(row.goodsType)"
                     :precision="2"
                     :controls="false"
+                    aria-label="拼团价"
                     size="small"
                     style="width: 100%"
                   />
                 </template>
               </el-table-column>
-              <el-table-column label="拼团库存" width="160">
+              <el-table-column label="拼团库存" width="160" class-name="numeric-cell">
                 <template #default="{ row }">
                   <el-input-number
                     v-if="row"
@@ -107,6 +117,7 @@
                     :min="1"
                     :precision="0"
                     :controls="false"
+                    aria-label="拼团库存"
                     size="small"
                     style="width: 100%"
                   />
@@ -114,7 +125,7 @@
               </el-table-column>
               <el-table-column label="操作" width="90" align="right">
                 <template #default="{ $index }">
-                  <a class="link-text" @click="delGoods($index)">删除</a>
+                  <button type="button" class="link-text link-btn" @click="delGoods($index)">删除</button>
                 </template>
               </el-table-column>
             </el-table>
@@ -386,5 +397,26 @@ function getDetail() {
   color: #409eff;
   cursor: pointer;
   text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #409eff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.link-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+
+:deep(.numeric-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>
