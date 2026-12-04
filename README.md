@@ -5,7 +5,6 @@
   <p>
     <a href="https://github.com/lilishop/lilishop"><img src="https://img.shields.io/github/stars/lilishop/lilishop.svg?style=social&logo=github" alt="GitHub Stars" /></a>
     <a href="https://gitee.com/beijing_hongye_huicheng/lilishop"><img src="https://gitee.com/beijing_hongye_huicheng/lilishop/badge/star.svg?theme=dark" alt="Gitee Stars" /></a>
-    <a href="https://github.com/lilishop/lilishop-ui/actions/workflows/ci.yml"><img src="https://github.com/lilishop/lilishop-ui/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License" /></a>
     <a href="https://vuejs.org/"><img src="https://img.shields.io/badge/Vue-3.5-brightgreen.svg" alt="Vue 3" /></a>
     <a href="https://vite.dev/"><img src="https://img.shields.io/badge/Vite-5-646CFF.svg" alt="Vite 5" /></a>
