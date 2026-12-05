@@ -15,7 +15,10 @@ import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import Components from "unplugin-vue-components/vite";
 import { ElementPlusResolver } from "unplugin-vue-components/resolvers";
-import { createResolveSharedDepsPlugin } from "../shared/vite-shared-plugin.mjs";
+import {
+  createLocalConfigInjectPlugin,
+  createResolveSharedDepsPlugin,
+} from "../shared/vite-shared-plugin.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -27,6 +30,7 @@ export default defineConfig(({ mode }) => {
     envPrefix: ["VITE_", "VUE_APP_"],
     plugins: [
       createResolveSharedDepsPlugin({ appDir: __dirname }),
+      createLocalConfigInjectPlugin({ appDir: __dirname }),
       vue(),
       Components({
         resolvers: [ElementPlusResolver({ importStyle: false })],

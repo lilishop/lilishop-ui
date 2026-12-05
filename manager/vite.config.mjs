@@ -12,7 +12,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
-import { createResolveSharedDepsPlugin } from "../shared/vite-shared-plugin.mjs";
+import {
+  createLocalConfigInjectPlugin,
+  createResolveSharedDepsPlugin,
+} from "../shared/vite-shared-plugin.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -22,7 +25,11 @@ export default defineConfig(({ mode }) => {
   return {
     base: process.env.VITE_PUBLIC_PATH || process.env.VUE_APP_PUBLIC_PATH || "/",
     envPrefix: ["VITE_", "VUE_APP_"],
-    plugins: [createResolveSharedDepsPlugin({ appDir: __dirname }), vue()],
+    plugins: [
+      createResolveSharedDepsPlugin({ appDir: __dirname }),
+      createLocalConfigInjectPlugin({ appDir: __dirname }),
+      vue(),
+    ],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "src"),
