@@ -58,7 +58,9 @@ export function useGoodsMedia({ baseInfoForm, selectedSku, singleSku }) {
     picModelFlag.value = true;
     selectedFormBtnName.value = val;
     nextTick(() => {
-      if (ossManageRef.value) {
+      if (typeof ossManageRef.value?.markSelectImage === "function") {
+        ossManageRef.value.markSelectImage();
+      } else if (ossManageRef.value) {
         ossManageRef.value.selectImage = true;
       }
     });

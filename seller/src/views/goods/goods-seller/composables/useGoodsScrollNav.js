@@ -6,7 +6,7 @@
  */
 import { nextTick, onBeforeUnmount, ref } from "vue";
 
-export function useGoodsScrollNav({ sectionTabs, editorRef, introEditorRef }) {
+export function useGoodsScrollNav({ sectionTabs, editorRef, introEditorRef, onResizeEditors }) {
   const activeTab = ref("basic");
   const scrollingByClick = ref(false);
   const rootEl = ref(null);
@@ -23,8 +23,12 @@ export function useGoodsScrollNav({ sectionTabs, editorRef, introEditorRef }) {
       return;
     }
     nextTick(() => {
-      editorRef.value?.getEditor?.()?.dispatch?.("ResizeEditor");
-      introEditorRef.value?.getEditor?.()?.dispatch?.("ResizeEditor");
+      if (typeof onResizeEditors === "function") {
+        onResizeEditors();
+        return;
+      }
+      editorRef?.value?.getEditor?.()?.dispatch?.("ResizeEditor");
+      introEditorRef?.value?.getEditor?.()?.dispatch?.("ResizeEditor");
     });
   }
 
