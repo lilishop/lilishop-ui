@@ -5,7 +5,7 @@
   "description": "Lilishop Web 四端公共组件、ESLint 工厂与回归测试包",
   "scripts": {
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "test": "node --test test-*.cjs"
+    "test": "vitest run"
   },
   "devDependencies": {
     "element-plus": "^2.14.1",
