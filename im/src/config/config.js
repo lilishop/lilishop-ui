@@ -2,73 +2,58 @@
  * ==============================================================================
  * 全局业务配置文件
  * ==============================================================================
- * 
+ *
  * 说明：
- * 1. 本文件整合并导出了项目运行所需的全局配置参数，统一由环境变量 process.env 读取。
- * 2. 环境变量定义在项目根目录下的 .env（生产）与 .env.development（开发）文件中。
- * 3. 只有以 VUE_APP_ 开头的环境变量才会被 Vue CLI 编译并暴露给前端客户端代码。
- * 4. 修改 .env 或 .env.development 文件后，必须重新启动开发服务或重新打包构建方可生效。
- * 
- * 核心配置项包含：
- * - 站点名称
- * - 后端 IM 服务 API 接口与 WebSocket 实时通讯地址
- * - 买家端/商家端跨系统接口基准地址
- * - PC 端前台商城与商家端管理后台的外链跳转地址
+ * 1. 支持两级配置来源：优先读取运行期 `window.__LILI_IM_CONFIG__`（由 `/config.js` 在容器启动时注入），
+ *    未设置或留空时回退到编译期 `import.meta.env.VUE_APP_*`（来自 `.env` / `.env.development`）。
+ * 2. 修改 `.env` 或 `.env.development` 后需重新启动开发服务或重新构建；容器部署则直接通过环境变量注入即可。
  */
-export default {
-  /**
-   * 站点/系统标题名称
-   * 用于页面 document.title 设置及系统头部品牌展示
-   * 默认值: "LiLi IM"
-   */
-  WEBSITE_NAME: import.meta.env.VUE_APP_WEBSITE_NAME || "LiLi IM",
 
-  /**
-   * IM 专属后端 HTTP API 接口基准请求地址
-   * 用于 Axios 请求实例 (如获取会话历史、发送单聊/群聊富文本、撤回消息、好友列表等)
-   * 对应环境变量: VUE_APP_API_BASE_URL
-   */
-  BASE_API_URL: import.meta.env.VUE_APP_API_BASE_URL || "",
+/**
+ * 选取第一个非空白字符串值，避免空字符串覆盖编译期或默认配置。
+ *
+ * @param {Array<unknown>} candidates 按优先级排列的候选值
+ * @returns {string} 首个非空白字符串；均无效时返回空串
+ */
+function pickNonEmpty(candidates) {
+  for (const item of candidates) {
+    if (typeof item === "string" && item.trim()) {
+      return item.trim();
+    }
+  }
+  return "";
+}
 
-  /**
-   * IM 实时通讯 WebSocket 连接基准地址
-   * 用于前端与后端建立长连接，实时收发在线聊天消息、输入状态提示、系统通知等
-   *
-   * 【重要提示】协议选用原则：
-   * - 本地开发/联调环境（无 SSL 证书）必须使用 "ws://" 协议（如 ws://127.0.0.1:8885/lili/webSocket），切勿写成 wss:// 导致握手失败！
-   * - 生产/线上环境配置了 HTTPS/SSL 证书时，必须使用 "wss://" 协议（如 wss://im-api.pickmall.cn/lili/webSocket）
-   *
-   * 对应环境变量: VUE_APP_WEB_SOCKET_URL
-   */
-  BASE_WS_URL: import.meta.env.VUE_APP_WEB_SOCKET_URL || "",
+/**
+ * 结合运行时覆写对象与编译期环境变量解析 IM 全局配置。
+ *
+ * @param {{ runtimeConfig?: Record<string, unknown>, env?: Record<string, unknown> }} [options] 配置输入源
+ * @returns {{ WEBSITE_NAME: string, BASE_API_URL: string, BASE_WS_URL: string, BASE_BUYER: string, BASE_SELLER: string, PC_URL: string, PC_STORE: string }}
+ */
+export function resolveImConfig({
+  runtimeConfig = typeof window !== "undefined" && window.__LILI_IM_CONFIG__ ? window.__LILI_IM_CONFIG__ : {},
+  env = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env : {},
+} = {}) {
+  return {
+    WEBSITE_NAME: pickNonEmpty([runtimeConfig.WEBSITE_NAME, env.VUE_APP_WEBSITE_NAME, "LiLi IM"]),
+    BASE_API_URL: pickNonEmpty([runtimeConfig.BASE_API_URL, env.VUE_APP_API_BASE_URL]),
+    BASE_WS_URL: pickNonEmpty([runtimeConfig.BASE_WS_URL, env.VUE_APP_WEB_SOCKET_URL]),
+    BASE_BUYER: pickNonEmpty([runtimeConfig.BASE_BUYER, env.VUE_APP_BUYER]),
+    BASE_SELLER: pickNonEmpty([runtimeConfig.BASE_SELLER, env.VUE_APP_SELLER]),
+    PC_URL: pickNonEmpty([runtimeConfig.PC_URL, env.VUE_APP_PC_URL, "https://pc-b2b2c.pickmall.cn"]),
+    PC_STORE: pickNonEmpty([runtimeConfig.PC_STORE, env.VUE_APP_PC_STORE, "https://store-b2b2c.pickmall.cn"]),
+  };
+}
 
-  /**
-   * 买家端 (Buyer) 接口基准地址
-   * 用于在聊天窗口中查询买家用户信息、买家端商品详情、买家订单卡片数据等
-   * 对应环境变量: VUE_APP_BUYER
-   */
-  BASE_BUYER: import.meta.env.VUE_APP_BUYER || "",
-
-  /**
-   * 商家端/卖家端 (Seller) 接口基准地址
-   * 用于获取当前店铺信息、客服坐席列表、商家端关联配置等
-   * 对应环境变量: VUE_APP_SELLER
-   */
-  BASE_SELLER: import.meta.env.VUE_APP_SELLER || "",
-
-  /**
-   * PC 买家端商城首页/商品详情页面跳转基准前缀
-   * 当用户在聊天窗口中点击商品链接或商品卡片时，在新窗口打开对应的商城商品详情页
-   * 默认值: "https://pc-b2b2c.pickmall.cn"
-   * 对应环境变量: VUE_APP_PC_URL
-   */
-  PC_URL: import.meta.env.VUE_APP_PC_URL || "https://pc-b2b2c.pickmall.cn",
-
-  /**
-   * PC 商家管理后台跳转基准前缀
-   * 当客服人员在聊天面板中点击买家咨询的订单卡片时，跳转至商家管理后台对应的订单详情页
-   * 默认值: "https://store-b2b2c.pickmall.cn"
-   * 对应环境变量: VUE_APP_PC_STORE
-   */
-  PC_STORE: import.meta.env.VUE_APP_PC_STORE || "https://store-b2b2c.pickmall.cn",
+const runtimeGlobal = typeof window !== "undefined" && window.__LILI_IM_CONFIG__ ? window.__LILI_IM_CONFIG__ : {};
+const buildEnv = {
+  VUE_APP_WEBSITE_NAME: import.meta.env.VUE_APP_WEBSITE_NAME,
+  VUE_APP_API_BASE_URL: import.meta.env.VUE_APP_API_BASE_URL,
+  VUE_APP_WEB_SOCKET_URL: import.meta.env.VUE_APP_WEB_SOCKET_URL,
+  VUE_APP_BUYER: import.meta.env.VUE_APP_BUYER,
+  VUE_APP_SELLER: import.meta.env.VUE_APP_SELLER,
+  VUE_APP_PC_URL: import.meta.env.VUE_APP_PC_URL,
+  VUE_APP_PC_STORE: import.meta.env.VUE_APP_PC_STORE,
 };
+
+export default resolveImConfig({ runtimeConfig: runtimeGlobal, env: buildEnv });
