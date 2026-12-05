@@ -1,0 +1,25 @@
+{
+  "name": "lilishop-ui-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lilishop Web 四端（买家端 / 商家端 / 运营后台 / 客服 IM）pnpm Monorepo 工作区",
+  "packageManager": "pnpm@9.11.0",
+  "engines": {
+    "node": ">=18",
+    "pnpm": ">=9"
+  },
+  "scripts": {
+    "dev:buyer": "pnpm --filter @lilishop/buyer dev",
+    "dev:seller": "pnpm --filter @lilishop/seller dev",
+    "dev:manager": "pnpm --filter @lilishop/manager dev",
+    "dev:im": "pnpm --filter @lilishop/im dev",
+    "build": "pnpm --filter @lilishop/buyer --filter @lilishop/seller --filter @lilishop/manager --filter @lilishop/im build",
+    "build:buyer": "pnpm --filter @lilishop/buyer build",
+    "build:seller": "pnpm --filter @lilishop/seller build",
+    "build:manager": "pnpm --filter @lilishop/manager build",
+    "build:im": "pnpm --filter @lilishop/im build",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present test",
+    "test:shared": "pnpm --filter @lilishop/shared test"
+  }
+}

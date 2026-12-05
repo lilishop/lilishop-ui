@@ -1,4 +1,4 @@
-# Lilishop Web 前端 CI：四端并行执行 ESLint 9、Vite 5 生产构建与单元测试
+# Lilishop Web 前端 CI：基于 pnpm Workspace 并行执行四端 ESLint 9、Vite 5 生产构建与全量单元测试
 # @author Bulbasaur
 # @since 2026-12-03
 
@@ -21,61 +21,66 @@ concurrency:
 
 jobs:
   lint-build-test:
-    name: ${{ matrix.app.name }} (Node 22)
+    name: ${{ matrix.app.name }} (Node 22 / pnpm)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         app:
           - name: buyer
+            pkg: "@lilishop/buyer"
             has_test: true
           - name: seller
-            has_test: false
+            pkg: "@lilishop/seller"
+            has_test: true
           - name: manager
+            pkg: "@lilishop/manager"
             has_test: true
           - name: im
+            pkg: "@lilishop/im"
             has_test: false
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: pnpm
 
-      - name: Install dependencies
-        working-directory: ${{ matrix.app.name }}
-        run: yarn install
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile --filter "${{ matrix.app.pkg }}..."
 
       - name: Run ESLint 9 check
-        working-directory: ${{ matrix.app.name }}
-        run: npm run lint -- --quiet
+        run: pnpm --filter "${{ matrix.app.pkg }}" lint -- --quiet
 
       - name: Build production bundle (Vite 5)
-        working-directory: ${{ matrix.app.name }}
-        run: npm run build
+        run: pnpm --filter "${{ matrix.app.pkg }}" build
 
       - name: Run unit tests
         if: matrix.app.has_test
-        working-directory: ${{ matrix.app.name }}
-        run: npm test
+        run: pnpm --filter "${{ matrix.app.pkg }}" test
 
   shared-tests:
-    name: shared regression tests (Node 22)
+    name: shared regression tests (Node 22 / pnpm)
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - name: Run shared regression tests
-        run: |
-          node --test shared/test-goods-arrival-management.cjs
-          node --test shared/test-goods-audit-merge.cjs
+      - name: Run all shared regression tests
+        run: pnpm --filter "@lilishop/shared" test

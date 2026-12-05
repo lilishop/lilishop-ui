@@ -100,11 +100,14 @@ function createVueEslintConfig({
         },
       },
       {
-        files: ['*.config.mjs'],
+        files: ['*.config.mjs', 'scripts/**/*.mjs', 'tests/**/*.mjs'],
         languageOptions: {
           ecmaVersion: 'latest',
           sourceType: 'module',
           globals: { ...globals.node },
+        },
+        rules: {
+          'no-unused-vars': 'off',
         },
       },
     )

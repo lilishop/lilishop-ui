@@ -1,5 +1,5 @@
 {
-  "name": "LiLi-IM",
+  "name": "@lilishop/im",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -16,7 +16,7 @@
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
     "axios": "^1.7.9",
-    "element-plus": "2.14.1",
+    "element-plus": "^2.14.1",
     "js-audio-recorder": "^1.0.6",
     "js-base64": "^2.5.1",
     "nprogress": "^0.2.0",

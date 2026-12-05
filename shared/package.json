@@ -1,0 +1,9 @@
+{
+  "name": "@lilishop/shared",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lilishop Web 四端公共组件、ESLint 工厂与回归测试包",
+  "scripts": {
+    "test": "node --test test-*.cjs"
+  }
+}

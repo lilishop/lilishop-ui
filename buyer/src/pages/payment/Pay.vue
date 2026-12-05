@@ -615,13 +615,11 @@ function getGoodsDetail() {
         }
         if (notSupArea) {
           let content = [];
-          let title = "";
           notSupArea.forEach((e) => {
-            title = e.errorMessage;
             content.push(e.goodsSku?.goodsName || "");
           });
           Modal.warning({
-            title: "以下商品超出配送区域" || title,
+            title: "以下商品超出配送区域",
             content: content.toString(),
           });
         }

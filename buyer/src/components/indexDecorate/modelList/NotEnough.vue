@@ -89,9 +89,7 @@ function handleScrollx() {
 }
 
 function toguid(path, id) {
-  var path = path;
-  var Id = id;
-  localStorage.setItem('toId', Id);
+  localStorage.setItem('toId', id);
   router.push(path);
 }
 

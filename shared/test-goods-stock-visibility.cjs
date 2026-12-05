@@ -9,21 +9,52 @@ const fs = require('node:fs');
 const { createRequire } = require('node:module');
 const projectRequire = createRequire(__dirname + '/../buyer/package.json');
 const { parse, compileScript, compileTemplate } = projectRequire('@vue/compiler-sfc');
+const { transformSync } = projectRequire('esbuild');
 const { ref, computed, reactive } = projectRequire('vue');
-/** 编译真实模板，并提取待执行脚本。 */
+/** 编译真实模板，并提取待执行脚本（兼容单行与多行 import 声明）。 */
 function script(file) {
   const { descriptor, errors } = parse(fs.readFileSync(__dirname + '/../' + file, 'utf8'));
   assert.deepEqual(errors, []);
   const compiled = compileScript(descriptor, { id: file });
   assert.deepEqual(compileTemplate({ source: descriptor.template.content, filename: file, id: file, compilerOptions: { bindingMetadata: compiled.bindings } }).errors, []);
-  return descriptor.scriptSetup.content.replace(/^import .*? from [^\n]+\n/gm, '');
+  return descriptor.scriptSetup.content.replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?\r?\n/gm, '');
+}
+/** 加载真实 decorateCart 模块，仅替换网络与消息提示依赖。 */
+function loadDecorateCart(load) {
+  const source = fs.readFileSync(__dirname + '/../buyer/src/components/indexDecorate/decorateCart.js', 'utf8');
+  const code = transformSync(source, { loader: 'js', format: 'cjs' }).code;
+  const module = { exports: {} };
+  const localRequire = name => {
+    if (name === '@/api/goods') return { goodsList: load };
+    if (name === '@/api/cart') return { addCartGoods: async () => ({ success: true }), cartCount: async () => ({ success: true, result: 0 }) };
+    if (name === '@/utils/message') return { Message: { success() {}, warning() {} } };
+    return projectRequire(name);
+  };
+  new Function('require', 'module', 'exports', code)(localRequire, module, module.exports);
+  return module.exports;
 }
 const goodsScript = script('buyer/src/components/indexDecorate/components/GoodsList.vue');
 const settingScript = script('manager/src/views/sys/setting-manage/setting/GOODS_SETTING.vue');
-/** 使用真实响应式执行组件，仅替换网络与生命周期。 */
+/** 使用真实响应式与真实 decorateCart 工具执行组件，仅替换网络与生命周期。 */
 function mount(options, load) {
   let unmount;
-  const deps = { ref, computed, defineProps: () => ({ options, component: {}, componentStyle: {} }), useRouter: () => ({ push() {} }), ElMessage: { success() {} }, onMounted() {}, onBeforeUnmount: fn => { unmount = fn; }, watch() {}, goodsList: load };
+  const cartHelpers = loadDecorateCart(load);
+  const deps = {
+    ref,
+    computed,
+    nextTick: () => Promise.resolve(),
+    defineProps: () => ({ options, component: {}, componentStyle: {} }),
+    useRouter: () => ({ push() {} }),
+    useAppStore: () => ({ setCartNum() {} }),
+    navigateDecorateLink() {},
+    navigateGoods() {},
+    ElMessage: { success() {} },
+    onMounted() {},
+    onBeforeUnmount: fn => { unmount = fn; },
+    watch() {},
+    goodsList: load,
+    ...cartHelpers
+  };
   const state = new Function(...Object.keys(deps), goodsScript + '\nreturn { fetchGoods, sampleGoods, isFetching };')(...Object.values(deps));
   return { ...state, unmount: () => unmount() };
 }

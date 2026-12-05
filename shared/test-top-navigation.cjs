@@ -44,7 +44,7 @@ async function render(file, options, url = '/') {
   await router.push(url);
   const app = createSSRApp({ render: () => h(load(path.join(__dirname, '..', file)).default, { options }) });
   app.use(router);
-  return renderToString(app);
+  return (await renderToString(app)).replace(/<!--[\s\S]*?-->/g, '');
 }
 
 test('非法协议、协议相对地址与空链接不生成入口，合法 HTTPS 和站内路径可用', () => {

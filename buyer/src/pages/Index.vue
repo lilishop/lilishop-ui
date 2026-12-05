@@ -143,10 +143,9 @@ function getcps() {
       let objs = {};
       autoCoupList.value = autoCoupList.value.reduce((cur, next) => {
         //对象去重
-        if (next.id != undefined) {
-          objs[next.id]
-            ? ""
-            : (objs[next.id] = true && cur.push(next));
+        if (next.id != undefined && !objs[next.id]) {
+          objs[next.id] = true;
+          cur.push(next);
         }
         return cur;
       }, []);

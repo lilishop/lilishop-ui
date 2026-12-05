@@ -1,0 +1,9 @@
+# Lilishop Web 四端与公共模块 pnpm Workspace 配置
+# @author Bulbasaur
+# @since 2026-12-05
+packages:
+  - 'buyer'
+  - 'seller'
+  - 'manager'
+  - 'im'
+  - 'shared'

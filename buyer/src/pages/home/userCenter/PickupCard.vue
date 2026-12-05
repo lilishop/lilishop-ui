@@ -77,7 +77,7 @@ function specsText(value) {
     const specs = typeof value === 'string' ? JSON.parse(value || '{}') : value;
     const values = Array.isArray(specs) ? specs.filter(s => s && s.specName !== 'images').map(s => s.specValue) : Object.entries(specs || {}).filter(([key]) => key !== 'images').map(([, val]) => val);
     return values.filter(v => typeof v === 'string' || typeof v === 'number').join(' / ') || '默认规格';
-  } catch { return typeof value === 'string' && !/^[\s]*[\[{]/.test(value) ? value : '默认规格'; }
+  } catch { return typeof value === 'string' && !/^\s*[[{]/.test(value) ? value : '默认规格'; }
 }
 /** 地址仅用于展示，提交后仍由服务端校验当前会员归属。 */
 function addressText(address) { return `${address.name} ${address.mobile} ${address.consigneeAddressPath || ''} ${address.detail || ''}`; }
