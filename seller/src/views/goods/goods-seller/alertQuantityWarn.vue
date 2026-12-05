@@ -1,92 +1,173 @@
 <template>
   <div class="search">
-    <el-card>
-      <div @keyup.enter="handleSearch">
-        <el-form ref="searchFormRef" :model="searchForm" inline label-width="70px" class="search-form">
-          <el-form-item label="商品名称" prop="goodsName">
-            <el-input v-model="searchForm.goodsName" placeholder="请输入商品名称" clearable style="width: 200px" />
-          </el-form-item>
-          <el-form-item label="商品编号" prop="goodsId">
-            <el-input v-model="searchForm.goodsId" placeholder="请输入商品编号" clearable style="width: 200px" />
-          </el-form-item>
-          <el-form-item label="状态" prop="marketEnable">
-            <el-select v-model="searchForm.marketEnable" placeholder="请选择" clearable style="width: 200px">
-              <el-option label="下架" value="DOWN" />
-              <el-option label="上架" value="UPPER" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="商品分类">
-            <el-cascader
-              v-model="category"
-              :options="categoryList"
-              placeholder="请选择商品分类"
-              clearable
-              style="width: 200px"
-            />
-          </el-form-item>
-          <el-form-item label="SKU编码" prop="sn">
-            <el-input v-model="searchForm.sn" placeholder="请输入SKU编码" clearable style="width: 200px" />
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-            <el-button class="search-btn" @click="handleReset">重置</el-button>
-          </el-form-item>
-        </el-form>
+    <el-card shadow="never" class="mgmt-filter-card">
+      <el-form
+        ref="searchFormRef"
+        :model="searchForm"
+        label-width="76px"
+        @submit.prevent="handleSearch"
+      >
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="商品名称" prop="goodsName">
+              <el-input
+                v-model="searchForm.goodsName"
+                placeholder="请输入商品名称"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="商品编号" prop="goodsId">
+              <el-input
+                v-model="searchForm.goodsId"
+                placeholder="请输入商品编号"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="状态" prop="marketEnable">
+              <el-select v-model="searchForm.marketEnable" placeholder="请选择" clearable>
+                <el-option label="下架" value="DOWN" />
+                <el-option label="上架" value="UPPER" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="商品分类">
+              <el-cascader
+                v-model="category"
+                :options="categoryList"
+                placeholder="请选择商品分类"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="SKU编码" prop="sn">
+              <el-input
+                v-model="searchForm.sn"
+                placeholder="请输入SKU编码"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="16" :lg="18">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+    </el-card>
+
+    <el-card shadow="never" class="mt_10">
+      <div class="mgmt-tab-bar">
+        <el-tabs v-model="activeTab" class="mgmt-tabs" @tab-click="switchTabs">
+          <el-tab-pane label="预警商品" name="warnList" />
+          <el-tab-pane label="设置预警" name="warnSetting" />
+        </el-tabs>
+        <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
       </div>
 
-      <el-tabs v-model="activeTab" @tab-click="switchTabs">
-        <el-tab-pane label="预警商品" name="warnList">
-          <el-table v-loading="loading" border :data="data" class="mt_10" style="width: 100%">
-            <el-table-column prop="goodsId" label="商品编号" min-width="160" show-overflow-tooltip class-name="numeric-cell" />
-            <el-table-column prop="goodsName" label="商品名称" min-width="220" show-overflow-tooltip />
-            <el-table-column prop="sn" label="SKU编码" min-width="140" show-overflow-tooltip class-name="numeric-cell" />
-            <el-table-column label="SKU信息" min-width="140" show-overflow-tooltip>
-              <template #default="{ row }">{{ row.simpleSpecs || "-" }}</template>
-            </el-table-column>
-            <el-table-column label="库存" min-width="120" class-name="numeric-cell">
-              <template #default="{ row }">{{ row.quantity || 0 }}</template>
-            </el-table-column>
-            <el-table-column label="预警值" min-width="120" class-name="numeric-cell">
-              <template #default="{ row }">{{ row.alertQuantity || 0 }}</template>
-            </el-table-column>
-            <el-table-column label="操作" width="120" align="right" fixed="right">
-              <template #default="{ row }">
-                <button type="button" class="link-text link-btn" @click="openUpdataStockModal(row)">
-                  修改库存
-                </button>
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-tab-pane>
+      <el-table
+        v-if="activeTab === 'warnList'"
+        v-loading="loading"
+        border
+        stripe
+        :data="data"
+        empty-text="暂无预警商品"
+        style="width: 100%"
+      >
+        <el-table-column prop="goodsId" label="商品编号" min-width="175" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-sn-primary mgmt-tabular">{{ row.goodsId || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="goodsName" label="商品名称" min-width="220" show-overflow-tooltip />
+        <el-table-column prop="sn" label="SKU编码" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-num-text is-muted">{{ row.sn || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="SKU信息" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.simpleSpecs || "-" }}</template>
+        </el-table-column>
+        <el-table-column label="库存" width="110" align="right">
+          <template #default="{ row }">
+            <span :class="Number(row.quantity || 0) <= Number(row.alertQuantity || 0) ? 'mgmt-money-out' : 'mgmt-num-text'">
+              {{ formatInteger(row.quantity || 0) }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="预警值" width="110" align="right">
+          <template #default="{ row }">
+            <span class="mgmt-num-text is-muted">{{ formatInteger(row.alertQuantity || 0) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="110" align="center" fixed="right">
+          <template #default="{ row }">
+            <div class="mgmt-row-actions">
+              <button
+                type="button"
+                class="link-text link-btn mgmt-action-link"
+                @click="openUpdataStockModal(row)"
+              >
+                修改库存
+              </button>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
 
-        <el-tab-pane label="设置预警" name="warnSetting">
-          <el-table v-loading="loading" border :data="data" class="mt_10" style="width: 100%">
-            <el-table-column prop="goodsId" label="商品编号" min-width="160" show-overflow-tooltip class-name="numeric-cell" />
-            <el-table-column prop="goodsName" label="商品名称" min-width="220" show-overflow-tooltip />
-            <el-table-column prop="sn" label="SKU编码" min-width="140" show-overflow-tooltip class-name="numeric-cell" />
-            <el-table-column label="SKU信息" min-width="140" show-overflow-tooltip>
-              <template #default="{ row }">{{ row.simpleSpecs || "-" }}</template>
-            </el-table-column>
-            <el-table-column label="库存" width="200" class-name="numeric-cell">
-              <template #default="{ row }">{{ row.quantity || 0 }}</template>
-            </el-table-column>
-            <el-table-column label="预警值" width="200">
-              <template #default="{ row }">
-                <el-input
-                  v-model="row.alertQuantity"
-                  type="number"
-                  clearable
-                  placeholder="请输入预警库存"
-                  @blur="updateWarnStock(row)"
-                  @change="checkVal(row)"
-                />
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-tab-pane>
-      </el-tabs>
+      <el-table
+        v-else
+        v-loading="loading"
+        border
+        stripe
+        :data="data"
+        empty-text="暂无商品数据"
+        style="width: 100%"
+      >
+        <el-table-column prop="goodsId" label="商品编号" min-width="175" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-sn-primary mgmt-tabular">{{ row.goodsId || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="goodsName" label="商品名称" min-width="220" show-overflow-tooltip />
+        <el-table-column prop="sn" label="SKU编码" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-num-text is-muted">{{ row.sn || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="SKU信息" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.simpleSpecs || "-" }}</template>
+        </el-table-column>
+        <el-table-column label="库存" width="120" align="right">
+          <template #default="{ row }">
+            <span class="mgmt-num-text">{{ formatInteger(row.quantity || 0) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="预警值" width="200">
+          <template #default="{ row }">
+            <el-input
+              v-model="row.alertQuantity"
+              type="number"
+              clearable
+              placeholder="请输入预警库存"
+              @blur="updateWarnStock(row)"
+              @change="checkVal(row)"
+            />
+          </template>
+        </el-table-column>
+      </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -101,11 +182,11 @@
     </el-card>
 
     <el-dialog v-model="updateStockModalVisible" title="更新库存" width="610px" :close-on-click-modal="false">
-      <el-table :data="stockList" border class="mt_10" style="width: 100%">
+      <el-table :data="stockList" border stripe style="width: 100%">
         <el-table-column label="sku规格" min-width="120">
           <template #default="{ row }">{{ row.simpleSpecs }}</template>
         </el-table-column>
-        <el-table-column label="审核状态" width="130">
+        <el-table-column label="审核状态" width="130" align="center">
           <template #default="{ row }">
             <el-tag
               :type="
@@ -118,7 +199,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" align="right">
+        <el-table-column label="操作" width="200" align="center">
           <template #default="{ row }">
             <el-input-number v-model="row.quantity" :min="0" />
           </template>
@@ -135,6 +216,7 @@
 <script setup>
 import { onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import { formatInteger } from "@lilishop/shared/utils/formatters";
 import { useTable } from "@/utils/useTable";
 import {
   getGoodsCategoryAll,
@@ -250,7 +332,10 @@ function checkVal(row) {
   checkFlag.value = true;
 }
 
-function switchTabs() {
+function switchTabs(tab) {
+  if (tab?.paneName) {
+    activeTab.value = tab.paneName;
+  }
   handleReset();
 }
 
@@ -282,7 +367,7 @@ function deepGroup() {
 <style lang="scss" scoped>
 @import "@/styles/table-common.scss";
 .link-text {
-  color: #2d8cf0;
+  color: #409eff;
   cursor: pointer;
   text-decoration: none;
 
@@ -291,7 +376,7 @@ function deepGroup() {
   }
 
   &:focus-visible {
-    outline: 2px solid #2d8cf0;
+    outline: 2px solid #409eff;
     outline-offset: 2px;
     border-radius: 2px;
   }
@@ -301,8 +386,5 @@ function deepGroup() {
   border: 0;
   padding: 0;
   font: inherit;
-}
-:deep(.numeric-cell .cell) {
-  font-variant-numeric: tabular-nums;
 }
 </style>

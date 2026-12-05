@@ -1,9 +1,12 @@
 <template>
   <div>
-    <el-card>
-      <div class="mb_10">
+    <el-card shadow="never">
+      <ListActionBar>
         <el-button type="primary" @click="addParent">添加一级分类</el-button>
-      </div>
+        <template #right>
+          <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ tableData.length }}</span> 个一级分类</span>
+        </template>
+      </ListActionBar>
 
       <el-table
         v-loading="loading"
@@ -11,19 +14,21 @@
         :data="tableData"
         row-key="id"
         border
+        stripe
+        empty-text="暂无店铺分类"
         :tree-props="{ children: 'children' }"
         style="width: 100%"
       >
-        <el-table-column prop="name" label="分类名称" min-width="200" />
-        <el-table-column align="right" label="操作" min-width="220" fixed="right">
+        <el-table-column prop="name" label="分类名称" min-width="220" />
+        <el-table-column align="center" label="操作" width="220" fixed="right">
           <template #default="{ row }">
-            <div v-if="row" class="ops">
-              <button type="button" class="link-text link-btn" @click="edit(row)">编辑</button>
-              <span class="op-split" aria-hidden="true">|</span>
-              <button type="button" class="link-text link-btn" @click="remove(row)">删除</button>
+            <div v-if="row" class="mgmt-row-actions">
+              <button type="button" class="link-text link-btn mgmt-action-link" @click="edit(row)">编辑</button>
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
+              <button type="button" class="link-text link-btn mgmt-action-link is-danger" @click="remove(row)">删除</button>
               <template v-if="row.level === 0">
-                <span class="op-split" aria-hidden="true">|</span>
-                <button type="button" class="link-text link-btn" @click="addChildren(row)">添加子分类</button>
+                <span class="mgmt-op-split" aria-hidden="true">|</span>
+                <button type="button" class="link-text link-btn mgmt-action-link" @click="addChildren(row)">添加子分类</button>
               </template>
             </div>
           </template>
@@ -67,6 +72,7 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
+import ListActionBar from "@lilishop/shared/components/ListActionBar.vue";
 import {
   addShopGoodsLabel,
   delCategdelShopGoodsLabel,
@@ -166,25 +172,31 @@ function Submit() {
     const params = buildLabelParams(formAdd.value);
     if (modalType.value === 0) {
       delete params.id;
-      addShopGoodsLabel(params).then((res) => {
-        submitLoading.value = false;
-        if (res.success) {
-          Message.success("添加成功");
-          getAllList();
-          modalVisible.value = false;
-          formRef.value.resetFields();
-        }
-      });
+      addShopGoodsLabel(params)
+        .then((res) => {
+          if (res.success) {
+            Message.success("添加成功");
+            getAllList();
+            modalVisible.value = false;
+            formRef.value.resetFields();
+          }
+        })
+        .finally(() => {
+          submitLoading.value = false;
+        });
     } else {
-      editShopGoodsLabel(params).then((res) => {
-        submitLoading.value = false;
-        if (res.success) {
-          Message.success("修改成功");
-          getAllList();
-          modalVisible.value = false;
-          formRef.value.resetFields();
-        }
-      });
+      editShopGoodsLabel(params)
+        .then((res) => {
+          if (res.success) {
+            Message.success("修改成功");
+            getAllList();
+            modalVisible.value = false;
+            formRef.value.resetFields();
+          }
+        })
+        .finally(() => {
+          submitLoading.value = false;
+        });
     }
   });
 }
@@ -244,9 +256,6 @@ function buildLabelParams(form) {
 .table {
   min-height: 60vh;
 }
-.mb_10 {
-  margin-bottom: 10px;
-}
 .link-text {
   color: #409eff;
   cursor: pointer;
@@ -261,15 +270,15 @@ function buildLabelParams(form) {
     outline-offset: 2px;
     border-radius: 2px;
   }
+
+  &.is-danger {
+    color: #f56c6c;
+  }
 }
 .link-btn {
   background: transparent;
   border: 0;
   padding: 0;
   font: inherit;
-}
-.op-split {
-  margin: 0 8px;
-  color: #dcdee2;
 }
 </style>

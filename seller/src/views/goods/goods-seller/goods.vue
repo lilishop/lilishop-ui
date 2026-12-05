@@ -1,119 +1,149 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="70px"
-        class="search-form goods-search-form"
-        @keyup.enter="handleSearch"
+        label-width="76px"
+        @submit.prevent="handleSearch"
       >
-        <el-form-item label="商品名称" prop="goodsName">
-          <el-input
-            v-model="searchForm.goodsName"
-            placeholder="请输入商品名称"
-            clearable
-          />
-        </el-form-item>
-        <el-form-item label="SKU名称" prop="skuName">
-          <el-input
-            v-model="searchForm.skuName"
-            placeholder="请输入SKU名称"
-            clearable
-          />
-        </el-form-item>
-        <el-form-item label="SKU编码" prop="skuSn">
-          <el-input
-            v-model="searchForm.skuSn"
-            placeholder="请输入SKU编码"
-            clearable
-          />
-        </el-form-item>
-        <el-form-item label="SPU编码" prop="id">
-          <el-input
-            v-model="searchForm.id"
-            placeholder="请输入SPU编码"
-            clearable
-          />
-        </el-form-item>
-        <el-form-item label="店铺分类" prop="storeCategoryPath">
-          <el-cascader
-            v-model="searchForm.storeCategoryPath"
-            :options="shopCategoryList"
-            :props="shopCategoryProps"
-            clearable
-            filterable
-            placeholder="请选择店铺分类"
-          />
-        </el-form-item>
-        <el-form-item label="平台分类" prop="categoryPath">
-          <el-cascader
-            v-model="searchForm.categoryPath"
-            :options="platformCategoryList"
-            :props="platformCategoryProps"
-            clearable
-            filterable
-            placeholder="请选择平台商品分类"
-          />
-        </el-form-item>
-        <el-form-item label="商品类型" prop="goodsType">
-          <el-select
-            v-model="searchForm.goodsType"
-            placeholder="请选择"
-            clearable
-          >
-            <el-option label="实物商品" value="PHYSICAL_GOODS" />
-            <el-option label="虚拟商品" value="VIRTUAL_GOODS" />
-            <!-- E_COUPON：卡密商品，可跳转卡池管理 -->
-            <el-option label="电子卡券" value="E_COUPON" />
-            <el-option label="预约商品" value="APPOINTMENT_GOODS" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="创建时间">
-          <el-date-picker
-            v-model="createRange"
-            type="datetimerange"
-            value-format="YYYY-MM-DD HH:mm:ss"
-            start-placeholder="开始"
-            end-placeholder="结束"
-          />
-        </el-form-item>
-        <el-form-item label="库存状态" prop="stockStatus">
-          <el-select
-            v-model="searchForm.stockStatus"
-            placeholder="全部"
-            clearable
-            @change="onStockStatusChange"
-          >
-            <el-option label="有货" value="IN_STOCK" />
-            <el-option label="无货" value="OUT_OF_STOCK" />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="searchForm.stockStatus === 'IN_STOCK'" label="库存区间">
-          <div class="range-inputs">
-            <el-input v-model="searchForm.stockMin" aria-label="最小库存" inputmode="numeric" placeholder="≥" clearable />
-            <span class="range-sep" aria-hidden="true">~</span>
-            <el-input v-model="searchForm.stockMax" aria-label="最大库存" inputmode="numeric" placeholder="≤" clearable />
-          </div>
-        </el-form-item>
-        <el-form-item label="售价区间">
-          <div class="range-inputs">
-            <el-input v-model="searchForm.priceMin" aria-label="最低售价" inputmode="decimal" placeholder="≥" clearable />
-            <span class="range-sep" aria-hidden="true">~</span>
-            <el-input v-model="searchForm.priceMax" aria-label="最高售价" inputmode="decimal" placeholder="≤" clearable />
-          </div>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="商品名称" prop="goodsName">
+              <el-input
+                v-model="searchForm.goodsName"
+                placeholder="请输入商品名称"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="SKU名称" prop="skuName">
+              <el-input
+                v-model="searchForm.skuName"
+                placeholder="请输入SKU名称"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="SKU编码" prop="skuSn">
+              <el-input
+                v-model="searchForm.skuSn"
+                placeholder="请输入SKU编码"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="SPU编码" prop="id">
+              <el-input
+                v-model="searchForm.id"
+                placeholder="请输入SPU编码"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="店铺分类" prop="storeCategoryPath">
+              <el-cascader
+                v-model="searchForm.storeCategoryPath"
+                :options="shopCategoryList"
+                :props="shopCategoryProps"
+                clearable
+                filterable
+                placeholder="请选择店铺分类"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="平台分类" prop="categoryPath">
+              <el-cascader
+                v-model="searchForm.categoryPath"
+                :options="platformCategoryList"
+                :props="platformCategoryProps"
+                clearable
+                filterable
+                placeholder="请选择平台商品分类"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="商品类型" prop="goodsType">
+              <el-select
+                v-model="searchForm.goodsType"
+                placeholder="请选择"
+                clearable
+              >
+                <el-option label="实物商品" value="PHYSICAL_GOODS" />
+                <el-option label="虚拟商品" value="VIRTUAL_GOODS" />
+                <!-- E_COUPON：卡密商品，可跳转卡池管理 -->
+                <el-option label="电子卡券" value="E_COUPON" />
+                <el-option label="预约商品" value="APPOINTMENT_GOODS" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="创建时间">
+              <el-date-picker
+                v-model="createRange"
+                type="datetimerange"
+                value-format="YYYY-MM-DD HH:mm:ss"
+                start-placeholder="开始"
+                end-placeholder="结束"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="库存状态" prop="stockStatus">
+              <el-select
+                v-model="searchForm.stockStatus"
+                placeholder="全部"
+                clearable
+                @change="onStockStatusChange"
+              >
+                <el-option label="有货" value="IN_STOCK" />
+                <el-option label="无货" value="OUT_OF_STOCK" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col v-if="searchForm.stockStatus === 'IN_STOCK'" :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="库存区间">
+              <div class="range-inputs">
+                <el-input v-model="searchForm.stockMin" aria-label="最小库存" inputmode="numeric" placeholder="≥" clearable />
+                <span class="range-sep" aria-hidden="true">~</span>
+                <el-input v-model="searchForm.stockMax" aria-label="最大库存" inputmode="numeric" placeholder="≤" clearable />
+              </div>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="售价区间">
+              <div class="range-inputs">
+                <el-input v-model="searchForm.priceMin" aria-label="最低售价" inputmode="decimal" placeholder="≥" clearable />
+                <span class="range-sep" aria-hidden="true">~</span>
+                <el-input v-model="searchForm.priceMax" aria-label="最高售价" inputmode="decimal" placeholder="≤" clearable />
+              </div>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="24" :lg="searchForm.stockStatus === 'IN_STOCK' ? 6 : 12">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card>
+    <el-card shadow="never" class="mt_10">
       <slot v-if="scheduledOnly" name="scheduled-controls" />
-      <div v-if="!scheduledOnly" class="goods-tab">
-        <el-tabs v-model="currentStatus" @tab-click="onStatusTabClick">
+      <div v-if="!scheduledOnly" class="mgmt-tab-bar">
+        <el-tabs v-model="currentStatus" class="mgmt-tabs" @tab-click="onStatusTabClick">
           <el-tab-pane
             v-for="(item, index) in goodsStatusWithCount"
             :key="index"
@@ -123,38 +153,51 @@
         </el-tabs>
       </div>
 
-      <div v-if="!scheduledOnly" class="batch-operations" style="margin: 10px 0">
-        <el-button
-          type="success"
-          :disabled="selectedRows.length === 0"
-          style="margin-right: 10px"
-          @click="batchUpper"
-        >
-          批量上架
-        </el-button>
-        <el-button
-          type="warning"
-          :disabled="selectedRows.length === 0"
-          style="margin-right: 10px"
-          @click="batchLower"
-        >
-          批量下架
-        </el-button>
-        <el-button type="primary" @click="importDialogVisible = true">
-          批量导入
-        </el-button>
-      </div>
+      <ListActionBar>
+        <template v-if="!scheduledOnly">
+          <el-button type="primary" @click="importDialogVisible = true">
+            批量导入
+          </el-button>
+          <el-button
+            type="success"
+            :disabled="selectedRows.length === 0"
+            @click="batchUpper"
+          >
+            批量上架
+          </el-button>
+          <el-button
+            type="warning"
+            :disabled="selectedRows.length === 0"
+            @click="batchLower"
+          >
+            批量下架
+          </el-button>
+        </template>
+        <template #right>
+          <span v-if="!scheduledOnly && selectedRows.length > 0" class="mgmt-total-count">
+            已选 <span class="mgmt-total-num">{{ selectedRows.length }}</span> 项
+          </span>
+          <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
+        </template>
+      </ListActionBar>
 
       <el-table
         ref="tableRef"
         v-loading="loading"
+        border
+        stripe
         :data="data"
-        class="mt_10"
+        empty-text="暂无商品数据"
         row-key="id"
+        style="width: 100%"
         @selection-change="onSelectionChange"
       >
         <el-table-column v-if="!scheduledOnly" type="selection" width="48" align="center" />
-        <el-table-column prop="id" label="SPU编码" width="180" show-overflow-tooltip />
+        <el-table-column prop="id" label="SPU编码" width="185" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-sn-primary mgmt-tabular">{{ row?.id || "-" }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="商品图片" width="80" align="center">
           <template #default="{ row }">
             <img
@@ -164,7 +207,7 @@
               width="50"
               height="50"
               loading="lazy"
-              style="height: 50px; width: 50px; object-fit: cover"
+              class="goods-thumb"
             />
           </template>
         </el-table-column>
@@ -178,68 +221,92 @@
             >{{ row.goodsName }}</button>
           </template>
         </el-table-column>
-        <el-table-column v-if="currentStatus === 'SCHEDULED_UPPER'" prop="scheduledUpperTime" label="计划上架时间" width="190" />
-        <el-table-column v-if="currentStatus === 'SCHEDULED_DOWN'" prop="scheduledDownTime" label="计划下架时间" width="190" />
-        <el-table-column label="价格" width="110" class-name="numeric-cell">
+        <el-table-column v-if="currentStatus === 'SCHEDULED_UPPER'" prop="scheduledUpperTime" label="计划上架时间" width="180">
           <template #default="{ row }">
-            <span class="numeric-value" :style="{ color: $mainColor }">{{ $filters.unitPrice(row.price, '￥') }}</span>
+            <span class="mgmt-time-text">{{ row?.scheduledUpperTime || "-" }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="buyCount" label="销量" width="70" class-name="numeric-cell" />
-        <el-table-column prop="quantity" label="库存" width="70" class-name="numeric-cell" />
-        <el-table-column label="商品类型" width="100">
+        <el-table-column v-if="currentStatus === 'SCHEDULED_DOWN'" prop="scheduledDownTime" label="计划下架时间" width="180">
+          <template #default="{ row }">
+            <span class="mgmt-time-text">{{ row?.scheduledDownTime || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="价格" width="115" align="right">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-num-text">¥{{ formatMoney(row.price) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="buyCount" label="销量" width="80" align="right">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-num-text is-muted">{{ formatInteger(row.buyCount ?? 0) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="quantity" label="库存" width="80" align="right">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-num-text">{{ formatInteger(row.quantity ?? 0) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="商品类型" width="100" align="center">
           <template #default="{ row }">
             <span v-if="row">{{ goodsTypeText(row.goodsType) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="商品分类" min-width="240" class-name="goods-category-column">
+        <el-table-column label="商品分类" min-width="220" class-name="goods-category-column">
           <template #default="{ row }">
             {{ platformCategoryText(row?.categoryPath) }}
           </template>
         </el-table-column>
-        <el-table-column v-if="!scheduledOnly" label="状态" width="80">
+        <el-table-column v-if="!scheduledOnly" label="状态" width="85" align="center">
           <template #default="{ row }">
-            <span v-if="row">{{ marketEnableText(row.marketEnable) }}</span>
+            <el-tag v-if="row && row.marketEnable" :type="marketEnableTagType(row.marketEnable)">
+              {{ marketEnableText(row.marketEnable) }}
+            </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="审核状态" width="90">
+        <el-table-column label="审核状态" width="95" align="center">
           <template #default="{ row }">
-            <span v-if="row">{{ authFlagText(row.authFlag) }}</span>
+            <el-tag v-if="row && row.authFlag" :type="authFlagTagType(row.authFlag)">
+              {{ authFlagText(row.authFlag) }}
+            </el-tag>
           </template>
         </el-table-column>
-        <el-table-column v-if="!scheduledOnly" prop="createTime" label="创建时间" width="170" show-overflow-tooltip />
-        <el-table-column label="操作" :width="scheduledOnly ? 100 : 190" align="right" fixed="right">
+        <el-table-column v-if="!scheduledOnly" prop="createTime" label="创建时间" width="175" show-overflow-tooltip>
           <template #default="{ row }">
-            <div class="goods-actions">
+            <span class="mgmt-time-text">{{ row?.createTime || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" :width="scheduledOnly ? 110 : 195" align="center" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="goods-actions">
               <template v-if="scheduledOnly">
-                <button type="button" class="link-text link-btn" @click="emit('edit-schedule', row)">编辑</button>
-                <button type="button" class="link-text link-btn" @click="emit('delete-schedule', row)">删除</button>
+                <button type="button" class="link-text link-btn mgmt-action-link" @click="emit('edit-schedule', row)">编辑</button>
+                <button type="button" class="link-text link-btn mgmt-action-link is-danger" @click="emit('delete-schedule', row)">删除</button>
               </template>
               <template v-else>
                 <template v-if="row.marketEnable === 'DOWN'">
-                  <button type="button" class="link-text link-btn" @click="upper(row)">上架</button>
+                  <button type="button" class="link-text link-btn mgmt-action-link" @click="upper(row)">上架</button>
                   <a
-                    class="link-text"
+                    class="link-text mgmt-action-link"
                     :href="goodsEditHref(row)"
                     @click="handleGoodsNavClick($event, () => editGoods(row))"
                   >编辑</a>
                 </template>
                 <template v-else>
-                  <button type="button" class="link-text link-btn" @click="edit(row)">下架</button>
+                  <button type="button" class="link-text link-btn mgmt-action-link" @click="edit(row)">下架</button>
                   <a
-                    class="link-text"
+                    class="link-text mgmt-action-link"
                     :href="goodsEditHref(row)"
                     @click="handleGoodsNavClick($event, () => editGoods(row))"
                   >编辑</a>
                 </template>
                 <a
-                  class="link-text"
+                  class="link-text mgmt-action-link"
                   :href="goodsCopyHref(row)"
                   @click="handleGoodsNavClick($event, () => copyGoods(row))"
                 >复制商品</a>
                 <!-- E_COUPON 专属：卡池管理入口（原型 P-03） -->
                 <template v-if="row.goodsType === 'E_COUPON'">
-                  <button type="button" class="link-text link-btn" @click="goCardKeyPool(row)">卡池管理</button>
+                  <button type="button" class="link-text link-btn mgmt-action-link" @click="goCardKeyPool(row)">卡池管理</button>
                 </template>
               </template>
             </div>
@@ -247,7 +314,7 @@
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -281,6 +348,8 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import ListActionBar from "@lilishop/shared/components/ListActionBar.vue";
+import { formatInteger, formatMoney } from "@lilishop/shared/utils/formatters";
 import {
   getCategoryTree,
   getGoodsListData,
@@ -428,11 +497,31 @@ function marketEnableText(v) {
   if (v === "UPPER") return "上架";
   return "";
 }
+/**
+ * 返回商品上下架状态对应的 Element Plus 标签语义色
+ * @param {string} v 商品上下架枚举
+ * @returns {string} el-tag type
+ */
+function marketEnableTagType(v) {
+  if (v === "UPPER") return "success";
+  return "info";
+}
 function authFlagText(v) {
   if (v === "TOBEAUDITED") return "待审核";
   if (v === "PASS") return "通过";
   if (v === "REFUSE") return "拒绝";
   return "";
+}
+/**
+ * 返回商品审核状态对应的 Element Plus 标签语义色
+ * @param {string} v 审核状态枚举
+ * @returns {string} el-tag type
+ */
+function authFlagTagType(v) {
+  if (v === "PASS") return "success";
+  if (v === "TOBEAUDITED") return "warning";
+  if (v === "REFUSE") return "danger";
+  return "info";
 }
 // 初始化数据
 function init() {
@@ -531,16 +620,49 @@ function handleSearch() {
   getDataList();
   getNumberData();
 }
+/**
+ * 重置筛选条件并保留当前状态 Tab（含定时上下架嵌入模式）
+ */
+function handleReset() {
+  const activeGoodsStatus = searchForm.value.goodsStatus;
+  createRange.value = [];
+  searchForm.value = {
+    pageNumber: 1,
+    pageSize: 20,
+    sort: "create_time",
+    order: "desc",
+    goodsName: "",
+    id: "",
+    goodsType: "",
+    storeCategoryPath: "",
+    categoryPath: "",
+    skuName: "",
+    skuSn: "",
+    stockStatus: "",
+    stockMin: "",
+    stockMax: "",
+    priceMin: "",
+    priceMax: "",
+  };
+  if (!props.scheduledOnly && currentStatus.value !== "ALL" && activeGoodsStatus) {
+    searchForm.value.goodsStatus = activeGoodsStatus;
+  }
+  getDataList();
+  getNumberData();
+}
 // 获取数据
 function getDataList() {
   loading.value = true;
-  getGoodsListData(buildSearchParams()).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      data.value = res.result.records;
-      total.value = res.result.total;
-    }
-  });
+  getGoodsListData(buildSearchParams())
+    .then((res) => {
+      if (res.success) {
+        data.value = res.result.records;
+        total.value = res.result.total;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 function getNumberData() {
   if (props.scheduledOnly) return;
@@ -747,56 +869,29 @@ onMounted(() => {
 });
 </script>
 <style lang="scss" scoped>
-.goods-search-form {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: 16px;
-  align-items: start;
+.range-inputs {
+  display: flex;
+  align-items: center;
+  width: 100%;
 
-  > :deep(.el-form-item) {
-    display: flex;
-    width: auto;
-    min-width: 0;
-    margin: 8px 0 !important;
-  }
-
-  :deep(.el-form-item__content) {
+  :deep(.el-input) {
     flex: 1;
     min-width: 0;
   }
 
-  :deep(.el-input),
-  :deep(.el-select),
-  :deep(.el-cascader),
-  :deep(.el-date-editor) {
-    width: 100% !important;
-    max-width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-  }
-
-  .range-inputs {
-    display: flex;
-    align-items: center;
-    width: 100%;
-
-    :deep(.el-input) {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .range-sep {
-      margin: 0 6px;
-      flex-shrink: 0;
-    }
+  .range-sep {
+    margin: 0 6px;
+    flex-shrink: 0;
+    color: var(--lili-text-muted, #909399);
   }
 }
-
-// Tab组件样式
-.goods-tab {
-  :deep(.el-tabs__item) {
-    font-size: 14px;
-  }
+.goods-thumb {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 4px;
+  vertical-align: middle;
+  border: 1px solid var(--el-border-color-lighter, #ebeef5);
 }
 .goods-name-text {
   white-space: normal;
@@ -814,16 +909,14 @@ onMounted(() => {
   overflow-wrap: anywhere;
   line-height: 1.6;
 }
-.numeric-value,
-:deep(.numeric-cell .cell) {
-  font-variant-numeric: tabular-nums;
-}
 .goods-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  .link-text { white-space: nowrap; }
+  gap: 4px 10px;
+  .link-text {
+    white-space: nowrap;
+  }
 }
 .link-text {
   color: #409eff;
@@ -839,6 +932,14 @@ onMounted(() => {
     outline: 2px solid #315efb;
     outline-offset: 2px;
     border-radius: 3px;
+  }
+
+  &.is-danger {
+    color: #f56c6c;
+
+    &:hover {
+      color: #dc2626;
+    }
   }
 }
 .link-btn {

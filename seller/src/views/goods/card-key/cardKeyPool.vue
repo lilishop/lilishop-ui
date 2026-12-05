@@ -4,7 +4,7 @@
 -->
 <template>
   <div class="search card-key-pool">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <div v-if="goodsName || skuOptions.length" class="pool-header">
         <el-button @click="goBack">返回</el-button>
         <span v-if="goodsName" class="pool-meta">
@@ -17,7 +17,7 @@
             :loading="skuLoading"
             placeholder="请选择规格"
             filterable
-            style="width: 320px"
+            class="pool-sku-picker"
             @change="onSkuChange"
           >
             <el-option
@@ -35,7 +35,7 @@
         type="warning"
         show-icon
         :closable="false"
-        class="mb_10"
+        class="pool-missing-alert"
       >
         缺少 SKU 参数，请从商品列表「卡池管理」进入。
       </el-alert>
@@ -44,39 +44,45 @@
         v-else
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="70px"
-        class="search-form"
-        @keyup.enter="handleSearch"
+        label-width="76px"
+        @submit.prevent="handleSearch"
       >
-        <el-form-item label="卡号" prop="cardNo">
-          <el-input
-            v-model="searchForm.cardNo"
-            placeholder="卡号模糊搜索"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="导入时间" prop="importRange">
-          <el-date-picker
-            v-model="importRange"
-            type="datetimerange"
-            value-format="YYYY-MM-DD HH:mm:ss"
-            start-placeholder="开始时间"
-            end-placeholder="结束时间"
-            style="width: 360px"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="卡号" prop="cardNo">
+              <el-input
+                v-model="searchForm.cardNo"
+                placeholder="卡号模糊搜索"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="10" :lg="9">
+            <el-form-item label="导入时间" prop="importRange">
+              <el-date-picker
+                v-model="importRange"
+                type="datetimerange"
+                value-format="YYYY-MM-DD HH:mm:ss"
+                start-placeholder="开始时间"
+                end-placeholder="结束时间"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="6" :lg="9">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card v-if="skuId">
-      <div class="goods-tab">
-        <el-tabs v-model="statusTab" @tab-click="onStatusTabClick">
+    <el-card v-if="skuId" shadow="never" class="mt_10">
+      <div class="mgmt-tab-bar">
+        <el-tabs v-model="statusTab" class="mgmt-tabs" @tab-click="onStatusTabClick">
           <el-tab-pane
             v-for="tab in statusTabsWithCount"
             :key="tab.value"
@@ -95,7 +101,7 @@
         title="当前商品不可管理卡池（审核拒绝、商品已删除或店铺已关店）"
       />
 
-      <div class="operation" style="margin: 10px 0">
+      <ListActionBar>
         <el-button type="primary" :disabled="poolLocked" @click="importModal = true">
           批量导入
         </el-button>
@@ -103,16 +109,34 @@
         <el-button :loading="exportLoading" :disabled="poolLocked" @click="handleExport">
           导出卡密
         </el-button>
-      </div>
+        <template #right>
+          <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
+        </template>
+      </ListActionBar>
 
-      <el-table v-loading="loading" :data="data" class="mt_10" style="width: 100%">
-        <el-table-column label="序号" width="60" align="center" class-name="numeric-cell">
+      <el-table
+        v-loading="loading"
+        border
+        stripe
+        :data="data"
+        empty-text="暂无卡密数据"
+        style="width: 100%"
+      >
+        <el-table-column label="序号" width="64" align="center">
           <template #default="{ $index }">
-            {{ (searchForm.pageNumber - 1) * searchForm.pageSize + $index + 1 }}
+            <span class="mgmt-num-text is-muted">{{ (searchForm.pageNumber - 1) * searchForm.pageSize + $index + 1 }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="cardNo" label="卡号" min-width="140" show-overflow-tooltip class-name="numeric-cell" />
-        <el-table-column prop="cardSecret" label="卡密" min-width="120" show-overflow-tooltip class-name="numeric-cell" />
+        <el-table-column prop="cardNo" label="卡号" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-sn-primary mgmt-tabular">{{ row?.cardNo || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="cardSecret" label="卡密" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-num-text">{{ row?.cardSecret || "-" }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag v-if="row" :type="statusTag(row.status)" size="small">
@@ -120,27 +144,42 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="导入时间" width="170" class-name="numeric-cell" />
-        <el-table-column prop="allocatedTime" label="发卡时间" width="170" class-name="numeric-cell" />
-        <el-table-column prop="orderSn" label="订单号" min-width="160" show-overflow-tooltip class-name="numeric-cell" />
-        <el-table-column label="操作" width="100" align="right" fixed="right">
+        <el-table-column prop="createTime" label="导入时间" width="175">
           <template #default="{ row }">
-            <el-button
-              v-if="row && row.status === 'UNUSED'"
-              link
-              type="danger"
-              :disabled="poolLocked"
-              @click="handleVoid(row)"
-            >
-              作废
-            </el-button>
-            <span v-else-if="row && row.status === 'RESERVED'" class="text-muted">预占中</span>
-            <span v-else>—</span>
+            <span class="mgmt-time-text">{{ row?.createTime || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="allocatedTime" label="发卡时间" width="175">
+          <template #default="{ row }">
+            <span class="mgmt-time-text">{{ row?.allocatedTime || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="orderSn" label="订单号" min-width="170" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-num-text is-muted">{{ row?.orderSn || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="100" align="center" fixed="right">
+          <template #default="{ row }">
+            <div class="mgmt-row-actions">
+              <el-button
+                v-if="row && row.status === 'UNUSED'"
+                link
+                type="danger"
+                class="mgmt-action-link"
+                :disabled="poolLocked"
+                @click="handleVoid(row)"
+              >
+                作废
+              </el-button>
+              <span v-else-if="row && row.status === 'RESERVED'" class="text-muted">预占中</span>
+              <span v-else class="mgmt-empty-dash">—</span>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -184,6 +223,7 @@
         :data="importResult.failRows"
         max-height="320"
         border
+        stripe
       >
         <el-table-column label="行号" width="80" align="center" class-name="numeric-cell">
           <template #default="{ row: failItem }">
@@ -223,6 +263,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import ListActionBar from "@lilishop/shared/components/ListActionBar.vue";
 import {
   importCardKey,
   addCardKey,
@@ -605,7 +646,7 @@ onMounted(() => {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
 }
 
 .pool-meta {
@@ -619,16 +660,19 @@ onMounted(() => {
   gap: 8px;
 }
 
+.pool-sku-picker {
+  width: 320px !important;
+  max-width: 100%;
+}
+
+.pool-missing-alert {
+  margin-bottom: 16px;
+}
+
 .pool-sku-label {
   color: #606266;
   font-size: 14px;
   white-space: nowrap;
-}
-
-.goods-tab {
-  :deep(.el-tabs__item) {
-    font-size: 14px;
-  }
 }
 
 .import-tip {

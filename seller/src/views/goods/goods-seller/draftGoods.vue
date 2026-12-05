@@ -1,60 +1,107 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="70px"
-        class="search-form mb_10"
-        @keyup.enter="handleSearch"
+        label-width="76px"
+        @submit.prevent="handleSearch"
       >
-        <el-form-item label="商品名称" prop="goodsName">
-          <el-input v-model="searchForm.goodsName" placeholder="请输入商品名称" clearable style="width: 240px" />
-        </el-form-item>
-        <el-form-item label="商品编号" prop="id">
-          <el-input v-model="searchForm.id" placeholder="商品编号" clearable style="width: 200px" />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="handleSearch">搜索</el-button>
-          <el-button @click="resetSearch">重置</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="商品名称" prop="goodsName">
+              <el-input
+                v-model="searchForm.goodsName"
+                placeholder="请输入商品名称"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="商品编号" prop="id">
+              <el-input
+                v-model="searchForm.id"
+                placeholder="请输入商品编号"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="8" :lg="12">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="resetSearch">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card class="mt_10">
-      <el-table ref="tableRef" v-loading="loading" border :data="data" style="width: 100%">
-        <el-table-column prop="id" label="编号" min-width="120" class-name="numeric-cell" />
-        <el-table-column label="商品原图" width="120" align="center">
+    <el-card shadow="never" class="mt_10">
+      <ListActionBar>
+        <template #right>
+          <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
+        </template>
+      </ListActionBar>
+
+      <el-table
+        ref="tableRef"
+        v-loading="loading"
+        border
+        stripe
+        :data="data"
+        empty-text="暂无商品模板"
+        style="width: 100%"
+      >
+        <el-table-column prop="id" label="编号" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-sn-primary mgmt-tabular">{{ row?.id || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="商品原图" width="110" align="center">
           <template #default="{ row }">
             <img
+              v-if="row && row.original"
               :src="row.original"
               width="80"
               height="60"
               loading="lazy"
               decoding="async"
-              alt=""
+              :alt="row.goodsName ? `${row.goodsName} 商品原图` : ''"
               class="draft-thumb"
             />
           </template>
         </el-table-column>
-        <el-table-column prop="goodsName" label="商品名称" min-width="120" show-overflow-tooltip />
-        <el-table-column label="商品价格" width="120" class-name="numeric-cell">
+        <el-table-column prop="goodsName" label="商品名称" min-width="200" show-overflow-tooltip />
+        <el-table-column label="商品价格" width="120" align="right">
           <template #default="{ row }">
-            <priceColorScheme :value="row.price || 0" :color="$mainColor" />
+            <span v-if="row" class="mgmt-num-text">¥{{ formatMoney(row.price || 0) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" min-width="120" class-name="numeric-cell" />
-        <el-table-column label="操作" align="right" width="150" fixed="right">
+        <el-table-column prop="createTime" label="创建时间" width="175">
           <template #default="{ row }">
-            <router-link class="link-text" :to="editGoodsRoute(row)">编辑</router-link>
-            <span class="op-split" aria-hidden="true">|</span>
-            <button type="button" class="link-text link-btn" @click="removeDraft(row.id)">删除</button>
+            <span class="mgmt-time-text">{{ row?.createTime || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" align="center" width="140" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <router-link class="link-text mgmt-action-link" :to="editGoodsRoute(row)">编辑</router-link>
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
+              <button
+                type="button"
+                class="link-text link-btn mgmt-action-link is-danger"
+                @click="removeDraft(row.id)"
+              >
+                删除
+              </button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -73,6 +120,8 @@
 <script setup>
 import { ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import ListActionBar from "@lilishop/shared/components/ListActionBar.vue";
+import { formatMoney } from "@lilishop/shared/utils/formatters";
 import { useTable } from "@/utils/useTable";
 import { getDraftGoodsListData, deleteDraftGoods } from "@/api/goods";
 import { Message, Modal } from "@/utils/message";
@@ -139,9 +188,11 @@ function removeDraft(id) {
 .draft-thumb {
   width: 80px;
   height: 60px;
-  margin: 10px 0;
+  margin: 4px 0;
   object-fit: contain;
   vertical-align: middle;
+  border-radius: 4px;
+  border: 1px solid var(--el-border-color-lighter, #ebeef5);
 }
 .link-text {
   color: #409eff;
@@ -157,18 +208,15 @@ function removeDraft(id) {
     outline-offset: 2px;
     border-radius: 2px;
   }
+
+  &.is-danger {
+    color: #f56c6c;
+  }
 }
 .link-btn {
   background: transparent;
   border: 0;
   padding: 0;
   font: inherit;
-}
-.op-split {
-  margin: 0 8px;
-  color: #dcdee2;
-}
-:deep(.numeric-cell .cell) {
-  font-variant-numeric: tabular-nums;
 }
 </style>

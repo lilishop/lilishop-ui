@@ -1,77 +1,126 @@
 <template>
   <div class="search">
-    <el-card class="search-card">
-      <div @keyup.enter="handleSearch">
-        <el-form ref="searchFormRef" :model="searchForm" inline label-width="70px" class="search-form">
-          <el-form-item label="商品名称" prop="goodsName">
-            <el-input v-model="searchForm.goodsName" placeholder="请输入商品名称" clearable style="width: 200px" />
-          </el-form-item>
-          <el-form-item label="商品编号" prop="goodsId">
-            <el-input v-model="searchForm.goodsId" placeholder="请输入商品编号" clearable style="width: 200px" />
-          </el-form-item>
-          <el-form-item label="状态" prop="marketEnable">
-            <el-select v-model="searchForm.marketEnable" placeholder="请选择" clearable style="width: 200px">
-              <el-option label="下架" value="DOWN" />
-              <el-option label="上架" value="UPPER" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="商品分类">
-            <el-cascader
-              v-model="category"
-              :options="categoryList"
-              placeholder="请选择商品分类"
-              clearable
-              style="width: 200px"
-            />
-          </el-form-item>
-          <el-form-item label="SKU编码" prop="sn">
-            <el-input v-model="searchForm.sn" placeholder="请输入SKU编码" clearable style="width: 200px" />
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-            <el-button class="search-btn" @click="handleReset">重置</el-button>
-          </el-form-item>
-        </el-form>
-      </div>
+    <el-card shadow="never" class="mgmt-filter-card">
+      <el-form
+        ref="searchFormRef"
+        :model="searchForm"
+        label-width="76px"
+        @submit.prevent="handleSearch"
+      >
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="商品名称" prop="goodsName">
+              <el-input
+                v-model="searchForm.goodsName"
+                placeholder="请输入商品名称"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="商品编号" prop="goodsId">
+              <el-input
+                v-model="searchForm.goodsId"
+                placeholder="请输入商品编号"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="状态" prop="marketEnable">
+              <el-select v-model="searchForm.marketEnable" placeholder="请选择" clearable>
+                <el-option label="下架" value="DOWN" />
+                <el-option label="上架" value="UPPER" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="商品分类">
+              <el-cascader
+                v-model="category"
+                :options="categoryList"
+                placeholder="请选择商品分类"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="SKU编码" prop="sn">
+              <el-input
+                v-model="searchForm.sn"
+                placeholder="请输入SKU编码"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="16" :lg="18">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
     </el-card>
 
-    <el-card>
-      <div>
-        <div class="operation">
-          <el-button type="primary" class="export" @click="exportStock">批量导出</el-button>
-          <el-button class="export" @click="openImportStock">批量导入</el-button>
-        </div>
-        <el-table ref="tableRef" v-loading="loading" border :data="stockAllData" class="mt_10" style="width: 100%">
-          <el-table-column label="商品信息" min-width="220">
-            <template #default="{ row }">
-              <div class="goods-cell">
-                <img
-                  :src="row.thumbnail"
-                  width="50"
-                  height="50"
-                  loading="lazy"
-                  decoding="async"
-                  class="goods-thumb"
-                  alt=""
-                />
-                <div class="goods-title">{{ row.goodsName }}</div>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column label="SPU编码" min-width="170" show-overflow-tooltip class-name="numeric-cell">
-            <template #default="{ row }">{{ row.goodsId }}</template>
-          </el-table-column>
-          <el-table-column label="SKU信息" min-width="160" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.simpleSpecs || "-" }}</template>
-          </el-table-column>
-          <el-table-column label="SKU编码" min-width="150" show-overflow-tooltip class-name="numeric-cell">
-            <template #default="{ row }">{{ row.sn || row.id }}</template>
-          </el-table-column>
-          <el-table-column label="库存" width="100" align="right" class-name="numeric-cell">
-            <template #default="{ row }">{{ row.quantity || 0 }}</template>
-          </el-table-column>
-          <el-table-column label="操作" width="120" align="right" fixed="right">
-            <template #default="{ row }">
+    <el-card shadow="never" class="mt_10">
+      <ListActionBar>
+        <el-button type="primary" @click="exportStock">批量导出</el-button>
+        <el-button @click="openImportStock">批量导入</el-button>
+        <template #right>
+          <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
+        </template>
+      </ListActionBar>
+
+      <el-table
+        ref="tableRef"
+        v-loading="loading"
+        border
+        stripe
+        :data="stockAllData"
+        empty-text="暂无库存数据"
+        style="width: 100%"
+      >
+        <el-table-column label="商品信息" min-width="220">
+          <template #default="{ row }">
+            <div class="goods-cell">
+              <img
+                :src="row.thumbnail"
+                width="50"
+                height="50"
+                loading="lazy"
+                decoding="async"
+                class="goods-thumb"
+                :alt="row.goodsName ? `${row.goodsName} 缩略图` : ''"
+              />
+              <div class="goods-title">{{ row.goodsName }}</div>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="SPU编码" min-width="175" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-sn-primary mgmt-tabular">{{ row.goodsId || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="SKU信息" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.simpleSpecs || "-" }}</template>
+        </el-table-column>
+        <el-table-column label="SKU编码" min-width="155" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-num-text is-muted">{{ row.sn || row.id }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="库存" width="100" align="right">
+          <template #default="{ row }">
+            <span class="mgmt-num-text">{{ formatInteger(row.quantity || 0) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="110" align="center" fixed="right">
+          <template #default="{ row }">
+            <div class="mgmt-row-actions">
               <el-tooltip
                 v-if="row.goodsType === 'E_COUPON'"
                 content="电子卡券库存由卡密池自动同步，不可手动修改"
@@ -79,15 +128,20 @@
               >
                 <span class="disabled-link-text">修改库存</span>
               </el-tooltip>
-              <button v-else type="button" class="link-text link-btn" @click="openUpdateStockModal(row)">
+              <button
+                v-else
+                type="button"
+                class="link-text link-btn mgmt-action-link"
+                @click="openUpdateStockModal(row)"
+              >
                 修改库存
               </button>
-            </template>
-          </el-table-column>
-        </el-table>
-      </div>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -182,6 +236,8 @@
 
 <script setup>
 import { computed, onMounted, ref } from "vue";
+import ListActionBar from "@lilishop/shared/components/ListActionBar.vue";
+import { formatInteger } from "@lilishop/shared/utils/formatters";
 import { useTable } from "@/utils/useTable";
 import { Download, UploadFilled } from "@element-plus/icons-vue";
 import { downloadBlob } from "@/utils/downloadBlob";
@@ -387,14 +443,17 @@ function upload() {
   const fd = new FormData();
   fd.append("files", file.value);
   spinShow.value = true;
-  importStockExcel(fd).then((res) => {
-    spinShow.value = false;
-    if (res.success) {
-      Message.success("导入成功");
-      importModal.value = false;
-      getDataList();
-    }
-  });
+  importStockExcel(fd)
+    .then((res) => {
+      if (res.success) {
+        Message.success("导入成功");
+        importModal.value = false;
+        getDataList();
+      }
+    })
+    .finally(() => {
+      spinShow.value = false;
+    });
 }
 
 onMounted(() => {
@@ -404,14 +463,6 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 @import "@/styles/table-common.scss";
-
-.search-card {
-  margin-bottom: 16px;
-}
-
-.operation {
-  margin-bottom: 10px;
-}
 
 .goods-cell {
   display: flex;
@@ -425,6 +476,8 @@ onMounted(() => {
   height: 50px;
   object-fit: cover;
   flex-shrink: 0;
+  border-radius: 4px;
+  border: 1px solid var(--el-border-color-lighter, #ebeef5);
 }
 
 .goods-title {
