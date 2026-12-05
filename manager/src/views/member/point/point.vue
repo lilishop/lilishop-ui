@@ -3,16 +3,15 @@
     <!-- 先选择查看范围，再展示对应筛选、列表或平台统计。 -->
     <el-tabs v-model="activeTab" class="point-tabs">
       <el-tab-pane label="会员积分" name="pointList">
-        <el-card shadow="never" class="point-filter-card">
+        <el-card shadow="never" class="mgmt-filter-card">
           <el-form
             ref="memberSearchFormRef"
             :model="memberSearchForm"
             label-width="76px"
-            class="point-search-form"
             @submit.prevent
             @keyup.enter="handleMemberSearch"
           >
-            <el-row :gutter="24">
+            <el-row :gutter="16">
               <el-col :xs="24" :sm="12" :lg="8" :xl="6">
                 <el-form-item label="客户ID" prop="id">
                   <el-input
@@ -95,7 +94,11 @@
         <!-- 会员积分表格 -->
         <el-card shadow="never" class="point-content-card member-list-card mt_10">
           <list-action-bar>
-            <span class="total-count" aria-live="polite">共 {{ memberTotal }} 位会员</span>
+            <template #right>
+              <span class="mgmt-total-count" aria-live="polite">
+                共 <span class="mgmt-total-num">{{ memberTotal }}</span> 位会员
+              </span>
+            </template>
           </list-action-bar>
 
           <el-table
@@ -180,16 +183,15 @@
         </el-card>
       </el-tab-pane>
       <el-tab-pane label="积分流水" name="pointChangeRecord">
-        <el-card shadow="never" class="point-filter-card">
+        <el-card shadow="never" class="mgmt-filter-card">
           <el-form
             ref="searchFormRef"
             :model="searchForm"
             label-width="76px"
-            class="point-search-form"
             @submit.prevent
             @keyup.enter="handleSearch"
           >
-            <el-row :gutter="24">
+            <el-row :gutter="16">
               <el-col :xs="24" :sm="12" :lg="8" :xl="6">
                 <el-form-item label="客户ID" prop="memberId">
                   <el-input
@@ -228,7 +230,11 @@
         <!-- 积分记录表格 -->
         <el-card shadow="never" class="point-content-card mt_10">
           <list-action-bar>
-            <span class="total-count" aria-live="polite">共 {{ total }} 条明细</span>
+            <template #right>
+              <span class="mgmt-total-count" aria-live="polite">
+                共 <span class="mgmt-total-num">{{ total }}</span> 条明细
+              </span>
+            </template>
           </list-action-bar>
 
           <el-table

@@ -1,23 +1,28 @@
 <template>
   <div class="member-group-page search">
     <!-- 分组筛选 -->
-    <el-card shadow="never" class="filter-card">
-      <el-form inline :model="searchForm" class="filter-form" @submit.prevent @keyup.enter="handleSearch">
-        <el-form-item label="分组名称">
-          <el-input
-            v-model="searchForm.groupName"
-            name="member-group-search-name"
-            autocomplete="off"
-            placeholder="请输入分组名称"
-            clearable
-            style="width: 220px"
-            @clear="handleSearch"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="handleSearch">搜索</el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
+    <el-card shadow="never" class="mgmt-filter-card">
+      <el-form :model="searchForm" label-width="76px" @submit.prevent @keyup.enter="handleSearch">
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :lg="8" :xl="6">
+            <el-form-item label="分组名称">
+              <el-input
+                v-model="searchForm.groupName"
+                name="member-group-search-name"
+                autocomplete="off"
+                placeholder="请输入分组名称"
+                clearable
+                @clear="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="16" :xl="18">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" :loading="loading" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
@@ -25,6 +30,11 @@
     <el-card shadow="never" class="table-card mt_10">
       <list-action-bar>
         <el-button type="primary" @click="openAdd">添加分组</el-button>
+        <template #right>
+          <span class="mgmt-total-count">
+            共 <span class="mgmt-total-num">{{ total }}</span> 条
+          </span>
+        </template>
       </list-action-bar>
 
       <el-table
@@ -103,7 +113,7 @@
       </el-table>
 
       <!-- 底部分页 -->
-      <div class="pagination-wrap mt_10">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"

@@ -1,76 +1,127 @@
 <template>
   <div class="search">
-    <el-tabs v-model="activeTab" @tab-change="handleTabChange">
+    <el-tabs v-model="activeTab" class="mgmt-tabs" @tab-change="handleTabChange">
       <el-tab-pane label="客户绑定" name="customer">
-        <el-card>
-          <el-form ref="searchFormRef" :model="searchForm" inline class="search-form" @submit.prevent="handleSearch" @keyup.enter="handleSearch">
-            <el-form-item label="客户昵称">
-              <el-input v-model="searchForm.memberName" clearable placeholder="客户昵称" style="width: 180px" />
-            </el-form-item>
-            <el-form-item label="手机号">
-              <el-input v-model="searchForm.memberMobile" type="tel" inputmode="tel" clearable placeholder="手机号" style="width: 180px" />
-            </el-form-item>
-            <el-form-item label="分销员">
-              <el-input v-model="searchForm.distributionName" clearable placeholder="分销员名称" style="width: 180px" />
-            </el-form-item>
-            <el-form-item label="状态">
-              <el-select v-model="searchForm.status" clearable style="width: 120px">
-                <el-option v-for="item in bindStatusList" :key="item.value" :value="item.value" :label="item.label" />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="来源">
-              <el-select v-model="searchForm.bindSource" clearable style="width: 140px">
-                <el-option v-for="item in bindSourceList" :key="item.value" :value="item.value" :label="item.label" />
-              </el-select>
-            </el-form-item>
-            <el-form-item>
-              <el-button type="primary" @click="handleSearch">搜索</el-button>
-            </el-form-item>
+        <el-card shadow="never" class="mgmt-filter-card">
+          <el-form ref="searchFormRef" :model="searchForm" label-width="76px" @submit.prevent="handleSearch" @keyup.enter="handleSearch">
+            <el-row :gutter="16">
+              <el-col :xs="24" :sm="12" :lg="6" :xl="5">
+                <el-form-item label="客户昵称">
+                  <el-input v-model="searchForm.memberName" clearable placeholder="请输入客户昵称" />
+                </el-form-item>
+              </el-col>
+              <el-col :xs="24" :sm="12" :lg="6" :xl="5">
+                <el-form-item label="手机号">
+                  <el-input v-model="searchForm.memberMobile" type="tel" inputmode="tel" clearable placeholder="请输入手机号" />
+                </el-form-item>
+              </el-col>
+              <el-col :xs="24" :sm="12" :lg="6" :xl="4">
+                <el-form-item label="分销员">
+                  <el-input v-model="searchForm.distributionName" clearable placeholder="请输入分销员名称" />
+                </el-form-item>
+              </el-col>
+              <el-col :xs="24" :sm="12" :lg="6" :xl="3">
+                <el-form-item label="状态">
+                  <el-select v-model="searchForm.status" clearable placeholder="全部">
+                    <el-option v-for="item in bindStatusList" :key="item.value" :value="item.value" :label="item.label" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col :xs="24" :sm="12" :lg="8" :xl="3">
+                <el-form-item label="来源">
+                  <el-select v-model="searchForm.bindSource" clearable placeholder="全部">
+                    <el-option v-for="item in bindSourceList" :key="item.value" :value="item.value" :label="item.label" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col :xs="24" :sm="12" :lg="16" :xl="4">
+                <el-form-item class="form-actions">
+                  <el-button type="primary" class="search-btn" :loading="loading" @click="handleSearch">搜索</el-button>
+                  <el-button @click="handleReset">重置</el-button>
+                </el-form-item>
+              </el-col>
+            </el-row>
           </el-form>
         </el-card>
 
-        <el-card>
-          <el-table v-loading="loading" border :data="data" class="mt_10">
-            <el-table-column prop="memberName" label="客户昵称" min-width="120" />
-            <el-table-column prop="memberMobile" label="手机号" min-width="120" />
-            <el-table-column prop="distributionName" label="归属分销员" min-width="120" />
-            <el-table-column label="绑定来源" min-width="100">
-              <template #default="{ row }">{{ bindSourceLabel(row.bindSource) }}</template>
-            </el-table-column>
-            <el-table-column label="绑定类型" min-width="90">
+        <el-card shadow="never" class="mt_10">
+          <ListActionBar>
+            <template #right>
+              <span class="mgmt-total-count">
+                共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 条
+              </span>
+            </template>
+          </ListActionBar>
+
+          <el-table v-loading="loading" border stripe :data="data" empty-text="暂无客户绑定记录" style="width: 100%">
+            <el-table-column label="客户信息" min-width="170" show-overflow-tooltip>
               <template #default="{ row }">
-                {{ row.bindType === 'PERMANENT' ? '永久' : '短期' }}
+                <div class="mgmt-cell-stack">
+                  <span class="mgmt-cell-primary">{{ row.memberName || "-" }}</span>
+                  <span class="mgmt-cell-secondary mgmt-tabular">{{ row.memberMobile || "-" }}</span>
+                </div>
               </template>
             </el-table-column>
-            <el-table-column prop="bindStartTime" label="绑定时间" min-width="160" />
-            <el-table-column prop="bindExpireTime" label="到期时间" min-width="160" />
-            <el-table-column label="保护期剩余" min-width="100">
+            <el-table-column label="归属分销员" min-width="130" show-overflow-tooltip>
               <template #default="{ row }">
-                <span v-if="row.protectRemainDays != null">{{ row.protectRemainDays }} 天</span>
-                <span v-else>-</span>
+                <span class="mgmt-cell-primary">{{ row.distributionName || "-" }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="状态" width="90">
+            <el-table-column label="绑定来源 / 类型" min-width="130">
               <template #default="{ row }">
-                <el-tag v-if="row.status === 'ACTIVE'" type="success">有效</el-tag>
-                <el-tag v-else type="info">已过期</el-tag>
+                <div class="mgmt-cell-stack">
+                  <span>{{ bindSourceLabel(row.bindSource) || "-" }}</span>
+                  <span class="mgmt-cell-secondary">{{ row.bindType === "PERMANENT" ? "永久" : "短期" }}</span>
+                </div>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="160" fixed="right" align="center">
+            <el-table-column label="绑定 / 到期时间" min-width="215">
               <template #default="{ row }">
-                <button type="button" class="link-text link-btn" @click="openRebind(row)">换绑</button>
-                <span class="split" aria-hidden="true">|</span>
-                <button type="button" class="link-text link-btn" @click="viewMemberLog(row)">日志</button>
+                <div class="mgmt-time-stack">
+                  <div class="mgmt-time-line">
+                    <span class="mgmt-time-label">绑定</span>
+                    <span class="mgmt-tabular">{{ row.bindStartTime || "-" }}</span>
+                  </div>
+                  <div class="mgmt-time-line is-sub">
+                    <span class="mgmt-time-label">到期</span>
+                    <span class="mgmt-tabular">{{ row.bindExpireTime || "-" }}</span>
+                  </div>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column label="保护期剩余" width="110" align="right">
+              <template #default="{ row }">
+                <span v-if="row.protectRemainDays != null" class="mgmt-num-text">
+                  {{ formatInteger(row.protectRemainDays) }} 天
+                </span>
+                <span v-else class="mgmt-empty-dash">-</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="状态" width="95" align="center">
+              <template #default="{ row }">
+                <el-tag v-if="row.status === 'ACTIVE'" type="success" size="small">有效</el-tag>
+                <el-tag v-else type="info" size="small">已过期</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="130" fixed="right" align="center">
+              <template #default="{ row }">
+                <div class="mgmt-row-actions">
+                  <el-button link type="primary" class="mgmt-action-link" @click="openRebind(row)">换绑</el-button>
+                  <span class="mgmt-op-split" aria-hidden="true">|</span>
+                  <el-button link type="primary" class="mgmt-action-link" @click="viewMemberLog(row)">日志</el-button>
+                </div>
               </template>
             </el-table-column>
           </el-table>
-          <div class="mt_10 page padding-row" style="display: flex; justify-content: flex-end">
+
+          <div class="mgmt-pagination-wrap mt_10">
             <el-pagination
               v-model:current-page="searchForm.pageNumber"
               v-model:page-size="searchForm.pageSize"
               :page-sizes="[20, 50, 100]"
               :total="total"
               layout="total, sizes, prev, pager, next, jumper"
+              size="small"
               @current-change="getDataList"
               @size-change="handlePageSizeChange"
             />
@@ -79,51 +130,78 @@
       </el-tab-pane>
 
       <el-tab-pane label="绑定日志" name="log">
-        <el-card>
-          <el-form ref="logSearchFormRef" :model="logSearchForm" inline class="search-form" @submit.prevent="handleLogSearch" @keyup.enter="handleLogSearch">
-            <el-form-item label="客户昵称">
-              <el-input v-model="logSearchForm.memberName" clearable placeholder="客户昵称" style="width: 180px" />
-            </el-form-item>
-            <el-form-item label="变更类型">
-              <el-select v-model="logSearchForm.changeType" clearable style="width: 140px">
-                <el-option v-for="item in bindChangeTypeList" :key="item.value" :value="item.value" :label="item.label" />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="时间">
-              <el-date-picker
-                v-model="logDateRange"
-                type="daterange"
-                value-format="YYYY-MM-DD"
-                start-placeholder="开始"
-                end-placeholder="结束"
-                style="width: 240px"
-              />
-            </el-form-item>
-            <el-form-item>
-              <el-button type="primary" @click="handleLogSearch">搜索</el-button>
-            </el-form-item>
+        <el-card shadow="never" class="mgmt-filter-card">
+          <el-form ref="logSearchFormRef" :model="logSearchForm" label-width="76px" @submit.prevent="handleLogSearch" @keyup.enter="handleLogSearch">
+            <el-row :gutter="16">
+              <el-col :xs="24" :sm="12" :lg="6" :xl="5">
+                <el-form-item label="客户昵称">
+                  <el-input v-model="logSearchForm.memberName" clearable placeholder="请输入客户昵称" />
+                </el-form-item>
+              </el-col>
+              <el-col :xs="24" :sm="12" :lg="5" :xl="4">
+                <el-form-item label="变更类型">
+                  <el-select v-model="logSearchForm.changeType" clearable placeholder="全部">
+                    <el-option v-for="item in bindChangeTypeList" :key="item.value" :value="item.value" :label="item.label" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col :xs="24" :sm="16" :lg="8" :xl="8">
+                <el-form-item label="时间">
+                  <el-date-picker
+                    v-model="logDateRange"
+                    type="daterange"
+                    range-separator="至"
+                    value-format="YYYY-MM-DD"
+                    start-placeholder="开始日期"
+                    end-placeholder="结束日期"
+                  />
+                </el-form-item>
+              </el-col>
+              <el-col :xs="24" :sm="8" :lg="5" :xl="7">
+                <el-form-item class="form-actions">
+                  <el-button type="primary" class="search-btn" :loading="logLoading" @click="handleLogSearch">搜索</el-button>
+                  <el-button @click="handleLogReset">重置</el-button>
+                </el-form-item>
+              </el-col>
+            </el-row>
           </el-form>
         </el-card>
 
-        <el-card>
-          <el-table v-loading="logLoading" border :data="logData" class="mt_10">
-            <el-table-column prop="createTime" label="时间" min-width="160" />
-            <el-table-column prop="memberName" label="客户" min-width="100" />
-            <el-table-column prop="fromDistributionName" label="原分销员" min-width="110" />
-            <el-table-column prop="toDistributionName" label="新分销员" min-width="110" />
-            <el-table-column label="变更类型" min-width="100">
-              <template #default="{ row }">{{ bindChangeTypeLabel(row.changeType) }}</template>
+        <el-card shadow="never" class="mt_10">
+          <ListActionBar>
+            <template #right>
+              <span class="mgmt-total-count">
+                共 <span class="mgmt-total-num">{{ formatInteger(logTotal) }}</span> 条
+              </span>
+            </template>
+          </ListActionBar>
+
+          <el-table v-loading="logLoading" border stripe :data="logData" empty-text="暂无绑定日志" style="width: 100%">
+            <el-table-column label="时间" width="175" align="center">
+              <template #default="{ row }">
+                <span class="mgmt-time-text">{{ row.createTime || "-" }}</span>
+              </template>
             </el-table-column>
-            <el-table-column prop="operatorType" label="操作方" width="90" />
-            <el-table-column prop="remark" label="备注" min-width="160" show-overflow-tooltip />
+            <el-table-column prop="memberName" label="客户" min-width="110" show-overflow-tooltip />
+            <el-table-column prop="fromDistributionName" label="原分销员" min-width="120" show-overflow-tooltip />
+            <el-table-column prop="toDistributionName" label="新分销员" min-width="120" show-overflow-tooltip />
+            <el-table-column label="变更类型" min-width="110" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" type="info">{{ bindChangeTypeLabel(row.changeType) || "-" }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="operatorType" label="操作方" width="100" align="center" />
+            <el-table-column prop="remark" label="备注" min-width="170" show-overflow-tooltip />
           </el-table>
-          <div class="mt_10 page padding-row" style="display: flex; justify-content: flex-end">
+
+          <div class="mgmt-pagination-wrap mt_10">
             <el-pagination
               v-model:current-page="logSearchForm.pageNumber"
               v-model:page-size="logSearchForm.pageSize"
               :page-sizes="[20, 50, 100]"
               :total="logTotal"
               layout="total, sizes, prev, pager, next, jumper"
+              size="small"
               @current-change="getLogList"
               @size-change="handleLogPageSizeChange"
             />
@@ -171,20 +249,18 @@
 <script setup>
 import { ref, reactive, onMounted } from "vue";
 import {
-  getCustomerRelations,
-  getCustomerRelationLogs,
   getDistributionCustomerPage,
   getDistributionBindLogPage,
   getDistributionListData,
-  rebindCustomerRelation,
   rebindDistributionCustomer,
 } from "@/api/distribution";
 import { bindStatusList, bindSourceList, bindChangeTypeList } from "./dataJson";
 import { Message } from "@/utils/message";
+import { formatInteger } from "@/utils/formatters";
+import ListActionBar from "@/components/list-action-bar.vue";
 
 defineOptions({ name: "distributionCustomer" });
 
-// 模板 el-form 的 ref（原 ref="searchForm"/"logSearchForm"，与 data 同名会互相覆盖，改名为 searchFormRef/logSearchFormRef）
 const searchFormRef = ref(null);
 const logSearchFormRef = ref(null);
 const rebindFormRef = ref(null);
@@ -250,19 +326,33 @@ function handleSearch() {
   searchForm.pageNumber = 1;
   getDataList();
 }
+function handleReset() {
+  Object.assign(searchForm, {
+    pageNumber: 1,
+    memberName: "",
+    memberMobile: "",
+    distributionName: "",
+    status: "",
+    bindSource: "",
+  });
+  getDataList();
+}
 function handlePageSizeChange() {
   searchForm.pageNumber = 1;
   getDataList();
 }
 function getDataList() {
   loading.value = true;
-  getDistributionCustomerPage(searchForm).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      data.value = res.result.records;
-      total.value = res.result.total;
-    }
-  });
+  getDistributionCustomerPage(searchForm)
+    .then((res) => {
+      if (res.success) {
+        data.value = res.result.records;
+        total.value = res.result.total;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 function handleLogSearch() {
   logSearchForm.pageNumber = 1;
@@ -275,19 +365,34 @@ function handleLogSearch() {
   }
   getLogList();
 }
+function handleLogReset() {
+  logDateRange.value = [];
+  Object.assign(logSearchForm, {
+    pageNumber: 1,
+    memberName: "",
+    memberId: "",
+    changeType: "",
+    startDate: "",
+    endDate: "",
+  });
+  getLogList();
+}
 function handleLogPageSizeChange() {
   logSearchForm.pageNumber = 1;
   getLogList();
 }
 function getLogList() {
   logLoading.value = true;
-  getDistributionBindLogPage(logSearchForm).then((res) => {
-    logLoading.value = false;
-    if (res.success) {
-      logData.value = res.result.records;
-      logTotal.value = res.result.total;
-    }
-  });
+  getDistributionBindLogPage(logSearchForm)
+    .then((res) => {
+      if (res.success) {
+        logData.value = res.result.records;
+        logTotal.value = res.result.total;
+      }
+    })
+    .finally(() => {
+      logLoading.value = false;
+    });
 }
 function openRebind(row) {
   rebindForm.value = {
@@ -310,12 +415,15 @@ function searchDistributor(query) {
     distributionStatus: "PASS",
     pageNumber: 1,
     pageSize: 20,
-  }).then((res) => {
-    distributorLoading.value = false;
-    if (res.success) {
-      distributorOptions.value = (res.result.records || []).filter((item) => item.id !== rebindForm.value.distributionId);
-    }
-  });
+  })
+    .then((res) => {
+      if (res.success) {
+        distributorOptions.value = (res.result.records || []).filter((item) => item.id !== rebindForm.value.distributionId);
+      }
+    })
+    .finally(() => {
+      distributorLoading.value = false;
+    });
 }
 function submitRebind() {
   rebindFormRef.value.validate((valid) => {
@@ -325,16 +433,17 @@ function submitRebind() {
       memberId: rebindForm.value.memberId,
       distributionId: rebindForm.value.distributionId,
       remark: rebindForm.value.remark,
-    }).then((res) => {
-      rebindSubmitting.value = false;
-      if (res.success) {
-        Message.success("换绑成功");
-        rebindVisible.value = false;
-        getDataList();
-      }
-    }).catch(() => {
-      rebindSubmitting.value = false;
-    });
+    })
+      .then((res) => {
+        if (res.success) {
+          Message.success("换绑成功");
+          rebindVisible.value = false;
+          getDataList();
+        }
+      })
+      .finally(() => {
+        rebindSubmitting.value = false;
+      });
   });
 }
 function viewMemberLog(row) {
@@ -349,35 +458,3 @@ onMounted(() => {
   getDataList();
 });
 </script>
-
-<style lang="scss" scoped>
-:deep(.el-table) {
-  font-variant-numeric: tabular-nums;
-}
-.link-text {
-  color: #2d8cf0;
-  cursor: pointer;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #2d8cf0;
-    outline-offset: 2px;
-    border-radius: 2px;
-  }
-}
-.link-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  line-height: inherit;
-}
-.split {
-  margin: 0 8px;
-  color: #dcdee2;
-}
-</style>

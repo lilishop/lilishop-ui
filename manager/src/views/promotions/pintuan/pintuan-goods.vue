@@ -104,7 +104,9 @@
         <div class="header-title-group">
           <span class="section-indicator"></span>
           <span class="section-title">已报名拼团商品</span>
-          <span class="total-badge" aria-live="polite">共 {{ total }} 件商品</span>
+          <span class="mgmt-total-count" aria-live="polite">
+            共 <span class="mgmt-total-num">{{ total }}</span> 件商品
+          </span>
         </div>
       </div>
 

@@ -85,7 +85,9 @@
         <div class="header-title-group">
           <span class="section-indicator"></span>
           <span class="section-title">已报名秒杀商品</span>
-          <span class="total-badge">共 {{ total }} 件商品</span>
+          <span class="mgmt-total-count">
+            共 <span class="mgmt-total-num">{{ total }}</span> 件商品
+          </span>
         </div>
       </div>
 
@@ -183,7 +185,7 @@
       </el-table>
 
       <!-- 底部分页 -->
-      <div class="pagination-wrap mt_10">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"

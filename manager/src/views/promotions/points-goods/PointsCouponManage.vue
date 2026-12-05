@@ -1,9 +1,14 @@
 <!-- 积分兑券活动配置，复用活动券选择页。作者 Bulbasaur，2026-11-14。 -->
 <template>
-  <div>
-    <el-card>
+  <div class="search">
+    <el-card shadow="never">
       <ListActionBar>
         <el-button type="primary" @click="edit()">新增</el-button>
+        <template #right>
+          <span class="mgmt-total-count">
+            共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 条
+          </span>
+        </template>
       </ListActionBar>
       <el-alert v-if="failed" class="notice" title="加载失败，请点击重试" type="error" :closable="false">
         <el-button link type="primary" @click="load">重试</el-button>
@@ -13,41 +18,64 @@
         :data="rows"
         row-key="id"
         border
+        stripe
         empty-text="暂无积分兑券活动"
         style="width: 100%"
       >
-        <el-table-column prop="name" label="活动名称" min-width="160" show-overflow-tooltip />
+        <el-table-column label="活动名称" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-cell-primary">{{ row.name || "-" }}</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="couponName" label="优惠券" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="points" label="兑换积分" width="110" />
-        <el-table-column label="已兑 / 总量" width="130">
-          <template #default="{ row }">{{ row.exchanged }} / {{ row.total }}</template>
-        </el-table-column>
-        <el-table-column prop="memberLimit" label="每人限兑" width="100" />
-        <el-table-column label="兑换时间" min-width="180">
+        <el-table-column label="兑换积分" width="110" align="right">
           <template #default="{ row }">
-            <div>{{ row.startTime }}</div>
-            <div>{{ row.endTime }}</div>
+            <span class="mgmt-num-text">{{ formatInteger(row.points) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column label="已兑 / 总量" width="130" align="right">
           <template #default="{ row }">
-            <el-tag :type="statusTagType(row)">{{ statusText(row) }}</el-tag>
+            <span class="mgmt-num-text">{{ formatInteger(row.exchanged) }} / {{ formatInteger(row.total) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="150" align="center" fixed="right">
+        <el-table-column label="每人限兑" width="100" align="right">
           <template #default="{ row }">
-            <template v-if="canOperate(row)">
-              <button type="button" class="link-text link-btn" @click="edit(row)">编辑</button>
-              <span class="op-split" aria-hidden="true">|</span>
-              <button type="button" class="link-text link-btn" :disabled="statusBusy" @click="toggle(row)">
+            <span class="mgmt-num-text">{{ formatInteger(row.memberLimit) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="兑换时间" min-width="205">
+          <template #default="{ row }">
+            <div class="mgmt-time-stack">
+              <div class="mgmt-time-line">
+                <span class="mgmt-time-label">起</span>
+                <span class="mgmt-tabular">{{ row.startTime || "-" }}</span>
+              </div>
+              <div class="mgmt-time-line is-sub">
+                <span class="mgmt-time-label">止</span>
+                <span class="mgmt-tabular">{{ row.endTime || "-" }}</span>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag :type="statusTagType(row)" size="small">{{ statusText(row) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="140" align="center" fixed="right">
+          <template #default="{ row }">
+            <div v-if="canOperate(row)" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="edit(row)">编辑</el-button>
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
+              <el-button link type="primary" class="mgmt-action-link" :disabled="statusBusy" @click="toggle(row)">
                 {{ row.enabled ? '下架' : '上架' }}
-              </button>
-            </template>
-            <span v-else>-</span>
+              </el-button>
+            </div>
+            <span v-else class="mgmt-empty-dash">-</span>
           </template>
         </el-table-column>
       </el-table>
-      <div class="pagination mt_10">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="pageNumber"
           v-model:page-size="pageSize"
@@ -60,7 +88,7 @@
         />
       </div>
     </el-card>
-    <el-drawer v-model="drawer" :title="form.id ? '编辑积分兑券' : '新增积分兑换券'" size="min(620px, 100%)" append-to-body :close-on-click-modal="false">
+    <el-drawer v-model="drawer" :title="form.id ? '编辑积分兑券' : '新增积分兑换券'" size="min(620px, 100%)" append-to-body :close-on-click-modal="false" class="mgmt-form-drawer">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="110px" @submit.prevent="save">
         <el-form-item label="活动名称" prop="name"><el-input v-model="form.name" maxlength="100" /></el-form-item>
         <el-form-item label="优惠券" prop="couponId">
@@ -86,6 +114,7 @@ import { onMounted, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import CouponTemplate from '@/views/promotions/coupon/coupon.vue';
 import ListActionBar from '@/components/list-action-bar.vue';
+import { formatInteger } from '@/utils/formatters';
 import { listPointsCoupons, savePointsCoupon, setPointsCouponStatus } from '@/api/pointsCoupon';
 const rows = ref([]), total = ref(0), pageNumber = ref(1), pageSize = ref(20);
 const loading = ref(false), failed = ref(false), drawer = ref(false), saving = ref(false), picker = ref(false), statusBusy = ref(false);

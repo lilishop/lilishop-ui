@@ -1,6 +1,6 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never">
       <div class="gcc-records-toolbar">
         <el-button type="primary" class="gcc-records-back" @click="closePage">返回</el-button>
       </div>
@@ -64,7 +64,7 @@
                 <el-button type="primary" class="search-btn" @click="handleCreateSearch">搜索</el-button>
               </el-form-item>
             </el-form>
-            <el-table v-loading="createLoading" :data="createData" style="width: 100%">
+            <el-table v-loading="createLoading" border stripe :data="createData" empty-text="暂无制卡记录" style="width: 100%">
               <el-table-column label="制卡批次ID" min-width="100" show-overflow-tooltip align="left">
                 <template #default="{ row }">
                   <span v-if="row">{{ formatCreateBatchId(row) }}</span>
@@ -112,7 +112,7 @@
                 </template>
               </el-table-column>
             </el-table>
-            <div class="mt_10" style="display: flex; justify-content: flex-end">
+            <div class="mgmt-pagination-wrap mt_10">
               <el-pagination
                 v-model:current-page="createSearchForm.pageNumber"
                 v-model:page-size="createSearchForm.pageSize"
@@ -177,7 +177,7 @@
                 <el-button type="primary" class="search-btn" @click="handleIssueSearch">搜索</el-button>
               </el-form-item>
             </el-form>
-            <el-table v-loading="issueLoading" :data="issueData" style="width: 100%">
+            <el-table v-loading="issueLoading" border stripe :data="issueData" empty-text="暂无发卡记录" style="width: 100%">
               <el-table-column label="发卡批次ID" min-width="160" show-overflow-tooltip>
                 <template #default="{ row }">
                   <span v-if="row">{{ formatIssueBatchId(row) }}</span>
@@ -229,7 +229,7 @@
                 </template>
               </el-table-column>
             </el-table>
-            <div class="mt_10" style="display: flex; justify-content: flex-end">
+            <div class="mgmt-pagination-wrap mt_10">
               <el-pagination
                 v-model:current-page="issueSearchForm.pageNumber"
                 v-model:page-size="issueSearchForm.pageSize"
@@ -288,7 +288,7 @@
                 <el-button type="primary" class="search-btn" @click="handleUsageSearch">搜索</el-button>
               </el-form-item>
             </el-form>
-            <el-table v-loading="usageLoading" :data="usageData" style="width: 100%">
+            <el-table v-loading="usageLoading" border stripe :data="usageData" empty-text="暂无使用记录" style="width: 100%">
               <el-table-column prop="orderSn" label="订单号" min-width="160" show-overflow-tooltip />
               <el-table-column label="交易类型" min-width="120">
                 <template #default="{ row }">
@@ -350,7 +350,7 @@
                 </template>
               </el-table-column>
             </el-table>
-            <div class="mt_10" style="display: flex; justify-content: flex-end">
+            <div class="mgmt-pagination-wrap mt_10">
               <el-pagination
                 v-model:current-page="usageSearchForm.pageNumber"
                 v-model:page-size="usageSearchForm.pageSize"

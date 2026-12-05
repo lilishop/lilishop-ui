@@ -1,86 +1,100 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="110px"
-        class="search-form"
+        label-width="96px"
+        @submit.prevent
         @keyup.enter="handleSearch"
       >
-        <el-form-item label="分销员昵称" prop="memberName">
-          <el-input
-            v-model="searchForm.memberName"
-            placeholder="请输入分销员昵称"
-            clearable
-            style="width: 200px"
-          />
-        </el-form-item>
-
-        <el-form-item label="分销员手机号" prop="distributionMobile">
-          <el-input
-            v-model="searchForm.distributionMobile"
-            placeholder="请输入分销员手机号"
-            clearable
-            style="width: 200px"
-          />
-        </el-form-item>
-
-        <el-form-item label="变更后等级" prop="gradeId">
-          <el-select v-model="searchForm.gradeId" clearable placeholder="全部" style="width: 200px">
-            <el-option
-              v-for="item in gradeOptions"
-              :key="item.value"
-              :value="item.value"
-              :label="item.label"
-            />
-          </el-select>
-        </el-form-item>
-
-        <el-form-item label="升级时间">
-          <el-date-picker
-            v-model="upgradeTimeRange"
-            type="daterange"
-            value-format="YYYY-MM-DD"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            placeholder="选择时间"
-            style="width: 240px"
-          />
-        </el-form-item>
-
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :lg="6" :xl="5">
+            <el-form-item label="分销员昵称" prop="memberName">
+              <el-input v-model="searchForm.memberName" placeholder="请输入分销员昵称" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="6" :xl="5">
+            <el-form-item label="分销员手机" prop="distributionMobile">
+              <el-input v-model="searchForm.distributionMobile" placeholder="请输入分销员手机号" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="5" :xl="4">
+            <el-form-item label="变更后等级" prop="gradeId">
+              <el-select v-model="searchForm.gradeId" clearable placeholder="全部等级">
+                <el-option
+                  v-for="item in gradeOptions"
+                  :key="item.value"
+                  :value="item.value"
+                  :label="item.label"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :lg="7" :xl="6">
+            <el-form-item label="升级时间">
+              <el-date-picker
+                v-model="upgradeTimeRange"
+                type="daterange"
+                range-separator="至"
+                value-format="YYYY-MM-DD"
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :lg="24" :xl="4">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" :loading="loading" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card class="mt_10">
-      <el-table ref="table" v-loading="loading" border :data="data" style="width: 100%">
-        <el-table-column prop="memberName" label="分销员昵称" min-width="120" />
-        <el-table-column prop="distributionMobile" label="手机号" min-width="130" />
-        <el-table-column label="变更前等级" min-width="120">
+    <el-card shadow="never" class="mt_10">
+      <ListActionBar>
+        <template #right>
+          <span class="mgmt-total-count">
+            共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 条
+          </span>
+        </template>
+      </ListActionBar>
+
+      <el-table ref="table" v-loading="loading" border stripe :data="data" empty-text="暂无分销等级变更记录" style="width: 100%">
+        <el-table-column label="分销员" min-width="175" show-overflow-tooltip>
           <template #default="{ row }">
-            {{ formatGrade(row.beforeGradeName, row.beforeGradeId) }}
+            <div class="mgmt-cell-stack">
+              <span class="mgmt-cell-primary">{{ row.memberName || "-" }}</span>
+              <span class="mgmt-cell-secondary mgmt-tabular">{{ row.distributionMobile || "-" }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="变更后等级" min-width="120">
+        <el-table-column label="变更前等级" min-width="125">
           <template #default="{ row }">
-            {{ formatGrade(row.afterGradeName, row.afterGradeId) }}
+            <el-tag size="small" type="info">{{ formatGrade(row.beforeGradeName, row.beforeGradeId) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="佣金比例" min-width="110">
+        <el-table-column label="变更后等级" min-width="125">
           <template #default="{ row }">
-            {{ formatRate(row.commissionRate) }}
+            <el-tag size="small" type="success">{{ formatGrade(row.afterGradeName, row.afterGradeId) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="upgradeRuleDesc" label="升级原因" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="upgradeTime" label="升级时间" min-width="170" />
+        <el-table-column label="佣金比例" width="115" align="right">
+          <template #default="{ row }">
+            <span class="mgmt-num-text">{{ formatRate(row.commissionRate) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="upgradeRuleDesc" label="升级原因" min-width="210" show-overflow-tooltip />
+        <el-table-column label="升级时间" width="175" align="center">
+          <template #default="{ row }">
+            <span class="mgmt-time-text">{{ row.upgradeTime || "-" }}</span>
+          </template>
+        </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -100,6 +114,8 @@
 import { ref, onMounted } from "vue";
 import { useTable } from "@/utils/useTable";
 import { getDistributionGradeHistoryPage, getDistributionGrades } from "@/api/distribution";
+import { formatInteger } from "@/utils/formatters";
+import ListActionBar from "@/components/list-action-bar.vue";
 
 defineOptions({ name: "distributionGradeHistory" });
 
@@ -136,19 +152,18 @@ function handleReset() {
 }
 
 function loadGradeOptions() {
-  getDistributionGrades()
-    .then((res) => {
-      if (!res.success) {
-        return;
-      }
-      gradeOptions.value = (res.result || [])
-        .slice()
-        .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
-        .map((item) => ({
-          value: String(item.sortOrder),
-          label: item.gradeName || `等级值${item.sortOrder}`,
-        }));
-    });
+  getDistributionGrades().then((res) => {
+    if (!res.success) {
+      return;
+    }
+    gradeOptions.value = (res.result || [])
+      .slice()
+      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
+      .map((item) => ({
+        value: String(item.sortOrder),
+        label: item.gradeName || `等级值${item.sortOrder}`,
+      }));
+  });
 }
 
 function formatGrade(name, gradeId) {
@@ -173,9 +188,3 @@ onMounted(() => {
   loadGradeOptions();
 });
 </script>
-
-<style scoped>
-.search-form {
-  margin-bottom: 0;
-}
-</style>

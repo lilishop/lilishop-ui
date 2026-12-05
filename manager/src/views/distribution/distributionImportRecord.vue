@@ -1,33 +1,69 @@
 <template>
   <div class="search">
-    <el-card>
-      <el-table v-loading="loading" border :data="data" class="mt_10" style="width: 100%">
-        <el-table-column prop="id" label="ID" min-width="200" class-name="id-column" show-overflow-tooltip />
-        <el-table-column prop="totalCount" label="导入总数" width="110" />
-        <el-table-column prop="successCount" label="成功数" width="100" />
-        <el-table-column prop="failCount" label="失败数" width="100" />
-        <el-table-column label="导入状态" width="120">
+    <el-card shadow="never">
+      <ListActionBar>
+        <template #right>
+          <span class="mgmt-total-count">
+            共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 条
+          </span>
+        </template>
+      </ListActionBar>
+
+      <el-table v-loading="loading" border stripe :data="data" empty-text="暂无分销员导入记录" style="width: 100%">
+        <el-table-column label="批次 ID" min-width="200" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row">{{ statusLabel(row.status) }}</span>
+            <span class="mgmt-sn-primary mgmt-tabular">{{ row?.id || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="导入总数" width="110" align="right">
+          <template #default="{ row }">
+            <span class="mgmt-num-text">{{ formatInteger(row?.totalCount) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="成功数" width="100" align="right">
+          <template #default="{ row }">
+            <span :class="Number(row?.successCount || 0) > 0 ? 'mgmt-money-in' : 'mgmt-money-muted'">
+              {{ formatInteger(row?.successCount) }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="失败数" width="100" align="right">
+          <template #default="{ row }">
+            <span :class="Number(row?.failCount || 0) > 0 ? 'mgmt-money-out' : 'mgmt-money-muted'">
+              {{ formatInteger(row?.failCount) }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="导入状态" width="110" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row" :type="statusTagType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="operatorName" label="操作人" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="导入时间" min-width="170" />
-        <el-table-column label="操作" width="140" align="center" fixed="right">
+        <el-table-column label="导入时间" width="175" align="center">
           <template #default="{ row }">
-            <template v-if="row">
-              <a
+            <span class="mgmt-time-text">{{ row?.createTime || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="135" align="center" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button
                 v-if="row.failCount > 0"
-                class="link-text"
+                link
+                type="primary"
+                class="mgmt-action-link"
                 @click="downloadFailList(row)"
-              >下载失败列表</a>
-              <span v-else>-</span>
-            </template>
+              >
+                下载失败列表
+              </el-button>
+              <span v-else class="mgmt-empty-dash">-</span>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -51,6 +87,8 @@ import {
 } from "@/api/distribution";
 import { downloadBlob } from "@/utils/downloadBlob";
 import { Message } from "@/utils/message";
+import { formatInteger } from "@/utils/formatters";
+import ListActionBar from "@/components/list-action-bar.vue";
 
 defineOptions({ name: "distributionImportRecord" });
 
@@ -58,7 +96,6 @@ const { loading, data, total, searchForm, getDataList } = useTable(
   getDistributionImportBatches,
   { pageSize: 20 }
 );
-
 
 function statusLabel(status) {
   const map = {
@@ -68,13 +105,25 @@ function statusLabel(status) {
   };
   return map[status] || status || "-";
 }
+
+function statusTagType(status) {
+  const map = {
+    PROCESSING: "warning",
+    DONE: "success",
+    FAILED: "danger",
+  };
+  return map[status] || "info";
+}
+
 function changePage() {
   getDataList();
 }
+
 function changePageSize() {
   searchForm.pageNumber = 1;
   getDataList();
 }
+
 function downloadFailList(row) {
   if (!row || !row.failCount) return;
   downloadDistributionImportFailItems(row.id)
@@ -85,7 +134,7 @@ function downloadFailList(row) {
           try {
             const result = JSON.parse(reader.result);
             Message.error(result.message || "下载失败");
-          } catch (e) {
+          } catch {
             Message.error("下载失败");
           }
         };
@@ -100,14 +149,3 @@ function downloadFailList(row) {
     });
 }
 </script>
-
-<style scoped lang="scss">
-.link-text {
-  color: #2d8cf0;
-  cursor: pointer;
-  text-decoration: none;
-}
-.mt_10 {
-  margin-top: 10px;
-}
-</style>

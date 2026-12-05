@@ -1,6 +1,6 @@
 <template>
   <div class="search gcc-batch-credentials">
-    <el-card>
+    <el-card shadow="never">
       <div class="gcc-records-toolbar">
         <div class="gcc-batch-heading">
           <h3>{{ giftCardName || "批次凭证" }}</h3>
@@ -87,7 +87,7 @@
           </el-form-item>
         </el-form>
 
-        <el-table v-if="!isIssueBatchMode" v-loading="loading" :data="data" style="width: 100%">
+        <el-table v-if="!isIssueBatchMode" v-loading="loading" border stripe :data="data" empty-text="暂无批次凭证" style="width: 100%">
           <el-table-column prop="cardNo" label="卡号" min-width="140" show-overflow-tooltip />
           <el-table-column prop="cardSecret" label="卡密" min-width="120" show-overflow-tooltip />
           <el-table-column label="面额" prop="faceValue" width="90" align="right">
@@ -118,7 +118,7 @@
           <el-table-column prop="expireTime" label="到期时间" width="165" />
           <el-table-column prop="createTime" label="创建时间" width="165" />
         </el-table>
-        <el-table v-else v-loading="loading" :data="data" style="width: 100%">
+        <el-table v-else v-loading="loading" border stripe :data="data" empty-text="暂无发卡凭证" style="width: 100%">
           <el-table-column prop="cardNo" label="卡号" min-width="140" show-overflow-tooltip />
           <el-table-column label="发卡批次ID" min-width="160" show-overflow-tooltip>
             <template #default="{ row }">
@@ -152,13 +152,14 @@
           </el-table-column>
         </el-table>
 
-        <div class="gcc-pagination">
+        <div class="mgmt-pagination-wrap mt_10">
           <el-pagination
             v-model:current-page="searchForm.pageNumber"
             v-model:page-size="searchForm.pageSize"
             :page-sizes="[20, 50, 100]"
             :total="total"
             layout="total, sizes, prev, pager, next, jumper"
+            size="small"
             @current-change="changePage"
             @size-change="changePageSize"
           />
