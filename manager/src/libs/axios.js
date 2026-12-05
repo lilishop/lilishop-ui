@@ -32,6 +32,7 @@ function redirectToLogin(message) {
   const router = getRouter();
   Cookies.set("userInfoManager", "");
   setStore("accessToken", "");
+  setStore("refreshToken", "");
   if (router && router.currentRoute.value.name !== "login") {
     if (message) {
       Message.error(message);
@@ -89,28 +90,33 @@ service.interceptors.response.use(
     const config = error.config;
     if (response) {
       const code = response.data && response.data.code;
-      if (response.status === 401) {
-        // 这种情况一般调到登录页
-        redirectToLogin("登录状态已过期，请重新登录");
-      } else if (
-        (response.status === 403 || code === 20004) &&
+      if (
+        (response.status === 401 || code === 20004) &&
         config &&
         !config._isRefreshRequest &&
         !config._retryAfterRefresh
       ) {
-        // accessToken 过期：刷新 token 后重试原请求
+        // accessToken 过期或未认证：尝试使用 refreshToken 无感续签并重试原请求
         config._retryAfterRefresh = true;
         const result = await refreshToken();
         if (result === "success") {
           config.headers.accessToken = getStore("accessToken");
           return service(config);
         }
-        redirectToLogin(null);
+        redirectToLogin("登录状态已过期，请重新登录");
+      } else if (response.status === 401) {
+        // 刷新接口自身 401 或重试后仍 401：退回登录页
+        redirectToLogin("登录状态已过期，请重新登录");
+      } else if (response.status === 403) {
+        // 已认证但无接口权限：仅提示错误，不清除登录态
+        Message.error(
+          (response.data && response.data.message) || "抱歉，您没有访问权限"
+        );
       } else if (response.status === 404) {
         // 避免刷新token报错
         Message.error("请求的资源不存在");
       } else {
-        // 其他错误处理
+        // 其他错误处理（含 400 / 500）
         Message.error(
           (response.data && response.data.message) || "系统异常，请稍后重试"
         );
@@ -127,11 +133,14 @@ service.interceptors.response.use(
   }
 );
 
-// 刷新 token 单例 Promise：并发 403 时共享同一次刷新，避免重复请求
+// 刷新 token 单例 Promise：并发 401 时共享同一次刷新，避免重复请求
 let refreshTokenPromise = null;
 function refreshToken() {
   if (!refreshTokenPromise) {
     const oldRefreshToken = getStore("refreshToken");
+    if (!oldRefreshToken) {
+      return Promise.resolve("fail");
+    }
     refreshTokenPromise = refreshAccessToken(oldRefreshToken)
       .then(res => {
         if (res.success) {

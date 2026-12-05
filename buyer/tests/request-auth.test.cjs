@@ -175,6 +175,23 @@ test('HTTP 401 并发共用刷新，表单 POST 重试不重复编码', async ()
   assert.ok(h.sent.every(c => c.data === 'name=a%20b'));
 });
 
+test('HTTP 403 仅提示权限不足，不触发刷新或清除登录态', async () => {
+  const h = harness({
+    adapter: config => {
+      throw new axios.AxiosError('forbidden', 'ERR_BAD_REQUEST', config, null, {
+        status: 403,
+        data: { code: 403, message: '抱歉，您没有访问权限' },
+        config
+      });
+    }
+  });
+  await assert.rejects(h.request({ url: '/buyer/protected', needToken: true }));
+  assert.equal(h.refreshCalls, 0);
+  assert.equal(h.prompts, 0);
+  assert.equal(h.values.get('refreshToken'), 'refresh-old');
+  assert.deepEqual(h.messages, ['抱歉，您没有访问权限']);
+});
+
 
 /** 从真实 Vue 页面提取查询函数，验证失败收尾与请求乱序，界面依赖用响应式状态桩替换。 */
 function listHarness(file, apiName) {

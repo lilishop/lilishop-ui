@@ -64,6 +64,7 @@ service.interceptors.response.use(
         // 未登录 清除已登录状态
         Cookies.set("userInfoSeller", "");
         setStore("accessToken", "");
+        setStore("refreshToken", "");
         redirectLogin(data.message || "未知错误，请重新登录");
         return data;
       case 400:
@@ -83,16 +84,14 @@ service.interceptors.response.use(
     const response = error.response;
     const config = error.config;
     if (response) {
-      if (response.status === 401) {
-        // 这种情况一般调到登录页
-        redirectLogin("登录状态已过期，请重新登录");
-      } else if (
-        response.status === 403 &&
+      const code = response.data && response.data.code;
+      if (
+        (response.status === 401 || code === 20004) &&
         config &&
         !config._isRefreshRequest &&
         !config._retryAfterRefresh
       ) {
-        // accessToken 过期：刷新 token 后重试原请求
+        // accessToken 过期或未认证：尝试使用 refreshToken 无感续签并重试原请求
         config._retryAfterRefresh = true;
         const result = await refreshToken();
         if (result === "success") {
@@ -100,14 +99,27 @@ service.interceptors.response.use(
           return service(config);
         }
         Cookies.set("userInfoSeller", "");
-        redirectLogin();
+        setStore("accessToken", "");
+        setStore("refreshToken", "");
+        redirectLogin("登录状态已过期，请重新登录");
+      } else if (response.status === 401) {
+        // 刷新接口自身 401 或重试后仍 401：清除登录态并跳回登录页
+        Cookies.set("userInfoSeller", "");
+        setStore("accessToken", "");
+        setStore("refreshToken", "");
+        redirectLogin("登录状态已过期，请重新登录");
+      } else if (response.status === 403) {
+        // 已认证但无接口权限：仅提示权限不足，不清除登录态
+        Message.error(
+          (response.data && response.data.message) || "抱歉，您没有访问权限"
+        );
       } else if (response.status === 404) {
         // 刷新请求已用 _isRefreshRequest 标记隔离，这里的 404 都是真实业务请求
         Message.error(
           (response.data && response.data.message) || "请求的资源不存在"
         );
       } else {
-        // 其他错误处理
+        // 其他错误处理（含 400 / 500）
         Message.error(
           (response.data && response.data.message) || "系统异常，请稍后重试"
         );
@@ -124,11 +136,14 @@ service.interceptors.response.use(
   }
 );
 
-// 刷新 token 单例 Promise：并发 403 时共享同一次刷新，避免重复请求与轮询
+// 刷新 token 单例 Promise：并发 401 时共享同一次刷新，避免重复请求与轮询
 let refreshTokenPromise = null;
 function refreshToken() {
   if (!refreshTokenPromise) {
     const oldRefreshToken = getStore("refreshToken");
+    if (!oldRefreshToken) {
+      return Promise.resolve("fail");
+    }
     refreshTokenPromise = service({
       method: "get",
       url: `/passport/login/refresh/${oldRefreshToken}`,

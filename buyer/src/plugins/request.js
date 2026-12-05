@@ -156,7 +156,7 @@ service.interceptors.response.use(
   async (response) => {
     await closeLoading(response);
     const config = response.config;
-    if (!config.skipAuthHandler && [401, 403, 20004].includes(response.data?.code)) {
+    if (!config.skipAuthHandler && [401, 20004].includes(response.data?.code)) {
       return service(await refresh(config));
     }
     return response.data;
@@ -171,7 +171,6 @@ service.interceptors.response.use(
     if (
       !error.config?.skipAuthHandler &&
       (errorResponse.status === 401 ||
-        errorResponse.status === 403 ||
         error.response?.data?.code === 20004)
     ) {
       return service(await refresh(error.config || errorResponse.config));
