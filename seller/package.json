@@ -13,7 +13,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@amap/amap-jsapi-loader": "0.0.7",

@@ -7,6 +7,7 @@ module.exports = createVueEslintConfig({
   js,
   pluginVue,
   globals,
+  files: ['src/**/*.{js,mjs,vue}'],
   ignores: [
     // tree-table 是 JSX 写的旧组件，全项目无引用，待删除，暂不纳入检查
     'src/views/my-components/tree-table/**',

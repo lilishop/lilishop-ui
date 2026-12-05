@@ -719,6 +719,31 @@ import {
 import { getStore } from "@/libs/storage";
 import { Message, Notice } from "@/utils/message";
 import { ElMessageBox } from "element-plus";
+import {
+  IGNORE_SKU_COLUMNS,
+  buildSkuTableColumns,
+  buildSkuTableRows,
+  generateSkuCode,
+  generateSpuCode,
+  getWeightedCharLength,
+  parseDetailSkuList,
+  truncateWeightedChars,
+  validateBatchFillValues,
+  validateSkuCellValue,
+} from "./helpers/goodsSkuHelper.mjs";
+import {
+  buildMultiSkuPayload,
+  buildSingleSkuPayload,
+  findMissingRequiredParams,
+  getParamOptions,
+  normalizeBrandId,
+  normalizeGoodsParams,
+  parseOssSelectionUrl,
+  resolveGoodsMinPrice,
+  resolveSubmitQuantity as resolveSkuSubmitQuantity,
+  tabForInvalidFields,
+  validateScheduledUpperTime,
+} from "./helpers/goodsFormHelper.mjs";
 
 defineOptions({ name: "goodsOperationSec" });
 
@@ -884,19 +909,6 @@ const containsSameSkuValue = ref(false);
 const containsSameSkuNewValue = ref(false);
 // 展示商品视频
 const showGoodsVideo = ref(false);
-const ignoreColumn = [
-  // 添加规格时需要忽略的参数
-  "_index",
-  "_rowKey",
-  "sn",
-  // "cost",
-  "price",
-  "weight",
-  "quantity",
-  // "alertQuantity",
-  "specId",
-  "specValueId",
-];
 const picModelFlag = ref(false); // 图片选择器
 const selectedFormBtnName = ref(""); // 点击图片绑定form
 const selectedImage = ref([]);
@@ -978,10 +990,10 @@ watch(showGoodsVideo, (val) => {
 
 /** E_COUPON / APPOINTMENT 提交固定传 0，预约品库存走 slot_capacity */
 function resolveSubmitQuantity(sku) {
-  if (isECouponGoods.value || isAppointmentGoods.value) {
-    return 0;
-  }
-  return sku.quantity;
+  return resolveSkuSubmitQuantity(sku, {
+    isECouponGoods: isECouponGoods.value,
+    isAppointmentGoods: isAppointmentGoods.value,
+  });
 }
 function defaultSkuQuantity() {
   return isECouponGoods.value || isAppointmentGoods.value ? 0 : "";
@@ -1020,14 +1032,6 @@ function changeSkuOpenImage() {
       item.images = []
     })
   }
-}
-function parseOssSelectionUrl(item) {
-  if (!item) return "";
-  if (typeof item === "string") {
-    const index = item.indexOf(",");
-    return index >= 0 ? item.slice(index + 1) : item;
-  }
-  return item.url || "";
 }
 // 当前正在上传图片的规格值对象
 let currentSpecValue = null;
@@ -1116,13 +1120,6 @@ function refresh(v) {
   } else {
     getGoodsBrandList('localRefresh');
   }
-}
-function getParamOptions(options) {
-  if (!options) return [];
-  return String(options)
-    .split(",")
-    .map((i) => i.trim())
-    .filter((i) => i);
 }
 function selectParams(params, value, paramsIndex) {
   if (!Array.isArray(baseInfoForm.value.goodsParamsDTOList)) {
@@ -1318,21 +1315,6 @@ function jumpToTab(name) {
     }, 600);
   });
 }
-function tabForInvalidFields(fields) {
-  const keys = Object.keys(fields || {});
-  for (const key of keys) {
-    if (key === "goodsGalleryFiles" || key === "goodsVideo" || key === "intro" || key === "skuList") {
-      return "specs";
-    }
-    if (key === "salesModel") {
-      return "price";
-    }
-    if (key === "shopCategory" || key === "templateId" || key === "weight") {
-      return "other";
-    }
-  }
-  return "basic";
-}
 // 预览图片
 function handleView(url) {
   previewPicture.value = url;
@@ -1429,12 +1411,6 @@ function handleBeforeUpload(file) {
     Notice.warning({ title: "图片数量不能大于五张" });
     return false;
   }
-}
-
-/** 无品牌时后端用 0，选择器空值用空字符串，避免 el-select 直接显示 0 */
-function normalizeBrandId(id) {
-  if (id === 0 || id === "0" || id == null || id === "") return "";
-  return id;
 }
 
 /** 查询商品品牌列表 */
@@ -1591,88 +1567,20 @@ function syncIntroFromEditors() {
 }
 // 渲染sku数据
 function renderGoodsDetailSku(skuList) {
-  let skus = [];
-  let skusInfo = [];
-  skuList.map((e) => {
-    let sku = {
-      id: e.id,
-      sn: e.sn,
-      price: e.price,
-      // cost: e.cost,
-      quantity: e.quantity,
-      // alertQuantity: e.alertQuantity,
-      weight: e.weight,
-    };
-    if (e.goodsGalleryList && e.goodsGalleryList.length >= 1) {
-      openImage.value = true
-    } else {
-      openImage.value = false
-    }
-    e.specList.forEach((u) => {
-      if (u.specName === "images") {
-        sku.images = u.specImage;
-      } else {
-        sku[u.specName] = u.specValue;
-        if (
-          !skusInfo.some((s) => s.name === u.specName) &&
-          !ignoreColumn.includes(u.specName)
-        ) {
-          skusInfo.push({
-            name: u.specName,
-            spec_id: u.specNameId,
-            spec_values: [
-              {
-                id: u.specValueId,
-                name: u.specName,
-                value: u.specValue || "",
-                images: e.goodsGalleryList || []
-              },
-            ],
-          });
-        } else {
-          skusInfo = skusInfo.map((sk) => {
-            if (
-              !sk.spec_values.some((s) => s.value === u.specValue) &&
-              sk.name === u.specName
-            ) {
-              sk.spec_values.push({
-                id: u.specValueId,
-                name: u.specName,
-                value: u.specValue || "",
-                images: e.goodsGalleryList || []
-              });
-            }
-            if (!sk.spec_id && u.specName === "specId") {
-              sk.spec_id = u.specValue;
-            }
-            return sk;
-          });
-        }
-      }
-    });
-    skus.push(sku);
-  });
-  if (skusInfo.length > 0) {
+  const parsed = parseDetailSkuList(skuList, { ignoreColumns: IGNORE_SKU_COLUMNS });
+  openImage.value = parsed.openImage;
+  if (parsed.isMultiSpec) {
     isMultiSpec.value = true;
-    skuInfo.value = skusInfo;
-    skuTableData.value = skus;
-    renderTableData(skus);
+    skuInfo.value = parsed.skuInfo;
+    skuTableData.value = parsed.skuTableData;
+    renderTableData(parsed.skuTableData);
   } else {
     isMultiSpec.value = false;
     skuInfo.value = [];
     skuTableData.value = [];
     skuTableColumn.value = [];
-    if (skuList && skuList.length > 0) {
-      const first = skuList[0];
-      singleSku.value = {
-        id: first.id || "",
-        sn: first.sn || generateSkuCode(),
-        price: first.price !== undefined && first.price !== null ? first.price : "",
-        cost: first.cost !== undefined && first.cost !== null ? first.cost : 1,
-        quantity: first.quantity !== undefined && first.quantity !== null ? first.quantity : "",
-        weight: first.weight !== undefined && first.weight !== null ? first.weight : "",
-        images: (first.goodsGalleryList && first.goodsGalleryList.length > 0) ? first.goodsGalleryList : []
-      };
+    if (parsed.singleSku) {
+      singleSku.value = parsed.singleSku;
     }
   }
 }
@@ -1690,95 +1598,22 @@ function promiseIntroEditor() {
 function GET_GoodsParams() {
   goodsParams.value = [];
   params_panel.value = [];
-  API_GOODS.getCategoryParamsListDataSeller(categoryId.value).then(
-    (response) => {
-      const list = Array.isArray(response)
-        ? response
-        : Array.isArray(response?.result)
-          ? response.result
-          : [];
-      if (!list.length) {
-        return;
-      }
-
-      if (!Array.isArray(baseInfoForm.value.goodsParamsDTOList)) {
-        baseInfoForm.value.goodsParamsDTOList = [];
-      }
-
-      const mergedSelected = new Map();
-      const selectedList = [];
-      baseInfoForm.value.goodsParamsDTOList.forEach((item) => {
-        if (!item) return;
-        if (Array.isArray(item.goodsParamsItemDTOList)) {
-          selectedList.push(...item.goodsParamsItemDTOList);
-        } else if (item.paramId || item.paramName) {
-          selectedList.push(item);
-        }
-      });
-      selectedList.forEach((param) => {
-        if (!param) return;
-        const key = param.paramId ? String(param.paramId) : param.paramName;
-        if (!key) return;
-        mergedSelected.set(key, param);
-      });
-
-      baseInfoForm.value.goodsParamsDTOList = Array.from(mergedSelected.values()).map((p) => {
-        return {
-          paramId: p.paramId ? String(p.paramId) : "",
-          paramName: p.paramName,
-          paramValue: p.paramValue,
-          isIndex: p.isIndex || 0,
-          required: p.required || 0,
-          sort: p.sort || 0,
-        };
-      });
-
-      const findSelectedValue = (param) => {
-        if (!param) return undefined;
-        const byId = mergedSelected.get(String(param.id));
-        if (byId) return byId.paramValue;
-        const byName = mergedSelected.get(param.paramName);
-        if (byName) return byName.paramValue;
-        return undefined;
-      };
-
-      const isGrouped = list[0] && Array.isArray(list[0].params);
-      const flatParams = isGrouped
-        ? list.reduce((acc, g) => {
-          if (g && Array.isArray(g.params)) {
-            acc.push(...g.params);
-          }
-          return acc;
-        }, [])
-        : list;
-
-      goodsParams.value = flatParams
-        .map((p) => {
-          const selectedValue = findSelectedValue(p);
-          return {
-            ...p,
-            paramValue:
-              selectedValue !== undefined ? selectedValue : (p.paramValue || ""),
-          };
-        })
-        .sort((a, b) => Number(a.sort || 0) - Number(b.sort || 0));
-
-      // 初始化baseInfoForm.goodsParams用于表单验证
-      baseInfoForm.value.goodsParams = [];
-      goodsParams.value.forEach((param, index) => {
-        baseInfoForm.value.goodsParams[index] = {
-          paramValue: param.paramValue || ''
-        };
-      });
-
-      // 确保表单验证能正确初始化
-      nextTick(() => {
-        if (baseInfoFormRef.value) {
-          baseInfoFormRef.value.clearValidate();
-        }
-      });
+  API_GOODS.getCategoryParamsListDataSeller(categoryId.value).then((response) => {
+    const normalized = normalizeGoodsParams(response, baseInfoForm.value.goodsParamsDTOList);
+    if (!normalized.goodsParams.length) {
+      return;
     }
-  );
+    baseInfoForm.value.goodsParamsDTOList = normalized.goodsParamsDTOList;
+    goodsParams.value = normalized.goodsParams;
+    baseInfoForm.value.goodsParams = normalized.formGoodsParams;
+
+    // 确保表单验证能正确初始化
+    nextTick(() => {
+      if (baseInfoFormRef.value) {
+        baseInfoFormRef.value.clearValidate();
+      }
+    });
+  });
 }
 // 批量设置相关变量
 const batchFillPrice = ref("");
@@ -1787,37 +1622,17 @@ const batchFillWeight = ref("");
 
 function handleBatchApply() {
   if (skuTableData.value.length === 0 || skuTableData.value[0]._isPlaceholder) return;
-  const p = (batchFillPrice.value || "").toString().trim();
-  const q = (batchFillQuantity.value || "").toString().trim();
-  const w = (batchFillWeight.value || "").toString().trim();
-
-  if (p === "" && q === "" && w === "") {
-    Message.warning("请至少输入一项批量设置的数值");
+  const result = validateBatchFillValues({
+    price: batchFillPrice.value,
+    quantity: batchFillQuantity.value,
+    weight: batchFillWeight.value,
+  });
+  if (!result.ok) {
+    Message.warning(result.message);
     return;
   }
-
-  if (p !== "") {
-    if (isNaN(Number(p)) || Number(p) < 0) {
-      Message.warning("批量价格请输入正确的非负数字");
-      return;
-    }
-  }
-
-  if (w !== "") {
-    if (isNaN(Number(w)) || Number(w) < 0) {
-      Message.warning("批量重量请输入正确的非负数字");
-      return;
-    }
-  }
-
-  if (q !== "") {
-    if (!/^\d+$/.test(q) || Number(q) < 0) {
-      Message.warning("批量库存请输入正确的整数");
-      return;
-    }
-  }
-
-  skuTableData.value.forEach(row => {
+  const { price: p, quantity: q, weight: w } = result.values;
+  skuTableData.value.forEach((row) => {
     if (p !== "") row.price = p;
     if (q !== "") row.quantity = q;
     if (w !== "") row.weight = w;
@@ -1960,12 +1775,10 @@ function editSkuItem(val, index, item) {
     return;
   }
   containsSameSkuItem.value = false;
-  if (zz(0, val) > 20) {
+  if (getWeightedCharLength(val) > 20) {
     Message.error("规格值最多十个字符长度！");
-    // val = val.toString().slice(0, 4);
-    skuInfo.value[index].name = countCharacters(val, 10);
+    skuInfo.value[index].name = truncateWeightedChars(val, 10);
     proxy.$forceUpdate();// 调用该方法会触发组件的重新渲染
-    // return;
   }
   skuTableData.value = skuTableData.value.map((e) => {
     e[val] = e[currentSkuItem];
@@ -1979,38 +1792,6 @@ function editSkuItem(val, index, item) {
   });
   currentSkuItem = val;
   renderTableData(skuTableData.value);
-}
-// 正则验证（中文超过10个英文数字超过20个）
-function zz(len, value) {
-  for (let i = 0; i < value.length; i++) {
-    //正则表达式判断中文
-    if (/[\u4e00-\u9fa5]/.test(value[i])) {
-      len += 2;
-    } else {
-      len++;
-    }
-  }
-  return len;
-}
-function countCharacters(defaultStr, defaultNum) {
-  let str = '' + defaultStr || '',
-    num = +defaultNum || 0,
-    res = '',
-    length = 0;
-  if (!str || !num) {
-    return str;
-  }
-  // 循环字符串，判断长度 最少也会返回一个字
-  for (const i in str) {
-    res += str[i];
-    // 测试长度
-    length += /[\u4e00-\u9fa5]/.test(str[i]) ? 2 : 1;
-    // 如果长度大于设置长度 或者 循环到最后则终止循环
-    if (length >= num || +i == str.length - 1) {
-      break;
-    }
-  }
-  return res;
 }
 // 编辑规格值
 function skuValueChange(val, index, item) {
@@ -2027,13 +1808,11 @@ function skuValueChange(val, index, item) {
   }
 
   containsSameSkuValue.value = false;
-  if (zz(0, val.value) > 20) {
+  if (getWeightedCharLength(val.value) > 20) {
     Message.error("规格值最多十个字符长度！");
-    // val.value = val.value.toString().slice(0, 4);
     // 使用传入的 item 引用，避免对未定义的 $index 访问
-    item.spec_values[index].value = countCharacters(val.value, 10);
+    item.spec_values[index].value = truncateWeightedChars(val.value, 10);
     proxy.$forceUpdate();// 调用该方法会触发组件的重新渲染
-    // return;
   }
   lastEditSkuValue.value = val.value;
   let curVal = currentSkuVal.value;
@@ -2213,39 +1992,14 @@ function addSpec($index, item) {
     }
     item.spec_values.push(itemValue);
 
-    // 生成新的规格组合
-    const newCombinations = generateSkuCombinations(skuInfo.value);
-
-    // 保留原有组合的属性值
-    skuTableData.value = newCombinations.map(combination => {
-      // 查找匹配的原有组合
-      const existingCombination = skuTableData.value.find(item => {
-        // 检查所有规格项是否匹配
-        return skuInfo.value.every(info => {
-          return item[info.name] === combination[info.name];
-        });
-      });
-
-      if (existingCombination) {
-        // 保留原有组合的属性值
-        return {
-          ...combination,
-          id: existingCombination.id || "",
-          sn: existingCombination.sn || generateSkuCode(),
-          quantity: hideSkuQuantity.value
-            ? (existingCombination.quantity ?? 0)
-            : (existingCombination.quantity || ""),
-          cost: existingCombination.cost || "",
-          price: existingCombination.price || "",
-          weight: existingCombination.weight || ""
-        };
-      } else {
-        // 新组合使用默认值
-        return {
-          ...combination,
-          quantity: defaultSkuQuantity(),
-        };
-      }
+    // 生成新的规格组合并保留原有组合的属性值
+    skuTableData.value = buildSkuTableRows({
+      skuInfo: skuInfo.value,
+      existingSkus: skuTableData.value,
+      galleryFiles: baseInfoForm.value.goodsGalleryFiles,
+      hideSkuQuantity: hideSkuQuantity.value,
+      defaultQuantity: defaultSkuQuantity(),
+      inheritFallback: false,
     });
     baseInfoForm.value.regeneratorSkuFlag = true;
     newSkuValues.value[$index] = "";
@@ -2268,39 +2022,14 @@ function handleCloseSkuValue(item, index, spec) {
     }
   });
 
-  // 生成新的规格组合
-  const newCombinations = generateSkuCombinations(skuInfo.value);
-
-  // 保留原有组合的属性值
-  skuTableData.value = newCombinations.map(combination => {
-    // 查找匹配的原有组合
-    const existingCombination = skuTableData.value.find(item => {
-      // 检查所有规格项是否匹配
-      return skuInfo.value.every(info => {
-        return item[info.name] === combination[info.name];
-      });
-    });
-
-    if (existingCombination) {
-      // 保留原有组合的属性值
-      return {
-        ...combination,
-        id: existingCombination.id || "",
-        sn: existingCombination.sn || generateSkuCode(),
-        quantity: hideSkuQuantity.value
-          ? (existingCombination.quantity ?? 0)
-          : (existingCombination.quantity || ""),
-        cost: existingCombination.cost || "",
-        price: existingCombination.price || "",
-        weight: existingCombination.weight || ""
-      };
-    } else {
-      // 新组合使用默认值
-      return {
-        ...combination,
-        quantity: defaultSkuQuantity(),
-      };
-    }
+  // 生成新的规格组合并保留原有组合的属性值
+  skuTableData.value = buildSkuTableRows({
+    skuInfo: skuInfo.value,
+    existingSkus: skuTableData.value,
+    galleryFiles: baseInfoForm.value.goodsGalleryFiles,
+    hideSkuQuantity: hideSkuQuantity.value,
+    defaultQuantity: defaultSkuQuantity(),
+    inheritFallback: false,
   });
 
   baseInfoForm.value.regeneratorSkuFlag = true;
@@ -2310,186 +2039,23 @@ function handleCloseSkuValue(item, index, spec) {
  * 渲染table所需要的column 和 data
  */
 function renderTableData(skus) {
-  skuTableColumn.value = [];
-  let pushData = [];
-  // 渲染头部
-  skuInfo.value.forEach((sku) => {
-    // 列名称
-    let columnName = sku.name;
-    pushData.push({
-      title: columnName,
-      key: columnName,
-    });
-  });
-  pushData.push({
-    title: "价格",
-    slot: "price",
+  skuTableColumn.value = buildSkuTableColumns({
+    skuInfo: skuInfo.value,
+    needsLogistics: needsLogistics.value,
+    isAppointmentGoods: isAppointmentGoods.value,
+    isECouponGoods: isECouponGoods.value,
   });
 
-  // 有重量的情况
-  if (needsLogistics.value) {
-    pushData.push({
-      title: "重量",
-      slot: "weight",
-    });
-  }
-  if (isAppointmentGoods.value) {
-    pushData.push({
-      title: "可预约数量",
-      slot: "appointmentCapacity",
-      minWidth: 160,
-    });
-  } else if (!isECouponGoods.value) {
-    pushData.push({
-      title: "库存",
-      slot: "quantity",
-    });
-  }
-  pushData.push(
-    // {
-    //   title: "库存预警",
-    //   slot: "alertQuantity",
-    // },
-    {
-      title: "SKU编码",
-      slot: "sn",
-    },
-  );
-
-  skuTableColumn.value = pushData;
-
-  // 生成规格组合
-  if (skuInfo.value.length > 0) {
-    const newCombinations = generateSkuCombinations(skuInfo.value);
-
-    // 如果还没有添加任何规格值，渲染一行平滑的占位行，避免出现空数据提示框
-    if (newCombinations.length === 0) {
-      const prevRow = (Array.isArray(skus) && skus[0]) || {};
-      const placeholderRow = {
-        _isPlaceholder: true,
-        id: "",
-        sn: "",
-        price: prevRow.price || singleSku.value.price || "",
-        weight: prevRow.weight || singleSku.value.weight || "",
-        quantity: (prevRow.quantity !== undefined && prevRow.quantity !== "")
-          ? prevRow.quantity
-          : (singleSku.value.quantity !== undefined && singleSku.value.quantity !== "" ? singleSku.value.quantity : defaultSkuQuantity()),
-        cost: prevRow.cost || singleSku.value.cost || "",
-        images: baseInfoForm.value.goodsGalleryFiles || []
-      };
-      skuInfo.value.forEach(info => {
-        placeholderRow[info.name] = "-";
-      });
-      skuTableData.value = [placeholderRow];
-      assignSkuTableIndex();
-      return;
-    }
-
-    const prevRow = (Array.isArray(skus) && skus[0]) || {};
-    const fallbackPrice = prevRow.price || singleSku.value.price || "";
-    const fallbackWeight = prevRow.weight || singleSku.value.weight || "";
-    const fallbackQuantity = (prevRow.quantity !== undefined && prevRow.quantity !== "")
-      ? prevRow.quantity
-      : (singleSku.value.quantity !== undefined && singleSku.value.quantity !== "" ? singleSku.value.quantity : defaultSkuQuantity());
-
-    // 保留原有组合的属性值
-    skuTableData.value = newCombinations.map(combination => {
-      // 查找匹配的原有组合（排除占位行）
-      const existingCombination = Array.isArray(skus) && skus.find(item => {
-        if (!item || item._isPlaceholder) return false;
-        // 检查所有规格项是否匹配
-        return skuInfo.value.every(info => {
-          return item[info.name] === combination[info.name];
-        });
-      });
-
-      if (existingCombination) {
-        // 保留原有组合的属性值
-        return {
-          ...combination,
-          id: existingCombination.id || "",
-          sn: existingCombination.sn || generateSkuCode(),
-          quantity: hideSkuQuantity.value
-            ? (existingCombination.quantity ?? 0)
-            : (existingCombination.quantity || ""),
-          cost: existingCombination.cost || "",
-          price: existingCombination.price || "",
-          weight: existingCombination.weight || ""
-        };
-      } else {
-        // 新组合使用继承值或默认值
-        return {
-          ...combination,
-          id: "",
-          sn: generateSkuCode(),
-          quantity: fallbackQuantity,
-          cost: "",
-          price: fallbackPrice,
-          weight: fallbackWeight
-        };
-      }
-    });
-    assignSkuTableIndex();
-  } else {
-    skuTableData.value = [];
-  }
-}
-
-/**
- * 生成所有可能的规格组合
- * @param {Array} skuInfo 规格信息
- * @returns {Array} 所有可能的规格组合
- */
-function generateSkuCombinations(skuInfo) {
-  if (!skuInfo || skuInfo.length === 0) {
-    return [];
-  }
-
-  // 提取每个规格项的规格值
-  const specValues = skuInfo.map(item => {
-    return item.spec_values
-      .filter(val => val.value !== "") // 过滤掉空值
-      .map(val => ({
-        name: item.name,
-        value: val.value,
-        images: val.images || baseInfoForm.value.goodsGalleryFiles || []
-      }));
+  skuTableData.value = buildSkuTableRows({
+    skuInfo: skuInfo.value,
+    existingSkus: skus,
+    galleryFiles: baseInfoForm.value.goodsGalleryFiles,
+    hideSkuQuantity: hideSkuQuantity.value,
+    defaultQuantity: defaultSkuQuantity(),
+    inheritFallback: true,
+    singleSku: singleSku.value,
   });
-
-  // 如果有规格项没有有效的规格值，返回空数组
-  if (specValues.some(values => values.length === 0)) {
-    return [];
-  }
-
-  // 递归生成所有组合
-  const generateCombinations = (index, current) => {
-    if (index === specValues.length) {
-      // 基本属性
-      const combination = {
-        images: baseInfoForm.value.goodsGalleryFiles || []
-      };
-
-      // 添加规格属性
-      current.forEach(spec => {
-        combination[spec.name] = spec.value;
-
-        // 如果是第一个规格项且有图片，使用其图片
-        if (spec.name === skuInfo[0].name) {
-          combination.images = spec.images;
-        }
-      });
-
-      return [combination];
-    }
-
-    const results = [];
-    for (const value of specValues[index]) {
-      results.push(...generateCombinations(index + 1, [...current, value]));
-    }
-    return results;
-  };
-
-  return generateCombinations(0, []);
+  assignSkuTableIndex();
 }
 
 /** 数据改变之后 抛出数据 */
@@ -2506,29 +2072,11 @@ function updateSkuTable(row, item, rowIndex) {
   }
   row._index = index;
   baseInfoForm.value.regeneratorSkuFlag = true;
-  /** 进行自定义校验 判断是否是数字（小数也能通过）重量 */
-  if (item === "weight") {
-    if (
-      !/^[+]{0,1}(\d+)$|^[+]{0,1}(\d+\.\d+)$/.test(row[item]) ||
-      parseInt(row[item]) < 0 ||
-      parseInt(row[item]) > 99999999
-    ) {
-      // 校验未通过 加入错误存储列表中
-      validateError.value.push([index, item]);
-      validatatxt.value = "请输入0~99999999之间的数字值";
-      return;
-    }
-  } else if (item === "quantity") {
-    if (
-      !/^[0-9]\d*$/.test(row[item]) ||
-      parseInt(row[item]) < 0 ||
-      parseInt(row[item]) > 99999999
-    ) {
-      // 库存
-      validateError.value.push([index, item]);
-      validatatxt.value = "请输入0~99999999之间的整数";
-      return;
-    }
+  const cellValidation = validateSkuCellValue(item, row[item]);
+  if (!cellValidation.ok) {
+    validateError.value.push([index, item]);
+    validatatxt.value = cellValidation.message;
+    return;
   }
   nextTick(() => {
     if (skuTableData.value[index]) {
@@ -2581,20 +2129,8 @@ function save() {
   }
 
   // 2. 检查分类下的必填商品参数是否均已填写
-  let checkFlag = false;
-  let missingParams = [];
-  goodsParams.value.forEach((param) => {
-    if (!param || !param.required) return;
-    const check = baseInfoForm.value.goodsParamsDTOList.some((paramsItem) => {
-      if (String(paramsItem.paramId) !== String(param.id)) return false;
-      return !!paramsItem.paramValue;
-    });
-    if (!check) {
-      checkFlag = true;
-      missingParams.push(param.paramName);
-    }
-  });
-  if (checkFlag) {
+  const missingParams = findMissingRequiredParams(goodsParams.value, baseInfoForm.value.goodsParamsDTOList);
+  if (missingParams.length > 0) {
     jumpToTab("basic");
     Message.error(`以下参数为必填项：${missingParams.join('、')}`);
     return;
@@ -2663,14 +2199,6 @@ function save() {
         }
         Object.assign(submit, appointmentPanel.value.buildSubmitPayload());
       }
-      let flag = false;
-      let paramValue = "";
-
-      if (flag) {
-        Message.error(paramValue + " 参数值不能为空");
-        return;
-      }
-
       // 8. 商品单位有效性检查
       if (goodsUnitList.value && !goodsUnitList.value.find(i => i === baseInfoForm.value.goodsUnit)) {
         submit.goodsUnit = "";
@@ -2680,132 +2208,45 @@ function save() {
       }
 
       // 9. 组装 SKU 列表数据
-      submit.skuList = [];
-
       if (!isMultiSpec.value) {
-        // --- 单规格模式校验与组装 ---
-        const p = singleSku.value.price;
-        if (p === "" || p == null || isNaN(Number(p)) || Number(p) < 0) {
-          jumpToTab("price");
-          Message.error("请在规格设置中填写商品价格！");
-          return;
-        }
-        if (!isECouponGoods.value && !isAppointmentGoods.value) {
-          const q = singleSku.value.quantity;
-          if (q === "" || q == null || isNaN(Number(q)) || Number(q) < 0) {
-            jumpToTab("price");
-            Message.error("请在规格设置中填写商品库存！");
-            return;
-          }
-        }
-        if (needsLogistics.value) {
-          const w = singleSku.value.weight;
-          if (w === "" || w == null || isNaN(Number(w)) || Number(w) < 0) {
-            jumpToTab("price");
-            Message.error("请在规格设置中填写商品物流重量！");
-            return;
-          }
-        }
-
-        const skuCopy = {
-          cost: 1,
-          price: Number(singleSku.value.price),
-          quantity: resolveSubmitQuantity(singleSku.value),
-          sn: singleSku.value.sn || "",
-          weight: needsLogistics.value ? Number(singleSku.value.weight || 0) : 0,
-          images: (singleSku.value.images && singleSku.value.images.length > 0)
-            ? singleSku.value.images
-            : (submit.goodsGalleryFiles || []).slice(0, 1)
-        };
-        if (singleSku.value.id) {
-          skuCopy.id = singleSku.value.id;
-        }
-        if (isAppointmentGoods.value && appointmentPanel.value) {
-          skuCopy.slotCapacities = appointmentPanel.value.buildSkuSlotCapacities(singleSku.value);
-        }
-        submit.skuList.push(skuCopy);
-      } else {
-        // --- 多规格模式校验与组装 ---
-        if (skuTableData.value.length === 0 || skuTableData.value[0]._isPlaceholder) {
-          jumpToTab("price");
-          Message.error("已开启多规格，请至少添加一个有效的规格值！");
-          return;
-        }
-        let skuInfoNames = skuInfo.value.map((n) => n.name);
-        let containEmptyImage = false;
-        skuTableData.value.map((sku) => {
-          let skuCopy = {
-            cost: 1,
-            price: sku.price,
-            quantity: resolveSubmitQuantity(sku),
-            sn: sku.sn,
-            images: [],
-          };
-          if (openImage.value) {
-            skuInfo.value[0].spec_values.forEach(item => {
-              if (!item.images || item.images.length === 0) {
-                containEmptyImage = true;
-                return;
-              }
-              if (item.value === sku[skuInfo.value[0].name]) {
-                skuCopy.images = item.images;
-              }
-            });
-          }
-          if (sku.weight) {
-            skuCopy.weight = sku.weight;
-          }
-          if (baseInfoForm.value.weight) {
-            skuCopy.weight = baseInfoForm.value.weight;
-          }
-          if (sku.id) {
-            skuCopy.id = sku.id;
-          }
-          for (let skuInfoName of skuInfoNames) {
-            skuCopy[skuInfoName] = sku[skuInfoName];
-          }
-          if (isAppointmentGoods.value && appointmentPanel.value) {
-            skuCopy.slotCapacities = appointmentPanel.value.buildSkuSlotCapacities(sku);
-          }
-          submit.skuList.push(skuCopy);
+        const singleResult = buildSingleSkuPayload({
+          singleSku: singleSku.value,
+          goodsGalleryFiles: submit.goodsGalleryFiles,
+          needsLogistics: needsLogistics.value,
+          isECouponGoods: isECouponGoods.value,
+          isAppointmentGoods: isAppointmentGoods.value,
+          slotCapacities: isAppointmentGoods.value && appointmentPanel.value
+            ? appointmentPanel.value.buildSkuSlotCapacities(singleSku.value)
+            : undefined,
         });
-
-        // 规格图片完整性校验
-        if (containEmptyImage) {
-          Message.error("开启规格图片，所有规格图片不能为空！");
-          jumpToTab("price");
+        if (!singleResult.ok) {
+          jumpToTab(singleResult.tab || "price");
+          Message.error(singleResult.message);
           return;
         }
-
-        // 前置校验：多规格下必须有至少一条 SKU 数据
-        if (!submit.skuList || submit.skuList.length === 0) {
-          jumpToTab("price");
-          Message.error("已开启多规格，请至少添加一个有效的规格值！");
-          return;
-        }
-
-        // 检查 SKU 价格有效性
-        for (let i = 0; i < submit.skuList.length; i++) {
-          const skuPrice = submit.skuList[i].price;
-          if (skuPrice === "" || skuPrice == null || isNaN(Number(skuPrice)) || Number(skuPrice) < 0) {
-            jumpToTab("price");
-            Message.error(`请在价格库存中填写第 ${i + 1} 行规格的商品价格！`);
-            return;
-          }
-        }
-      }
-
-      // 取第一个 SKU 或者价格最低的 SKU 的值赋给商品（SPU）价格
-      const validPrices = submit.skuList
-        .map((s) => Number(s.price))
-        .filter((p) => !isNaN(p) && p >= 0);
-      if (validPrices.length > 0) {
-        submit.price = Math.min(...validPrices);
-      } else if (submit.skuList[0] && submit.skuList[0].price !== undefined && !isNaN(Number(submit.skuList[0].price))) {
-        submit.price = Number(submit.skuList[0].price);
+        submit.skuList = [singleResult.sku];
       } else {
-        submit.price = 0;
+        const multiResult = buildMultiSkuPayload({
+          skuTableData: skuTableData.value,
+          skuInfo: skuInfo.value,
+          openImage: openImage.value,
+          baseWeight: baseInfoForm.value.weight,
+          isECouponGoods: isECouponGoods.value,
+          isAppointmentGoods: isAppointmentGoods.value,
+          buildSlotCapacities: isAppointmentGoods.value && appointmentPanel.value
+            ? (sku) => appointmentPanel.value.buildSkuSlotCapacities(sku)
+            : undefined,
+        });
+        if (!multiResult.ok) {
+          jumpToTab(multiResult.tab || "price");
+          Message.error(multiResult.message);
+          return;
+        }
+        submit.skuList = multiResult.skuList;
       }
+
+      // 取有效 SKU 最低价赋给商品（SPU）价格
+      submit.price = resolveGoodsMinPrice(submit.skuList);
       baseInfoForm.value.price = submit.price;
 
       if (submit.goodsGalleryFiles && submit.goodsGalleryFiles.length > 0) {
@@ -2813,20 +2254,14 @@ function save() {
           (i) => i
         );
       }
-      /** 参数校验 **/
-      /* Object.keys(submit.goodsParamsList).forEach((item) => {
-      });*/
       // 定时上架：先校验时间，保存时按下架处理，保存成功后再调用定时上架接口
       const scheduledUpper = submit.release === 2;
       const scheduledUpperTime = submit.scheduledUpperTime;
       delete submit.scheduledUpperTime;
       if (scheduledUpper) {
-        if (!scheduledUpperTime) {
-          Message.error("请选择定时上架时间！");
-          return;
-        }
-        if (new Date(scheduledUpperTime.replace(/-/g, "/")).getTime() <= Date.now()) {
-          Message.error("定时上架时间必须晚于当前时间！");
+        const timeCheck = validateScheduledUpperTime(scheduledUpperTime);
+        if (!timeCheck.ok) {
+          Message.error(timeCheck.message);
           return;
         }
       }
@@ -2908,22 +2343,6 @@ function GET_ShipTemplate(type) {
       Message.error("刷新失败，请重试");
     }
   });
-}
-
-/** 生成SPU编码：P + yyyyMMddHHmmss + 2位随机数（与后端 GoodsCodeGenerator 规则一致） */
-function generateSpuCode() {
-  const d = new Date();
-  const p = (n) => String(n).padStart(2, "0");
-  const ts = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
-  return "P" + ts + p(Math.floor(Math.random() * 100));
-}
-
-/** 生成SKU编码：S + yyyyMMddHHmmss + 4位随机数（与后端 GoodsCodeGenerator 规则一致） */
-function generateSkuCode() {
-  const d = new Date();
-  const p = (n) => String(n).padStart(2, "0");
-  const ts = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
-  return "S" + ts + String(Math.floor(Math.random() * 10000)).padStart(4, "0");
 }
 
 onMounted(() => {
