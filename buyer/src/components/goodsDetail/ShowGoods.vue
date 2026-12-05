@@ -21,31 +21,68 @@
           </div>
         </div>
 
-        <div class="item-detail-img-row" role="group" aria-label="商品媒体相册">
+        <div
+          class="item-detail-img-row"
+          :class="{ 'has-arrows': showThumbArrows }"
+          role="group"
+          aria-label="商品媒体相册"
+        >
           <button
+            v-if="showThumbArrows"
             type="button"
-            class="item-detail-img-small"
-            :class="{ 'is-active': mediaIndex === index }"
-            :aria-pressed="mediaIndex === index"
-            :aria-label="item.type === 'video' ? '查看商品视频' : '查看商品主图 ' + (index + 1)"
-            @mouseover="switchMedia(index)"
-            @focus="switchMedia(index)"
-            @click="switchMedia(index)"
-            v-for="(item, index) in mediaList"
-            :key="index"
+            class="thumb-nav-btn thumb-nav-prev"
+            :disabled="!canPrevThumb"
+            aria-label="查看上一张缩略图"
+            @click="prevThumb"
           >
-            <video
-              v-if="item.type === 'video'"
-              class="video-thumb"
-              :src="item.url"
-              muted
-              preload="metadata"
-              playsinline
-            ></video>
-            <img v-else :src="mediaThumb(item)" alt="" width="86" height="86" loading="lazy" decoding="async" />
-            <span v-if="item.type === 'video'" class="video-badge" aria-hidden="true">
-              <img :src="playIcon" alt="" width="22" height="22" />
-            </span>
+            <el-icon aria-hidden="true"><ArrowLeft /></el-icon>
+          </button>
+          <div class="item-detail-thumb-viewport">
+            <div class="item-detail-thumb-track" :style="thumbTrackStyle">
+              <button
+                type="button"
+                class="item-detail-img-small"
+                :class="{ 'is-active': mediaIndex === index }"
+                :aria-pressed="mediaIndex === index"
+                :aria-label="item.type === 'video' ? '查看商品视频' : '查看商品主图 ' + (index + 1)"
+                @mouseover="switchMedia(index)"
+                @focus="switchMedia(index)"
+                @click="switchMedia(index)"
+                v-for="(item, index) in mediaList"
+                :key="index"
+              >
+                <video
+                  v-if="item.type === 'video'"
+                  class="video-thumb"
+                  :src="item.url"
+                  muted
+                  preload="metadata"
+                  playsinline
+                ></video>
+                <img
+                  v-else
+                  :src="mediaThumb(item)"
+                  alt=""
+                  :width="showThumbArrows ? 80 : 92"
+                  :height="showThumbArrows ? 80 : 92"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span v-if="item.type === 'video'" class="video-badge" aria-hidden="true">
+                  <img :src="playIcon" alt="" width="22" height="22" />
+                </span>
+              </button>
+            </div>
+          </div>
+          <button
+            v-if="showThumbArrows"
+            type="button"
+            class="thumb-nav-btn thumb-nav-next"
+            :disabled="!canNextThumb"
+            aria-label="查看下一张缩略图"
+            @click="nextThumb"
+          >
+            <el-icon aria-hidden="true"><ArrowRight /></el-icon>
           </button>
         </div>
 
@@ -280,7 +317,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Message } from "@/utils/message";
-import { StarFilled } from '@element-plus/icons-vue';
+import { ArrowLeft, ArrowRight, StarFilled } from '@element-plus/icons-vue';
 import Promotion from "./Promotion.vue";
 import ArrivalNotice from './ArrivalNotice.vue';
 import DPlayer from "dplayer";
@@ -321,8 +358,12 @@ const emit = defineEmits(["handleClickSku"]);
 const route = useRoute();
 const router = useRouter();
 
+const VISIBLE_THUMBS = 5; // 缩略图单行可见数量
+const THUMB_SCROLL_STEP = 89; // 启用左右切换箭头时的单格滑动步长（80px 缩略图 + 9px 间距）
+
 const count = ref(1); // 商品数量
 const mediaIndex = ref(0); // 展示媒体下标（相册图片/视频）
+const thumbOffset = ref(0); // 缩略图滑动起始下标
 const currentSelceted = ref([]); // 当前商品sku
 const mediaList = ref([]); // 媒体列表：视频项在前，其后为图片字符串
 let dp = null; // DPlayer 实例，有视频时进页即创建（静音自动播放）
@@ -357,6 +398,21 @@ const currentImg = computed(() => {
   const item = currentMedia.value;
   if (!item) return "";
   return item.type === "video" ? item.poster : item.url || item;
+});
+
+/** 缩略图数量超出单行容量时展示左右切换箭头 */
+const showThumbArrows = computed(() => mediaList.value.length > VISIBLE_THUMBS);
+/** 缩略图最大可向右滑动下标 */
+const maxThumbOffset = computed(() =>
+  Math.max(0, mediaList.value.length - VISIBLE_THUMBS)
+);
+const canPrevThumb = computed(() => thumbOffset.value > 0);
+const canNextThumb = computed(() => thumbOffset.value < maxThumbOffset.value);
+const thumbTrackStyle = computed(() => {
+  if (!showThumbArrows.value || thumbOffset.value === 0) return {};
+  return {
+    transform: `translateX(-${thumbOffset.value * THUMB_SCROLL_STEP}px)`,
+  };
 });
 
 /** 是否包含 PC 支持的促销/优惠（优惠券、满减/满折/满赠、单品立减） */
@@ -427,8 +483,39 @@ function initVideoPlayer() {
   });
 }
 
+/** 向左滑动缩略图列表一格 */
+function prevThumb() {
+  if (thumbOffset.value > 0) {
+    thumbOffset.value -= 1;
+  }
+}
+
+/** 向右滑动缩略图列表一格 */
+function nextThumb() {
+  if (thumbOffset.value < maxThumbOffset.value) {
+    thumbOffset.value += 1;
+  }
+}
+
+/** 确保指定下标的缩略图位于当前可见滑动窗口内 */
+function ensureThumbVisible(index) {
+  if (!showThumbArrows.value) {
+    thumbOffset.value = 0;
+    return;
+  }
+  if (index < thumbOffset.value) {
+    thumbOffset.value = index;
+  } else if (index >= thumbOffset.value + VISIBLE_THUMBS) {
+    thumbOffset.value = Math.min(
+      maxThumbOffset.value,
+      index - VISIBLE_THUMBS + 1
+    );
+  }
+}
+
 // 悬停切换相册项：离开视频时暂停，回到视频时续播
 function switchMedia(index) {
+  ensureThumbVisible(index);
   if (index === mediaIndex.value) return;
   const leavingVideo = isCurrentVideo.value;
   mediaIndex.value = index;
@@ -722,15 +809,20 @@ function promotion() {
   }
 }
 
-// 相册里会混进规格 JSON，只留图片地址；没有相册时用主图。有视频时视频排在相册第一项
+// 相册里会混进规格 JSON，只留图片地址并去重；没有相册时用主图。有视频时视频排在相册第一项
 function swiperGoodsImg() {
   destroyVideo();
   mediaIndex.value = 0;
+  thumbOffset.value = 0;
   const source = skuDetail.value.goodsGalleryList || [];
-  const gallery = Array.from(source).filter((item) => {
-    if (typeof item !== "string") return false;
-    return item.indexOf('"url":') === -1 && item.indexOf('"status":') === -1;
-  });
+  const gallery = Array.from(
+    new Set(
+      Array.from(source).filter((item) => {
+        if (typeof item !== "string") return false;
+        return item.indexOf('"url":') === -1 && item.indexOf('"status":') === -1;
+      })
+    )
+  );
   const images = gallery.length
     ? gallery
     : skuDetail.value.original
@@ -885,15 +977,78 @@ onBeforeUnmount(() => {
 
 .item-detail-img-row {
   margin-top: 0;
+  width: 500px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  align-items: center;
+
+  &.has-arrows {
+    gap: 8px;
+
+    .item-detail-thumb-track {
+      gap: 9px;
+    }
+
+    .item-detail-img-small {
+      flex: 0 0 80px;
+      width: 80px;
+      height: 80px;
+    }
+  }
+}
+
+.item-detail-thumb-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.item-detail-thumb-track {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  transition: transform 0.25s ease;
+}
+
+.thumb-nav-btn {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 80px;
+  padding: 0;
+  border: 1px solid #e5e5e5;
+  border-radius: 6px;
+  background: #fff;
+  color: #606266;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+
+  &:hover:not(:disabled) {
+    border-color: $theme_color;
+    color: $theme_color;
+    background: #fff5f4;
+  }
+
+  &:disabled {
+    color: #c0c4cc;
+    border-color: #f0f0f0;
+    background: #fafafa;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: -2px;
+  }
 }
 
 .item-detail-img-small {
   position: relative;
-  width: 86px;
-  height: 86px;
+  flex: 0 0 92px;
+  width: 92px;
+  height: 92px;
   padding: 0;
   border: 2px solid transparent;
   border-radius: 6px;
@@ -907,8 +1062,9 @@ onBeforeUnmount(() => {
   }
 
   &:focus-visible {
+    border-color: $theme_color;
     outline: 2px solid $theme_color;
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 }
 
