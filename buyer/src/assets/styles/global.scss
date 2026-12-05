@@ -232,7 +232,7 @@ $dark_content_color: #d5d5d5;
 }
 
 .color999 {
-    color: #999;
+    color: var(--lili-text-secondary, #606266);
 }
 
 html,
@@ -358,11 +358,6 @@ li {
     font-size: 14px;
     line-height: 21px;
     margin: 6px 0px;
-  }
-  .goods-show-num {
-    font-size: 14px;
-    margin-bottom: 6px;
-    color: #666;
   }
   .goods-show-num {
     font-size: 14px;

@@ -4,26 +4,28 @@
     <div class="point-summary">
       <div class="point-stat">
         <div class="label">剩余积分</div>
-        <div class="value">{{ pointObj.point || 0 }}</div>
+        <div class="value">{{ formatInteger(pointObj.point ?? 0) }}</div>
       </div>
       <div class="point-stat">
         <div class="label">累计获得</div>
-        <div class="value">{{ pointObj.totalPoint || 0 }}</div>
+        <div class="value">{{ formatInteger(pointObj.totalPoint ?? 0) }}</div>
       </div>
     </div>
     <h3>积分日志</h3>
-    <empty v-if="!(logData.records || []).length" />
-    <div v-else class="log-list">
-      <div class="log-head">
-        <span>日志内容</span>
-        <span>时间</span>
-        <span>积分明细</span>
-      </div>
-      <div class="log-row" v-for="(row, index) in logData.records" :key="row.id || index">
-        <div class="log-content">{{ row.content }}</div>
-        <div class="log-time">{{ row.createTime }}</div>
-        <div class="log-point" :class="row.pointType === 'INCREASE' ? 'is-plus' : 'is-minus'">
-          <span v-if="row.pointType === 'INCREASE'">+</span><span v-else>-</span>{{ row.variablePoint }}
+    <div v-loading="loading">
+      <empty v-if="!(logData.records || []).length" />
+      <div v-else class="log-list">
+        <div class="log-head">
+          <span>日志内容</span>
+          <span>时间</span>
+          <span>积分明细</span>
+        </div>
+        <div class="log-row" v-for="(row, index) in logData.records" :key="row.id || index">
+          <div class="log-content">{{ row.content }}</div>
+          <div class="log-time">{{ row.createTime }}</div>
+          <div class="log-point" :class="row.pointType === 'INCREASE' ? 'is-plus' : 'is-minus'">
+            <span v-if="row.pointType === 'INCREASE'">+</span><span v-else>-</span>{{ formatInteger(row.variablePoint ?? 0) }}
+          </div>
         </div>
       </div>
     </div>
@@ -44,6 +46,7 @@
 </template>
 <script setup>
 import { onMounted, reactive, ref } from "vue";
+import { formatInteger } from "@lilishop/shared/utils/formatters";
 import { memberPoint, memberPointHistory } from '@/api/member.js'
 
 defineOptions({ name: "Point" });
@@ -57,9 +60,14 @@ const params = reactive({ // 积分列表请求参数
 });
 
 function getHistory() { // 获取积分历史
-  memberPointHistory(params).then(res => {
-    logData.value = res.result;
-  })
+  loading.value = true;
+  memberPointHistory(params)
+    .then(res => {
+      logData.value = res.result;
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 function getPoint() { // 获取积分详情
@@ -89,7 +97,7 @@ h3 {
   margin: 8px 0 12px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--lili-text-primary, #303133);
   line-height: 24px;
 }
 
@@ -102,12 +110,12 @@ h3 {
 .point-stat {
   flex: 1;
   padding: 16px 20px;
-  background: #fff;
-  border: 1px solid #eee;
-  border-radius: 8px;
+  background: var(--lili-surface-card, #fff);
+  border: 1px solid var(--lili-border-base, #e4e7ed);
+  border-radius: var(--lili-radius-lg, 8px);
 
   .label {
-    color: #666;
+    color: var(--lili-text-secondary, #606266);
     font-size: 14px;
     line-height: 22px;
   }
@@ -118,11 +126,12 @@ h3 {
     font-size: 28px;
     font-weight: 600;
     line-height: 1.2;
+    font-variant-numeric: tabular-nums;
   }
 }
 
 .log-list {
-  --log-cols: minmax(0, 1.6fr) 180px 100px;
+  --log-cols: minmax(0, 1.6fr) 180px 110px;
 }
 
 .log-head,
@@ -135,43 +144,51 @@ h3 {
 
 .log-head {
   padding: 0 8px 10px;
-  color: #999;
+  color: var(--lili-text-secondary, #606266);
   font-size: 13px;
+  font-weight: 500;
 
-  span:nth-child(n + 2) {
+  span:nth-child(2) {
     text-align: center;
+  }
+
+  span:nth-child(3) {
+    text-align: right;
   }
 }
 
 .log-row {
   padding: 14px 8px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--lili-border-base, #e4e7ed);
   font-size: 14px;
   line-height: 22px;
 }
 
 .log-content {
   min-width: 0;
-  color: #171A26;
+  color: var(--lili-text-primary, #303133);
   white-space: pre-wrap;
   word-break: break-all;
 }
 
 .log-time {
   text-align: center;
-  color: #171A26;
+  color: var(--lili-text-secondary, #606266);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 .log-point {
-  text-align: center;
+  text-align: right;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 
   &.is-plus {
-    color: #19be6b;
+    color: var(--lili-color-money-in, #2f7d32);
   }
 
   &.is-minus {
-    color: $theme_color;
+    color: var(--lili-color-money-out, #c93b3b);
   }
 }
 

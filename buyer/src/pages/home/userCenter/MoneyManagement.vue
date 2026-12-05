@@ -94,19 +94,20 @@
       </div></template>
     </el-dialog>
 
-    <div v-show="activeWalletTab === 'log'">
+    <div v-show="activeWalletTab === 'log'" v-loading="listLoading">
       <empty v-if="!(logColumnsData.records || []).length" />
       <div v-else class="wallet-list log-list">
         <div class="wallet-head">
           <span>时间</span>
-          <span>金额</span>
+          <span class="is-right">金额</span>
           <span>变动日志</span>
         </div>
         <div class="wallet-row" v-for="(row, index) in logColumnsData.records" :key="row.id || index">
           <div class="wallet-time">{{ row.createTime }}</div>
-          <div class="wallet-money" :class="row.money > 0 ? 'is-plus' : 'is-minus'">
+          <div class="wallet-money is-right" :class="row.money > 0 ? 'is-plus' : 'is-minus'">
             <span v-if="row.money > 0">{{ $filters.unitPrice(row.money, '+ ¥') }}</span>
             <span v-else-if="row.money < 0">{{ $filters.unitPrice(0 - row.money, '- ¥') }}</span>
+            <span v-else>¥0.00</span>
           </div>
           <div class="wallet-detail">{{ row.detail }}</div>
         </div>
@@ -118,26 +119,30 @@
       </div>
     </div>
 
-    <div v-show="activeWalletTab === 'recharge'">
+    <div v-show="activeWalletTab === 'recharge'" v-loading="listLoading">
       <empty v-if="!(rechargeListData.records || []).length" />
       <div v-else class="wallet-list recharge-list">
         <div class="wallet-head">
           <span>充值时间</span>
           <span>支付单号</span>
-          <span>充值金额</span>
+          <span class="is-right">充值金额</span>
           <span>支付状态</span>
           <span>支付方式</span>
           <span>支付时间</span>
         </div>
         <div class="wallet-row" v-for="(row, index) in rechargeListData.records" :key="row.rechargeSn || index">
-          <div>{{ row.createTime }}</div>
-          <div class="wallet-detail">{{ row.rechargeSn }}</div>
-          <div class="wallet-money" :class="row.payStatus === 'PAID' ? 'is-plus' : ''">
+          <div class="wallet-time">{{ row.createTime }}</div>
+          <div class="wallet-detail wallet-tabular">{{ row.rechargeSn }}</div>
+          <div class="wallet-money is-right" :class="row.payStatus === 'PAID' ? 'is-plus' : 'is-muted'">
             {{ $filters.unitPrice(row.rechargeMoney, row.payStatus === 'PAID' ? '+ ¥' : '¥') }}
           </div>
-          <div>{{ rechargeStatusText(row.payStatus) }}</div>
+          <div>
+            <el-tag size="small" :type="rechargeStatusTagType(row.payStatus)">
+              {{ rechargeStatusText(row.payStatus) }}
+            </el-tag>
+          </div>
           <div>{{ rechargeWayText(row.rechargeWay) }}</div>
-          <div>{{ row.payTime || '—' }}</div>
+          <div class="wallet-time">{{ row.payTime || '—' }}</div>
         </div>
       </div>
       <div class="page-size">
@@ -147,25 +152,29 @@
       </div>
     </div>
 
-    <div v-show="activeWalletTab === 'withdrawApply'">
+    <div v-show="activeWalletTab === 'withdrawApply'" v-loading="listLoading">
       <empty v-if="!(withdrawApplyColumnsListData.records || []).length" />
       <div v-else class="wallet-list withdraw-list">
         <div class="wallet-head">
           <span>申请时间</span>
           <span>提现单号</span>
-          <span>提现金额</span>
+          <span class="is-right">提现金额</span>
           <span>提现状态</span>
           <span>审核时间</span>
           <span>审核备注</span>
         </div>
         <div class="wallet-row" v-for="(row, index) in withdrawApplyColumnsListData.records" :key="row.sn || index">
-          <div>{{ row.createTime }}</div>
-          <div class="wallet-detail">{{ row.sn }}</div>
-          <div class="wallet-money" :class="row.applyStatus === 'VIA_AUDITING' ? 'is-plus' : ''">
+          <div class="wallet-time">{{ row.createTime }}</div>
+          <div class="wallet-detail wallet-tabular">{{ row.sn }}</div>
+          <div class="wallet-money is-right" :class="row.applyStatus === 'VIA_AUDITING' ? 'is-plus' : 'is-minus'">
             {{ $filters.unitPrice(row.applyMoney, row.applyStatus === 'VIA_AUDITING' ? '+ ¥' : '¥') }}
           </div>
-          <div>{{ withdrawStatusText(row.applyStatus) }}</div>
-          <div>{{ row.inspectTime || '—' }}</div>
+          <div>
+            <el-tag size="small" :type="withdrawStatusTagType(row.applyStatus)">
+              {{ withdrawStatusText(row.applyStatus) }}
+            </el-tag>
+          </div>
+          <div class="wallet-time">{{ row.inspectTime || '—' }}</div>
           <div class="wallet-detail">{{ row.inspectRemark || '—' }}</div>
         </div>
       </div>
@@ -263,6 +272,7 @@ const formValidate = {
     }
   ]
 };
+const listLoading = ref(false);
 const logColumnsData = ref({});
 const rechargeListData = ref({});
 const withdrawApplyColumnsListData = ref({});
@@ -277,11 +287,16 @@ function init() {
     frozenDeposit.value = res.result.memberFrozenWallet;
     memberDeposit.value = res.result.memberWallet;
   });
-  getDepositLog(walletForm).then((res) => {
-    if (res.message === 'success') {
-      logColumnsData.value = res.result;
-    }
-  });
+  listLoading.value = true;
+  getDepositLog(walletForm)
+    .then((res) => {
+      if (res.message === 'success') {
+        logColumnsData.value = res.result;
+      }
+    })
+    .finally(() => {
+      listLoading.value = false;
+    });
 }
 function tabPaneChange(v) {
   activeWalletTab.value = v;
@@ -301,23 +316,42 @@ function handleTabChange(index) {
 }
 // 充值记录
 function getRechargeData() {
-  getRecharge(rechargeForm).then((res) => {
-    if (res.message === 'success') {
-      rechargeListData.value = res.result;
-    }
-  });
+  listLoading.value = true;
+  getRecharge(rechargeForm)
+    .then((res) => {
+      if (res.message === 'success') {
+        rechargeListData.value = res.result;
+      }
+    })
+    .finally(() => {
+      listLoading.value = false;
+    });
 }
 // 提现记录
 function getWithdrawApplyData() {
-  getWithdrawApply(withdrawApplyForm).then((res) => {
-    if (res.message === 'success') {
-      withdrawApplyColumnsListData.value = res.result;
-    }
-  });
+  listLoading.value = true;
+  getWithdrawApply(withdrawApplyForm)
+    .then((res) => {
+      if (res.message === 'success') {
+        withdrawApplyColumnsListData.value = res.result;
+      }
+    })
+    .finally(() => {
+      listLoading.value = false;
+    });
 }
 function rechargeStatusText (status) {
   const map = { PAID: '已付款', UNPAID: '未付款', CANCEL: '已取消' }
   return map[status] || status || '—'
+}
+/**
+ * 返回充值支付状态对应的语义标签色
+ * @param {string} status 支付状态枚举
+ * @returns {string} el-tag type
+ */
+function rechargeStatusTagType (status) {
+  const map = { PAID: 'success', UNPAID: 'warning', CANCEL: 'info' }
+  return map[status] || 'info'
 }
 function rechargeWayText (way) {
   const map = { ALIPAY: '支付宝', WECHAT: '微信', BANK_TRANSFER: '线下转账' }
@@ -331,6 +365,20 @@ function withdrawStatusText (status) {
     ERROR: '提现失败'
   }
   return map[status] || '审核拒绝'
+}
+/**
+ * 返回提现状态对应的语义标签色
+ * @param {string} status 提现状态枚举
+ * @returns {string} el-tag type
+ */
+function withdrawStatusTagType (status) {
+  const map = {
+    APPLY: 'warning',
+    VIA_AUDITING: 'primary',
+    SUCCESS: 'success',
+    ERROR: 'danger'
+  }
+  return map[status] || 'danger'
 }
 // 余额日志
 function changePage(v) {
@@ -425,12 +473,12 @@ function withdrawal() {
 .wallet-stat {
   flex: 1;
   padding: 16px 20px;
-  background: #fff;
-  border: 1px solid #eee;
-  border-radius: 8px;
+  background: var(--lili-surface-card, #fff);
+  border: 1px solid var(--lili-border-base, #e4e7ed);
+  border-radius: var(--lili-radius-lg, 8px);
 
   .label {
-    color: #666;
+    color: var(--lili-text-secondary, #606266);
     font-size: 14px;
     line-height: 22px;
   }
@@ -441,9 +489,10 @@ function withdrawal() {
     font-size: 28px;
     font-weight: 600;
     line-height: 1.2;
+    font-variant-numeric: tabular-nums;
 
     &.is-muted {
-      color: #171A26;
+      color: var(--lili-text-primary, #303133);
       font-size: 22px;
     }
   }
@@ -452,25 +501,25 @@ function withdrawal() {
 .account-btns {
   display: flex;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 
 .form-tip {
-  color: #999;
-  font-size: 14px;
+  color: var(--lili-text-secondary, #606266);
+  font-size: 13px;
 }
 
 .wallet-list {
-  --wallet-cols: 180px 120px minmax(0, 1fr);
+  --wallet-cols: 180px 130px minmax(0, 1fr);
 }
 
 .recharge-list,
 .withdraw-list {
-  --wallet-cols: 156px minmax(120px, 1.1fr) 100px 80px 80px 156px;
+  --wallet-cols: 156px minmax(120px, 1.1fr) 110px 88px 88px 156px;
 }
 
 .withdraw-list {
-  --wallet-cols: 156px minmax(120px, 1fr) 100px 80px 156px minmax(100px, 1fr);
+  --wallet-cols: 156px minmax(120px, 1fr) 110px 88px 156px minmax(100px, 1fr);
 }
 
 .wallet-head,
@@ -478,21 +527,36 @@ function withdrawal() {
   display: grid;
   grid-template-columns: var(--wallet-cols);
   column-gap: 12px;
-  align-items: start;
+  align-items: center;
 }
 
 .wallet-head {
   padding: 0 8px 10px;
-  color: #999;
+  color: var(--lili-text-secondary, #606266);
   font-size: 13px;
+  font-weight: 500;
 }
 
 .wallet-row {
   padding: 14px 8px;
-  border-top: 1px solid #f0f0f0;
-  color: #171A26;
+  border-top: 1px solid var(--lili-border-base, #e4e7ed);
+  color: var(--lili-text-primary, #303133);
   font-size: 14px;
   line-height: 22px;
+}
+
+.wallet-time,
+.wallet-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.wallet-time {
+  color: var(--lili-text-secondary, #606266);
+  font-size: 13px;
+}
+
+.is-right {
+  text-align: right;
 }
 
 .wallet-detail {
@@ -503,13 +567,19 @@ function withdrawal() {
 
 .wallet-money {
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 
   &.is-plus {
-    color: #19be6b;
+    color: var(--lili-color-money-in, #2f7d32);
   }
 
   &.is-minus {
-    color: $theme_color;
+    color: var(--lili-color-money-out, #c93b3b);
+  }
+
+  &.is-muted {
+    color: var(--lili-text-secondary, #606266);
   }
 }
 

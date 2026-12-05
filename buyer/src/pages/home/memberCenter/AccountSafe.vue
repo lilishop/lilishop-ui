@@ -277,9 +277,9 @@ onMounted(() => {
 
   .safe-card {
     padding: 20px;
-    border: 1px solid #eee;
-    border-radius: 8px;
-    background: #fff;
+    border: 1px solid var(--lili-border-base, #e4e7ed);
+    border-radius: var(--lili-radius-lg, 8px);
+    background: var(--lili-surface-card, #fff);
   }
 
   .safe-card-connect {
@@ -295,7 +295,7 @@ onMounted(() => {
     flex-shrink: 0;
     width: 48px;
     height: 48px;
-    border-radius: 8px;
+    border-radius: var(--lili-radius-lg, 8px);
     background: color-mix(in srgb, #{$theme_color} 8%, #fff);
     color: $theme_color;
     display: flex;
@@ -310,7 +310,7 @@ onMounted(() => {
 
   .safe-title {
     margin: 0;
-    color: #333;
+    color: var(--lili-text-primary, #303133);
     font-size: 16px;
     font-weight: 600;
     line-height: 24px;
@@ -318,7 +318,7 @@ onMounted(() => {
 
   .safe-desc {
     margin: 6px 0 0;
-    color: #999;
+    color: var(--lili-text-secondary, #606266);
     font-size: 13px;
     line-height: 20px;
   }
@@ -330,11 +330,11 @@ onMounted(() => {
     gap: 10px;
     margin: 0 20px 16px 84px;
     padding-top: 12px;
-    border-top: 1px solid #f5f5f5;
+    border-top: 1px solid var(--lili-border-base, #e4e7ed);
   }
 
   .connect-name {
-    color: #333;
+    color: var(--lili-text-primary, #303133);
     font-size: 14px;
     line-height: 22px;
   }

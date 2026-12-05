@@ -1,6 +1,7 @@
 import { setupRequestErrorHandling } from "@/utils/requestError";
 import { createApp } from "vue";
 import { createPinia } from "pinia";
+import "@lilishop/shared/styles/tokens.css";
 import "./assets/styles/global-layout.scss";
 import "./assets/styles/theme.scss";
 import App from "./App.vue";

@@ -225,11 +225,11 @@
             <el-button type="primary" @click="cardKeyDialogVisible = true">查看卡密</el-button>
           </div>
           <div class="ecoupon-card-keys-pc">
-            <el-table border :data="lineCardKeyRows(line)" style="width: 100%">
-              <el-table-column type="index" label="序号" width="60" align="center" />
-              <el-table-column prop="cardNo" label="卡号" min-width="140" show-overflow-tooltip />
-              <el-table-column prop="cardSecret" label="卡密" min-width="120" show-overflow-tooltip />
-              <el-table-column prop="allocatedTime" label="发卡时间" width="170" />
+            <el-table border stripe :data="lineCardKeyRows(line)" style="width: 100%">
+              <el-table-column type="index" label="序号" width="60" align="center" class-name="tabular-cell" />
+              <el-table-column prop="cardNo" label="卡号" min-width="140" show-overflow-tooltip class-name="tabular-cell" />
+              <el-table-column prop="cardSecret" label="卡密" min-width="120" show-overflow-tooltip class-name="tabular-cell" />
+              <el-table-column prop="allocatedTime" label="发卡时间" width="175" class-name="tabular-cell" />
               <el-table-column label="操作" width="120" align="center">
                 <template #default="{ row }">
                   <el-button v-if="row" link type="primary" @click="copyCardKey(row)">复制</el-button>
@@ -1249,7 +1249,10 @@ onMounted(() => {
   font-weight: bold;
 }
 .gift-action-tip {
-  color: #606266;
+  color: var(--lili-text-secondary, #606266);
   font-size: 12px;
+}
+:deep(.tabular-cell .cell) {
+  font-variant-numeric: tabular-nums;
 }
 </style>
