@@ -7,3 +7,4 @@ packages:
   - 'manager'
   - 'im'
   - 'shared'
+  - 'e2e'

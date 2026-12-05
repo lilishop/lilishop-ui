@@ -22,7 +22,8 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "gen:types": "node scripts/generate-api-types.mjs",
     "test": "pnpm -r --if-present test",
-    "test:shared": "pnpm --filter @lilishop/shared test"
+    "test:shared": "pnpm --filter @lilishop/shared test",
+    "test:e2e": "pnpm --filter @lilishop/e2e test:e2e"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
