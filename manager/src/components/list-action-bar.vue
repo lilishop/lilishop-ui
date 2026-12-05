@@ -1,30 +1,14 @@
+<!--
+  兼容转发层：公共实现已下沉至 @lilishop/shared/components/ListActionBar.vue
+  保留 manager 原路径与插槽签名，避免存量百余个页面修改导入路径。
+-->
 <template>
-  <div class="list-action-bar" role="group" aria-label="列表操作">
-    <div class="list-action-bar__primary"><slot /></div>
-    <div v-if="$slots.right" class="list-action-bar__secondary"><slot name="right" /></div>
-  </div>
+  <ListActionBar>
+    <slot />
+    <template v-if="$slots.right" #right><slot name="right" /></template>
+  </ListActionBar>
 </template>
 
-<style lang="scss" scoped>
-.list-action-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  width: 100%;
-  margin-bottom: 16px;
-
-  &__primary,
-  &__secondary {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
-}
-</style>
+<script setup>
+import ListActionBar from "@lilishop/shared/components/ListActionBar.vue";
+</script>

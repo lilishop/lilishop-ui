@@ -1,5 +1,6 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
+import "@lilishop/shared/styles/tokens.css";
 import "./styles/theme.scss";
 import App from "./App.vue";
 import { router } from "./router/index";

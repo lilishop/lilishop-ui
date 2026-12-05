@@ -2,7 +2,22 @@
   "name": "@lilishop/shared",
   "version": "1.0.0",
   "private": true,
-  "description": "Lilishop Web 四端公共组件、ESLint 工厂与回归测试包",
+  "description": "Lilishop Web 四端公共设计规范、组件、工具、OpenAPI 类型与回归测试包",
+  "exports": {
+    "./styles/tokens.css": "./styles/tokens.css",
+    "./styles/list-page.scss": "./styles/list-page.scss",
+    "./components/ListActionBar.vue": "./components/ListActionBar.vue",
+    "./components/TopNavigation.vue": "./TopNavigation.vue",
+    "./components/GoodsArrivalList.vue": "./GoodsArrivalList.vue",
+    "./utils/formatters": "./utils/formatters.js",
+    "./utils/useTable": "./utils/useTable.js",
+    "./utils/downloadBlob": "./utils/downloadBlob.js",
+    "./utils/imgFallback": "./utils/imgFallback.js",
+    "./top-navigation": "./top-navigation.js",
+    "./arrival-api": "./arrival-api.js",
+    "./free-layout": "./free-layout/free-layout-core.js",
+    "./types/api": "./types/api/index.ts"
+  },
   "scripts": {
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run"

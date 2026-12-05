@@ -9,6 +9,8 @@
     "env.d.ts",
     "types/**/*.ts",
     "types/**/*.d.ts",
+    "components/**/*.vue",
+    "utils/**/*.js",
     "TopNavigation.vue",
     "GoodsArrivalList.vue",
     "top-navigation.js",

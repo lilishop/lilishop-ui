@@ -1,0 +1,38 @@
+/**
+ * Lilishop Web 全端设计 Token（沉淀自根仓库 DESIGN.md）
+ * 纯 CSS 变量定义，兼容 Sass、Less 与原生 CSS，供运营后台、商家端、PC 买家端与 IM 客服端统一引用。
+ *
+ * @author Bulbasaur
+ * @since 2026-12-06
+ */
+
+:root {
+  /* 颜色语义 */
+  --lili-color-primary: #409eff;
+  --lili-color-money-in: #2f7d32;
+  --lili-color-money-out: #c93b3b;
+  --lili-text-primary: #303133;
+  --lili-text-secondary: #606266;
+  --lili-text-muted: #909399;
+  --lili-border-base: #e4e7ed;
+  --lili-border-split: #dcdfe6;
+  --lili-surface-card: #ffffff;
+  --lili-surface-subtle: #fafafa;
+  --lili-surface-hover: #f5f7fa;
+
+  /* 字体与圆角 */
+  --lili-font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --lili-radius-sm: 4px;
+  --lili-radius-md: 6px;
+  --lili-radius-lg: 8px;
+
+  /* 间距尺度 */
+  --lili-space-xs: 6px;
+  --lili-space-sm: 8px;
+  --lili-space-md: 16px;
+  --lili-space-lg: 20px;
+  --lili-space-xl: 24px;
+
+  /* 键盘焦点环 */
+  --lili-focus-ring: 2px solid var(--lili-color-primary);
+}

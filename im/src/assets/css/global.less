@@ -335,3 +335,16 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+// 无障碍键盘导航焦点环（对齐 DESIGN.md 统一 Primary 焦点样式，不干扰鼠标点击）
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: var(--lili-focus-ring, 2px solid #409eff);
+  outline-offset: 2px;
+  border-radius: var(--lili-radius-sm, 4px);
+}

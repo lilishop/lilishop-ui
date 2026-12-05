@@ -18,6 +18,7 @@ import "vue-virtual-scroller/dist/vue-virtual-scroller.css";
 
 import { setupContextmenu } from "@/plugins/contextmenu";
 import "@/permission";
+import "@lilishop/shared/styles/tokens.css";
 import "@/assets/css/global.less";
 
 const app = createApp(App);

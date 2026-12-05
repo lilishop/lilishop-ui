@@ -17,6 +17,7 @@
   "dependencies": {
     "@amap/amap-jsapi-loader": "0.0.7",
     "@element-plus/icons-vue": "^2.3.2",
+    "@lilishop/shared": "workspace:*",
     "axios": "^1.7.9",
     "dplayer": "^1.27.1",
     "element-plus": "^2.14.1",
