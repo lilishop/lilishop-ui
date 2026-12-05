@@ -546,180 +546,12 @@
     </el-dialog>
 
     <!-- 弹窗：打印发货单（标准出库发货单） -->
-    <el-dialog
+    <OrderPrintDialog
       v-model="printModal"
-      :width="'min(900px, 94vw)'"
-      top="4vh"
-      destroy-on-close
-      class="shipping-print-dialog"
-    >
-      <template #header>
-        <div class="print-header-bar">
-          <div class="print-title-group">
-            <el-icon><Printer /></el-icon>
-            <span class="dialog-title">发货单打印预览</span>
-            <el-tag size="small" type="info" effect="plain">标准 A4 / 拣货出库联</el-tag>
-          </div>
-          <div class="print-header-actions">
-            <el-button size="small" :type="printHiddenFlag ? 'warning' : 'default'" plain @click="printHiddenInfo">
-              {{ printHiddenFlag ? "取消信息脱敏" : "敏感信息脱敏" }}
-            </el-button>
-          </div>
-        </div>
-      </template>
-
-      <div class="print-preview-container">
-        <!-- 拟真纸张区域（也是打印捕获区域） -->
-        <div id="printInfo" class="shipping-invoice-paper">
-          <div class="invoice-wrap">
-            <!-- 1. 单据头部 -->
-            <div class="inv-header">
-              <div class="inv-title-box">
-                <h2>{{ orderInfo.order.storeName || "官方商城" }} · 发货出库清单</h2>
-                <div class="inv-sub-title">SHIPPING LIST & PACKING SLIP · 仓库出库拣货核验联</div>
-              </div>
-              <div class="inv-meta-right">
-                <!-- 真实 SVG 矢量条形码（打印机100%渲染） -->
-                <svg
-                  class="barcode-svg"
-                  :viewBox="`0 0 ${barcodeSvgBars.totalWidth} 34`"
-                  width="180"
-                  height="34"
-                >
-                  <rect
-                    v-for="(b, idx) in barcodeSvgBars.bars"
-                    :key="idx"
-                    :x="b.x"
-                    y="0"
-                    :width="b.width"
-                    height="34"
-                    fill="#000000"
-                  />
-                </svg>
-                <div class="barcode-text">{{ orderInfo.order.sn }}</div>
-              </div>
-            </div>
-
-            <!-- 2. 单据元数据规整表格（4列对齐，订单号和时间绝不折行） -->
-            <table class="inv-meta-table">
-              <tbody>
-                <tr>
-                  <td class="m-k">订单编号</td>
-                  <td class="m-v font-mono font-bold" style="width: 220px;">{{ orderInfo.order.sn }}</td>
-                  <td class="m-k">下单时间</td>
-                  <td class="m-v">{{ orderInfo.order.createTime }}</td>
-                </tr>
-                <tr>
-                  <td class="m-k">配送方式</td>
-                  <td class="m-v">{{ orderInfo.order.logisticsName || "普通快递" }}</td>
-                  <td class="m-k">物流单号</td>
-                  <td class="m-v font-mono">{{ orderInfo.order.logisticsNo || "待发货回传" }}</td>
-                </tr>
-                <tr>
-                  <td class="m-k">收件人</td>
-                  <td class="m-v font-bold">{{ orderInfo.order.consigneeName }}（{{ formattedPrintMobile }}）</td>
-                  <td class="m-k">收货地址</td>
-                  <td class="m-v">{{ orderInfo.order.consigneeAddressPath }}{{ orderInfo.order.consigneeDetail }}</td>
-                </tr>
-                <tr>
-                  <td class="m-k">买家备注</td>
-                  <td colspan="3" class="m-v font-bold">
-                    {{ orderInfo.order.remark || "（无客户特殊留言）" }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-
-            <!-- 3. 商品清单明细表格 -->
-            <table class="inv-table">
-              <thead>
-                <tr>
-                  <th style="width: 42px;">序号</th>
-                  <th style="text-align: left; padding-left: 8px;">商品信息 / 规格</th>
-                  <th style="width: 75px;">单价</th>
-                  <th style="width: 50px;">订购数</th>
-                  <th style="width: 50px;">实发数</th>
-                  <th style="width: 45px;">核验</th>
-                  <th style="width: 85px; text-align: right; padding-right: 8px;">金额小计</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(item, index) in orderInfo.orderItems" :key="index">
-                  <td style="text-align: center;">{{ index + 1 }}</td>
-                  <td style="padding-left: 8px;">
-                    <div class="goods-title">{{ item.goodsName }}</div>
-                    <div v-if="item.specs" class="goods-specs">
-                      <span v-for="(val, key) in parseSpecs(item.specs)" :key="key" style="margin-right: 8px;">
-                        {{ key }}: {{ val }}
-                      </span>
-                    </div>
-                  </td>
-                  <td style="text-align: center;" class="font-mono">¥ {{ Number(item.unitPrice || 0).toFixed(2) }}</td>
-                  <td style="text-align: center; font-weight: bold;">{{ item.num }}</td>
-                  <td style="text-align: center; font-weight: bold;">{{ item.num }}</td>
-                  <td style="text-align: center;">
-                    <span class="check-box-square"></span>
-                  </td>
-                  <td style="text-align: right; font-weight: bold; padding-right: 8px;" class="font-mono">
-                    ¥ {{ Number(item.flowPrice || 0).toFixed(2) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-
-            <!-- 4. 汇总行 -->
-            <div class="inv-summary-bar">
-              <div class="inv-summary-left">
-                共计 {{ orderInfo.orderItems ? orderInfo.orderItems.length : 0 }} 种商品 / {{ totalGoodsNum }} 件
-              </div>
-              <div class="inv-summary-right font-mono">
-                <div class="sum-item">
-                  <span>商品金额:</span>
-                  <span>¥ {{ unitPrice(orderPriceDetail.goodsPrice || orderInfo.order.goodsPrice || 0) }}</span>
-                </div>
-                <div class="sum-item">
-                  <span>运费:</span>
-                  <span>+ ¥ {{ unitPrice(orderInfo.order.freightPrice || 0) }}</span>
-                </div>
-                <div v-if="orderPriceDetail.discountPrice > 0" class="sum-item text-success">
-                  <span>优惠:</span>
-                  <span>- ¥ {{ unitPrice(orderPriceDetail.discountPrice) }}</span>
-                </div>
-                <div class="sum-item">
-                  <span style="font-weight: 700; color: #000;">订单应付总额:</span>
-                  <span class="sum-total">¥ {{ unitPrice(orderPriceDetail.flowPrice || orderInfo.order.flowPrice || 0) }}</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- 5. 库房作业签字区 -->
-            <div class="inv-sign-area">
-              <div>拣货员: <span class="sign-line"></span></div>
-              <div>复核员: <span class="sign-line"></span></div>
-              <div>打包员: <span class="sign-line"></span></div>
-              <div>签收人: <span class="sign-line"></span></div>
-            </div>
-
-            <!-- 6. 底部售后说明 -->
-            <div class="inv-footer-note">
-              * 感谢您的惠顾！请在签收时仔细核对商品及外包装完好无损，如遇少件、错发或破损，请于签收后联系客服处理。
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <template #footer>
-        <div class="dialog-footer-actions">
-          <span class="print-tip-text">建议使用标准 A4 纸纵向打印</span>
-          <div>
-            <el-button @click="printModal = false">关闭</el-button>
-            <el-button type="primary" :icon="Printer" @click="handlePrintInvoice">
-              立即打印发货单
-            </el-button>
-          </div>
-        </div>
-      </template>
-    </el-dialog>
+      :order-info="orderInfo"
+      :order-price-detail="orderPriceDetail"
+      :total-goods-num="totalGoodsNum"
+    />
 
     <!-- 地图选择组件 -->
     <multipleMap ref="map" @callback="selectedRegion" />
@@ -762,48 +594,7 @@
     </el-dialog>
 
     <!-- 右侧抽屉：订单流转日志 -->
-    <el-drawer
-      v-model="orderLogDrawer"
-      title="订单流转日志"
-      direction="rtl"
-      size="540px"
-      append-to-body
-      destroy-on-close
-      class="order-log-drawer"
-    >
-      <template #header>
-        <div class="drawer-header-title">
-          <el-icon><Tickets /></el-icon>
-          <span>订单流转日志</span>
-          <el-tag size="small" type="info" round class="ml_10">
-            共 {{ (orderInfo.orderLogs || []).length }} 条记录
-          </el-tag>
-        </div>
-      </template>
-
-      <div class="drawer-log-body">
-        <el-timeline v-if="orderInfo.orderLogs && orderInfo.orderLogs.length > 0">
-          <el-timeline-item
-            v-for="(log, idx) in orderInfo.orderLogs"
-            :key="idx"
-            :timestamp="log.createTime"
-            placement="top"
-            type="primary"
-          >
-            <div class="log-timeline-card">
-              <div class="log-meta-line">
-                <el-tag size="small" :type="getOperatorTagType(log.operatorType)">
-                  {{ formatOperatorType(log.operatorType) }}
-                </el-tag>
-                <span class="operator-name font-mono">{{ log.operatorName || "系统" }}</span>
-              </div>
-              <div class="log-message-text">{{ log.message }}</div>
-            </div>
-          </el-timeline-item>
-        </el-timeline>
-        <el-empty v-else description="暂无订单流转日志" :image-size="80" />
-      </div>
-    </el-drawer>
+    <OrderLogDrawer v-model="orderLogDrawer" :order-logs="orderInfo.orderLogs || []" />
   </div>
 </template>
 
@@ -815,21 +606,32 @@ import { platformRefund, noShowRefund, getAppointmentOrderDetail } from "@/api/a
 import * as RegExp from "@/libs/RegExp.js";
 
 import multipleMap from "@/components/map/multiple-map";
-import { printElement } from "@/utils/print";
+import OrderLogDrawer from "./components/OrderLogDrawer.vue";
+import OrderPrintDialog from "./components/OrderPrintDialog.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { unitPrice, clientTypeWay } from "@/utils/filters";
 import { formatCardKeyStatus } from "@/constants/cardKey";
 import {
+  buildOrderSteps,
+  calcOrderItemsTotalNum,
+  formatAppointmentSlot,
+  formatConsigneeAddress,
+  formatOrderPromotionText,
+  getOrderStatusTagType,
+  isGiftOrderItem,
+  parseAppointmentFormGroups,
+  parseOrderItemSpecs,
+  parsePriceDetail,
+  resolveOrderStepState,
+} from "@lilishop/shared/utils/orderDetail";
+import {
   Goods,
-  Money,
   Location,
   Document,
-  Clock,
   Tickets,
   Printer,
   CopyDocument,
   ArrowLeft,
-  TopRight,
   User,
   Edit,
   Check,
@@ -844,7 +646,6 @@ const orderCancelFormRef = ref(null);
 const addressFormRef = ref(null);
 const map = ref(null);
 
-const printHiddenFlag = ref(false);
 const loading = ref(false);
 const addr = ref("");
 let regionId = "";
@@ -862,7 +663,6 @@ const orderLogDrawer = ref(false);
 
 const orderCancelForm = reactive({ reason: "" });
 const orderCancelModal = ref(false);
-
 
 const orderCancelValidate = {
   reason: [{ required: true, message: "取消原因不能为空", trigger: "blur" }],
@@ -903,42 +703,9 @@ const addressRule = {
 
 const data = ref([]);
 
-const orderPriceDetail = computed(() => {
-  const p = orderInfo.value?.order?.priceDetailDTO;
-  if (!p) return {};
-  if (typeof p === "string") {
-    try {
-      return JSON.parse(p);
-    } catch (e) {
-      return {};
-    }
-  }
-  return p;
-});
-
-const formattedPrintMobile = computed(() => {
-  const m = orderInfo.value?.order?.consigneeMobile;
-  if (!m) return "-";
-  if (printHiddenFlag.value) {
-    return m.replace(/^(.{3})(?:\d+)(.{4})$/, "$1****$2");
-  }
-  return m;
-});
-
-const barcodeSvgBars = computed(() => {
-  const bars = [];
-  let currentX = 0;
-  // 黑白交替条纹序列（确保打印机 100% 渲染真实矢量黑色条码）
-  const widths = [2, 1, 3, 1, 2, 1, 1, 3, 2, 2, 1, 3, 1, 2, 1, 1, 2, 3, 1, 2, 3, 1, 1, 2, 2, 1, 3, 1, 2, 1, 3, 2, 1, 2, 1, 1, 3, 2, 1, 2, 3, 1, 2, 1, 3, 1];
-  for (let i = 0; i < widths.length; i++) {
-    const w = widths[i];
-    if (i % 2 === 0) {
-      bars.push({ x: currentX, width: w });
-    }
-    currentX += w;
-  }
-  return { bars, totalWidth: currentX };
-});
+const orderPriceDetail = computed(() =>
+  parsePriceDetail(orderInfo.value?.order?.priceDetailDTO)
+);
 
 const isECouponOrder = computed(() => {
   const t = orderInfo.value?.order?.orderType;
@@ -956,57 +723,18 @@ const isNonPhysicalOrder = computed(() => {
   return isVirtualOrder.value || isECouponOrder.value || isAppointmentOrder.value;
 });
 
-const totalGoodsNum = computed(() => {
-  if (!data.value || !data.value.length) return 0;
-  return data.value.reduce((acc, cur) => acc + (cur.num || 0), 0);
-});
+const totalGoodsNum = computed(() => calcOrderItemsTotalNum(data.value));
 
 // 订单履约步骤（带时间节点与状态）
-const orderSteps = computed(() => {
-  const order = orderInfo.value?.order || {};
-  return [
-    { title: "买家下单", desc: order.createTime || "已提交订单" },
-    {
-      title: "买家付款",
-      desc: order.paymentTime || (order.payStatus === "PAID" ? "已付款" : "待买家支付"),
-    },
-    {
-      title: "商家发货",
-      desc: order.logisticsTime || (order.orderStatus === "DELIVERED" || order.orderStatus === "COMPLETED" ? "已发货" : "待发货"),
-    },
-    {
-      title: "订单完成",
-      desc: order.completeTime || (order.orderStatus === "COMPLETED" ? "交易完成" : "等待收货确认"),
-    },
-  ];
-});
+const orderSteps = computed(() => buildOrderSteps(orderInfo.value?.order));
 
-const currentStepIndex = computed(() => {
-  const status = orderInfo.value?.order?.orderStatus;
-  if (!status || status === "UNPAID") return 1;
-  if (status === "PAID" || status === "UNDELIVERED") return 2;
-  if (status === "DELIVERED") return 3;
-  if (status === "COMPLETED") return 4;
-  return 1;
-});
+const appointmentSlotText = computed(() =>
+  formatAppointmentSlot(appointmentExt.value)
+);
 
-const stepProcessStatus = computed(() => {
-  const status = orderInfo.value?.order?.orderStatus;
-  if (status === "CANCELLED") return "error";
-  return "process";
-});
-
-const appointmentSlotText = computed(() => {
-  const v = appointmentExt.value || {};
-  if (!v.slotDate) return "";
-  const date = String(v.slotDate).slice(0, 10);
-  const slot = v.slotStartTime && v.slotEndTime ? `${v.slotStartTime}-${v.slotEndTime}` : "";
-  return [date, slot].filter(Boolean).join(" ");
-});
-
-const appointmentFormGroups = computed(() => {
-  return parseFormAnswerGroups(appointmentExt.value?.formAnswerJson);
-});
+const appointmentFormGroups = computed(() =>
+  parseAppointmentFormGroups(appointmentExt.value?.formAnswerJson)
+);
 
 const canPlatformRefund = computed(() => {
   const order = orderInfo.value?.order;
@@ -1027,50 +755,28 @@ const ecouponCardKeyRows = computed(() => {
   return rows;
 });
 
-function getOrderStatusTagType(status) {
-  const map = {
-    UNPAID: "warning",
-    PAID: "primary",
-    UNDELIVERED: "primary",
-    DELIVERED: "success",
-    COMPLETED: "success",
-    CANCELLED: "info",
-  };
-  return map[status] || "info";
-}
-
 function isStepFinished(sIdx) {
-  const status = orderInfo.value?.order?.orderStatus;
-  if (status === "CANCELLED") return sIdx === 0;
-  return sIdx < currentStepIndex.value;
+  return resolveOrderStepState(orderInfo.value?.order?.orderStatus, sIdx).finished;
 }
 
 function getStepStateClass(sIdx) {
-  const status = orderInfo.value?.order?.orderStatus;
-  if (status === "CANCELLED") {
-    return sIdx === 0 ? "is-done" : "is-cancelled";
-  }
-  if (sIdx < currentStepIndex.value) return "is-done";
-  if (sIdx === currentStepIndex.value) return "is-active";
-  return "is-pending";
+  return resolveOrderStepState(orderInfo.value?.order?.orderStatus, sIdx).stateClass;
 }
 
 function formatAddress(path, detail) {
-  const cleanPath = (path || "").replace(/,/g, " ").trim();
-  const cleanDetail = (detail || "").trim();
-  const full = [cleanPath, cleanDetail].filter(Boolean).join(" ");
-  return full || "-";
+  return formatConsigneeAddress(path, detail);
 }
 
 function parseSpecs(specs) {
-  if (!specs) return {};
-  try {
-    const obj = JSON.parse(specs);
-    delete obj.images;
-    return obj;
-  } catch (e) {
-    return {};
-  }
+  return parseOrderItemSpecs(specs);
+}
+
+function isGiftItem(row) {
+  return isGiftOrderItem(row);
+}
+
+function getPromotionText(row) {
+  return formatOrderPromotionText(row);
 }
 
 function copyText(text, label = "内容") {
@@ -1099,98 +805,39 @@ function goBack() {
   router.back();
 }
 
-function linkTo(goodsId, skuId) {
-  if (!goodsId) return;
-  const routeUrl = router.resolve({
-    path: "/goods/goods-info/goodsDetail",
-    query: { id: goodsId, skuId },
-  });
-  if (routeUrl) {
-    window.open(routeUrl.href, "_blank");
-  }
-}
-
-function viewMember(memberId) {
-  if (!memberId) return;
-  const routeUrl = router.resolve({
-    path: "/member-detail",
-    query: { id: memberId },
-  });
-  if (routeUrl) {
-    window.open(routeUrl.href, "_blank");
-  }
-}
-
-function getOperatorTagType(type) {
-  const map = {
-    MEMBER: "success",
-    STORE: "warning",
-    MANAGER: "danger",
-    SYSTEM: "info",
-  };
-  return map[type] || "primary";
-}
-
-function formatOperatorType(type) {
-  const map = {
-    MEMBER: "买家",
-    STORE: "商家",
-    MANAGER: "平台管理员",
-    SYSTEM: "系统",
-  };
-  return map[type] || type || "系统";
-}
-
-function isGiftItem(row) {
-  if (!row) return false;
-  return row.promotionType === 'GIFT' || (Number(row.flowPrice) === 0 && row.promotionType === 'GIFT');
-}
-
-function getPromotionText(row) {
-  let resultText = "";
-  if (row && row.promotionType) {
-    const type = row.promotionType.split(",");
-    if (type.indexOf("GIFT") !== -1) resultText += "满赠赠品 ";
-    if (type.indexOf("LOTTERY") !== -1) resultText += "抽奖奖品 ";
-    if (type.indexOf("PINTUAN") !== -1) resultText += "拼团 ";
-    if (type.indexOf("SECKILL") !== -1) resultText += "秒杀 ";
-    if (type.indexOf("COUPON") !== -1) resultText += "优惠券 ";
-    if (type.indexOf("FULL_DISCOUNT") !== -1) resultText += "满减 ";
-    if (type.indexOf("POINTS_GOODS") !== -1) resultText += "积分商品 ";
-  }
-  return resultText === "" ? "未参与" : resultText.trim();
-}
-
 function confirmPrice() {
   ElMessageBox.confirm(
     "您确定要线下收款吗？该操作涉及库存变更，提交后请稍候刷新列表",
     "确认线下收款",
     { type: "warning" }
-  ).then(() => {
-    API_Order.orderPay(sn.value).then((res) => {
-      if (res.success) {
-        ElMessage.success("收款成功");
-        getDataList();
-      }
-    });
-  }).catch(() => {});
+  )
+    .then(() => {
+      API_Order.orderPay(sn.value).then((res) => {
+        if (res.success) {
+          ElMessage.success("收款成功");
+          getDataList();
+        }
+      });
+    })
+    .catch(() => {});
 }
 
 function getDataList() {
   loading.value = true;
-  API_Order.orderDetail(sn.value).then((res) => {
-    loading.value = false;
-    if (res.success && res.result) {
-      orderInfo.value = res.result;
-      allowOperation.value = res.result.allowOperationVO || {};
-      data.value = res.result.orderItems || [];
-      if (isAppointmentOrder.value) {
-        loadAppointmentExt();
+  API_Order.orderDetail(sn.value)
+    .then((res) => {
+      if (res.success && res.result) {
+        orderInfo.value = res.result;
+        allowOperation.value = res.result.allowOperationVO || {};
+        data.value = res.result.orderItems || [];
+        if (isAppointmentOrder.value) {
+          loadAppointmentExt();
+        }
       }
-    }
-  }).catch(() => {
-    loading.value = false;
-  });
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 function loadAppointmentExt() {
@@ -1203,35 +850,6 @@ function loadAppointmentExt() {
     .catch(() => {
       appointmentExt.value = {};
     });
-}
-
-function parseFormAnswerGroups(formAnswerJson) {
-  if (!formAnswerJson) return [];
-  let d = formAnswerJson;
-  if (typeof d === "string") {
-    try {
-      d = JSON.parse(d);
-    } catch (e) {
-      return [];
-    }
-  }
-  const fields = Array.isArray(d?.fields) ? d.fields : [];
-  const answers = Array.isArray(d?.answers) ? d.answers : [];
-  return answers
-    .map((group) => {
-      const map = group && typeof group === "object" && !Array.isArray(group) ? group : {};
-      const source = fields.length
-        ? fields
-        : Object.keys(map).map((key) => ({ fieldKey: key, fieldLabel: key }));
-      return source
-        .map((field) => ({
-          fieldKey: field.fieldKey,
-          fieldLabel: field.fieldLabel || field.fieldKey,
-          value: map[field.fieldKey] ?? "",
-        }))
-        .filter((row) => row.value !== "" && row.value != null);
-    })
-    .filter((rows) => rows.length);
 }
 
 function selectedRegion(val) {
@@ -1321,14 +939,6 @@ function printOrder() {
   printModal.value = true;
 }
 
-function printHiddenInfo() {
-  printHiddenFlag.value = !printHiddenFlag.value;
-}
-
-function handlePrintInvoice() {
-  printElement("printInfo", "发货单");
-}
-
 function editAddress() {
   addressModal.value = true;
   addr.value = orderInfo.value.order.consigneeAddressPath;
@@ -1374,579 +984,4 @@ onMounted(() => {
 });
 </script>
 
-<style lang="scss" scoped>
-.order-detail-page {
-  --detail-ink: #1e293b;
-  --detail-muted: #748196;
-  --detail-line: #e8edf4;
-  width: 100%;
-  max-width: 1680px;
-  margin: 0 auto;
-  padding: 8px 12px 32px;
-  box-sizing: border-box;
-  color: var(--detail-ink);
-
-  .page-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 22px;
-    h1 { margin: 0; font-size: 24px; font-weight: 650; line-height: 34px; letter-spacing: .5px; }
-    p { margin: 5px 0 0; color: var(--detail-muted); font-size: 13px; line-height: 22px; }
-    .back-btn { border-radius: 8px; color: #526078; }
-  }
-
-  .top-overview-card, .section-card {
-    border: 1px solid var(--detail-line);
-    border-radius: 12px;
-    background: #fff;
-    box-shadow: 0 3px 12px rgba(31, 51, 82, .025);
-  }
-
-  .top-overview-card {
-    margin-bottom: 20px;
-    background: linear-gradient(115deg, #f5f9ff 0, #fff 58%);
-    :deep(.el-card__body) { padding: 24px 26px; }
-  }
-  .overview-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 20px;
-  }
-  .header-left {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    min-width: 0;
-    .main-status-tag { height: 34px; padding: 0 14px; border-radius: 7px; font-size: 15px; font-weight: 600; }
-    .sn-title-group { display: flex; align-items: center; min-width: 0; font-size: 13px; }
-    .sn-label { color: var(--detail-muted); white-space: nowrap; }
-    .sn-value { color: #22324b; font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
-    .copy-icon-btn { margin-left: 4px; }
-    .meta-tags { display: flex; gap: 6px; }
-    .meta-tags .el-tag { background: #fff; border-color: #e1e8f0; color: #748196; border-radius: 4px; }
-  }
-  .header-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    .el-button { margin: 0; border-radius: 7px; font-size: 13px; }
-  }
-
-  .fulfillment-stepper {
-    display: flex;
-    align-items: center;
-    margin-top: 24px;
-    padding: 24px 8px 2px;
-    border-top: 1px solid #e5edf8;
-    gap: 12px;
-    .step-item { display: flex; align-items: center; flex: 1; min-width: 0; }
-    .step-item:last-child { flex: 0 0 auto; }
-    .step-node { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
-    .step-circle {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 34px;
-      height: 34px;
-      box-sizing: border-box;
-      flex-shrink: 0;
-      border-radius: 50%;
-      border: 1px solid #dce3ed;
-      background: #f7f9fc;
-      color: #8b98ab;
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .step-title { color: #8290a4; font-size: 14px; font-weight: 600; line-height: 22px; }
-    .step-desc { margin-top: 4px; color: #8b98ab; font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
-    .step-connector { flex: 1; height: 2px; min-width: 16px; margin: 0 24px; background: #e8edf4; }
-    .is-done {
-      .step-circle { color: #20a684; background: #eaf8f2; border-color: #c7eadd; }
-      .step-title { color: #45566b; }
-      .step-connector { background: #b9e3d5; }
-    }
-    .is-active {
-      .step-circle { background: #3875ed; border-color: #3875ed; color: #fff; box-shadow: 0 0 0 5px #eaf1ff; }
-      .step-title, .step-desc { color: #326bdb; }
-    }
-    .is-cancelled .step-circle { color: #a3adbb; background: #f1f4f8; }
-  }
-
-  .info-grid-row {
-    display: flex;
-    flex-wrap: wrap;
-    row-gap: 16px;
-    margin-bottom: 20px;
-    :deep(.el-col) { display: flex; }
-  }
-  .section-card {
-    width: 100%;
-    &.equal-card { display: flex; flex-direction: column; height: 100%; }
-    &.equal-card :deep(.el-card__body) { flex: 1; }
-    :deep(.el-card__header) { padding: 18px 22px; background: #fff; border-bottom: 1px solid var(--detail-line); }
-    :deep(.el-card__body) { padding: 20px 22px; }
-    .card-title, .flex-title { display: flex; align-items: center; gap: 10px; }
-    .card-title { min-height: 24px; color: #25354b; font-size: 15px; font-weight: 600; }
-    .card-title > .el-icon, .flex-title > .el-icon {
-      box-sizing: content-box;
-      padding: 6px;
-      font-size: 16px;
-      color: #4c7bdd;
-      background: #eff4ff;
-      border-radius: 7px;
-    }
-    .justify-between { justify-content: space-between; }
-    .count-badge { margin-left: 4px; font-size: 12px; font-weight: 400; color: #748196; border: 0; background: #f3f5f9; }
-  }
-  .kv-list {
-    display: flex;
-    flex-direction: column;
-    gap: 17px;
-    .kv-row { display: flex; align-items: flex-start; gap: 12px; font-size: 13px; line-height: 22px; }
-    .kv-label { width: 76px; flex-shrink: 0; color: var(--detail-muted); }
-    .kv-val { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
-    .address-val { line-height: 23px; }
-    .flex-col { flex-direction: column; align-items: flex-start; gap: 4px; }
-    .member-name-text { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .sub-pay-method, .f-label { font-size: 12px; color: var(--detail-muted); }
-    .form-ans-line { font-size: 13px; line-height: 22px; }
-  }
-  .goods-table {
-    --el-table-border-color: #edf1f6;
-    --el-table-header-bg-color: #f7f9fc;
-    --el-table-row-hover-bg-color: #f8faff;
-    color: #43516a;
-    :deep(th.el-table__cell) { height: 46px; background: #f7f9fc; color: #6b788d; font-size: 12px; font-weight: 500; }
-    :deep(td.el-table__cell) { padding: 18px 0; }
-    :deep(.cell) { padding-left: 16px; padding-right: 16px; }
-  }
-  .goods-item-cell {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    .goods-thumb { width: 68px; height: 68px; border-radius: 8px; border: 1px solid #e8edf4; flex-shrink: 0; }
-    .goods-info { flex: 1; min-width: 0; }
-    .goods-name { color: #26364d; font-size: 14px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
-    .goods-specs { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
-    .spec-tag { font-size: 12px; color: #7b8799; background: #f4f6f9; padding: 2px 8px; border-radius: 4px; }
-  }
-  .sub-header-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; font-weight: 600; }
-  .sub-header-title .el-icon { color: #4c7bdd; }
-  .goods-summary-footer {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 24px;
-    .summary-rows { width: 360px; max-width: 100%; padding: 20px 24px; box-sizing: border-box; background: #f7f9fc; border: 1px solid #edf1f7; border-radius: 10px; display: flex; flex-direction: column; gap: 12px; }
-    .summary-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 13px; }
-    .label { color: var(--detail-muted); }
-    .value { font-weight: 500; }
-    .summary-divider { height: 1px; background: #e1e7f0; margin: 4px 0; }
-    .final-total { align-items: baseline; }
-    .final-total .label { color: #334155; font-size: 14px; font-weight: 600; }
-    .final-price { font-size: 26px; font-weight: 650; white-space: nowrap; letter-spacing: -.5px; }
-  }
-  .addr-select-line { display: flex; align-items: center; gap: 10px; }
-  .text-danger { color: #e45454; }
-  .text-success { color: #20a684; }
-  .text-warning { color: #d9972b; }
-  .text-primary { color: #3875ed; }
-  .text-gray { color: #8b98ab; }
-  .text-dark { color: #1e293b; }
-  .font-bold { font-weight: 600; }
-  .font-mono { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; font-variant-numeric: tabular-nums; }
-  .mt_16 { margin-top: 16px; }
-  .mb_10 { margin-bottom: 10px; }
-  .pr_12 { padding-right: 12px; }
-
-  @media (max-width: 1440px) {
-    padding: 6px 4px 28px;
-    .overview-header { align-items: flex-start; }
-    .header-actions { width: 100%; padding-top: 16px; border-top: 1px solid #e5edf8; }
-    .fulfillment-stepper { margin-top: 20px; }
-    .section-card :deep(.el-card__header), .section-card :deep(.el-card__body) { padding-left: 18px; padding-right: 18px; }
-    .kv-list .kv-row { gap: 8px; }
-    .kv-list .kv-label { width: 70px; }
-    .fulfillment-stepper .step-connector { margin: 0 16px; }
-  }
-  @media (max-width: 1100px) {
-    .info-grid-row :deep(.el-col) { width: 100%; max-width: 100%; flex: 0 0 100%; }
-    .fulfillment-stepper .step-node { flex-direction: column; align-items: flex-start; gap: 10px; }
-    .fulfillment-stepper .step-item { align-items: flex-start; }
-    .fulfillment-stepper .step-connector { margin-top: 17px; }
-    .fulfillment-stepper .step-desc { max-width: 120px; }
-  }
-  @media (max-width: 600px) {
-    padding: 4px 0 20px;
-    .page-heading { margin-bottom: 16px; }
-    .page-heading h1 { font-size: 21px; }
-    .page-heading p { max-width: 190px; }
-    .top-overview-card :deep(.el-card__body) { padding: 18px 16px; }
-    .header-left { gap: 10px; }
-    .header-left .sn-title-group { width: 100%; }
-    .header-left .sn-value { font-size: 13px; }
-    .fulfillment-stepper { align-items: stretch; flex-direction: column; gap: 20px; padding: 20px 4px 0; }
-    .fulfillment-stepper .step-item { flex: auto; }
-    .fulfillment-stepper .step-node { flex-direction: row; align-items: center; }
-    .fulfillment-stepper .step-desc { max-width: none; }
-    .fulfillment-stepper .step-connector { display: none; }
-    .goods-summary-footer .summary-rows { width: 100%; padding: 18px; }
-    .goods-summary-footer .final-price { font-size: 23px; }
-    .section-card .flex-title { flex-wrap: wrap; }
-  }
-}
-</style>
-
-<style lang="scss">
-/* append-to-body 抽屉与弹窗需非 scoped 样式 */
-.shipping-print-dialog {
-  .el-dialog__header {
-    margin-right: 0 !important;
-    padding: 14px 20px !important;
-    border-bottom: 1px solid #e2e8f0;
-  }
-  .el-dialog__body {
-    padding: 16px !important;
-    background: #f1f5f9 !important;
-  }
-  .el-dialog__footer {
-    padding: 12px 20px !important;
-    border-top: 1px solid #e2e8f0;
-    background: #ffffff;
-  }
-
-  .print-header-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-
-    .print-title-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-
-      .el-icon {
-        color: #ff6a00;
-        font-size: 18px;
-      }
-
-      .dialog-title {
-        font-size: 16px;
-        font-weight: 600;
-        color: #1e293b;
-      }
-    }
-  }
-
-  .print-preview-container {
-    max-height: 72vh;
-    overflow-y: auto;
-    overflow-x: auto;
-    display: flex;
-    justify-content: center;
-    padding: 12px 16px;
-
-    .shipping-invoice-paper {
-      width: 100%;
-      max-width: 820px;
-      min-width: 700px;
-      box-sizing: border-box !important;
-      background: #ffffff;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-      border-radius: 4px;
-
-      * {
-        box-sizing: border-box !important;
-      }
-
-      .invoice-wrap {
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-        color: #000;
-        padding: 20px 20px;
-        background: #fff;
-        line-height: 1.4;
-        font-size: 12px;
-        width: 100% !important;
-        box-sizing: border-box !important;
-
-        .inv-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-end;
-          padding-bottom: 12px;
-          border-bottom: 2px solid #000;
-          margin-bottom: 12px;
-
-          .inv-title-box h2 {
-            margin: 0 0 4px;
-            font-size: 20px;
-            font-weight: 700;
-            color: #000;
-            letter-spacing: 1px;
-          }
-          .inv-sub-title {
-            font-size: 11px;
-            color: #555;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-          }
-
-          .inv-meta-right {
-            text-align: right;
-
-            .barcode-svg {
-              display: inline-block;
-            }
-            .barcode-text {
-              font-family: monospace;
-              font-size: 13px;
-              font-weight: 700;
-              margin-top: 2px;
-              letter-spacing: 1px;
-              color: #000;
-            }
-          }
-        }
-
-        .inv-meta-table {
-          width: 100% !important;
-          table-layout: fixed !important;
-          border-collapse: collapse;
-          border: 1px solid #000;
-          margin-bottom: 12px;
-          box-sizing: border-box !important;
-
-          td {
-            border: 1px solid #000;
-            padding: 6px 8px;
-            font-size: 12px;
-            line-height: 18px;
-            word-break: break-all;
-            overflow-wrap: break-word;
-          }
-          .m-k {
-            width: 72px;
-            background: #f3f4f6;
-            font-weight: 600;
-            color: #111;
-            text-align: center;
-            white-space: nowrap;
-          }
-          .m-v {
-            color: #000;
-          }
-        }
-
-        .inv-table {
-          width: 100% !important;
-          table-layout: fixed !important;
-          border-collapse: collapse;
-          border: 1px solid #000;
-          margin-bottom: 0 !important;
-          box-sizing: border-box !important;
-
-          th {
-            background: #f3f4f6;
-            color: #000;
-            font-weight: 700;
-            text-align: center;
-            padding: 7px 4px;
-            border: 1px solid #000;
-          }
-          td {
-            padding: 6px 4px;
-            border: 1px solid #000;
-            color: #000;
-            vertical-align: middle;
-            word-break: break-all;
-            overflow-wrap: break-word;
-          }
-          .goods-title {
-            font-weight: 600;
-            line-height: 1.35;
-          }
-          .goods-specs {
-            font-size: 11px;
-            color: #444;
-            margin-top: 2px;
-          }
-          .check-box-square {
-            display: inline-block;
-            width: 14px;
-            height: 14px;
-            border: 1.5px solid #000;
-            border-radius: 2px;
-          }
-        }
-
-        .inv-summary-bar {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 8px 12px;
-          background: #f9fafb;
-          border: 1px solid #000;
-          border-top: none;
-          margin-top: -1px;
-          margin-bottom: 16px;
-          font-size: 12px;
-          box-sizing: border-box !important;
-
-          .inv-summary-left {
-            color: #222;
-            font-weight: 600;
-          }
-          .inv-summary-right {
-            display: flex;
-            gap: 16px;
-            align-items: baseline;
-
-            .sum-item {
-              display: flex;
-              align-items: baseline;
-              gap: 4px;
-            }
-            .sum-total {
-              font-size: 15px;
-              font-weight: 700;
-              color: #000;
-            }
-          }
-        }
-
-        .inv-sign-area {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 12px;
-          padding: 12px 6px 8px;
-          border-top: 1px dashed #666;
-          font-size: 12px;
-          color: #222;
-          margin-bottom: 8px;
-
-          .sign-line {
-            border-bottom: 1px solid #000;
-            display: inline-block;
-            width: 85px;
-            height: 16px;
-            vertical-align: middle;
-            margin-left: 4px;
-          }
-        }
-
-        .inv-footer-note {
-          text-align: center;
-          font-size: 11px;
-          color: #666;
-          padding-top: 6px;
-          border-top: 1px solid #e5e7eb;
-        }
-      }
-    }
-  }
-
-  .dialog-footer-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    .print-tip-text {
-      font-size: 13px;
-      color: #64748b;
-    }
-  }
-}
-
-.order-log-drawer {
-  .el-drawer__header {
-    margin-bottom: 0 !important;
-    padding: 16px 20px !important;
-    border-bottom: 1px solid #e8eaec !important;
-
-    .drawer-header-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 16px;
-      font-weight: 600;
-      color: #1e293b;
-
-      .el-icon {
-        color: #ff6a00;
-        font-size: 18px;
-      }
-    }
-  }
-
-  .el-drawer__body {
-    padding: 20px 24px 30px !important;
-    overflow-y: auto !important;
-    background: #f8fafc !important;
-  }
-
-  .drawer-log-body {
-    padding: 4px 6px;
-
-    .el-timeline-item {
-      padding-bottom: 18px;
-    }
-
-    .el-timeline-item__timestamp {
-      font-size: 12px;
-      color: #64748b;
-      margin-bottom: 8px;
-      font-family: monospace;
-    }
-
-    .log-timeline-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 12px 14px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-      transition: box-shadow 0.2s ease, border-color 0.2s ease;
-
-      &:hover {
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-        border-color: #cbd5e1;
-      }
-
-      .log-meta-line {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 8px;
-
-        .operator-name {
-          font-size: 13px;
-          color: #475569;
-          font-weight: 600;
-        }
-      }
-
-      .log-message-text {
-        font-size: 13px;
-        color: #1e293b;
-        line-height: 1.6;
-        word-break: break-all;
-      }
-    }
-  }
-}
-
-.goods-table {
-  font-variant-numeric: tabular-nums;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .order-log-drawer .drawer-log-body .log-timeline-card {
-    transition: none;
-  }
-}
-</style>
+<style lang="scss" scoped src="./orderDetail.scss"></style>

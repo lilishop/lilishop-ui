@@ -10,6 +10,7 @@
     "./components/TopNavigation.vue": "./TopNavigation.vue",
     "./components/GoodsArrivalList.vue": "./GoodsArrivalList.vue",
     "./utils/formatters": "./utils/formatters.js",
+    "./utils/orderDetail": "./utils/orderDetail.js",
     "./utils/useTable": "./utils/useTable.js",
     "./utils/downloadBlob": "./utils/downloadBlob.js",
     "./utils/imgFallback": "./utils/imgFallback.js",
