@@ -1,116 +1,159 @@
 <template>
   <div class="search">
-    <el-card>
-      <el-form ref="searchFormRef" :model="searchForm" inline label-width="70px" class="search-form">
-        <el-form-item label="订单编号" prop="orderSn">
-          <el-input v-model="searchForm.orderSn" clearable placeholder="请输入订单编号" style="width: 240px" />
-        </el-form-item>
-        <el-form-item label="会员名称" prop="memberName">
-          <el-input v-model="searchForm.memberName" clearable placeholder="请输入会员名称" style="width: 240px" />
-        </el-form-item>
-        <el-form-item label="发票抬头" prop="receiptTitle">
-          <el-input v-model="searchForm.receiptTitle" clearable placeholder="请输入发票抬头" style="width: 240px" />
-        </el-form-item>
-        <el-form-item label="状态" prop="receiptStatus">
-          <el-select v-model="searchForm.receiptStatus" placeholder="请选择" clearable style="width: 240px">
-            <el-option label="未开票" :value="0" />
-            <el-option label="已开票" :value="1" />
-            <el-option label="开票中" :value="2" />
-            <el-option label="开票失败" :value="3" />
-            <el-option label="已冲红" :value="4" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-          <el-button class="search-btn" @click="handleReset">重置</el-button>
-        </el-form-item>
+    <el-card shadow="never" class="mgmt-filter-card">
+      <el-form ref="searchFormRef" :model="searchForm" label-width="76px" @submit.prevent="handleSearch">
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="订单编号" prop="orderSn">
+              <el-input v-model="searchForm.orderSn" clearable placeholder="请输入订单编号" @keyup.enter="handleSearch" />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="会员名称" prop="memberName">
+              <el-input v-model="searchForm.memberName" clearable placeholder="请输入会员名称" @keyup.enter="handleSearch" />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="发票抬头" prop="receiptTitle">
+              <el-input v-model="searchForm.receiptTitle" clearable placeholder="请输入发票抬头" @keyup.enter="handleSearch" />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="状态" prop="receiptStatus">
+              <el-select v-model="searchForm.receiptStatus" placeholder="请选择" clearable>
+                <el-option label="未开票" :value="0" />
+                <el-option label="已开票" :value="1" />
+                <el-option label="开票中" :value="2" />
+                <el-option label="开票失败" :value="3" />
+                <el-option label="已冲红" :value="4" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="24" :lg="24">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card>
+    <el-card shadow="never" class="mt_10">
       <div class="receipt-tip">
         <template v-if="electronicMode.enabled && electronicMode.issuerMode === 'PLATFORM'">
           当前系统已配置为「平台电子开票」，由平台统一开具电子发票，商家端仅支持查看详情与附件
         </template>
         <template v-else>订单状态为已完成可开票</template>
       </div>
-      <el-table ref="tableRef" v-loading="loading" border :data="data" class="mt_10" style="width: 100%">
-        <el-table-column label="订单号" min-width="120">
+
+      <ListActionBar>
+        <template #right>
+          <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
+        </template>
+      </ListActionBar>
+
+      <el-table
+        ref="tableRef"
+        v-loading="loading"
+        border
+        stripe
+        :data="data"
+        empty-text="暂无发票记录"
+        style="width: 100%"
+      >
+        <el-table-column label="订单号" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
-            <a class="link-text" @click="$router.push({ name: 'order-detail', query: { sn: row.orderSn } })">
+            <el-button
+              link
+              type="primary"
+              class="mgmt-action-link mgmt-tabular"
+              @click="$router.push({ name: 'order-detail', query: { sn: row.orderSn } })"
+            >
               {{ row.orderSn }}
-            </a>
+            </el-button>
           </template>
         </el-table-column>
-        <el-table-column prop="memberName" label="会员名称" min-width="90" show-overflow-tooltip />
-        <el-table-column label="发票抬头" min-width="90" show-overflow-tooltip>
+        <el-table-column prop="memberName" label="会员名称" min-width="110" show-overflow-tooltip />
+        <el-table-column label="发票抬头" min-width="140" show-overflow-tooltip>
           <template #default="{ row }">{{ row.receiptTitle || "暂未填写" }}</template>
         </el-table-column>
-        <el-table-column label="纳税人识别号" min-width="100" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.taxpayerId || "暂未填写" }}</template>
-        </el-table-column>
-        <el-table-column label="发票内容" min-width="90" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.receiptContent || "暂未填写" }}</template>
-        </el-table-column>
-        <el-table-column label="发票金额" width="150">
+        <el-table-column label="纳税人识别号" min-width="150" show-overflow-tooltip>
           <template #default="{ row }">
-            <priceColorScheme :value="row.receiptPrice" :color="$mainColor" />
+            <span class="mgmt-num-text is-muted">{{ row.taxpayerId || "暂未填写" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="发票状态" width="110">
+        <el-table-column label="发票内容" min-width="110" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.receiptContent || "暂未填写" }}</template>
+        </el-table-column>
+        <el-table-column label="发票金额" width="130" align="right">
+          <template #default="{ row }">
+            <span class="mgmt-num-text">¥{{ formatMoney(row.receiptPrice) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="发票状态" width="110" align="center">
           <template #default="{ row }">
             <el-tag :type="receiptStatusTagType(row.receiptStatus)">
               {{ receiptStatusText(row.receiptStatus) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="订单状态" width="100">
+        <el-table-column label="订单状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="orderStatusTagType(row.orderStatus)">{{ orderStatusText(row.orderStatus) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="280" align="right" fixed="right">
+        <el-table-column label="操作" width="260" align="center" fixed="right">
           <template #default="{ row }">
-            <a class="link-text" style="margin-right: 10px" @click="openReceiptModal(row, 'detail')">详情</a>
-            <template v-if="storeElectronicEnabled">
-              <a
-                v-if="Number(row.receiptStatus) === 0"
-                class="link-text"
-                style="margin-right: 10px"
-                :class="{ disabled: !canInvoicing(row) }"
-                @click="canInvoicing(row) && handleElectronicIssue(row)"
+            <div class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="openReceiptModal(row, 'detail')">
+                详情
+              </el-button>
+              <template v-if="storeElectronicEnabled">
+                <el-button
+                  v-if="Number(row.receiptStatus) === 0"
+                  link
+                  type="primary"
+                  class="mgmt-action-link"
+                  :disabled="!canInvoicing(row)"
+                  @click="handleElectronicIssue(row)"
+                >
+                  电子开票
+                </el-button>
+                <el-button
+                  v-if="Number(row.receiptStatus) === 3"
+                  link
+                  type="warning"
+                  class="mgmt-action-link"
+                  @click="handleElectronicRetry(row)"
+                >
+                  重试开票
+                </el-button>
+                <el-button
+                  v-if="Number(row.receiptStatus) === 1 && (hasValue(row.serialNo) || hasValue(row.digitInvoiceNo))"
+                  link
+                  type="danger"
+                  class="mgmt-action-link"
+                  @click="handleElectronicRed(row)"
+                >
+                  快捷冲红
+                </el-button>
+              </template>
+              <el-button
+                v-if="Number(row.receiptStatus) === 0 && !(electronicMode.enabled && electronicMode.issuerMode === 'PLATFORM')"
+                link
+                type="primary"
+                class="mgmt-action-link"
+                :disabled="!canInvoicing(row)"
+                @click="openReceiptModal(row, 'invoicing')"
               >
-                电子开票
-              </a>
-              <a
-                v-if="Number(row.receiptStatus) === 3"
-                class="link-text"
-                style="margin-right: 10px"
-                @click="handleElectronicRetry(row)"
-              >
-                重试开票
-              </a>
-              <a
-                v-if="Number(row.receiptStatus) === 1 && (hasValue(row.serialNo) || hasValue(row.digitInvoiceNo))"
-                class="link-text"
-                style="color: #f56c6c; margin-right: 10px"
-                @click="handleElectronicRed(row)"
-              >
-                快捷冲红
-              </a>
-            </template>
-            <a
-              v-if="Number(row.receiptStatus) === 0 && !(electronicMode.enabled && electronicMode.issuerMode === 'PLATFORM')"
-              class="link-text"
-              :class="{ disabled: !canInvoicing(row) }"
-              @click="canInvoicing(row) && openReceiptModal(row, 'invoicing')"
-            >
-              手动上传
-            </a>
+                手动上传
+              </el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -243,6 +286,8 @@
 import { computed, onMounted, ref } from "vue";
 import { ElMessageBox } from "element-plus";
 import * as API_Order from "@/api/order";
+import ListActionBar from "@lilishop/shared/components/ListActionBar.vue";
+import { formatMoney } from "@lilishop/shared/utils/formatters";
 import { uploadFile } from "@/libs/axios";
 import { getStore } from "@/libs/storage";
 import { Message } from "@/utils/message";
@@ -416,13 +461,16 @@ function handleReset() {
 }
 function getData() {
   loading.value = true;
-  API_Order.getReceiptPage(searchForm.value).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      data.value = res.result.records;
-      total.value = res.result.total;
-    }
-  });
+  API_Order.getReceiptPage(searchForm.value)
+    .then((res) => {
+      if (res.success) {
+        data.value = res.result.records;
+        total.value = res.result.total;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 async function openReceiptModal(row, mode = "detail") {
   if (!row) return;

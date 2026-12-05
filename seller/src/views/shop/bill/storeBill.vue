@@ -1,45 +1,48 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="70px"
-        class="search-form"
-        @keyup.enter="handleSearch"
+        label-width="76px"
+        @submit.prevent="handleSearch"
       >
-        <el-form-item label="开始时间" prop="startDate">
-          <el-date-picker
-            v-model="searchForm.startDate"
-            type="date"
-            value-format="YYYY-MM-DD HH:mm:ss"
-            placeholder="请选择"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="结束时间" prop="endDate">
-          <el-date-picker
-            v-model="searchForm.endDate"
-            type="date"
-            value-format="YYYY-MM-DD HH:mm:ss"
-            placeholder="请选择"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-          <el-button class="search-btn" @click="handleReset">重置</el-button>
-          <el-button class="search-btn" @click="handleExport">导出列表</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="7">
+            <el-form-item label="开始时间" prop="startDate">
+              <el-date-picker
+                v-model="searchForm.startDate"
+                type="date"
+                value-format="YYYY-MM-DD HH:mm:ss"
+                placeholder="请选择开始时间"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="7">
+            <el-form-item label="结束时间" prop="endDate">
+              <el-date-picker
+                v-model="searchForm.endDate"
+                type="date"
+                value-format="YYYY-MM-DD HH:mm:ss"
+                placeholder="请选择结束时间"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="8" :lg="10">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card>
-      <div class="bill-tab">
-        <el-tabs v-model="currentStatus" @tab-click="onStatusTabClick">
+    <el-card shadow="never" class="mt_10">
+      <div class="mgmt-tab-bar">
+        <el-tabs v-model="currentStatus" class="mgmt-tabs" @tab-click="onStatusTabClick">
           <el-tab-pane
             v-for="(item, index) in billStatusTabs"
             :key="index"
@@ -49,38 +52,67 @@
         </el-tabs>
       </div>
 
-      <el-table v-loading="loading" border :data="data" ref="table" class="mt_10" style="width: 100%">
-        <el-table-column prop="sn" label="账单号" min-width="250" show-overflow-tooltip class-name="numeric-cell" />
-        <el-table-column prop="createTime" label="生成时间" min-width="120" class-name="numeric-cell" />
-        <el-table-column label="结算时间段" width="200" show-overflow-tooltip class-name="numeric-cell">
-          <template #default="{ row }">{{ row.startTime }}~{{ row.endTime }}</template>
-        </el-table-column>
-        <el-table-column label="结算金额" min-width="100" class-name="numeric-cell">
+      <ListActionBar>
+        <el-button :loading="exporting" @click="handleExport">导出列表</el-button>
+        <template #right>
+          <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
+        </template>
+      </ListActionBar>
+
+      <el-table
+        ref="tableRef"
+        v-loading="loading"
+        border
+        stripe
+        :data="data"
+        empty-text="暂无结算账单"
+        style="width: 100%"
+      >
+        <el-table-column prop="sn" label="账单号" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">
-            <priceColorScheme :value="row.billPrice" :color="$mainColor" />
+            <span class="mgmt-sn-primary mgmt-tabular">{{ row?.sn || "-" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column prop="createTime" label="生成时间" width="175">
           <template #default="{ row }">
-            <el-tag v-if="row.billStatus === 'OUT'" type="primary">已出账</el-tag>
-            <el-tag v-else-if="row.billStatus === 'CHECK'" type="info">已对账</el-tag>
-            <el-tag v-else type="success">已付款</el-tag>
+            <span class="mgmt-time-text">{{ row?.createTime || "-" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="right" fixed="right" width="100">
+        <el-table-column label="结算时间段" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">
-            <a
-              class="link-text"
-              :href="billDetailHref(row)"
-              @click="handleDetailClick($event, row)"
-            >
-              查看
-            </a>
+            <span v-if="row" class="mgmt-time-text">{{ row.startTime }} ~ {{ row.endTime }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="结算金额" min-width="120" align="right">
+          <template #default="{ row }">
+            <span v-if="row" :class="billPriceClass(row.billPrice)">{{ formatBillPrice(row.billPrice) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="100" align="center">
+          <template #default="{ row }">
+            <template v-if="row">
+              <el-tag v-if="row.billStatus === 'OUT'" type="primary">已出账</el-tag>
+              <el-tag v-else-if="row.billStatus === 'CHECK'" type="info">已对账</el-tag>
+              <el-tag v-else type="success">已付款</el-tag>
+            </template>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" align="center" fixed="right" width="100">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <a
+                class="link-text mgmt-action-link"
+                :href="billDetailHref(row)"
+                @click="handleDetailClick($event, row)"
+              >
+                查看
+              </a>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -101,6 +133,8 @@ import { computed, onMounted, ref } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import * as API_Shop from "@/api/shops";
 import * as API_Finance from "@/api/finance";
+import ListActionBar from "@lilishop/shared/components/ListActionBar.vue";
+import { formatMoney } from "@lilishop/shared/utils/formatters";
 import { downloadBlob } from "@/utils/downloadBlob";
 import { customRouterPush } from "@/utils/filters";
 
@@ -110,8 +144,10 @@ const route = useRoute();
 const router = useRouter();
 
 const searchFormRef = ref(null);
+const tableRef = ref(null);
 
 const loading = ref(true);
+const exporting = ref(false);
 const searchForm = ref({
   pageNumber: 1,
   pageSize: 10,
@@ -132,6 +168,28 @@ const billStatusTabs = computed(() => {
     { title: "已完成", value: "COMPLETE" },
   ];
 });
+
+/**
+ * 格式化账单结算金额，负数时将负号置于货币符号前
+ * @param {number|string|null|undefined} val 结算金额（元）
+ * @returns {string} 格式化后的金额文案
+ */
+function formatBillPrice(val) {
+  const num = Number(val || 0);
+  if (Number.isNaN(num)) return "¥0.00";
+  return num < 0 ? `-¥${formatMoney(Math.abs(num))}` : `¥${formatMoney(num)}`;
+}
+
+/**
+ * 根据结算金额正负返回语义颜色样式类
+ * @param {number|string|null|undefined} val 结算金额（元）
+ * @returns {string} 金额语义样式类
+ */
+function billPriceClass(val) {
+  const num = Number(val || 0);
+  if (Number.isNaN(num) || num === 0) return "mgmt-money-muted";
+  return num > 0 ? "mgmt-money-in" : "mgmt-money-out";
+}
 
 function onStatusTabClick(tab) {
   billStatusClick(tab.paneName);
@@ -183,13 +241,16 @@ function handleReset() {
 }
 function getDataList() {
   loading.value = true;
-  API_Shop.getBillPage(searchForm.value).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      data.value = res.result.records;
-      total.value = res.result.total;
-    }
-  });
+  API_Shop.getBillPage(searchForm.value)
+    .then((res) => {
+      if (res.success) {
+        data.value = res.result.records;
+        total.value = res.result.total;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 /**
  * 解析结算单详情链接地址，支持新标签页打开与右键复制链接
@@ -222,9 +283,14 @@ function detail(v) {
 }
 function handleExport() {
   const params = { ...searchForm.value };
-  API_Finance.exportBillList(params).then((blob) => {
-    downloadBlob(blob, "结算单列表.xlsx");
-  });
+  exporting.value = true;
+  API_Finance.exportBillList(params)
+    .then((blob) => {
+      downloadBlob(blob, "结算单列表.xlsx");
+    })
+    .finally(() => {
+      exporting.value = false;
+    });
 }
 
 onMounted(() => {
@@ -243,14 +309,6 @@ onBeforeRouteLeave((to, from) => {
 
 <style lang="scss" scoped>
 @import "@/styles/table-common.scss";
-.search > .el-card + .el-card {
-  margin-top: 16px;
-}
-.bill-tab {
-  :deep(.el-tabs__item) {
-    font-size: 14px;
-  }
-}
 .link-text {
   color: #409eff;
   cursor: pointer;
@@ -265,8 +323,5 @@ onBeforeRouteLeave((to, from) => {
     outline-offset: 2px;
     border-radius: 2px;
   }
-}
-:deep(.numeric-cell .cell) {
-  font-variant-numeric: tabular-nums;
 }
 </style>

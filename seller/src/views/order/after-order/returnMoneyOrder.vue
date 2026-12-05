@@ -1,68 +1,79 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="70px"
-        class="search-form"
-        @keyup.enter="handleSearch"
+        label-width="76px"
+        @submit.prevent="handleSearch"
       >
-        <el-form-item label="关键字" prop="keywords">
-          <el-input
-            v-model="searchForm.keywords"
-            placeholder="请输入商品名称、订单编号搜索"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="订单编号" prop="orderSn">
-          <el-input
-            v-model="searchForm.orderSn"
-            placeholder="请输入订单编号"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="售后单号" prop="sn">
-          <el-input
-            v-model="searchForm.sn"
-            placeholder="请输入售后单号"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="会员名称" prop="memberName">
-          <el-input
-            v-model="searchForm.memberName"
-            placeholder="请输入会员名称"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="申请时间">
-          <el-date-picker
-            v-model="selectDate"
-            type="datetimerange"
-            value-format="YYYY-MM-DD HH:mm:ss"
-            clearable
-            start-placeholder="开始时间"
-            end-placeholder="结束时间"
-            style="width: 360px"
-            @change="selectDateRange"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-          <el-button class="search-btn" @click="handleReset">重置</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="关键字" prop="keywords">
+              <el-input
+                v-model="searchForm.keywords"
+                placeholder="商品名称、订单编号"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="订单编号" prop="orderSn">
+              <el-input
+                v-model="searchForm.orderSn"
+                placeholder="请输入订单编号"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="售后单号" prop="sn">
+              <el-input
+                v-model="searchForm.sn"
+                placeholder="请输入售后单号"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="会员名称" prop="memberName">
+              <el-input
+                v-model="searchForm.memberName"
+                placeholder="请输入会员名称"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="16" :md="12" :lg="10">
+            <el-form-item label="申请时间">
+              <el-date-picker
+                v-model="selectDate"
+                type="datetimerange"
+                value-format="YYYY-MM-DD HH:mm:ss"
+                clearable
+                start-placeholder="开始时间"
+                end-placeholder="结束时间"
+                @change="selectDateRange"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="8" :md="12" :lg="14">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card>
-      <div class="order-tab">
-        <el-tabs v-model="currentStatus" @tab-click="onStatusTabClick">
+    <el-card shadow="never" class="mt_10">
+      <div class="mgmt-tab-bar">
+        <el-tabs v-model="currentStatus" class="mgmt-tabs is-compact" @tab-click="onStatusTabClick">
           <el-tab-pane
             v-for="item in serviceStatusWithCount"
             :key="item.value"
@@ -70,17 +81,28 @@
             :name="item.value"
           />
         </el-tabs>
+        <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
       </div>
 
       <el-table
         ref="tableRef"
         v-loading="loading"
+        border
+        stripe
         :data="data"
-        class="mt_10"
+        empty-text="暂无退款单记录"
         style="width: 100%"
       >
-        <el-table-column prop="sn" label="售后服务单号" min-width="140" show-overflow-tooltip class-name="numeric-cell" />
-        <el-table-column prop="orderSn" label="订单编号" min-width="120" show-overflow-tooltip class-name="numeric-cell" />
+        <el-table-column prop="sn" label="售后服务单号" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-sn-primary mgmt-tabular">{{ row?.sn || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="orderSn" label="订单编号" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-num-text is-muted">{{ row?.orderSn || "-" }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="商品" min-width="300">
           <template #default="{ row }">
             <div v-if="row" style="margin-top: 5px; height: 80px; display: flex">
@@ -98,22 +120,25 @@
                 <div class="div-zoom">
                   <button type="button" class="link-text link-btn" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName }}</button>
                 </div>
-                <div class="numeric-value" style="color: #999; font-size: 12px; margin-top: 5px">
+                <div class="mgmt-cell-secondary mgmt-tabular" style="margin-top: 5px">
                   SPU编码: {{ row.goodsId }}
                 </div>
               </div>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="memberId" label="会员ID" min-width="120" show-overflow-tooltip class-name="numeric-cell" />
-        <el-table-column prop="memberName" label="会员名称" width="140" />
-        <el-table-column label="售后金额" width="110" class-name="numeric-cell">
+        <el-table-column prop="memberId" label="会员ID" min-width="120" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row" class="numeric-value" :style="{ color: $mainColor }">
-              {{ $filters.unitPrice(row.applyRefundPrice, "￥") }}</span>
+            <span class="mgmt-num-text is-muted">{{ row?.memberId || "-" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="售后状态" width="180">
+        <el-table-column prop="memberName" label="会员名称" width="140" show-overflow-tooltip />
+        <el-table-column label="售后金额" width="120" align="right">
+          <template #default="{ row }">
+            <span v-if="row" class="mgmt-money-out">¥{{ formatMoney(row.applyRefundPrice) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="售后状态" width="180" align="center">
           <template #default="{ row }">
             <el-tag
               v-if="row"
@@ -124,20 +149,25 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="申请时间" width="180" class-name="numeric-cell" />
-        <el-table-column label="操作" fixed="right" align="right" width="100">
+        <el-table-column label="申请时间" width="180">
           <template #default="{ row }">
-            <a
-              v-if="row"
-              class="link-text"
-              :href="afterSaleDetailHref(row)"
-              @click="handleDetailClick($event, row)"
-            >查看</a>
+            <span class="mgmt-time-text">{{ row?.createTime || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" fixed="right" align="center" width="90">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <a
+                class="link-text mgmt-action-link"
+                :href="afterSaleDetailHref(row)"
+                @click="handleDetailClick($event, row)"
+              >查看</a>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -157,6 +187,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import * as API_Order from "@/api/order";
+import { formatMoney } from "@lilishop/shared/utils/formatters";
 import { customRouterPush } from "@/utils/filters";
 
 defineOptions({ name: "returnMoneyOrder" });
@@ -255,7 +286,7 @@ function serviceStatusTagType(status) {
     PASS: "info",
     REFUSE: "warning",
     BUYER_RETURN: "warning",
-    SELLER_CONFIRM: "",
+    SELLER_CONFIRM: "primary",
     SELLER_TERMINATION: "success",
     BUYER_CANCEL: "danger",
     COMPLETE: "success",

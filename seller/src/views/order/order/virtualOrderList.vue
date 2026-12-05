@@ -1,52 +1,59 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="70px"
-        class="search-form"
-        @keyup.enter="handleSearch"
+        label-width="76px"
+        @submit.prevent="handleSearch"
       >
-        <el-form-item label="订单号" prop="orderSn">
-          <el-input
-            v-model="searchForm.orderSn"
-            placeholder="请输入订单号"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="会员名称" prop="buyerName">
-          <el-input
-            v-model="searchForm.buyerName"
-            placeholder="请输入会员名称"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="下单时间">
-          <el-date-picker
-            v-model="selectDate"
-            type="datetimerange"
-            value-format="YYYY-MM-DD"
-            clearable
-            start-placeholder="开始时间"
-            end-placeholder="结束时间"
-            placeholder="选择起始时间"
-            style="width: 240px"
-            @change="selectDateRange"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="订单号" prop="orderSn">
+              <el-input
+                v-model="searchForm.orderSn"
+                placeholder="请输入订单号"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="会员名称" prop="buyerName">
+              <el-input
+                v-model="searchForm.buyerName"
+                placeholder="请输入会员名称"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="7">
+            <el-form-item label="下单时间">
+              <el-date-picker
+                v-model="selectDate"
+                type="datetimerange"
+                value-format="YYYY-MM-DD"
+                clearable
+                start-placeholder="开始时间"
+                end-placeholder="结束时间"
+                @change="selectDateRange"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="24" :lg="5">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card>
-      <div class="order-tab">
-        <el-tabs v-model="currentStatus" @tab-click="onStatusTabClick">
+    <el-card shadow="never" class="mt_10">
+      <div class="mgmt-tab-bar">
+        <el-tabs v-model="currentStatus" class="mgmt-tabs" @tab-click="onStatusTabClick">
           <el-tab-pane
             v-for="(item, index) in orderStatus"
             :key="index"
@@ -54,20 +61,30 @@
             :name="item.value"
           />
         </el-tabs>
+        <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
       </div>
 
       <el-table
         ref="tableRef"
         v-loading="loading"
         border
+        stripe
         :data="data"
-        class="mt_10"
+        empty-text="暂无虚拟订单"
         style="width: 100%"
         @sort-change="changeSort"
       >
-        <el-table-column prop="sn" label="订单号" min-width="230" show-overflow-tooltip class-name="numeric-cell" />
-        <el-table-column prop="createTime" label="下单时间" width="200" class-name="numeric-cell" />
-        <el-table-column label="订单来源" width="95">
+        <el-table-column prop="sn" label="订单号" min-width="220" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-sn-primary mgmt-tabular">{{ row?.sn || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="下单时间" width="180">
+          <template #default="{ row }">
+            <span class="mgmt-time-text">{{ row?.createTime || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="订单来源" width="105" align="center">
           <template #default="{ row }">
             <span v-if="row">
               <span v-if="row.clientType == 'H5'">移动端</span>
@@ -78,13 +95,13 @@
             </span>
           </template>
         </el-table-column>
-        <el-table-column prop="memberName" label="会员名称" width="130" />
-        <el-table-column label="订单金额" prop="flowPrice" min-width="120" sortable="custom" class-name="numeric-cell">
+        <el-table-column prop="memberName" label="会员名称" width="140" show-overflow-tooltip />
+        <el-table-column label="订单金额" prop="flowPrice" min-width="120" align="right" sortable="custom">
           <template #default="{ row }">
-            <priceColorScheme v-if="row" :value="row.flowPrice" :color="$mainColor" />
+            <span v-if="row" class="mgmt-num-text">¥{{ formatMoney(row.flowPrice) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="订单状态" width="95">
+        <el-table-column label="订单状态" width="100" align="center">
           <template #default="{ row }">
             <template v-if="row">
               <el-tag v-if="row.orderStatus == 'UNPAID'" type="danger">未付款</el-tag>
@@ -95,31 +112,31 @@
             </template>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" align="right">
+        <el-table-column label="操作" width="150" align="center" fixed="right">
           <template #default="{ row }">
-            <template v-if="row">
+            <div v-if="row" class="mgmt-row-actions">
               <button
                 type="button"
-                class="link-text link-btn"
+                class="link-text link-btn mgmt-action-link"
                 :disabled="row.orderStatus != 'UNPAID'"
                 @click="confirmPrice(row)"
               >
                 收款
               </button>
-              <span class="op-split" aria-hidden="true">|</span>
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
               <a
-                class="link-text"
+                class="link-text mgmt-action-link"
                 :href="detailHref(row)"
                 @click="handleDetailClick($event, row)"
               >
                 查看
               </a>
-            </template>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -140,6 +157,7 @@ import { onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useTable } from "@/utils/useTable";
 import * as API_Order from "@/api/order";
+import { formatMoney } from "@lilishop/shared/utils/formatters";
 import { Message, Modal } from "@/utils/message";
 import { customRouterPush } from "@/utils/filters";
 
@@ -148,7 +166,7 @@ defineOptions({ name: "fictitiousOrderList" });
 const route = useRoute();
 const router = useRouter();
 
-const { loading, data, total, searchForm, getDataList } = useTable(API_Order.getOrderList, {
+const { loading, data, total, searchForm, getDataList, resetSearch } = useTable(API_Order.getOrderList, {
   pageSize: 20,
   immediate: false,
   form: {
@@ -201,6 +219,11 @@ function handleSearch() {
   searchForm.pageSize = 20;
   getDataList();
 }
+function handleReset() {
+  selectDate.value = null;
+  currentStatus.value = "";
+  resetSearch();
+}
 function changeSort(e) {
   searchForm.sort = e.prop;
   searchForm.order = e.order === "ascending" ? "asc" : e.order === "descending" ? "desc" : "";
@@ -210,6 +233,9 @@ function selectDateRange(v) {
   if (v) {
     searchForm.startDate = v[0];
     searchForm.endDate = v[1];
+  } else {
+    searchForm.startDate = "";
+    searchForm.endDate = "";
   }
 }
 function confirmPrice(v) {

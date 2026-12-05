@@ -1,53 +1,93 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="70px"
-        class="search-form"
-        @keyup.enter="handleSearch"
+        label-width="76px"
+        @submit.prevent="handleSearch"
       >
-        <el-form-item label="订单编号" prop="orderSn">
-          <el-input
-            v-model="searchForm.orderSn"
-            placeholder="请输入订单编号"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="售后编号" prop="afterSaleSn"><el-input v-model="searchForm.afterSaleSn" placeholder="请输入完整售后编号" clearable /></el-form-item>
-        <el-form-item label="会员名称" prop="memberName">
-          <el-input
-            v-model="searchForm.memberName"
-            placeholder="请输入会员名称"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="状态" prop="status">
-          <el-select v-model="searchForm.status" placeholder="请选择" clearable style="width: 240px">
-            <el-option label="新投诉" value="NEW" />
-            <el-option label="已撤销" value="CANCEL" />
-            <el-option label="待申诉" value="WAIT_APPEAL" />
-            <el-option label="对话中" value="COMMUNICATION" />
-            <el-option label="等待仲裁" value="WAIT_ARBITRATION" />
-            <el-option label="已完成" value="COMPLETE" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="订单编号" prop="orderSn">
+              <el-input
+                v-model="searchForm.orderSn"
+                placeholder="请输入订单编号"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="售后编号" prop="afterSaleSn">
+              <el-input
+                v-model="searchForm.afterSaleSn"
+                placeholder="请输入完整售后编号"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="会员名称" prop="memberName">
+              <el-input
+                v-model="searchForm.memberName"
+                placeholder="请输入会员名称"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="状态" prop="status">
+              <el-select v-model="searchForm.status" placeholder="请选择" clearable>
+                <el-option label="新投诉" value="NEW" />
+                <el-option label="已撤销" value="CANCEL" />
+                <el-option label="待申诉" value="WAIT_APPEAL" />
+                <el-option label="对话中" value="COMMUNICATION" />
+                <el-option label="等待仲裁" value="WAIT_ARBITRATION" />
+                <el-option label="已完成" value="COMPLETE" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="24" :md="24" :lg="24">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card>
-      <el-table v-loading="loading" border :data="data" ref="table" class="mt_10" style="width: 100%">
-        <el-table-column prop="memberName" label="会员名称" width="200" />
-        <el-table-column label="关联售后单" min-width="180" show-overflow-tooltip class-name="numeric-cell"><template #default="{ row }">{{ row.afterSaleSn || '历史订单投诉' }}</template></el-table-column>
-        <el-table-column prop="orderSn" label="订单编号" min-width="120" show-overflow-tooltip class-name="numeric-cell" />
-        <el-table-column label="商品名称" min-width="180" show-overflow-tooltip>
+    <el-card shadow="never" class="mt_10">
+      <ListActionBar>
+        <template #right>
+          <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
+        </template>
+      </ListActionBar>
+
+      <el-table
+        ref="table"
+        v-loading="loading"
+        border
+        stripe
+        :data="data"
+        empty-text="暂无交易投诉记录"
+        style="width: 100%"
+      >
+        <el-table-column prop="memberName" label="会员名称" width="180" show-overflow-tooltip />
+        <el-table-column label="关联售后单" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-sn-primary mgmt-tabular">{{ row?.afterSaleSn || "历史订单投诉" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="orderSn" label="订单编号" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-num-text is-muted">{{ row?.orderSn || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="商品名称" min-width="200" show-overflow-tooltip>
           <template #default="{ row }">
             <template v-if="row">
               <button
@@ -85,29 +125,34 @@
           </template>
         </el-table-column>
         <el-table-column prop="complainTopic" label="投诉主题" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="投诉时间" width="180" class-name="numeric-cell" />
-        <el-table-column label="投诉状态" width="110">
+        <el-table-column label="投诉时间" width="180">
+          <template #default="{ row }">
+            <span class="mgmt-time-text">{{ row?.createTime || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="投诉状态" width="110" align="center">
           <template #default="{ row }">
             <el-tag v-if="row" :type="complainStatusTagType(row.complainStatus)">
               {{ complainStatusText(row.complainStatus) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="120" align="right" fixed="right">
+        <el-table-column label="操作" width="100" align="center" fixed="right">
           <template #default="{ row }">
-            <a
-              v-if="row"
-              class="link-text"
-              :href="detailHref(row)"
-              @click="handleDetailClick($event, row)"
-            >
-              {{ row.complainStatus === "COMPLETE" ? "详情" : "处理" }}
-            </a>
+            <div v-if="row" class="mgmt-row-actions">
+              <a
+                class="link-text mgmt-action-link"
+                :href="detailHref(row)"
+                @click="handleDetailClick($event, row)"
+              >
+                {{ row.complainStatus === "COMPLETE" ? "详情" : "处理" }}
+              </a>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -128,6 +173,7 @@ import { onMounted, ref, watch } from "vue";
 import { useTable } from "@/utils/useTable";
 import { useRoute, useRouter } from "vue-router";
 import * as API_Order from "@/api/order";
+import ListActionBar from "@lilishop/shared/components/ListActionBar.vue";
 import vueQr from "vue-qr";
 import { customRouterPush } from "@/utils/filters";
 
@@ -136,11 +182,14 @@ defineOptions({ name: "orderComplaint" });
 const route = useRoute();
 const router = useRouter();
 
-const { loading, data, total, searchForm, getDataList } = useTable(API_Order.getOrderComplain, {
+const { loading, data, total, searchForm, getDataList, resetSearch } = useTable(API_Order.getOrderComplain, {
   pageSize: 20,
   immediate: false,
   form: {
+    orderSn: "",
     afterSaleSn: "",
+    memberName: "",
+    status: "",
     sort: "createTime",
     order: "desc",
   },
@@ -177,7 +226,7 @@ function complainStatusTagType(v) {
     CANCEL: "info",
     WAIT_APPEAL: "warning",
     COMMUNICATION: "warning",
-    WAIT_ARBITRATION: "",
+    WAIT_ARBITRATION: "danger",
     COMPLETE: "success",
   };
   return map[v] || "info";
@@ -198,6 +247,9 @@ function handleSearch() {
   searchForm.pageNumber = 1;
   searchForm.pageSize = 20;
   getDataList();
+}
+function handleReset() {
+  resetSearch();
 }
 /**
  * 解析投诉详情页链接地址，支持新标签页打开与右键复制
