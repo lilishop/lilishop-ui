@@ -1,6 +1,6 @@
 <template>
   <div class="seckill-goods">
-    <el-card>
+    <el-card shadow="never">
       <h4>活动详情</h4>
       <el-descriptions v-if="data.length" border :column="3" class="activity-desc">
         <el-descriptions-item label="活动名称">{{ data[0].promotionName }}</el-descriptions-item>
@@ -19,13 +19,18 @@
       <h4>活动商品</h4>
 
       <template v-if="!readonly">
-        <div class="operation">
+        <ListActionBar>
           <el-button type="primary" @click="openSkuList">选择商品</el-button>
           <span v-if="goodsList.length" class="current-slot-tip">
             当前场次：{{ goodsList[tabIndex]?.hour }}（选择商品将添加到该场次）
           </span>
-        </div>
-        <el-tabs v-model="tabCurrent" type="card" class="operation">
+          <template #right>
+            <span v-if="goodsList[tabIndex]" class="mgmt-total-count">
+              当前场次共 <span class="mgmt-total-num">{{ goodsList[tabIndex].list.length }}</span> 项
+            </span>
+          </template>
+        </ListActionBar>
+        <el-tabs v-model="tabCurrent" type="card">
           <el-tab-pane
             v-for="(tab, tabIndex) in goodsList"
             :key="tabIndex"
@@ -38,7 +43,9 @@
             <el-table
               v-loading="loading"
               border
+              stripe
               :data="tab.list"
+              empty-text="当前场次暂未添加商品"
               style="width: 100%"
             >
               <el-table-column label="商品名称" min-width="220">
@@ -58,9 +65,9 @@
                   </div>
                 </template>
               </el-table-column>
-              <el-table-column label="SKU编码" min-width="140" show-overflow-tooltip class-name="numeric-cell">
+              <el-table-column label="SKU编码" min-width="145" show-overflow-tooltip>
                 <template #default="{ row }">
-                  {{ row?.sn || "-" }}
+                  <span class="mgmt-num-text is-muted">{{ row?.sn || "-" }}</span>
                 </template>
               </el-table-column>
               <el-table-column label="规格" min-width="120" show-overflow-tooltip>
@@ -68,14 +75,12 @@
                   {{ row?.simpleSpecs || "-" }}
                 </template>
               </el-table-column>
-              <el-table-column label="商品价格" width="110" align="right" class-name="numeric-cell">
+              <el-table-column label="商品价格" width="110" align="right">
                 <template #default="{ row }">
-                  <span v-if="row" :style="{ color: $mainColor }">
-                    {{ $filters.unitPrice(row.originalPrice, "￥") }}
-                  </span>
+                  <span v-if="row" class="mgmt-num-text is-muted">¥{{ formatMoney(row.originalPrice) }}</span>
                 </template>
               </el-table-column>
-              <el-table-column label="库存" width="130" class-name="numeric-cell">
+              <el-table-column label="库存" width="130">
                 <template #default="{ row, $index }">
                   <el-input-number
                     v-if="row"
@@ -90,7 +95,7 @@
                   />
                 </template>
               </el-table-column>
-              <el-table-column label="活动价格" width="140" class-name="numeric-cell">
+              <el-table-column label="活动价格" width="140">
                 <template #default="{ row, $index }">
                   <el-input-number
                     v-if="row"
@@ -106,16 +111,17 @@
                   />
                 </template>
               </el-table-column>
-              <el-table-column label="操作" width="90" align="right">
+              <el-table-column label="操作" width="90" align="center" fixed="right">
                 <template #default="{ row, $index }">
-                  <button
-                    v-if="row"
-                    type="button"
-                    class="link-text link-btn"
-                    @click="delGoods(tabIndex, $index, row)"
-                  >
-                    删除
-                  </button>
+                  <div v-if="row" class="mgmt-row-actions">
+                    <button
+                      type="button"
+                      class="link-text link-btn mgmt-action-link is-danger"
+                      @click="delGoods(tabIndex, $index, row)"
+                    >
+                      删除
+                    </button>
+                  </div>
                 </template>
               </el-table-column>
             </el-table>
@@ -124,12 +130,18 @@
       </template>
 
       <template v-else>
+        <ListActionBar>
+          <template #right>
+            <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
+          </template>
+        </ListActionBar>
         <el-table
           ref="table"
           v-loading="loading"
           border
-          class="operation"
+          stripe
           :data="readonlyGoodsList"
+          empty-text="暂无活动商品"
           style="width: 100%"
         >
           <el-table-column label="商品名称" min-width="220">
@@ -149,9 +161,9 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="SKU编码" min-width="140" show-overflow-tooltip class-name="numeric-cell">
+          <el-table-column label="SKU编码" min-width="145" show-overflow-tooltip>
             <template #default="{ row }">
-              {{ row?.sn || "-" }}
+              <span class="mgmt-num-text is-muted">{{ row?.sn || "-" }}</span>
             </template>
           </el-table-column>
           <el-table-column label="规格" min-width="120" show-overflow-tooltip>
@@ -159,33 +171,29 @@
               {{ row?.simpleSpecs || "-" }}
             </template>
           </el-table-column>
-          <el-table-column label="商品价格" width="110" align="right" class-name="numeric-cell">
+          <el-table-column label="商品价格" width="110" align="right">
             <template #default="{ row }">
-              <span v-if="row" :style="{ color: $mainColor }">
-                {{ $filters.unitPrice(row.originalPrice, "￥") }}
-              </span>
+              <span v-if="row" class="mgmt-num-text is-muted">¥{{ formatMoney(row.originalPrice) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="库存" width="90" align="right" class-name="numeric-cell">
+          <el-table-column label="库存" width="90" align="right">
             <template #default="{ row }">
-              <span v-if="row">{{ row.quantity }}</span>
+              <span v-if="row" class="mgmt-num-text">{{ formatInteger(row.quantity ?? 0) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="活动价格" width="100" align="right" class-name="numeric-cell">
+          <el-table-column label="活动价格" width="110" align="right">
             <template #default="{ row }">
-              <span v-if="row" :style="{ color: $mainColor }">
-                {{ $filters.unitPrice(row.price, "￥") }}
-              </span>
+              <span v-if="row" class="mgmt-money-out">¥{{ formatMoney(row.price) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="活动场次" width="100" class-name="numeric-cell">
+          <el-table-column label="活动场次" width="100" align="center">
             <template #default="{ row }">
               <el-tag v-if="row">{{ row.timeLine }}:00</el-tag>
             </template>
           </el-table-column>
         </el-table>
 
-        <div class="mt_10" style="display: flex; justify-content: flex-end">
+        <div class="mt_10 mgmt-pagination-wrap">
           <el-pagination
             v-model:current-page="searchForm.pageNumber"
             v-model:page-size="searchForm.pageSize"
@@ -219,6 +227,8 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import ListActionBar from "@lilishop/shared/components/ListActionBar.vue";
+import { formatInteger, formatMoney } from "@lilishop/shared/utils/formatters";
 import {
   seckillGoodsList,
   seckillDetail,
@@ -344,30 +354,36 @@ function getManageGoodsList() {
     seckillId: route.query.id,
     pageNumber: 1,
     pageSize: 1000,
-  }).then((res) => {
-    loading.value = false;
-    if (res.success && res.result?.records?.length) {
-      res.result.records.forEach((item) => {
-        const slot = goodsList.value.find(
-          (g) => String(g.timeLine) === String(item.timeLine)
-        );
-        if (slot) {
-          slot.list.push(item);
-        }
-      });
-    }
-  });
+  })
+    .then((res) => {
+      if (res.success && res.result?.records?.length) {
+        res.result.records.forEach((item) => {
+          const slot = goodsList.value.find(
+            (g) => String(g.timeLine) === String(item.timeLine)
+          );
+          if (slot) {
+            slot.list.push(item);
+          }
+        });
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 function getReadonlyGoodsList() {
   loading.value = true;
   searchForm.seckillId = route.query.id;
-  seckillGoodsList(searchForm).then((res) => {
-    loading.value = false;
-    if (res.success && res.result) {
-      readonlyGoodsList.value = res.result.records || [];
-      total.value = res.result.total || 0;
-    }
-  });
+  seckillGoodsList(searchForm)
+    .then((res) => {
+      if (res.success && res.result) {
+        readonlyGoodsList.value = res.result.records || [];
+        total.value = res.result.total || 0;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 function openSkuList() {
   const existing = goodsList.value[tabIndex.value]?.list || [];
@@ -482,13 +498,13 @@ function unixHours(item) {
 
 <style lang="scss" scoped>
 h4 {
-  margin: 20px 0;
+  margin: 20px 0 12px;
   padding: 0 10px;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: var(--lili-text-primary, #303133);
   font-size: 14px;
   text-align: left;
-  border-left: 3px solid red;
+  border-left: 3px solid var(--el-color-primary, #409eff);
 }
 
 .activity-desc {
@@ -564,6 +580,10 @@ h4 {
     outline: 2px solid #409eff;
     outline-offset: 2px;
     border-radius: 2px;
+  }
+
+  &.is-danger {
+    color: #f56c6c;
   }
 }
 

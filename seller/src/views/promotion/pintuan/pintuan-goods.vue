@@ -1,6 +1,6 @@
 <template>
   <div class="pintuan-goods">
-    <el-card>
+    <el-card shadow="never">
       <h4>活动详情</h4>
       <el-descriptions v-if="data.length" border :column="3" class="activity-desc">
         <el-descriptions-item label="活动名称">{{ data[0].promotionName }}</el-descriptions-item>
@@ -20,11 +20,14 @@
 
       <h4>活动商品</h4>
       <template v-if="!readonly">
-        <div class="operation">
+        <ListActionBar>
           <el-button type="primary" @click="openSkuList">选择商品</el-button>
           <el-button @click="delAll">批量删除</el-button>
           <el-button @click="getDataList">刷新</el-button>
-        </div>
+          <template #right>
+            <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ goodsData.length }}</span> 项商品</span>
+          </template>
+        </ListActionBar>
         <el-alert v-if="selectCount > 0" type="info" show-icon :closable="false" class="select-alert">
           已选择 <span>{{ selectCount }}</span> 项
           <button type="button" class="select-clear link-btn" @click="clearSelectAll">清空</button>
@@ -33,14 +36,20 @@
           ref="table"
           v-loading="loading"
           border
+          stripe
           :data="goodsData"
+          empty-text="暂未添加活动商品"
           style="width: 100%"
           @selection-change="changeSelect"
         >
-          <el-table-column type="selection" width="55" align="center" />
-          <el-table-column prop="goodsName" label="商品名称" min-width="140" show-overflow-tooltip />
-          <el-table-column prop="quantity" label="库存" width="90" class-name="numeric-cell" />
-          <el-table-column label="拼团价格" width="160" class-name="numeric-cell">
+          <el-table-column type="selection" width="48" align="center" />
+          <el-table-column prop="goodsName" label="商品名称" min-width="180" show-overflow-tooltip />
+          <el-table-column prop="quantity" label="库存" width="95" align="right">
+            <template #default="{ row }">
+              <span v-if="row" class="mgmt-num-text">{{ formatInteger(row.quantity ?? 0) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="拼团价格" width="160">
             <template #default="{ row, $index }">
               <el-input-number
                 v-if="row"
@@ -54,20 +63,35 @@
               />
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="90" align="right">
+          <el-table-column label="操作" width="90" align="center" fixed="right">
             <template #default="{ $index }">
-              <button type="button" class="link-text link-btn" @click="delGoods($index)">删除</button>
+              <div class="mgmt-row-actions">
+                <button
+                  type="button"
+                  class="link-text link-btn mgmt-action-link is-danger"
+                  @click="delGoods($index)"
+                >
+                  删除
+                </button>
+              </div>
             </template>
           </el-table-column>
         </el-table>
       </template>
 
       <template v-else>
+        <ListActionBar>
+          <template #right>
+            <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
+          </template>
+        </ListActionBar>
         <el-table
           ref="table"
           v-loading="loading"
           border
+          stripe
           :data="goodsData"
+          empty-text="暂无活动商品"
           style="width: 100%"
         >
           <el-table-column label="商品名称" min-width="220">
@@ -119,9 +143,9 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="SKU编码" min-width="140" show-overflow-tooltip class-name="numeric-cell">
+          <el-table-column label="SKU编码" min-width="145" show-overflow-tooltip>
             <template #default="{ row }">
-              {{ row?.sn || "-" }}
+              <span class="mgmt-num-text is-muted">{{ row?.sn || "-" }}</span>
             </template>
           </el-table-column>
           <el-table-column label="规格" min-width="120" show-overflow-tooltip>
@@ -129,22 +153,24 @@
               {{ row?.simpleSpecs || "-" }}
             </template>
           </el-table-column>
-          <el-table-column label="原价" width="110" align="right" class-name="numeric-cell">
+          <el-table-column label="原价" width="110" align="right">
             <template #default="{ row }">
-              <span v-if="row">{{ $filters.unitPrice(row.originalPrice, "￥") }}</span>
+              <span v-if="row" class="mgmt-num-text is-muted">¥{{ formatMoney(row.originalPrice) }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="quantity" label="库存" width="90" align="right" class-name="numeric-cell" />
-          <el-table-column label="拼团价格" width="120" align="right" class-name="numeric-cell">
+          <el-table-column prop="quantity" label="库存" width="90" align="right">
             <template #default="{ row }">
-              <span v-if="row" :style="{ color: $mainColor }">
-                {{ $filters.unitPrice(row.price, "￥") }}
-              </span>
+              <span v-if="row" class="mgmt-num-text">{{ formatInteger(row.quantity ?? 0) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="拼团价格" width="120" align="right">
+            <template #default="{ row }">
+              <span v-if="row" class="mgmt-money-out">¥{{ formatMoney(row.price) }}</span>
             </template>
           </el-table-column>
         </el-table>
 
-        <div class="mt_10" style="display: flex; justify-content: flex-end">
+        <div class="mt_10 mgmt-pagination-wrap">
           <el-pagination
             v-model:current-page="searchForm.pageNumber"
             v-model:page-size="searchForm.pageSize"
@@ -173,6 +199,8 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import ListActionBar from "@lilishop/shared/components/ListActionBar.vue";
+import { formatInteger, formatMoney } from "@lilishop/shared/utils/formatters";
 import { getPintuanGoodsList, getPintuanDetail, editPintuan } from "@/api/promotion.js";
 import liliDialog from "@/views/lili-dialog";
 import vueQr from "vue-qr";
@@ -261,16 +289,19 @@ function getDataList() {
     pageNumber: readonly.value ? searchForm.pageNumber : 1,
     pageSize: readonly.value ? searchForm.pageSize : 1000,
   };
-  getPintuanGoodsList(params).then((res) => {
-    loading.value = false;
-    if (res.success && res.result) {
-      const serverRecords = res.result.records || [];
-      goodsData.value = readonly.value
-        ? serverRecords
-        : mergeGoodsData(serverRecords);
-      total.value = res.result.total || 0;
-    }
-  });
+  getPintuanGoodsList(params)
+    .then((res) => {
+      if (res.success && res.result) {
+        const serverRecords = res.result.records || [];
+        goodsData.value = readonly.value
+          ? serverRecords
+          : mergeGoodsData(serverRecords);
+        total.value = res.result.total || 0;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 function mergeGoodsData(serverRecords) {
@@ -378,35 +409,32 @@ function save() {
     endTime: params.endTime,
   }));
   submitLoading.value = true;
-  editPintuan(params).then((res) => {
-    submitLoading.value = false;
-    if (res.success) {
-      Message.success("修改拼团商品成功");
-      closeCurrentPage();
-    }
-  });
+  editPintuan(params)
+    .then((res) => {
+      if (res.success) {
+        Message.success("修改拼团商品成功");
+        closeCurrentPage();
+      }
+    })
+    .finally(() => {
+      submitLoading.value = false;
+    });
 }
 </script>
 
 <style lang="scss" scoped>
 h4 {
-  margin: 20px 0;
+  margin: 20px 0 12px;
   padding: 0 10px;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: var(--lili-text-primary, #303133);
   font-size: 14px;
   text-align: left;
-  border-left: 3px solid red;
-}
-
-.operation {
-  margin-bottom: 10px;
-  display: flex;
-  gap: 10px;
+  border-left: 3px solid var(--el-color-primary, #409eff);
 }
 
 .select-alert {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 
   .select-clear {
     margin-left: 12px;
@@ -438,6 +466,10 @@ h4 {
     outline: 2px solid #409eff;
     outline-offset: 2px;
     border-radius: 2px;
+  }
+
+  &.is-danger {
+    color: #f56c6c;
   }
 }
 

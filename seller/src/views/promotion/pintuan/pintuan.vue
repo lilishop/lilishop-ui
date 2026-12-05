@@ -1,103 +1,119 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
-        inline
-        label-width="70px"
-        class="search-form"
-        @keyup.enter="handleSearch"
+        label-width="76px"
+        @submit.prevent="handleSearch"
       >
-        <el-form-item label="活动名称" prop="promotionName">
-          <el-input
-            v-model="searchForm.promotionName"
-            placeholder="请输入活动名称"
-            clearable
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item label="活动状态" prop="promotionStatus">
-          <el-select
-            v-model="searchForm.promotionStatus"
-            placeholder="请选择"
-            clearable
-            style="width: 240px"
-          >
-            <el-option label="未开始" value="NEW" />
-            <el-option label="已开始/上架" value="START" />
-            <el-option label="已结束/下架" value="END" />
-            <el-option label="紧急关闭/作废" value="CLOSE" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="活动时间">
-          <el-date-picker
-            v-model="selectDate"
-            type="daterange"
-            clearable
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            style="width: 240px"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
-        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="活动名称" prop="promotionName">
+              <el-input
+                v-model="searchForm.promotionName"
+                placeholder="请输入活动名称"
+                clearable
+                @keyup.enter="handleSearch"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="活动状态" prop="promotionStatus">
+              <el-select v-model="searchForm.promotionStatus" placeholder="请选择" clearable>
+                <el-option label="未开始" value="NEW" />
+                <el-option label="已开始/上架" value="START" />
+                <el-option label="已结束/下架" value="END" />
+                <el-option label="紧急关闭/作废" value="CLOSE" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-form-item label="活动时间">
+              <el-date-picker
+                v-model="selectDate"
+                type="daterange"
+                clearable
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="12" :md="24" :lg="6">
+            <el-form-item class="form-actions">
+              <el-button type="primary" class="search-btn" @click="handleSearch">搜索</el-button>
+              <el-button @click="handleReset">重置</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
     </el-card>
 
-    <el-card>
-      <div class="operation padding-row mb_10">
+    <el-card shadow="never" class="mt_10">
+      <ListActionBar>
         <el-button type="primary" @click="newAct">添加拼团</el-button>
-      </div>
+        <template #right>
+          <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
+        </template>
+      </ListActionBar>
+
       <el-table
         ref="table"
         v-loading="loading"
         border
+        stripe
         :data="data"
-        class="mt_10"
+        empty-text="暂无拼团活动"
         style="width: 100%"
       >
         <el-table-column
           prop="promotionName"
           label="活动名称"
-          min-width="150"
+          min-width="160"
           show-overflow-tooltip
         />
-        <el-table-column label="状态" width="110">
+        <el-table-column label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag v-if="row" :type="promotionStatusTagType(row.promotionStatus)">
               {{ promotionStatusText(row.promotionStatus) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="storeName" label="所属店铺" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="startTime" label="活动开始时间" width="180" class-name="numeric-cell" />
-        <el-table-column prop="endTime" label="活动结束时间" width="180" class-name="numeric-cell" />
-        <el-table-column label="操作" width="220" align="right" fixed="right">
+        <el-table-column prop="storeName" label="所属店铺" min-width="140" show-overflow-tooltip />
+        <el-table-column prop="startTime" label="活动开始时间" width="175">
           <template #default="{ row }">
-            <template v-if="row">
+            <span class="mgmt-time-text">{{ row?.startTime || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="endTime" label="活动结束时间" width="175">
+          <template #default="{ row }">
+            <span class="mgmt-time-text">{{ row?.endTime || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="180" align="center" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
               <template v-if="row.promotionStatus === 'NEW'">
-                <router-link class="link-text" :to="editRoute(row)">编辑</router-link>
-                <span class="op-split" aria-hidden="true">|</span>
-                <router-link class="link-text" :to="manageRoute(row, 'manager')">管理</router-link>
+                <router-link class="link-text mgmt-action-link" :to="editRoute(row)">编辑</router-link>
+                <span class="mgmt-op-split" aria-hidden="true">|</span>
+                <router-link class="link-text mgmt-action-link" :to="manageRoute(row, 'manager')">管理</router-link>
               </template>
               <template v-else-if="row.promotionStatus !== 'CLOSE'">
-                <router-link class="link-text" :to="manageRoute(row, 'view')">查看</router-link>
+                <router-link class="link-text mgmt-action-link" :to="manageRoute(row, 'view')">查看</router-link>
                 <template v-if="row.promotionStatus === 'START'">
-                  <span class="op-split" aria-hidden="true">|</span>
-                  <button type="button" class="link-text link-btn" @click="close(row)">关闭</button>
+                  <span class="mgmt-op-split" aria-hidden="true">|</span>
+                  <button type="button" class="link-text link-btn mgmt-action-link" @click="close(row)">关闭</button>
                 </template>
               </template>
               <template v-else>
-                <button type="button" class="link-text link-btn" @click="open(row)">开启</button>
+                <button type="button" class="link-text link-btn mgmt-action-link" @click="open(row)">开启</button>
               </template>
-            </template>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -116,6 +132,7 @@
 <script setup>
 import { onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
+import ListActionBar from "@lilishop/shared/components/ListActionBar.vue";
 import { getPintuanList, editPintuanStatus } from "@/api/promotion";
 import { Message, Modal } from "@/utils/message";
 
@@ -176,6 +193,16 @@ function changePageSize(v) {
 function handleSearch() {
   searchForm.pageNumber = 1;
   searchForm.pageSize = 20;
+  getDataList();
+}
+/**
+ * 重置拼团活动筛选条件
+ */
+function handleReset() {
+  searchForm.promotionName = "";
+  searchForm.promotionStatus = "";
+  selectDate.value = [];
+  searchForm.pageNumber = 1;
   getDataList();
 }
 function getDataList() {

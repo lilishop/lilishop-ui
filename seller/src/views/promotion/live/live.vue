@@ -1,29 +1,39 @@
 <template>
   <div>
-    <el-card>
-      <el-tabs v-model="searchForm.status">
-        <el-tab-pane
-          v-for="(item, index) in tabs"
-          :key="index"
-          :name="item.status"
-          :label="item.title"
-        />
-      </el-tabs>
+    <el-card shadow="never">
+      <div class="mgmt-tab-bar">
+        <el-tabs v-model="searchForm.status" class="mgmt-tabs">
+          <el-tab-pane
+            v-for="(item, index) in tabs"
+            :key="index"
+            :name="item.status"
+            :label="item.title"
+          />
+        </el-tabs>
+        <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
+      </div>
 
-      <el-table :data="liveData" style="width: 100%">
-        <el-table-column prop="name" label="直播标题" />
-        <el-table-column prop="anchorName" label="主播昵称" />
-        <el-table-column label="直播开始时间" class-name="numeric-cell">
+      <el-table
+        v-loading="loading"
+        border
+        stripe
+        :data="liveData"
+        empty-text="暂无直播间"
+        style="width: 100%"
+      >
+        <el-table-column prop="name" label="直播标题" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="anchorName" label="主播昵称" min-width="130" show-overflow-tooltip />
+        <el-table-column label="直播开始时间" width="175">
           <template #default="{ row }">
-            <span v-if="row">{{ $filters.unixToDate(row.startTime) }}</span>
+            <span v-if="row" class="mgmt-time-text">{{ $filters.unixToDate(row.startTime) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="直播结束时间" class-name="numeric-cell">
+        <el-table-column label="直播结束时间" width="175">
           <template #default="{ row }">
-            <span v-if="row">{{ $filters.unixToDate(row.endTime) }}</span>
+            <span v-if="row" class="mgmt-time-text">{{ $filters.unixToDate(row.endTime) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="是否推荐" align="center">
+        <el-table-column label="是否推荐" width="100" align="center">
           <template #default="{ row, $index }">
             <el-switch
               v-if="row"
@@ -36,7 +46,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="直播状态">
+        <el-table-column label="直播状态" width="100" align="center">
           <template #default="{ row }">
             <template v-if="row">
               <el-tag v-if="row.status == 'NEW'" type="primary">未开始</el-tag>
@@ -45,14 +55,16 @@
             </template>
           </template>
         </el-table-column>
-        <el-table-column align="right" label="操作">
+        <el-table-column align="center" label="操作" width="90" fixed="right">
           <template #default="{ row }">
-            <router-link v-if="row" class="link-text" :to="liveDetailRoute(row)">查看</router-link>
+            <div v-if="row" class="mgmt-row-actions">
+              <router-link class="link-text mgmt-action-link" :to="liveDetailRoute(row)">查看</router-link>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10 page" style="display: flex; justify-content: flex-end; margin: 20px 0">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           :current-page="searchForm.pageNumber"
           :page-size="searchForm.pageSize"
@@ -76,6 +88,7 @@ import { getLiveList, whetherStar } from "@/api/promotion.js";
 const route = useRoute();
 const router = useRouter();
 
+const loading = ref(false);
 const total = ref(0);
 const searchForm = reactive({
   pageSize: 20,
@@ -95,6 +108,7 @@ watch(
     if (route.query.status !== status) {
       router.replace({ query: { ...route.query, status } });
     }
+    searchForm.pageNumber = 1;
     liveData.value = [];
     getStoreLives();
   }
@@ -124,6 +138,7 @@ async function star(val, index) {
 }
 
 function changePageSize(val) {
+  searchForm.pageNumber = 1;
   searchForm.pageSize = val;
   getStoreLives();
 }
@@ -134,10 +149,15 @@ function changePageNumber(val) {
 }
 
 async function getStoreLives() {
-  let result = await getLiveList(searchForm);
-  if (result.success) {
-    liveData.value = result.result.records;
-    total.value = result.result.total;
+  loading.value = true;
+  try {
+    let result = await getLiveList(searchForm);
+    if (result.success) {
+      liveData.value = result.result.records;
+      total.value = result.result.total;
+    }
+  } finally {
+    loading.value = false;
   }
 }
 
@@ -155,13 +175,6 @@ function liveDetailRoute(val) {
 </script>
 
 <style lang="scss" scoped>
-.btns {
-  margin-bottom: 10px;
-  margin-top: 10px;
-}
-.page {
-  margin-top: 20px;
-}
 .link-text {
   color: #409eff;
   cursor: pointer;
@@ -176,8 +189,5 @@ function liveDetailRoute(val) {
     outline-offset: 2px;
     border-radius: 2px;
   }
-}
-:deep(.numeric-cell .cell) {
-  font-variant-numeric: tabular-nums;
 }
 </style>
