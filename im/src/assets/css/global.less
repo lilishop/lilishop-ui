@@ -279,3 +279,59 @@
   margin: 4px 0;
   background: #ebeef5;
 }
+
+// 本地弹窗入场动效（替代已停服的 cdn.bootcss.com/animate.css）
+.animated {
+  animation-duration: 0.24s;
+  animation-fill-mode: both;
+}
+
+.fadeIn {
+  animation-name: imFadeIn;
+}
+
+.bounceInDown {
+  animation-name: imBounceInDown;
+}
+
+.bounceInUp {
+  animation-name: imBounceInUp;
+}
+
+@keyframes imFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes imBounceInDown {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes imBounceInUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animated {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

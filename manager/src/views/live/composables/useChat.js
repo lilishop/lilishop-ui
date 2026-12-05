@@ -2,7 +2,6 @@
 import { nextTick, ref, unref, watch } from "vue";
 import TencentCloudChat from "@tencentcloud/chat";
 import { resolveImConfigFromDetail } from "./useLiveSetting";
-import { genTestUserSig } from "../utils/GenerateTestUserSig";
 
 const MAX_MESSAGE_COUNT = 100;
 const ADMIN_IM_USER_ID = "admin";
@@ -64,23 +63,15 @@ export function useChat(liveId, userInfo, liveDetail) {
     }
 
     const detail = unref(liveDetail) || {};
-    const { sdkAppId, secretKey, userSig: detailUserSig } = resolveImConfigFromDetail(detail);
+    const { sdkAppId, userSig } = resolveImConfigFromDetail(detail);
     if (!sdkAppId) {
       initError.value = "直播间详情缺少 IM SDK APPID";
       return;
     }
 
-    let userSig = detailUserSig;
     if (!userSig) {
-      if (!secretKey) {
-        initError.value = "直播间详情缺少 IM 登录凭证";
-        return;
-      }
-      userSig = genTestUserSig({
-        SDKAppID: sdkAppId,
-        secretKey,
-        userID: ADMIN_IM_USER_ID,
-      }).userSig;
+      initError.value = "直播间详情缺少服务端签发的 IM 登录凭证";
+      return;
     }
 
     if (chat.value) {

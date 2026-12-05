@@ -17,8 +17,6 @@ module.exports = createVueEslintConfig({
   ignores: [
     'build/**',
     'src/assets/**',
-    // 第三方压缩脚本不纳入 lint
-    'src/views/live/utils/lib-generate-test-usersig-es.min.js',
   ],
   extraGlobals: {
     require: 'readonly',

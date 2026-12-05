@@ -6,3 +6,5 @@ node_modules/
 yarn.lock
 package-lock.json
 !seller/yarn.lock
+.env.local
+.env.*.local

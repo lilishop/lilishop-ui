@@ -68,6 +68,10 @@ function ok() {
 }
 
 function init() {
+  if (!config.aMapKey) {
+    Message.warning("暂未配置高德地图 Key，请在本地 .env.local 中设置 VITE_AMAP_KEY");
+    return;
+  }
   AMapLoader.load({
     key: config.aMapKey, // 申请好的Web端开发者Key，首次调用 load 时必填
     version: "", // 指定要加载的 JSAPI 的版本，缺省时默认为 1.4.15

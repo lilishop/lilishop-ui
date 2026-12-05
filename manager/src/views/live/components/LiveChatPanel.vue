@@ -87,8 +87,8 @@ const imSdkAppId = computed(() => {
   return resolveImConfigFromDetail(props.liveDetail).sdkAppId;
 });
 const canInitChat = computed(() => {
-  const { sdkAppId, secretKey, userSig } = resolveImConfigFromDetail(props.liveDetail);
-  return !!(imGroupId.value && sdkAppId && (userSig || secretKey));
+  const { sdkAppId, userSig } = resolveImConfigFromDetail(props.liveDetail);
+  return !!(imGroupId.value && sdkAppId && userSig);
 });
 
 watch(
@@ -136,7 +136,6 @@ watch(
     if (
       nextConfig.sdkAppId &&
       (nextConfig.sdkAppId !== prevConfig.sdkAppId ||
-        nextConfig.secretKey !== prevConfig.secretKey ||
         nextConfig.userSig !== prevConfig.userSig)
     ) {
       chatInited.value = false;

@@ -47,24 +47,21 @@ export function resolveSdkAppIdFromDetail(detail) {
   return resolveImConfigFromDetail(detail).sdkAppId;
 }
 
-/** 从直播间详情解析 IM 配置 */
+/** 从直播间详情解析 IM 配置（仅接收服务端签发的 userSig，不在前端接触 IM SecretKey） */
 export function resolveImConfigFromDetail(detail) {
   if (!detail) {
-    return { sdkAppId: 0, secretKey: "", userSig: "" };
+    return { sdkAppId: 0, userSig: "" };
   }
 
   const sdkRaw = detail.sdkAppId ?? detail.imSdkAppId ?? detail.imSdkAppid;
   const sdkAppId =
     sdkRaw == null || sdkRaw === "" ? 0 : Number(sdkRaw);
 
-  const secretKey =
-    detail.imSdkSecretKey ?? detail.sdkSecretKey ?? detail.secretKey ?? "";
   const userSig =
     detail.userSig ?? detail.imUserSig ?? detail.adminUserSig ?? "";
 
   return {
     sdkAppId: Number.isNaN(sdkAppId) ? 0 : sdkAppId,
-    secretKey: String(secretKey || ""),
     userSig: String(userSig || ""),
   };
 }

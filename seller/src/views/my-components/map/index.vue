@@ -60,6 +60,10 @@ function ok() {
   }
 }
 function init() {
+  if (!config.aMapKey) {
+    Message.warning("暂未配置高德地图 Key，请在本地 .env.local 中设置 VITE_AMAP_KEY");
+    return;
+  }
   AMapLoader.load({
     key: config.aMapKey,
     version: "",
