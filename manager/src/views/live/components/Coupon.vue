@@ -1,27 +1,36 @@
 <template>
   <div class="live-coupon">
-    <div class="toolbar">
+    <ListActionBar>
       <el-button type="primary" @click="openCouponSelector">添加优惠券</el-button>
       <el-button type="danger" :disabled="!selectedIds.length" @click="handleBatchRemove">
         批量移除
       </el-button>
-    </div>
+      <template #right>
+        <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ couponList.length }}</span> 条记录</span>
+      </template>
+    </ListActionBar>
 
     <el-table
       ref="table"
       v-loading="loading"
       border
+      stripe
       :data="couponList"
       row-key="id"
       style="width: 100%"
       @selection-change="handleSelectionChange"
     >
+      <template #empty>
+        <el-empty description="暂无直播优惠券" :image-size="72" />
+      </template>
       <el-table-column type="selection" width="52" align="center" />
       <el-table-column prop="couponName" label="优惠券名称" min-width="200" show-overflow-tooltip />
-      <el-table-column label="面额" width="120">
-        <template #default="{ row }">{{ formatPrice(row.couponPrice) }}</template>
+      <el-table-column label="面额" width="120" align="right">
+        <template #default="{ row }">
+          <span class="mgmt-num-text">{{ formatPrice(row.couponPrice) }}</span>
+        </template>
       </el-table-column>
-      <el-table-column label="推荐" width="90">
+      <el-table-column label="推荐" width="90" align="center">
         <template #default="{ row }">
           <el-tag :type="row.recommend ? 'success' : 'info'">
             {{ row.recommend ? "是" : "否" }}
@@ -30,15 +39,19 @@
       </el-table-column>
       <el-table-column label="操作" width="200" fixed="right" align="center">
         <template #default="{ row }">
-          <button v-if="!row.recommend" type="button" class="link-text link-btn" @click="handleRecommend(row)">推荐</button>
-          <button v-else type="button" class="link-text link-btn" @click="handleCancelRecommend(row)">取消推荐</button>
-          <span class="op-split" aria-hidden="true">|</span>
-          <button type="button" class="link-text link-btn" @click="handleRemove(row)">移除</button>
+          <div class="mgmt-row-actions">
+            <el-button v-if="!row.recommend" link type="primary" class="mgmt-action-link" @click="handleRecommend(row)">
+              推荐
+            </el-button>
+            <el-button v-else link type="primary" class="mgmt-action-link" @click="handleCancelRecommend(row)">
+              取消推荐
+            </el-button>
+            <span class="mgmt-op-split" aria-hidden="true">|</span>
+            <el-button link type="danger" class="mgmt-action-link" @click="handleRemove(row)">移除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
-
-    <el-empty v-if="!loading && !couponList.length" description="暂无直播优惠券" />
 
     <el-dialog v-model="pickerVisible" title="选择优惠券" width="800px" append-to-body destroy-on-close>
       <el-form inline class="mb_10" @submit.prevent="loadPickerCoupons">
@@ -59,25 +72,29 @@
         ref="pickerTable"
         v-loading="pickerLoading"
         border
+        stripe
         :data="pickerList"
         row-key="id"
         max-height="400"
+        empty-text="暂无可选优惠券"
         @selection-change="handlePickerSelectionChange"
       >
         <el-table-column type="selection" width="52" align="center" />
         <el-table-column prop="couponName" label="优惠券名称" min-width="160" show-overflow-tooltip />
-        <el-table-column label="面额/折扣" width="120">
+        <el-table-column label="面额/折扣" width="120" align="right">
           <template #default="{ row }">
-            <span v-if="row.price">{{ formatPrice(row.price) }}</span>
-            <span v-else>{{ row.couponDiscount }}折</span>
+            <span v-if="row.price" class="mgmt-num-text">{{ formatPrice(row.price) }}</span>
+            <span v-else class="mgmt-num-text">{{ row.couponDiscount }}折</span>
           </template>
         </el-table-column>
-        <el-table-column label="已领取/总量" width="140">
+        <el-table-column label="已领取/总量" width="140" align="right">
           <template #default="{ row }">
-            {{ row.receivedNum }}/{{ row.publishNum === 0 ? "不限制" : row.publishNum }}
+            <span class="mgmt-num-text">
+              {{ row.receivedNum }}/{{ row.publishNum === 0 ? "不限制" : row.publishNum }}
+            </span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="promotionStatusTagType(row.promotionStatus)">
               {{ promotionStatusText(row.promotionStatus) }}
@@ -85,7 +102,7 @@
           </template>
         </el-table-column>
       </el-table>
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="pickerSearch.pageNumber"
           v-model:page-size="pickerSearch.pageSize"
@@ -115,6 +132,7 @@ import {
   setRecommendLiveCoupon,
 } from "@/api/live";
 import { getPlatformCouponList } from "@/api/promotion";
+import ListActionBar from "@/components/list-action-bar.vue";
 import { Message, Modal } from "@/utils/message";
 import { unitPrice } from "@/utils/filters";
 
@@ -304,37 +322,7 @@ function handleCancelRecommend(record) {
 </script>
 
 <style lang="scss" scoped>
-.toolbar {
-  margin-bottom: 12px;
-}
 :deep(.el-table) {
   font-variant-numeric: tabular-nums;
-}
-.link-text {
-  color: #409eff;
-  cursor: pointer;
-  text-decoration: none;
-
-  &:hover {
-    color: #66b1ff;
-    text-decoration: underline;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #409eff;
-    outline-offset: 2px;
-    border-radius: 2px;
-  }
-}
-.link-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  line-height: inherit;
-}
-.op-split {
-  margin: 0 8px;
-  color: #dcdee2;
 }
 </style>

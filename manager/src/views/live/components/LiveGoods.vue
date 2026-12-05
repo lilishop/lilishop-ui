@@ -1,21 +1,30 @@
 <template>
   <div class="live-goods">
-    <div v-if="!readonly" class="toolbar">
-      <el-button type="primary" @click="openChooseGoods">添加商品</el-button>
-      <el-button type="danger" :disabled="!selectedIds.length" @click="handleBatchRemove">
-        批量移除
-      </el-button>
-    </div>
+    <ListActionBar>
+      <template v-if="!readonly">
+        <el-button type="primary" @click="openChooseGoods">添加商品</el-button>
+        <el-button type="danger" :disabled="!selectedIds.length" @click="handleBatchRemove">
+          批量移除
+        </el-button>
+      </template>
+      <template #right>
+        <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ goodsList.length }}</span> 件商品</span>
+      </template>
+    </ListActionBar>
 
     <el-table
       ref="table"
       v-loading="loading"
       border
+      stripe
       :data="goodsList"
       row-key="id"
       style="width: 100%"
       @selection-change="handleSelectionChange"
     >
+      <template #empty>
+        <el-empty description="暂无直播商品" :image-size="72" />
+      </template>
       <el-table-column v-if="!readonly" type="selection" width="52" align="center" />
       <el-table-column label="商品" min-width="260">
         <template #default="{ row, $index }">
@@ -25,50 +34,60 @@
               :src="row.thumbnail || row.goodsImage"
               lazy
               alt=""
-              style="width: 50px; height: 50px"
+              class="live-goods-thumb"
               fit="cover"
             />
             <span class="goods-name">{{ row.goodsName || row.name }}</span>
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="价格" width="120">
+      <el-table-column label="价格" width="120" align="right">
         <template #default="{ row }">
-          <span class="price">{{ formatPrice(row.price) }}</span>
+          <span class="mgmt-num-text price">{{ formatPrice(row.price) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="库存" width="90">
-        <template #default="{ row }">{{ row.stock ?? row.quantity ?? "-" }}</template>
+      <el-table-column label="库存" width="90" align="right">
+        <template #default="{ row }">
+          <span class="mgmt-num-text">{{ formatInteger(row.stock ?? row.quantity) }}</span>
+        </template>
       </el-table-column>
-      <el-table-column label="推荐" width="90">
+      <el-table-column label="推荐" width="90" align="center">
         <template #default="{ row }">
           <el-tag :type="row.recommend ? 'success' : 'info'">
             {{ row.recommend ? "是" : "否" }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="售罄" width="90">
+      <el-table-column label="售罄" width="90" align="center">
         <template #default="{ row }">
           <el-tag :type="isSellOut(row) ? 'danger' : 'info'">
             {{ isSellOut(row) ? "是" : "否" }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="热度" width="100">
-        <template #default="{ row }">{{ row.popularity ?? "-" }}</template>
+      <el-table-column label="热度" width="100" align="right">
+        <template #default="{ row }">
+          <span class="mgmt-num-text">{{ formatInteger(row.popularity) }}</span>
+        </template>
       </el-table-column>
       <el-table-column v-if="!readonly" label="操作" width="280" fixed="right" align="center">
         <template #default="{ row }">
-          <button v-if="!row.recommend" type="button" class="link-text link-btn" @click="handleRecommend(row)">推荐</button>
-          <button v-else type="button" class="link-text link-btn" @click="handleCancelRecommend(row)">取消推荐</button>
-          <span class="op-split" aria-hidden="true">|</span>
-          <button type="button" class="link-text link-btn" @click="handleToggleSoldOut(row)">
-            {{ isSellOut(row) ? "取消售罄" : "设为售罄" }}
-          </button>
-          <span class="op-split" aria-hidden="true">|</span>
-          <button type="button" class="link-text link-btn" @click="openPopularityModal(row)">设置热度</button>
-          <span class="op-split" aria-hidden="true">|</span>
-          <button type="button" class="link-text link-btn" @click="handleRemove(row)">移除</button>
+          <div class="mgmt-row-actions">
+            <el-button v-if="!row.recommend" link type="primary" class="mgmt-action-link" @click="handleRecommend(row)">
+              推荐
+            </el-button>
+            <el-button v-else link type="primary" class="mgmt-action-link" @click="handleCancelRecommend(row)">
+              取消推荐
+            </el-button>
+            <span class="mgmt-op-split" aria-hidden="true">|</span>
+            <el-button link type="primary" class="mgmt-action-link" @click="handleToggleSoldOut(row)">
+              {{ isSellOut(row) ? "取消售罄" : "设为售罄" }}
+            </el-button>
+            <span class="mgmt-op-split" aria-hidden="true">|</span>
+            <el-button link type="primary" class="mgmt-action-link" @click="openPopularityModal(row)">设置热度</el-button>
+            <span class="mgmt-op-split" aria-hidden="true">|</span>
+            <el-button link type="danger" class="mgmt-action-link" @click="handleRemove(row)">移除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -76,7 +95,6 @@
     <div v-if="goodsList.length" class="tips">
       前两个商品将自动被选为封面，伴随直播间在直播列表中显示
     </div>
-    <el-empty v-if="!loading && !goodsList.length" description="暂无直播商品" />
 
     <sku-select ref="skuSelectRef" @selectedGoodsData="selectedGoodsData" />
 
@@ -106,7 +124,9 @@ import {
   setLiveGoodsSoldOut,
   setRecommendLiveGoods,
 } from "@/api/live";
+import ListActionBar from "@/components/list-action-bar.vue";
 import skuSelect from "@/components/lili-dialog";
+import { formatInteger } from "@/utils/formatters";
 import { Message, Modal } from "@/utils/message";
 import { unitPrice } from "@/utils/filters";
 
@@ -312,13 +332,16 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.toolbar {
-  margin-bottom: 12px;
-}
 .flex-goods {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.live-goods-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 4px;
+  flex-shrink: 0;
 }
 .cover-dot {
   width: 8px;
@@ -333,8 +356,8 @@ onMounted(() => {
   white-space: nowrap;
 }
 .price {
-  color: #ff5c58;
-  font-weight: bold;
+  color: var(--lili-color-money-out, #c93b3b);
+  font-weight: 600;
 }
 .tips {
   margin-top: 8px;
@@ -343,32 +366,5 @@ onMounted(() => {
 }
 :deep(.el-table) {
   font-variant-numeric: tabular-nums;
-}
-.link-text {
-  color: #409eff;
-  cursor: pointer;
-  text-decoration: none;
-
-  &:hover {
-    color: #66b1ff;
-    text-decoration: underline;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #409eff;
-    outline-offset: 2px;
-    border-radius: 2px;
-  }
-}
-.link-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  line-height: inherit;
-}
-.op-split {
-  margin: 0 8px;
-  color: #dcdee2;
 }
 </style>

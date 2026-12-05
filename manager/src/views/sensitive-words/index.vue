@@ -1,39 +1,52 @@
 <template>
   <div class="search">
-    <el-card>
+    <el-card shadow="never">
       <el-tabs v-model="activeTab" @tab-change="clickTab">
         <el-tab-pane label="词库管理" name="words">
-          <div class="operation">
+          <ListActionBar>
             <el-button type="primary" @click="add">添加</el-button>
             <el-button @click="delAll">批量删除</el-button>
-          </div>
+            <template #right>
+              <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
+            </template>
+          </ListActionBar>
 
           <el-table
             ref="table"
             v-loading="loading"
             border
+            stripe
             :data="data"
+            empty-text="暂无敏感词数据"
             style="width: 100%"
             row-key="id"
             @selection-change="changeSelect"
           >
             <el-table-column type="selection" width="60" align="center" />
-            <el-table-column prop="sensitiveWord" label="敏感词" min-width="120" />
-            <el-table-column prop="createTime" label="创建时间" width="200" />
-            <el-table-column prop="updateTime" label="更新时间" width="200" />
-            <el-table-column prop="createBy" label="操作人" min-width="150" />
-            <el-table-column label="操作" width="200" align="center" fixed="right">
+            <el-table-column prop="sensitiveWord" label="敏感词" min-width="140" show-overflow-tooltip />
+            <el-table-column label="创建时间" width="180">
               <template #default="{ row }">
-                <template v-if="row">
-                  <button type="button" class="link-text link-btn" @click="detail(row)">修改</button>
-                  <span class="op-split" aria-hidden="true">|</span>
-                  <button type="button" class="link-text link-btn" @click="remove(row)">删除</button>
-                </template>
+                <span class="mgmt-time-text">{{ row?.createTime || "-" }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="更新时间" width="180">
+              <template #default="{ row }">
+                <span class="mgmt-time-text">{{ row?.updateTime || "-" }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="createBy" label="操作人" min-width="140" show-overflow-tooltip />
+            <el-table-column label="操作" width="160" align="center" fixed="right">
+              <template #default="{ row }">
+                <div v-if="row" class="mgmt-row-actions">
+                  <el-button link type="primary" class="mgmt-action-link" @click="detail(row)">修改</el-button>
+                  <span class="mgmt-op-split" aria-hidden="true">|</span>
+                  <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
+                </div>
               </template>
             </el-table-column>
           </el-table>
 
-          <div class="mt_10" style="display: flex; justify-content: flex-end">
+          <div class="mt_10 mgmt-pagination-wrap">
             <el-pagination
               v-model:current-page="searchForm.pageNumber"
               v-model:page-size="searchForm.pageSize"
@@ -119,6 +132,7 @@
       v-model="modalVisible"
       :title="modalTitle"
       size="500px"
+      class="mgmt-form-drawer"
       append-to-body
       :close-on-click-modal="false"
       destroy-on-close
@@ -129,8 +143,10 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="modalVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">提交</el-button>
+        <div class="mgmt-drawer-footer">
+          <el-button @click="modalVisible = false">取消</el-button>
+          <el-button type="primary" :loading="submitLoading" @click="handleSubmit">提交</el-button>
+        </div>
       </template>
     </el-drawer>
   </div>
@@ -146,6 +162,7 @@ import {
   getSetting,
   setSetting,
 } from "@/api/index";
+import ListActionBar from "@/components/list-action-bar.vue";
 import { Message, Modal } from "@/utils/message";
 
 defineOptions({ name: "sensitive-words" });
@@ -311,23 +328,29 @@ function handleSubmit() {
       submitLoading.value = true;
       if (modalType.value == 0) {
         delete form.value.id;
-        insertSensitiveWords(form.value).then((res) => {
-          submitLoading.value = false;
-          if (res.success) {
-            Message.success("操作成功");
-            getDataList();
-            modalVisible.value = false;
-          }
-        });
+        insertSensitiveWords(form.value)
+          .then((res) => {
+            if (res.success) {
+              Message.success("操作成功");
+              getDataList();
+              modalVisible.value = false;
+            }
+          })
+          .finally(() => {
+            submitLoading.value = false;
+          });
       } else {
-        updateSensitiveWords(id, form.value).then((res) => {
-          submitLoading.value = false;
-          if (res.success) {
-            Message.success("操作成功");
-            getDataList();
-            modalVisible.value = false;
-          }
-        });
+        updateSensitiveWords(id, form.value)
+          .then((res) => {
+            if (res.success) {
+              Message.success("操作成功");
+              getDataList();
+              modalVisible.value = false;
+            }
+          })
+          .finally(() => {
+            submitLoading.value = false;
+          });
       }
     }
   });
@@ -489,35 +512,5 @@ onMounted(() => {
 
 :deep(.el-table) {
   font-variant-numeric: tabular-nums;
-}
-
-.link-text {
-  color: #409eff;
-  cursor: pointer;
-  text-decoration: none;
-
-  &:hover {
-    color: #66b1ff;
-    text-decoration: underline;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #409eff;
-    outline-offset: 2px;
-    border-radius: 2px;
-  }
-}
-
-.link-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  line-height: inherit;
-}
-
-.op-split {
-  margin: 0 8px;
-  color: #dcdee2;
 }
 </style>

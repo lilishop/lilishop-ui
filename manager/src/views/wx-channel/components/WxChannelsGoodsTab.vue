@@ -1,49 +1,77 @@
 <template>
   <div class="wx-channel-goods">
-    <el-form :model="searchForm" inline label-width="70px" class="search-form">
-      <el-form-item label="商品名称" prop="goodsName">
-        <el-input
-          v-model="searchForm.goodsName"
-          placeholder="请输入商品名称"
-          clearable
-          style="width: 220px"
-        />
-      </el-form-item>
-      <el-form-item label="状态" prop="status">
-        <el-select v-model="searchForm.status" clearable style="width: 180px" placeholder="全部">
-          <el-option v-for="item in statusList" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" class="search-btn" :loading="loading" @click="handleSearch">搜索</el-button>
-      </el-form-item>
+    <el-form :model="searchForm" label-width="76px" class="mgmt-filter-card" @submit.prevent="handleSearch">
+      <el-row :gutter="16">
+        <el-col :xs="24" :sm="12" :md="8" :lg="6">
+          <el-form-item label="商品名称" prop="goodsName">
+            <el-input
+              v-model="searchForm.goodsName"
+              placeholder="请输入商品名称"
+              clearable
+              @keyup.enter="handleSearch"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :xs="24" :sm="12" :md="8" :lg="6">
+          <el-form-item label="状态" prop="status">
+            <el-select v-model="searchForm.status" clearable placeholder="全部">
+              <el-option v-for="item in statusList" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :xs="24" :sm="24" :md="8" :lg="12">
+          <el-form-item class="form-actions">
+            <el-button type="primary" class="search-btn" :loading="loading" @click="handleSearch">搜索</el-button>
+            <el-button @click="handleReset">重置</el-button>
+          </el-form-item>
+        </el-col>
+      </el-row>
     </el-form>
 
-    <el-table v-loading="loading" border :data="data" class="mt_10" style="width: 100%">
+    <ListActionBar>
+      <template #right>
+        <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ total }}</span> 条记录</span>
+      </template>
+    </ListActionBar>
+
+    <el-table v-loading="loading" border stripe :data="data" empty-text="暂无视频号商品" style="width: 100%">
       <el-table-column label="商品图片" width="90" align="center">
         <template #default="{ row }">
-          <img
+          <el-image
             v-if="row"
             :src="row.goodsImage || ''"
-            alt="加载图片失败"
-            style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px"
+            fit="cover"
+            lazy
+            class="wx-goods-thumb"
           />
         </template>
       </el-table-column>
       <el-table-column prop="goodsName" label="商品名称" min-width="220" show-overflow-tooltip />
       <el-table-column prop="storeName" label="店铺" min-width="160" show-overflow-tooltip />
       <el-table-column prop="categoryName" label="分类" min-width="160" show-overflow-tooltip />
-      <el-table-column prop="costPrice" label="销售价" width="100" />
-      <el-table-column prop="channelPrice" label="视频号价" width="100" />
-      <el-table-column prop="stock" label="库存" width="90" />
-      <el-table-column label="状态" width="110">
+      <el-table-column label="销售价" width="110" align="right">
+        <template #default="{ row }">
+          <span class="mgmt-num-text">{{ formatPriceCell(row?.costPrice) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="视频号价" width="110" align="right">
+        <template #default="{ row }">
+          <span class="mgmt-num-text">{{ formatPriceCell(row?.channelPrice) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="库存" width="100" align="right">
+        <template #default="{ row }">
+          <span class="mgmt-num-text">{{ formatInteger(row?.stock) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="110" align="center">
         <template #default="{ row }">
           <el-tag v-if="row" :type="statusTagType(row.status)">{{ statusLabel(row.status) }}</el-tag>
         </template>
       </el-table-column>
     </el-table>
 
-    <div class="mt_10" style="display: flex; justify-content: flex-end">
+    <div class="mt_10 mgmt-pagination-wrap">
       <el-pagination
         v-model:current-page="searchForm.pageNumber"
         v-model:page-size="searchForm.pageSize"
@@ -61,6 +89,8 @@
 <script setup>
 import { onMounted, reactive, ref } from "vue";
 import { getWxChannelsGoodsPage } from "@/api/index";
+import ListActionBar from "@/components/list-action-bar.vue";
+import { formatInteger, formatMoney } from "@/utils/formatters";
 
 defineOptions({ name: "WxChannelsGoodsTab" });
 
@@ -79,6 +109,10 @@ const searchForm = reactive({
   pageSize: 20,
 });
 
+function formatPriceCell(val) {
+  if (val === null || val === undefined || val === "") return "-";
+  return `¥${formatMoney(val)}`;
+}
 function statusLabel(val) {
   const map = { APPROVED: "已通过", PENDING: "审核中", REJECTED: "已拒绝" };
   return map[val] || val || "-";
@@ -88,6 +122,12 @@ function statusTagType(val) {
   return map[val] || "info";
 }
 function handleSearch() {
+  searchForm.pageNumber = 1;
+  loadPage();
+}
+function handleReset() {
+  searchForm.goodsName = "";
+  searchForm.status = "";
   searchForm.pageNumber = 1;
   loadPage();
 }
@@ -119,3 +159,13 @@ onMounted(() => {
   loadPage();
 });
 </script>
+
+<style scoped lang="scss">
+.wx-goods-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 4px;
+  display: block;
+  margin: 0 auto;
+}
+</style>

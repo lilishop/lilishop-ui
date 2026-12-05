@@ -1,19 +1,22 @@
 <template>
   <div class="comment-review" :class="{ embedded }">
     <div v-if="embedded" class="embedded-toolbar">
-      <el-input
-        v-model="searchKeyword"
-        aria-label="搜索用户ID、昵称或评论内容"
-        placeholder="搜索用户ID/昵称/内容"
-        clearable
-        class="search-input"
-        @keyup.enter="handleSearch"
-      />
-      <el-button type="primary" @click="handleSearch">搜索</el-button>
+      <div class="embedded-toolbar__left">
+        <el-input
+          v-model="searchKeyword"
+          aria-label="搜索用户ID、昵称或评论内容"
+          placeholder="搜索用户ID/昵称/内容"
+          clearable
+          class="search-input"
+          @keyup.enter="handleSearch"
+        />
+        <el-button type="primary" @click="handleSearch">搜索</el-button>
+      </div>
+      <span class="mgmt-total-count">共 <span class="mgmt-total-num">{{ messagePagination.total }}</span> 条记录</span>
     </div>
 
     <template v-if="embedded">
-      <el-table v-loading="messageLoading" border :data="messageList" style="width: 100%">
+      <el-table v-loading="messageLoading" border stripe :data="messageList" empty-text="暂无评论记录" style="width: 100%">
         <el-table-column label="用户" width="160">
           <template #default="{ row }">
             <div class="user-cell">
@@ -23,7 +26,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="message" label="评论内容" min-width="180" show-overflow-tooltip />
-        <el-table-column label="审核状态" width="100">
+        <el-table-column label="审核状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="authStatusTagType(row.authStatus)">
               {{ authStatusText(row.authStatus) }}
@@ -31,21 +34,25 @@
           </template>
         </el-table-column>
         <el-table-column label="发送时间" width="170">
-          <template #default="{ row }">{{ row.createTime }}</template>
+          <template #default="{ row }">
+            <span class="mgmt-time-text">{{ row.createTime || "-" }}</span>
+          </template>
         </el-table-column>
         <el-table-column label="操作" width="160" fixed="right" align="center">
           <template #default="{ row }">
-            <template v-if="canPassAuth(row)">
-              <button type="button" class="link-text link-btn" @click="handleAuth(row, 'PASS')">通过</button>
-            </template>
-            <template v-if="canPassAuth(row) && canRejectAuth(row)">
-              <span class="op-split" aria-hidden="true">|</span>
-            </template>
-            <button v-if="canRejectAuth(row)" type="button" class="link-text link-btn" @click="handleAuth(row, 'REFUSE')">拒绝</button>
+            <div class="mgmt-row-actions">
+              <el-button v-if="canPassAuth(row)" link type="primary" class="mgmt-action-link" @click="handleAuth(row, 'PASS')">
+                通过
+              </el-button>
+              <span v-if="canPassAuth(row) && canRejectAuth(row)" class="mgmt-op-split" aria-hidden="true">|</span>
+              <el-button v-if="canRejectAuth(row)" link type="danger" class="mgmt-action-link" @click="handleAuth(row, 'REFUSE')">
+                拒绝
+              </el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
-      <div class="mt_10 pager-wrap">
+      <div class="mt_10 mgmt-pagination-wrap">
         <el-pagination
           v-model:current-page="messagePagination.pageNumber"
           v-model:page-size="messagePagination.pageSize"
@@ -61,7 +68,7 @@
 
     <el-tabs v-else v-model="activeTab" @tab-change="onTabChange">
       <el-tab-pane label="评论审核" name="message">
-        <el-table v-loading="messageLoading" border :data="messageList" style="width: 100%">
+        <el-table v-loading="messageLoading" border stripe :data="messageList" empty-text="暂无评论记录" style="width: 100%">
           <el-table-column label="用户" width="160">
             <template #default="{ row }">
               <div class="user-cell">
@@ -71,7 +78,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="message" label="评论内容" min-width="180" show-overflow-tooltip />
-          <el-table-column label="状态" width="100">
+          <el-table-column label="状态" width="100" align="center">
             <template #default="{ row }">
               <el-tag :type="authStatusTagType(row.authStatus)">
                 {{ authStatusText(row.authStatus) }}
@@ -79,21 +86,25 @@
             </template>
           </el-table-column>
           <el-table-column label="时间" width="170">
-            <template #default="{ row }">{{row.createTime }}</template>
+            <template #default="{ row }">
+              <span class="mgmt-time-text">{{ row.createTime || "-" }}</span>
+            </template>
           </el-table-column>
           <el-table-column label="操作" width="160" fixed="right" align="center">
             <template #default="{ row }">
-              <template v-if="canPassAuth(row)">
-                <button type="button" class="link-text link-btn" @click="handleAuth(row, 'PASS')">通过</button>
-              </template>
-              <template v-if="canPassAuth(row) && canRejectAuth(row)">
-                <span class="op-split" aria-hidden="true">|</span>
-              </template>
-              <button v-if="canRejectAuth(row)" type="button" class="link-text link-btn" @click="handleAuth(row, 'REFUSE')">拒绝</button>
+              <div class="mgmt-row-actions">
+                <el-button v-if="canPassAuth(row)" link type="primary" class="mgmt-action-link" @click="handleAuth(row, 'PASS')">
+                  通过
+                </el-button>
+                <span v-if="canPassAuth(row) && canRejectAuth(row)" class="mgmt-op-split" aria-hidden="true">|</span>
+                <el-button v-if="canRejectAuth(row)" link type="danger" class="mgmt-action-link" @click="handleAuth(row, 'REFUSE')">
+                  拒绝
+                </el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>
-        <div class="mt_10 pager-wrap">
+        <div class="mt_10 mgmt-pagination-wrap">
           <el-pagination
             v-model:current-page="messagePagination.pageNumber"
             v-model:page-size="messagePagination.pageSize"
@@ -108,9 +119,9 @@
       </el-tab-pane>
 
       <el-tab-pane label="观众管理" name="user">
-        <el-table v-loading="userLoading" border :data="userList" style="width: 100%">
+        <el-table v-loading="userLoading" border stripe :data="userList" empty-text="暂无观众记录" style="width: 100%">
           <el-table-column prop="userName" label="用户" min-width="160" show-overflow-tooltip />
-          <el-table-column label="禁言状态" width="100">
+          <el-table-column label="禁言状态" width="100" align="center">
             <template #default="{ row }">
               <el-tag :type="row.muteFlag ? 'danger' : 'success'">
                 {{ row.muteFlag ? "已禁言" : "正常" }}
@@ -119,15 +130,17 @@
           </el-table-column>
           <el-table-column label="操作" width="200" fixed="right" align="center">
             <template #default="{ row }">
-              <button type="button" class="link-text link-btn" @click="handleToggleMute(row)">
-                {{ row.muteFlag ? "解除禁言" : "禁言" }}
-              </button>
-              <span class="op-split" aria-hidden="true">|</span>
-              <button type="button" class="link-text link-btn" @click="handleBlock(row)">拉黑</button>
+              <div class="mgmt-row-actions">
+                <el-button link :type="row.muteFlag ? 'primary' : 'warning'" class="mgmt-action-link" @click="handleToggleMute(row)">
+                  {{ row.muteFlag ? "解除禁言" : "禁言" }}
+                </el-button>
+                <span class="mgmt-op-split" aria-hidden="true">|</span>
+                <el-button link type="danger" class="mgmt-action-link" @click="handleBlock(row)">拉黑</el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>
-        <div class="mt_10" style="display: flex; justify-content: flex-end">
+        <div class="mt_10 mgmt-pagination-wrap">
           <el-pagination
             v-model:current-page="userPagination.pageNumber"
             v-model:page-size="userPagination.pageSize"
@@ -142,18 +155,22 @@
       </el-tab-pane>
 
       <el-tab-pane label="黑名单" name="block">
-        <el-table v-loading="blockLoading" border :data="blockList" style="width: 100%">
+        <el-table v-loading="blockLoading" border stripe :data="blockList" empty-text="暂无黑名单记录" style="width: 100%">
           <el-table-column prop="userName" label="用户" min-width="160" show-overflow-tooltip />
           <el-table-column label="拉黑时间" width="170">
-            <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
+            <template #default="{ row }">
+              <span class="mgmt-time-text">{{ formatTime(row.createTime) }}</span>
+            </template>
           </el-table-column>
           <el-table-column label="操作" width="120" fixed="right" align="center">
             <template #default="{ row }">
-              <button type="button" class="link-text link-btn" @click="handleUnblock(row)">解除拉黑</button>
+              <div class="mgmt-row-actions">
+                <el-button link type="primary" class="mgmt-action-link" @click="handleUnblock(row)">解除拉黑</el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>
-        <div class="mt_10" style="display: flex; justify-content: flex-end">
+        <div class="mt_10 mgmt-pagination-wrap">
           <el-pagination
             v-model:current-page="blockPagination.pageNumber"
             v-model:page-size="blockPagination.pageSize"
@@ -465,17 +482,21 @@ onMounted(() => {
 .embedded-toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 12px;
   flex-wrap: wrap;
+
+  &__left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
 
   .search-input {
     width: 220px;
   }
-}
-.pager-wrap {
-  display: flex;
-  justify-content: flex-end;
 }
 .user-cell {
   display: flex;
@@ -488,32 +509,5 @@ onMounted(() => {
 }
 :deep(.el-table) {
   font-variant-numeric: tabular-nums;
-}
-.link-text {
-  color: #409eff;
-  cursor: pointer;
-  text-decoration: none;
-
-  &:hover {
-    color: #66b1ff;
-    text-decoration: underline;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #409eff;
-    outline-offset: 2px;
-    border-radius: 2px;
-  }
-}
-.link-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  line-height: inherit;
-}
-.op-split {
-  margin: 0 8px;
-  color: #dcdee2;
 }
 </style>

@@ -1,5 +1,5 @@
 <template>
-  <el-card>
+  <el-card shadow="never">
     <el-tabs v-model="selectedTab">
       <el-tab-pane label="视频号概括" name="WX_CHANNELS_OVERVIEW">
         <WxChannelsOverviewTab v-if="selectedTab === 'WX_CHANNELS_OVERVIEW'" />
