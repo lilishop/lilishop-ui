@@ -4,6 +4,12 @@
   "private": true,
   "description": "Lilishop Web 四端公共组件、ESLint 工厂与回归测试包",
   "scripts": {
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "node --test test-*.cjs"
+  },
+  "devDependencies": {
+    "element-plus": "^2.14.1",
+    "vue": "^3.5.35",
+    "vue-router": "^4.6.4"
   }
 }

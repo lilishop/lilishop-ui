@@ -58,15 +58,33 @@
 import { ref, reactive, watch, onMounted, onBeforeUnmount } from 'vue';
 import { Message } from '@/utils/message';
 
+/**
+ * @typedef {import('./types/api').ManagerComponents['schemas']['GoodsArrivalSummaryVO']} GoodsArrivalSummaryVO
+ * @typedef {import('./types/api').ManagerComponents['schemas']['GoodsArrivalRecordVO']} GoodsArrivalRecordVO
+ * @typedef {import('./arrival-api').GoodsArrivalApi} GoodsArrivalApi
+ */
+
 const props = defineProps({ api: { type: Object, required: true }, platform: Boolean, allowRecords: { type: Boolean, default: true }, allowRestock: { type: Boolean, default: true }, storeId: { type: String, default: '' }, viewGoods: { type: Function }, getSessionKey: { type: Function, default: () => '' } });
 const emit = defineEmits(['reset']);
 const states = [{value:'WAITING',label:'等待到货'},{value:'PROCESSING',label:'通知处理中'},{value:'NOTIFIED',label:'已提醒'},{value:'CANCELLED',label:'已取消'},{value:'INVALID',label:'已失效'}];
 const query = reactive({ pageNumber:1,pageSize:10,goodsName:'',skuId:'' });
-const rows=ref([]), total=ref(0), loading=ref(false), error=ref(false);
-const recordsVisible=ref(false), selected=ref(null), records=ref([]), recordTotal=ref(0), recordLoading=ref(false), recordError=ref(false);
-const recordQuery=reactive({pageNumber:1,pageSize:10,status:''});
-const restockVisible=ref(false), restockSku=ref(null), quantity=ref(1), saving=ref(false);
-let alive=true, listVersion=0, recordVersion=0, requestId='', requestPayload='', loadedSession;
+/** @type {import('vue').Ref<GoodsArrivalSummaryVO[]>} */
+const rows = ref([]);
+const total = ref(0), loading = ref(false), error = ref(false);
+const recordsVisible = ref(false);
+/** @type {import('vue').Ref<GoodsArrivalSummaryVO | null>} */
+const selected = ref(null);
+/** @type {import('vue').Ref<GoodsArrivalRecordVO[]>} */
+const records = ref([]);
+const recordTotal = ref(0), recordLoading = ref(false), recordError = ref(false);
+const recordQuery = reactive({pageNumber:1,pageSize:10,status:''});
+const restockVisible = ref(false);
+/** @type {import('vue').Ref<GoodsArrivalSummaryVO | null>} */
+const restockSku = ref(null);
+const quantity = ref(1), saving = ref(false);
+let alive = true, listVersion = 0, recordVersion = 0, requestId = '', requestPayload = '';
+/** @type {string | undefined} */
+let loadedSession;
 
 /** 查询当前分页，旧筛选的迟到响应不得覆盖新结果，失败清空旧列表并可刷新重试。 */
 async function load() {
@@ -74,7 +92,7 @@ async function load() {
   if(account!==loadedSession){rows.value=[];total.value=0;loadedSession=account;recordsVisible.value=false;closeRecords();}
   const params={...query,storeId:props.platform ? props.storeId : undefined};
   try {
-    const res=await props.api.summary(params);
+    const res=await /** @type {GoodsArrivalApi} */ (props.api).summary(params);
     if (!alive || version!==listVersion || account!==props.getSessionKey()) return;
     if (!res?.success) throw new Error('query');
     rows.value=res.result?.records || []; total.value=res.result?.total || 0;
@@ -85,7 +103,10 @@ async function load() {
 function search() { query.pageNumber=1; load(); }
 /** 重置筛选并由运营容器清除已选店铺。 */
 function reset() { Object.assign(query,{pageNumber:1,goodsName:'',skuId:''}); emit('reset'); load(); }
-/** 查看具体SKU各轮记录，筛选默认显示全部历史状态。 */
+/**
+ * 查看具体SKU各轮记录，筛选默认显示全部历史状态。
+ * @param {GoodsArrivalSummaryVO} row SKU 汇总行
+ */
 function openRecords(row) { if(props.allowRecords===false)return;if(loadedSession!==props.getSessionKey()){load();return;}selected.value={...row}; records.value=[];recordTotal.value=0;Object.assign(recordQuery,{pageNumber:1,status:''});recordsVisible.value=true;loadRecords(); }
 /** 关闭时使在途响应失效。 */
 function closeRecords() { recordVersion++;records.value=[];recordTotal.value=0; }
@@ -94,55 +115,81 @@ function searchRecords() { recordQuery.pageNumber=1;loadRecords(); }
 /** 分页查询当前SKU，切换SKU、关闭抽屉或换店铺后忽略旧响应。 */
 async function loadRecords() {
   if (!selected.value || !recordsVisible.value) return;
-  const version=++recordVersion, skuId=selected.value.skuId, account=props.getSessionKey();
+  const version=++recordVersion, skuId=selected.value.skuId || '', account=props.getSessionKey();
   recordLoading.value=true;recordError.value=false;
   try {
-    const res=await props.api.records(skuId,{...recordQuery,storeId:props.platform ? props.storeId : undefined});
+    const res=await /** @type {GoodsArrivalApi} */ (props.api).records(skuId,{...recordQuery,storeId:props.platform ? props.storeId : undefined});
     if (!alive || version!==recordVersion || !recordsVisible.value || account!==props.getSessionKey()) return;
     if (!res?.success) throw new Error('records');
     records.value=res.result?.records || [];recordTotal.value=res.result?.total || 0;
   } catch { if (alive && version===recordVersion) { records.value=[];recordTotal.value=0;recordError.value=true; } }
   finally { if (alive && version===recordVersion) recordLoading.value=false; }
 }
-/** 打开补货抽屉，同一次网络重试保留请求凭据。 */
+/**
+ * 打开补货抽屉，同一次网络重试保留请求凭据。
+ * @param {GoodsArrivalSummaryVO} row SKU 汇总行
+ */
 function openRestock(row) { if(props.allowRestock===false || saving.value)return;if(loadedSession!==props.getSessionKey()){load();return;}restockSku.value={...row};quantity.value=1;requestId='';requestPayload='';restockVisible.value=true; }
 /** 复用服务端幂等补货接口，失败保留输入和请求ID，成功刷新当前分页。 */
 async function submitRestock() {
   if(props.allowRestock===false || saving.value || !restockSku.value)return;
   if(!Number.isInteger(quantity.value) || quantity.value<1){Message.warning('请输入增加的正整数库存');return;}
   if(loadedSession!==props.getSessionKey()){restockVisible.value=false;load();return;}
-  const skuId=restockSku.value.skuId, payload=`${skuId}:${quantity.value}`, account=props.getSessionKey();
+  const skuId=restockSku.value.skuId || '', payload=`${skuId}:${quantity.value}`, account=props.getSessionKey();
   if(payload!==requestPayload){requestId=`arrival-${Date.now()}-${Math.random().toString(36).slice(2)}`;requestPayload=payload;}
   saving.value=true;
   try{
-    const res=await props.api.restock(skuId,quantity.value,requestId);
+    const res=await /** @type {GoodsArrivalApi} */ (props.api).restock(skuId,quantity.value,requestId);
     if(!alive || account!==props.getSessionKey())return;
     if(!res?.success)throw new Error(res?.message || '补货失败');
     Message.success('补货成功，到货提醒将异步处理');restockVisible.value=false;load();
     if(recordsVisible.value && selected.value?.skuId===skuId)loadRecords();
-  }catch(e){if(alive)Message.error(e?.message || '补货失败，请重试');}
+  }catch(e){
+    const err = /** @type {{ message?: string } | null | undefined} */ (e);
+    if(alive)Message.error(err?.message || '补货失败，请重试');
+  }
   finally{if(alive)saving.value=false;}
 }
-/** 按业务时区展示ISO登记时间，浏览器时区不影响结果；空值及无效时间显示占位。 */
+/**
+ * 按业务时区展示ISO登记时间，浏览器时区不影响结果；空值及无效时间显示占位。
+ * @param {string | number | Date | null | undefined} value 原始时间值
+ * @returns {string} 格式化后的本地时间字符串
+ */
 function formatTime(value) {
   if(value===null || value===undefined || value==='')return '—';
   const date=new Date(value);
   if(Number.isNaN(date.getTime()))return '—';
   return new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(date).replace(/\//g,'-');
 }
-/** 展示登记状态，未知值保留便于发现新状态。 */
+/**
+ * 展示登记状态，未知值保留便于发现新状态。
+ * @param {string | undefined} status 状态枚举值
+ * @returns {string} 状态中文展示文案
+ */
 function stateText(status){return states.find(item=>item.value===status)?.label || status || '—';}
-/** 区分等待补货与真正待发送，成功渠道不会因取消或另一渠道失败而改变含义。 */
+/**
+ * 区分等待补货与真正待发送，成功渠道不会因取消或另一渠道失败而改变含义。
+ * @param {string | undefined} status 通知渠道状态
+ * @param {GoodsArrivalRecordVO} row 登记记录行
+ * @returns {string} 渠道状态中文展示文案
+ */
 function channelText(status,row){
-  if(['PENDING','RETRY'].includes(status)){
+  if(status && ['PENDING','RETRY'].includes(status)){
     if(row.status==='WAITING')return '等待补货';
     if(row.status==='CANCELLED')return '已取消';
     if(row.status==='INVALID')return '已失效';
   }
-  return ({PENDING:'待发送',RETRY:'等待重试',SUCCESS:'已发送',FAILED:'发送失败',EXPIRED:'已过期',SKIPPED:'已跳过',SENDING:'发送中',UNKNOWN:'结果不确定'})[status] || status || '—';
+  /** @type {Record<string, string>} */
+  const labels = {PENDING:'待发送',RETRY:'等待重试',SUCCESS:'已发送',FAILED:'发送失败',EXPIRED:'已过期',SKIPPED:'已跳过',SENDING:'发送中',UNKNOWN:'结果不确定'};
+  return (status && labels[status]) || status || '—';
 }
-/** 只有仍可执行的通知任务才展示下次重试时间。 */
-function retryTime(row,channel){return ['PROCESSING','NOTIFIED'].includes(row.status)&&['PENDING','RETRY'].includes(row[`${channel}Status`])&&row[`${channel}NextAt`];}
+/**
+ * 只有仍可执行的通知任务才展示下次重试时间。
+ * @param {GoodsArrivalRecordVO & Record<string, any>} row 登记记录行
+ * @param {string} channel 渠道前缀（如 notice）
+ * @returns {string | false | undefined} 下次重试时间
+ */
+function retryTime(row,channel){return Boolean(row.status && ['PROCESSING','NOTIFIED'].includes(row.status))&&['PENDING','RETRY'].includes(row[`${channel}Status`])&&row[`${channel}NextAt`];}
 watch(()=>props.storeId,()=>{recordsVisible.value=false;closeRecords();if(!saving.value)restockVisible.value=false;search();});
 onMounted(load);
 onBeforeUnmount(()=>{alive=false;listVersion++;recordVersion++;});

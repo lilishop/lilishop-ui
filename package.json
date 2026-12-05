@@ -19,7 +19,15 @@
     "build:manager": "pnpm --filter @lilishop/manager build",
     "build:im": "pnpm --filter @lilishop/im build",
     "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "gen:types": "node scripts/generate-api-types.mjs",
     "test": "pnpm -r --if-present test",
     "test:shared": "pnpm --filter @lilishop/shared test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3",
+    "vue-tsc": "^3.4.0"
   }
 }

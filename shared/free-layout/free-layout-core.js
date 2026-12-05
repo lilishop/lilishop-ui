@@ -6,6 +6,49 @@
  * @since 2026-12-02
  */
 
+/**
+ * @typedef {'image' | 'text' | 'line' | 'button' | 'shape' | 'icon'} FreeLayoutElementType
+ * @typedef {'none' | 'soft' | 'card' | 'strong'} FreeLayoutShadowKey
+ * @typedef {'left' | 'center' | 'right'} FreeLayoutAlign
+ * @typedef {'solid' | 'dashed' | 'dotted'} FreeLayoutLineStyle
+ * @typedef {'cover' | 'contain'} FreeLayoutFit
+ * @typedef {{
+ *   key: string;
+ *   type: FreeLayoutElementType;
+ *   name: string;
+ *   x: number;
+ *   y: number;
+ *   w: number;
+ *   h: number;
+ *   zIndex: number;
+ *   content: string;
+ *   src: string;
+ *   fit: FreeLayoutFit;
+ *   fontSize: number;
+ *   color: string;
+ *   align: FreeLayoutAlign;
+ *   fontWeight: number;
+ *   lineHeight: number;
+ *   radius: number;
+ *   bgColor: string;
+ *   opacity: number;
+ *   rotate: number;
+ *   shadow: FreeLayoutShadowKey;
+ *   link: string;
+ *   lineWidth: number;
+ *   lineStyle: FreeLayoutLineStyle;
+ *   borderWidth: number;
+ *   borderColor: string;
+ *   [extra: string]: unknown;
+ * }} NormalizedFreeLayoutElement
+ * @typedef {{
+ *   height: number;
+ *   designWidth: number;
+ *   background: { color: string; image: string; fit: FreeLayoutFit };
+ *   elements: NormalizedFreeLayoutElement[];
+ * }} NormalizedFreeLayoutOptions
+ */
+
 /** 设计稿宽度（px）：元素 x/y/w/h、字号、圆角等均按此宽度的设计稿取值 */
 export const FREE_LAYOUT_DESIGN_WIDTH = 1226;
 
@@ -13,29 +56,29 @@ export const FREE_LAYOUT_DESIGN_WIDTH = 1226;
 export const FREE_LAYOUT_DEFAULT_HEIGHT = 160;
 
 /** 元素类型：image 图片、text 文字、line 横线、button 按钮、shape 形状、icon 图标（emoji/文字字符） */
-export const FREE_LAYOUT_ELEMENT_TYPES = [
+export const FREE_LAYOUT_ELEMENT_TYPES = /** @type {ReadonlyArray<{ value: FreeLayoutElementType; label: string }>} */ ([
   { value: 'image', label: '图片' },
   { value: 'text', label: '文字' },
   { value: 'line', label: '横线' },
   { value: 'button', label: '按钮' },
   { value: 'shape', label: '形状' },
   { value: 'icon', label: '图标' }
-];
+]);
 
 /** 阴影预设：none 无、soft 柔和、card 卡片、strong 强调；保存的是预设键而非 CSS，便于两端统一调整 */
-export const FREE_LAYOUT_SHADOWS = {
+export const FREE_LAYOUT_SHADOWS = /** @type {Record<FreeLayoutShadowKey, string>} */ ({
   none: 'none',
   soft: '0 2px 8px rgba(15, 23, 42, 0.08)',
   card: '0 6px 18px rgba(15, 23, 42, 0.12)',
   strong: '0 12px 32px rgba(15, 23, 42, 0.24)'
-};
+});
 
 /** 承载文字内容的元素类型（使用 content / 字号 / 颜色 / 对齐等文字属性） */
-export const FREE_LAYOUT_TEXT_TYPES = ['text', 'button', 'icon'];
+export const FREE_LAYOUT_TEXT_TYPES = /** @type {ReadonlyArray<FreeLayoutElementType>} */ (['text', 'button', 'icon']);
 
 /**
  * 将任意值转换为有限数字，非法值返回兜底值
- * @param {*} value 原始值
+ * @param {unknown} value 原始值
  * @param {number} fallback 兜底值
  * @returns {number} 有限数字
  */
@@ -46,14 +89,22 @@ export function toFiniteNumber(value, fallback) {
 
 /**
  * 规范化单个元素（不修改入参）：兼容旧版 left/top/width/height 与 text 字段，补齐缺省属性
- * @param {Object} raw 原始元素
- * @param {number} index 元素在数组中的序号，用于缺省 zIndex 与渲染 key
- * @returns {Object} 规范化后的元素副本
+ * @param {Record<string, any>} [raw] 原始元素
+ * @param {number} [index] 元素在数组中的序号，用于缺省 zIndex 与渲染 key
+ * @returns {NormalizedFreeLayoutElement} 规范化后的元素副本
  */
 export function normalizeFreeLayoutElement(raw = {}, index = 0) {
+  /** @type {Record<string, any>} */
   const el = raw && typeof raw === 'object' ? raw : {};
+  /** @type {FreeLayoutElementType} */
   const type = FREE_LAYOUT_ELEMENT_TYPES.some(t => t.value === el.type) ? el.type : 'text';
   const isButton = type === 'button';
+  /** @type {FreeLayoutAlign} */
+  const align = ['left', 'center', 'right'].includes(el.align) ? el.align : (type === 'text' ? 'left' : 'center');
+  /** @type {FreeLayoutShadowKey} */
+  const shadow = Object.prototype.hasOwnProperty.call(FREE_LAYOUT_SHADOWS, el.shadow) ? el.shadow : 'none';
+  /** @type {FreeLayoutLineStyle} */
+  const lineStyle = ['solid', 'dashed', 'dotted'].includes(el.lineStyle) ? el.lineStyle : 'solid';
   return {
     ...el,
     key: el.id || `idx_${index}`,
@@ -69,17 +120,17 @@ export function normalizeFreeLayoutElement(raw = {}, index = 0) {
     fit: el.fit === 'contain' ? 'contain' : 'cover',
     fontSize: toFiniteNumber(el.fontSize, type === 'icon' ? 40 : 16),
     color: el.color || (isButton ? '#ffffff' : '#1f2937'),
-    align: ['left', 'center', 'right'].includes(el.align) ? el.align : (type === 'text' ? 'left' : 'center'),
+    align,
     fontWeight: toFiniteNumber(el.fontWeight, 400),
     lineHeight: toFiniteNumber(el.lineHeight, 1.4),
     radius: Math.max(0, toFiniteNumber(el.radius, 0)),
     bgColor: el.bgColor || '',
     opacity: Math.min(1, Math.max(0, toFiniteNumber(el.opacity, 1))),
     rotate: toFiniteNumber(el.rotate, 0),
-    shadow: FREE_LAYOUT_SHADOWS[el.shadow] ? el.shadow : 'none',
+    shadow,
     link: typeof el.link === 'string' ? el.link.trim() : (el.url || ''),
     lineWidth: Math.max(1, toFiniteNumber(el.lineWidth, 1)),
-    lineStyle: ['solid', 'dashed', 'dotted'].includes(el.lineStyle) ? el.lineStyle : 'solid',
+    lineStyle,
     borderWidth: Math.max(0, toFiniteNumber(el.borderWidth, 0)),
     borderColor: el.borderColor || 'transparent'
   };
@@ -87,11 +138,13 @@ export function normalizeFreeLayoutElement(raw = {}, index = 0) {
 
 /**
  * 规范化自由布局配置（不修改入参），供两端渲染使用；元素按 zIndex 升序排列（后渲染者在上层）
- * @param {Object} options 组件 options
- * @returns {{height:number, designWidth:number, background:{color:string,image:string,fit:string}, elements:Array}} 规范化配置
+ * @param {Record<string, any>} [options] 组件 options
+ * @returns {NormalizedFreeLayoutOptions} 规范化配置
  */
 export function normalizeFreeLayoutOptions(options = {}) {
+  /** @type {Record<string, any>} */
   const opts = options && typeof options === 'object' ? options : {};
+  /** @type {Record<string, any>} */
   const bg = opts.background && typeof opts.background === 'object' ? opts.background : {};
   const elements = (Array.isArray(opts.elements) ? opts.elements : [])
     .map((el, idx) => normalizeFreeLayoutElement(el, idx))
@@ -110,7 +163,7 @@ export function normalizeFreeLayoutOptions(options = {}) {
 
 /**
  * 判断画布是否有可渲染内容（元素或背景色/背景图），买家端无内容时不渲染
- * @param {Object} layout normalizeFreeLayoutOptions 的返回值
+ * @param {NormalizedFreeLayoutOptions | null | undefined} layout normalizeFreeLayoutOptions 的返回值
  * @returns {boolean} 是否需要渲染
  */
 export function hasFreeLayoutContent(layout) {
@@ -119,8 +172,8 @@ export function hasFreeLayoutContent(layout) {
 
 /**
  * 外层等比容器样式：用 padding-top 百分比保持“高度 / 设计宽度”比例，不依赖 JS 即可占位
- * @param {Object} layout 规范化配置
- * @returns {Object} 外层容器 style
+ * @param {NormalizedFreeLayoutOptions} layout 规范化配置
+ * @returns {Record<string, string | number>} 外层容器 style
  */
 export function buildFreeLayoutFrameStyle(layout) {
   return {
@@ -134,9 +187,9 @@ export function buildFreeLayoutFrameStyle(layout) {
 
 /**
  * 设计稿画布样式：按设计宽高绝对定位，并整体 scale 到实际宽度
- * @param {Object} layout 规范化配置
+ * @param {NormalizedFreeLayoutOptions} layout 规范化配置
  * @param {number} scale 缩放比例（实际宽度 / 设计宽度）
- * @returns {Object} 画布 style
+ * @returns {Record<string, string | number>} 画布 style
  */
 export function buildFreeLayoutCanvasStyle(layout, scale) {
   const { background } = layout;
@@ -158,8 +211,8 @@ export function buildFreeLayoutCanvasStyle(layout, scale) {
 
 /**
  * 元素外框样式：位置、尺寸、层级、透明度、旋转、背景、圆角、阴影与边框
- * @param {Object} el 规范化元素
- * @returns {Object} 元素外框 style
+ * @param {NormalizedFreeLayoutElement} el 规范化元素
+ * @returns {Record<string, string | number>} 元素外框 style
  */
 export function buildFreeLayoutElementStyle(el) {
   const isLine = el.type === 'line';
@@ -183,8 +236,8 @@ export function buildFreeLayoutElementStyle(el) {
 
 /**
  * 元素内容样式：文字类元素用 flex 垂直居中并按对齐方式水平排布；图片/形状仅裁切圆角
- * @param {Object} el 规范化元素
- * @returns {Object} 内容容器 style
+ * @param {NormalizedFreeLayoutElement} el 规范化元素
+ * @returns {Record<string, string | number>} 内容容器 style
  */
 export function buildFreeLayoutContentStyle(el) {
   const base = {
@@ -217,8 +270,8 @@ export function buildFreeLayoutContentStyle(el) {
 
 /**
  * 横线样式：线宽、线型与颜色
- * @param {Object} el 规范化元素
- * @returns {Object} 横线 style
+ * @param {NormalizedFreeLayoutElement} el 规范化元素
+ * @returns {Record<string, string | number>} 横线 style
  */
 export function buildFreeLayoutLineStyle(el) {
   return {
