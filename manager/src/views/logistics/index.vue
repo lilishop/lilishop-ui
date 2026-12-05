@@ -1,20 +1,35 @@
 <template>
   <div class="search">
-    <el-card>
-      <div class="operation padding-row" style="margin-bottom: 10px">
+    <el-card shadow="never">
+      <ListActionBar>
         <el-button type="primary" @click="add">添加</el-button>
-      </div>
+        <template #right>
+          <span class="mgmt-total-count">
+            共 <span class="mgmt-total-num">{{ formatInteger(total) }}</span> 条
+          </span>
+        </template>
+      </ListActionBar>
 
       <el-table
         ref="table"
         v-loading="loading"
         border
+        stripe
         :data="data"
+        empty-text="暂无物流公司"
         style="width: 100%"
       >
-        <el-table-column prop="name" label="物流公司名称" min-width="120" />
-        <el-table-column prop="code" label="物流公司编码" min-width="120" />
-        <el-table-column label="状态" width="150" align="center">
+        <el-table-column label="物流公司名称" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-cell-primary">{{ row?.name || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="物流公司编码" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="mgmt-sn-primary mgmt-tabular">{{ row?.code || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="130" align="center">
           <template #default="{ row }">
             <el-switch
               v-if="row"
@@ -27,19 +42,23 @@
             />
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="150" align="center">
+        <el-table-column label="创建时间" width="180" align="center">
           <template #default="{ row }">
-            <template v-if="row">
-              <button type="button" class="link-text link-btn" @click="detail(row)">修改</button>
-              <span class="op-split" aria-hidden="true">|</span>
-              <button type="button" class="link-text link-btn" @click="remove(row)">删除</button>
-            </template>
+            <span class="mgmt-time-text">{{ row?.createTime || "-" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="140" align="center" fixed="right">
+          <template #default="{ row }">
+            <div v-if="row" class="mgmt-row-actions">
+              <el-button link type="primary" class="mgmt-action-link" @click="detail(row)">修改</el-button>
+              <span class="mgmt-op-split" aria-hidden="true">|</span>
+              <el-button link type="danger" class="mgmt-action-link" @click="remove(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="mt_10" style="display: flex; justify-content: flex-end">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -60,6 +79,7 @@
       append-to-body
       :close-on-click-modal="false"
       destroy-on-close
+      class="mgmt-form-drawer"
     >
       <el-form ref="formRef" :model="form" :rules="formValidate" label-width="120px" @submit.prevent="handleSubmit">
         <el-form-item label="物流公司名称" prop="name">
@@ -90,10 +110,12 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="modalVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">
-          提交
-        </el-button>
+        <div class="mgmt-drawer-footer">
+          <el-button @click="modalVisible = false">取消</el-button>
+          <el-button type="primary" :loading="submitLoading" @click="handleSubmit">
+            提交
+          </el-button>
+        </div>
       </template>
     </el-drawer>
   </div>
@@ -108,6 +130,8 @@ import {
   delLogistics,
 } from "@/api/logistics";
 import { Message, Modal } from "@/utils/message";
+import { formatInteger } from "@/utils/formatters";
+import ListActionBar from "@/components/list-action-bar.vue";
 
 defineOptions({ name: "logistics" });
 
@@ -167,18 +191,21 @@ function changePageSize() {
 }
 function getDataList() {
   loading.value = true;
-  getLogisticsPage(searchForm).then((res) => {
-    loading.value = false;
-    if (res.success) {
-      const records = res.result.records;
-      records.forEach((e) => {
-        e.switch = e.disabled === "OPEN";
-        e.standBy = normalizeStandBy(e.standBy);
-      });
-      data.value = records;
-      total.value = res.result.total;
-    }
-  });
+  getLogisticsPage(searchForm)
+    .then((res) => {
+      if (res.success) {
+        const records = res.result.records;
+        records.forEach((e) => {
+          e.switch = e.disabled === "OPEN";
+          e.standBy = normalizeStandBy(e.standBy);
+        });
+        data.value = records;
+        total.value = res.result.total;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
 }
 function changeSwitch(row) {
   updateLogistics(row.id, {
@@ -269,36 +296,3 @@ onMounted(() => {
   init();
 });
 </script>
-
-<style lang="scss" scoped>
-:deep(.el-table) {
-  font-variant-numeric: tabular-nums;
-}
-.link-text {
-  color: #409eff;
-  cursor: pointer;
-  text-decoration: none;
-
-  &:hover {
-    color: #66b1ff;
-    text-decoration: underline;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #409eff;
-    outline-offset: 2px;
-    border-radius: 2px;
-  }
-}
-.link-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  line-height: inherit;
-}
-.op-split {
-  margin: 0 8px;
-  color: #dcdee2;
-}
-</style>

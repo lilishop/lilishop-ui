@@ -1,16 +1,15 @@
 <template>
   <div class="goods-review-page search">
     <!-- 顶部筛选表单 -->
-    <el-card shadow="never" class="filter-card">
+    <el-card shadow="never" class="mgmt-filter-card">
       <el-form
         ref="searchFormRef"
         :model="searchForm"
         label-width="76px"
-        class="search-form review-filter-form"
         @submit.prevent
         @keyup.enter="handleSearch"
       >
-        <el-row :gutter="24">
+        <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :lg="8" :xl="6">
             <el-form-item label="客户ID" prop="memberId">
               <el-input
@@ -109,9 +108,13 @@
     </el-card>
 
     <!-- 评价数据表格 -->
-    <el-card shadow="never" class="table-card mt_10">
+    <el-card shadow="never" class="mt_10">
       <list-action-bar>
-        <span class="review-count font-mono" aria-live="polite">共 {{ total }} 条评价</span>
+        <template #right>
+          <span class="mgmt-total-count" aria-live="polite">
+            共 <span class="mgmt-total-num">{{ total }}</span> 条评价
+          </span>
+        </template>
       </list-action-bar>
 
       <el-table
@@ -296,7 +299,7 @@
       </el-table>
 
       <!-- 底部分页 -->
-      <div class="pagination-wrap mt_10">
+      <div class="mgmt-pagination-wrap mt_10">
         <el-pagination
           v-model:current-page="searchForm.pageNumber"
           v-model:page-size="searchForm.pageSize"
@@ -870,39 +873,6 @@ function remove(v) {
 
 .font-semibold {
   font-weight: 600;
-}
-
-.filter-card {
-  .review-filter-form {
-    display: block;
-    :deep(.el-form-item) {
-      margin-bottom: 16px;
-      margin-right: 0;
-    }
-    :deep(.el-input),
-    :deep(.el-select),
-    :deep(.el-date-editor) {
-      width: 100%;
-      min-width: 0;
-      box-sizing: border-box;
-    }
-    .form-actions :deep(.el-form-item__content) {
-      justify-content: flex-end;
-    }
-  }
-}
-
-.review-count {
-  color: #606266;
-  font-size: 14px;
-}
-
-.table-card {
-  .pagination-wrap {
-    display: flex;
-    justify-content: flex-end;
-    padding-top: 6px;
-  }
 }
 
 /* 表格单元格深度样式穿透 */
