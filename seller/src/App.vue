@@ -6,6 +6,7 @@
 
 <script setup>
 import { onMounted } from "vue";
+import { useRoute } from "vue-router";
 import Cookies from "js-cookie";
 import util from "@/libs/util";
 import { getStore } from "@/libs/storage";
@@ -14,11 +15,13 @@ import { useAppStore } from "@/stores/app";
 
 defineOptions({ name: "App" });
 
+const route = useRoute();
 const appStore = useAppStore();
 
 onMounted(() => {
-  const loggedIn = getStore("accessToken") || Cookies.get("userInfoSeller");
-  if (loggedIn) {
+  // 需同时具备有效登录态且不在登录页，避免残留旧 accessToken 在 /login 触发鉴权报错
+  const loggedIn = Boolean(getStore("accessToken") && Cookies.get("userInfoSeller"));
+  if (loggedIn && route.name !== "login") {
     util.bootstrapDynamicRoutesFromCache();
     util.initRouter();
     appStore.setOpenedList();

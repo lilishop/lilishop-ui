@@ -1,4 +1,4 @@
-import { sellerUrl, getRequest, uploadFileRequest, uploadFile } from "@/libs/axios";
+import { sellerUrl, getRequest, getRequestWithNoToken, uploadFileRequest, uploadFile } from "@/libs/axios";
 
 // 通过id获取子地区
 export const getChildRegion = (id) => {
@@ -15,9 +15,9 @@ export function getIMDetail() {
   return getRequest(`${sellerUrl}/store/common/IM`);
 }
 
-//获取图片logo
+// 获取站点基础信息（登录页等场景无需携带 token，避免旧 token 失效触发误报）
 export function getBaseSite() {
-  return getRequest(`${sellerUrl}/store/common/site`);
+  return getRequestWithNoToken(`${sellerUrl}/store/common/site`);
 }
 
 // 上传文件
@@ -26,8 +26,8 @@ export const upLoadFileMethods = (bold) => {
 };
 
 /**
- * 发送短信验证码
+ * 发送短信验证码（登录/找回密码等公开场景无需携带旧 token）
  */
 export function sendSms (params) {
-  return getRequest(`${sellerUrl}/store/common/sms/${params.verificationEnums}/${params.mobile}`,params);
+  return getRequestWithNoToken(`${sellerUrl}/store/common/sms/${params.verificationEnums}/${params.mobile}`,params);
 }
