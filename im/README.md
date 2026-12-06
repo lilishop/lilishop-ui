@@ -5,13 +5,15 @@ Lilishop 客服即时通讯前端应用（基于 Vue 3 + Vite 5 + Element Plus�
 ## 本地开发
 
 1. 启动后端 `im-api` 服务（默认监听 `http://127.0.0.1:8885`）。
-2. 按需在 `.env.development` 或本地 `.env.development.local` 中配置接口与 WebSocket 地址（请勿将生产密钥或真实令牌提交到仓库）。
-3. 安装依赖并启动：
+2. 按需在 `.env.development` 或本地 `.env.development.local` 中配置接口与 WebSocket 地址（容器部署可通过 `docker/40-lilishop-config.sh` 注入 `window.__LILI_IM_CONFIG__`，请勿将生产密钥或真实令牌提交到仓库）。
+3. 在 `lilishop-ui` 根目录安装依赖并启动（推荐 **pnpm 9+**）：
 
 ```bash
-yarn install
-npm run dev
+pnpm install
+pnpm dev:im
 ```
+
+> **安全通信说明**：WebSocket 统一连接 `/lili/webSocket`，建立连接后通过首帧 `AUTH` 消息传递访问令牌完成鉴权，避免将 JWT 暴露在 URL 路径与反向代理访问日志中。
 
 ## 联调访问说明
 

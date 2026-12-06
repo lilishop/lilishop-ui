@@ -16,7 +16,8 @@
     <a href="https://pickmall.cn">🏠 官方网站</a> ·
     <a href="https://bdwx2tfwwt.feishu.cn/wiki/space/7675179368632617952?ccm_open_type=lark_wiki_spaceLink&open_tab_from=wiki_home">📖 产品文档</a> ·
     <a href="#2-在线演示">💻 在线演示</a> ·
-    <a href="#7-社区与支持">💬 微信交流群</a>
+    <a href="#4-快速开始quick-start">🚀 快速开始</a> ·
+    <a href="#8-社区与支持">💬 微信交流群</a>
   </p>
 
   <p>
@@ -82,21 +83,69 @@
 | 核心框架 | `Vue 3.5` + `Vue Router 4` | 基于 Composition API 的现代响应式前端框架 |
 | 状态管理 | `Pinia 4` | 轻量、类型友好的 Vue 3 官方状态管理库 |
 | UI 组件库 | `Element Plus 2.x` | 企业级中后台与桌面端 UI 组件库 |
-| 网络请求 | `Axios 1.x` | 统一请求/响应拦截、Token 刷新与异常提示 |
+| 网络请求 | `Axios 1.x` | 统一请求/响应拦截、Access/Refresh Token 自动续期与异常提示 |
 | 数据可视化 | `@antv/g2` | 运营端与商家端数据统计图表渲染 |
 | 可视化拖拽 | `vuedraggable 4` | 商城首页及专题楼层可视化拖拽装修 |
-| 即时通讯 | `@tencentcloud/chat` / `sockjs-client` | 在线客服消息收发与实时通知 |
+| 即时通讯 | 原生 `WebSocket`（首帧 `AUTH` 握手）+ `@tencentcloud/chat` | 在线客服消息收发、断线重连与直播聊天 |
 | 音视频播放 | `dplayer` + `hls.js` | 商品视频与直播流播放支持 |
-| 构建与样式 | `Vue CLI 5` + `Webpack 5` + `Sass / Less` | 模块化工程构建与全局主题样式定制 |
+| 工程与样式 | `pnpm 9 Workspaces` + `Vite 5` + `TypeScript` + `Sass / Less` | Monorepo 共享 `@lilishop/shared`、快速热更新与主题样式定制 |
+| 质量与契约 | `Vitest` + `@vue/test-utils` + `Playwright E2E` + `openapi-typescript` | 共享模块与组件单测、端到端冒烟与 OpenAPI 3.1 类型生成 |
 
 ---
 
-## 4. 目录结构
+## 4. 快速开始（Quick Start）
+
+### 环境要求
+
+- **Node.js 18+**（推荐 **20 / 22 LTS**）
+- **pnpm 9+**（推荐 **`pnpm@9.11.0`**，仓库使用 pnpm Workspaces 管理四端与 `@lilishop/shared`）
+- 配套运行中的后端 API（`buyer-api :8888`、`manager-api :8887`、`im-api :8885`，参见 [`docker` 仓库一键联调](https://gitee.com/beijing_hongye_huicheng/docker)）
+
+### 安装依赖与本地启动
+
+```bash
+# 1. 在仓库根目录安装全部工作区依赖
+pnpm install
+
+# 2. 按需启动任意一端开发服务器
+pnpm dev:buyer    # PC 买家商城端   -> http://127.0.0.1:10000
+pnpm dev:seller   # 商家店铺管理端  -> http://127.0.0.1:10002
+pnpm dev:manager  # 平台运营管理端  -> http://127.0.0.1:10003
+pnpm dev:im       # 在线客服 IM 端  -> http://127.0.0.1:8000
+```
+
+> **本地接口覆盖说明**：`buyer` / `seller` / `manager` 默认读取各自 `public/config.js`，本地联调时可创建已 gitignore 的 `public/config.local.js`（开发态由共享 Vite 插件自动注入，生产构建自动剔除，不影响线上包）；`im` 支持 `.env.development.local` 与容器运行时 `window.__LILI_IM_CONFIG__`。
+
+### 构建、测试与容器化
+
+```bash
+# 四端生产构建（也可以按需执行 pnpm build:buyer / build:seller / build:manager / build:im）
+pnpm build
+
+# 单元测试、类型检查与代码规范检查
+pnpm test
+pnpm typecheck
+pnpm lint
+
+# 同步后端 OpenAPI 3.1 契约生成 TypeScript 类型
+pnpm gen:types
+
+# 使用根目录统一多阶段 Dockerfile 构建单端 Nginx 镜像
+docker build --build-arg APP=buyer   -t lilishop/buyer:latest .
+docker build --build-arg APP=seller  -t lilishop/seller:latest .
+docker build --build-arg APP=manager -t lilishop/manager:latest .
+docker build --build-arg APP=im      -t lilishop/im:latest .
+```
+
+---
+
+## 5. 目录结构
 
 ```text
 lilishop-ui
-├── buyer/                    # 【PC 买家商城端】源码工程
-│   ├── public/               # 静态资源与全局配置文件 (config.js)
+├── shared/                   # 【工作区共享包 @lilishop/shared】安全/认证/金额工具、Vite 共享插件与单测
+├── buyer/                    # 【PC 买家商城端 :10000】源码工程
+│   ├── public/               # 静态资源与运行时配置 (config.js)
 │   └── src/
 │       ├── api/              # 买家端接口定义（商品、购物车、订单、会员、促销等）
 │       ├── components/       # 公共业务组件（楼层渲染、导航栏、商品卡片等）
@@ -104,54 +153,60 @@ lilishop-ui
 │       ├── router/           # 路由配置与守卫
 │       ├── stores/           # Pinia 状态管理
 │       └── utils/            # 请求封装与通用工具函数
-├── seller/                   # 【商家店铺管理端】源码工程
-│   ├── public/               # 静态资源与全局配置
+├── seller/                   # 【商家店铺管理端 :10002】源码工程
+│   ├── public/               # 静态资源与运行时配置 (config.js)
 │   └── src/
 │       ├── api/              # 商家端接口定义
 │       ├── components/       # 商家端公共组件与装修组件
 │       ├── views/            # 商家端业务视图（商品管理、订单发货、售后、促销、店铺设置、统计等）
 │       ├── router/           # 动态权限路由
 │       └── stores/           # Pinia 状态管理
-├── manager/                  # 【平台运营管理端】源码工程
-│   ├── public/               # 静态资源与全局配置
+├── manager/                  # 【平台运营管理端 :10003】源码工程
+│   ├── public/               # 静态资源与运行时配置 (config.js)
 │   └── src/
 │       ├── api/              # 运营端接口定义
 │       ├── components/       # 平台公共组件、富文本、可视化楼层装修编辑器
 │       ├── views/            # 运营端业务视图（会员、商品、订单、商家、营销、分销、财务、统计、系统设置）
 │       ├── router/           # 菜单与权限路由
 │       └── stores/           # Pinia 状态管理
-├── im/                       # 【IM 在线客服 Web 端】源码工程
+├── im/                       # 【IM 在线客服 Web 端 :8000】源码工程
 │   └── src/
 │       ├── api/              # 客服会话与消息接口
 │       ├── components/       # 聊天窗口、消息列表、商品/订单卡片组件
-│       ├── im-server/        # WebSocket / IM 连接服务管理
+│       ├── im-server/        # WebSocket 首帧 AUTH 握手与重连管理
 │       └── views/            # 客服工作台页面
+├── e2e/                      # 【端到端冒烟测试】Playwright E2E 用例与基线配置
+├── docker/                   # 容器启动运行时配置注入脚本 (40-lilishop-config.sh)
+├── scripts/                  # OpenAPI 类型生成等工程脚本
+├── Dockerfile                # 四端统一多阶段构建镜像（Node 22 + pnpm 9 + Nginx 1.27）
+├── pnpm-workspace.yaml       # pnpm Workspaces 工作区定义
+├── package.json              # 根工作区统一命令入口
 ├── build.sh                  # 多端统一构建脚本
 └── docker-build.sh           # Docker 镜像构建脚本
 ```
 
 ---
 
-## 5. 配套源码仓库
+## 6. 配套源码仓库
 
 本仓库专注于 **PC / 商家端 / 运营端 / IM Web**（`lilishop-ui`）。完整系统由以下四个核心仓库组成：
 
 | 仓库名称 | 职责说明 | 仓库地址 |
 | :--- | :--- | :--- |
 | **`lilishop`** | 后端服务源码（Spring Boot 4 / Java 21） | [Gitee](https://gitee.com/beijing_hongye_huicheng/lilishop) · [GitHub](https://github.com/lilishop/lilishop) |
-| **`lilishop-ui`** | PC 商城 / 商家端 / 运营管理端 / IM Web 前端 | [Gitee](https://gitee.com/beijing_hongye_huicheng/lilishop-ui) |
+| **`lilishop-ui`** | PC 商城 / 商家端 / 运营管理端 / IM Web 前端 | [Gitee](https://gitee.com/beijing_hongye_huicheng/lilishop-ui) · [GitHub](https://github.com/lilishop/lilishop-ui) |
 | **`lilishop-uniapp`** | 买家端 H5 / 微信小程序 / Android & iOS APP | [Gitee](https://gitee.com/beijing_hongye_huicheng/lilishop-uniapp) |
 | **`docker`** | 容器化部署编排、镜像与数据库脚本 | [Gitee](https://gitee.com/beijing_hongye_huicheng/docker) · [MySQL 脚本](https://gitee.com/beijing_hongye_huicheng/docker/tree/master/init/mysql) |
 
 ---
 
-## 6. 开源与授权
+## 7. 开源与授权
 
-本项目遵循 [Apache-2.0](./LICENSE) 开源协议，版权归 **北京宏业汇成科技有限公司** 所有。允许个人及企业免费用于学习、研究、修改和商业用途（需保留原始版权和许可声明）。
+本项目遵循 [Apache-2.0](./LICENSE) 开源协议（版权声明见 [NOTICE](./NOTICE)），版权归 **北京宏业汇成科技有限公司** 所有。允许个人及企业免费用于学习、研究、修改和商业用途（需保留原始版权和许可声明）。参与贡献与安全漏洞上报请参见 [CONTRIBUTING.md](./CONTRIBUTING.md) 与 [SECURITY.md](./SECURITY.md)。
 
 ---
 
-## 7. 社区与支持
+## 8. 社区与支持
 
 我们欢迎任何形式的交流与贡献。在提问前，请先查阅 [产品文档](https://bdwx2tfwwt.feishu.cn/wiki/space/7675179368632617952?ccm_open_type=lark_wiki_spaceLink&open_tab_from=wiki_home)，并参考 [《提问的智慧》](https://github.com/ryanhanwu/How-To-Ask-Questions-The-Smart-Way/blob/master/README-zh_CN.md) 以便高效沟通。
 
@@ -161,7 +216,7 @@ lilishop-ui
 
 ---
 
-## 8. 升级计划
+## 9. 升级计划
 
 ### ✅ 已完成功能
 

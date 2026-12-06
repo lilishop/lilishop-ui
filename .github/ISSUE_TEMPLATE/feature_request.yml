@@ -1,0 +1,41 @@
+name: 功能建议（Feature Request）
+description: 提出前端交互体验、组件复用、装修能力或工程化改进建议
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: app
+    attributes:
+      label: 涉及子工程
+      options:
+        - buyer（PC 买家商城端）
+        - seller（商家店铺管理端）
+        - manager（平台运营管理端）
+        - im（在线客服 Web 端）
+        - shared / 工程化与测试
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 场景与痛点
+      description: 说明希望改进的页面、流程或开发体验问题
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 期望方案
+      description: 描述预期的交互方式、页面效果或组件设计
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: 参与共建意愿
+      options:
+        - label: 我愿意在方案达成一致后提交 PR 参与实现
+          required: false

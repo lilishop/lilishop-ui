@@ -1,0 +1,68 @@
+name: Bug 反馈（Bug Report）
+description: 反馈 PC 买家端、商家端、运营管理端或 IM Web 前端的程序缺陷
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈问题！请尽量填写完整复现步骤与浏览器信息。
+        > ⚠️ 如涉及安全漏洞（XSS、令牌泄露、越权等），**切勿**公开提交 Issue，请查阅 `SECURITY.md` 通过私密渠道上报。
+
+  - type: dropdown
+    id: app
+    attributes:
+      label: 受影响子工程
+      options:
+        - buyer（PC 买家商城端）
+        - seller（商家店铺管理端）
+        - manager（平台运营管理端）
+        - im（在线客服 Web 端）
+        - shared（@lilishop/shared 公共包）
+        - e2e / Docker 构建
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: 运行环境
+      description: 请填写分支/提交哈希、Node.js & pnpm 版本、浏览器版本及部署方式
+      placeholder: "例如：master @ abc1234, Node 20.18, pnpm 9.11.0, Chrome 131"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开页面 ...
+        2. 点击/输入 ...
+        3. 控制台或界面出现异常 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为与实际结果
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 控制台报错、网络请求摘要或截图（请先脱敏 Token 与隐私信息）
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已检索过历史 Issue 与产品文档，确认不是重复问题
+          required: true
+        - label: 我已脱敏截图与日志中的真实 Token、账号密码与敏感信息
+          required: true
