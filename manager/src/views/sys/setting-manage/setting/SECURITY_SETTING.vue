@@ -31,14 +31,28 @@
         <el-input type="number" min="1" inputmode="numeric" v-model="formValidate.buyerTokenExpireTime">
           <template #append>分钟</template>
         </el-input>
-        <span class="desc">买家免密登录会话有效时长</span>
+        <span class="desc">买家访问令牌（AccessToken）有效时长，默认 1440 分钟（24 小时）</span>
+      </el-form-item>
+
+      <el-form-item label="买家端刷新令牌有效期" prop="buyerRefreshTokenExpireTime">
+        <el-input type="number" min="1" inputmode="numeric" v-model="formValidate.buyerRefreshTokenExpireTime">
+          <template #append>分钟</template>
+        </el-input>
+        <span class="desc">买家无感续期（RefreshToken）有效时长，默认 43200 分钟（30 天），不可短于访问令牌</span>
       </el-form-item>
 
       <el-form-item label="管理/商家端Token有效期" prop="managerTokenExpireTime">
         <el-input type="number" min="1" inputmode="numeric" v-model="formValidate.managerTokenExpireTime">
           <template #append>分钟</template>
         </el-input>
-        <span class="desc">管理后台及店铺端操作人员会话有效时长</span>
+        <span class="desc">管理后台及商家端访问令牌有效时长，默认 120 分钟（2 小时，到期由前端自动无感续期）</span>
+      </el-form-item>
+
+      <el-form-item label="管理/商家端刷新令牌有效期" prop="managerRefreshTokenExpireTime">
+        <el-input type="number" min="1" inputmode="numeric" v-model="formValidate.managerRefreshTokenExpireTime">
+          <template #append>分钟</template>
+        </el-input>
+        <span class="desc">管理后台及商家端无感续期有效时长，默认 10080 分钟（7 天），不可短于访问令牌</span>
       </el-form-item>
 
       <div class="label-btns submit-btns">
@@ -62,8 +76,10 @@ const saving = ref(false);
 const formValidate = ref({
   sensitiveLevel: 1,
   isDemoSite: false,
-  buyerTokenExpireTime: 259200,
-  managerTokenExpireTime: 86400,
+  buyerTokenExpireTime: 1440,
+  buyerRefreshTokenExpireTime: 43200,
+  managerTokenExpireTime: 120,
+  managerRefreshTokenExpireTime: 10080,
 });
 
 function validatePositiveInt(rule, value, callback) {
@@ -75,14 +91,36 @@ function validatePositiveInt(rule, value, callback) {
   }
 }
 
+function validateRefreshNotShorterThan(accessField) {
+  return (rule, value, callback) => {
+    const refreshVal = Number(value);
+    const accessVal = Number(formValidate.value[accessField]);
+    if (Number.isFinite(refreshVal) && Number.isFinite(accessVal) && refreshVal < accessVal) {
+      callback(new Error("刷新令牌有效期不能短于访问令牌有效期"));
+      return;
+    }
+    callback();
+  };
+}
+
 const ruleValidate = reactive({
   buyerTokenExpireTime: [
     { required: true, message: "请输入买家端Token有效时间", trigger: "blur" },
     { validator: validatePositiveInt, trigger: ["blur", "change"] },
   ],
+  buyerRefreshTokenExpireTime: [
+    { required: true, message: "请输入买家端刷新令牌有效时间", trigger: "blur" },
+    { validator: validatePositiveInt, trigger: ["blur", "change"] },
+    { validator: validateRefreshNotShorterThan("buyerTokenExpireTime"), trigger: ["blur", "change"] },
+  ],
   managerTokenExpireTime: [
     { required: true, message: "请输入管理端Token有效时间", trigger: "blur" },
     { validator: validatePositiveInt, trigger: ["blur", "change"] },
+  ],
+  managerRefreshTokenExpireTime: [
+    { required: true, message: "请输入管理端刷新令牌有效时间", trigger: "blur" },
+    { validator: validatePositiveInt, trigger: ["blur", "change"] },
+    { validator: validateRefreshNotShorterThan("managerTokenExpireTime"), trigger: ["blur", "change"] },
   ],
 });
 
@@ -121,8 +159,10 @@ function init() {
       formValidate.value = {
         sensitiveLevel: Number(parsed.sensitiveLevel ?? 1),
         isDemoSite: parsed.isDemoSite === true || parsed.isDemoSite === "true",
-        buyerTokenExpireTime: Number(parsed.buyerTokenExpireTime ?? 259200),
-        managerTokenExpireTime: Number(parsed.managerTokenExpireTime ?? 86400),
+        buyerTokenExpireTime: Number(parsed.buyerTokenExpireTime ?? 1440),
+        buyerRefreshTokenExpireTime: Number(parsed.buyerRefreshTokenExpireTime ?? 43200),
+        managerTokenExpireTime: Number(parsed.managerTokenExpireTime ?? 120),
+        managerRefreshTokenExpireTime: Number(parsed.managerRefreshTokenExpireTime ?? 10080),
       };
     } catch (e) {
       console.error("解析安全设置失败", e);

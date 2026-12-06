@@ -30,9 +30,11 @@ class SocketInstance {
   constructor() {
     this.socket = new WsSocket(
       () => {
-        return `${config.BASE_WS_URL}/` + getToken();
+        // 令牌通过首帧 AUTH 握手发送，禁止拼接在 WebSocket URL 路径或查询串中
+        return String(config.BASE_WS_URL || "").replace(/\/+$/, "");
       },
       {
+        tokenProvider: () => getToken(),
         onError: (evt) => {
           console.log("Websocket 连接失败回调方法");
         },

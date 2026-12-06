@@ -40,11 +40,20 @@ class WsSocket {
    */
   onCallBacks = [];
 
+  /** 当前连接是否已完成首帧 AUTH 握手 */
+  authenticated = false;
+
+  /** 首帧 AUTH 完成前暂存的待发送业务帧队列 */
+  pendingMessages = [];
+
+  /** 是否已被异地登录踢下线或鉴权失败，停止自动重连 */
+  stopReconnect = false;
+
   /**
    * 创建 WsSocket 的实例
    *
    * @param {Function} urlCallBack url闭包函数
-   * @param {Object} events 原生 WebSocket 绑定事件
+   * @param {Object} events 原生 WebSocket 绑定事件与可选 tokenProvider
    */
   constructor(urlCallBack, events) {
     this.urlCallBack = urlCallBack;
@@ -52,6 +61,7 @@ class WsSocket {
     // 定义 WebSocket 原生方法
     this.events = Object.assign(
       {
+        tokenProvider: null,
         onError: (evt) => {},
         onOpen: (evt) => {},
         onClose: (evt) => {},
@@ -98,6 +108,8 @@ class WsSocket {
       this.connect = null;
     }
 
+    this.authenticated = false;
+    this.stopReconnect = false;
     this.url = this.urlCallBack();
     const connect = new WebSocket(this.url);
     connect.onerror = this.onError.bind(this);
@@ -226,12 +238,30 @@ class WsSocket {
   }
 
   /**
-   * 打开连接
+   * 打开连接：若配置了 tokenProvider，则立刻发送首帧 AUTH 握手并等待服务端回发 AUTH_SUCCESS 后再放行业务帧。
    *
    * @param {Object} evt Websocket 消息
    */
   onOpen(evt) {
+    if (typeof this.events.tokenProvider === "function") {
+      const token = this.events.tokenProvider();
+      if (!token) {
+        this.stopReconnect = true;
+        this.connect && this.connect.close(1008, "missing accessToken");
+        return;
+      }
+      this.connect.send(
+        JSON.stringify({
+          operation_type: "AUTH",
+          context: token,
+        })
+      );
+      return;
+    }
+
+    this.authenticated = true;
     this.events.onOpen(evt);
+    this.flushPendingMessages();
 
     if (this.config.heartbeat.enabled) {
       this.heartbeat();
@@ -239,22 +269,24 @@ class WsSocket {
   }
 
   /**
-   * 关闭连接
+   * 关闭连接（鉴权拒绝 1008 或异地登录踢下线不触发无限重连）
    *
    * @param {Object} evt Websocket 消息
    */
   onClose(evt) {
-    console.log("关闭连接", evt);
+    this.authenticated = false;
     if (this.config.heartbeat.enabled) {
       clearInterval(this.config.heartbeat.setInterval);
     }
-    console.log("evt", evt);
+    this.events.onClose(evt);
+
+    if (this.stopReconnect || evt?.code === 1008) {
+      return;
+    }
 
     if (evt.code == 1006) {
       this.reconnect();
     }
-
-    // this.events.onClose(evt);
   }
 
   /**
@@ -272,8 +304,29 @@ class WsSocket {
    * @param {Object} evt Websocket 消息
    */
   onMessage(evt) {
-    // 图片权限校验失败属于系统反馈，不能当成聊天消息插入记录。
     const envelope = JSON.parse(evt.data);
+    // 首帧鉴权成功确认：标记连接就绪、触发 onOpen 回调并冲刷排队业务帧
+    if (envelope.messageResultType === "AUTH_SUCCESS") {
+      this.authenticated = true;
+      this.events.onOpen(evt);
+      this.flushPendingMessages();
+      if (this.config.heartbeat.enabled) {
+        this.heartbeat();
+      }
+      return;
+    }
+    // 异地登录挤下线：提示并停止自动重连，避免双端互相顶号循环
+    if (envelope.messageResultType === "OFFLINE") {
+      this.stopReconnect = true;
+      this.authenticated = false;
+      ElNotification({
+        title: "下线提醒",
+        message: typeof envelope.result === "string" ? envelope.result : "账号已在其他设备登录",
+        type: "warning",
+      });
+      return;
+    }
+    // 图片权限校验失败属于系统反馈，不能当成聊天消息插入记录。
     if (envelope.messageResultType === "SYSTEM_TIPS") {
       this.onCallBacks["event_error"]?.(envelope.result);
       return;
@@ -298,8 +351,22 @@ class WsSocket {
   heartbeat() {
     console.log("WebSocket心跳检测");
     this.config.heartbeat.setInterval = setInterval(() => {
-      this.connect.send("PING");
+      if (this.connect && this.connect.readyState === 1 && this.authenticated) {
+        this.connect.send(JSON.stringify({ operation_type: "PING" }));
+      }
     }, this.config.heartbeat.time);
+  }
+
+  /**
+   * 冲刷首帧 AUTH 确认前排队的业务消息。
+   */
+  flushPendingMessages() {
+    if (!this.connect || this.connect.readyState !== 1 || !this.authenticated) {
+      return;
+    }
+    while (this.pendingMessages.length > 0) {
+      this.connect.send(this.pendingMessages.shift());
+    }
   }
 
   /**
@@ -308,14 +375,20 @@ class WsSocket {
    * @param {Object} message
    */
   send(message) {
-    this.connect.send(JSON.stringify(message));
+    const payload = JSON.stringify(message);
+    if (!this.authenticated) {
+      this.pendingMessages.push(payload);
+      return;
+    }
+    this.connect.send(payload);
   }
 
   /**
    * 关闭连接
    */
   close() {
-    this.connect.close();
+    this.authenticated = false;
+    this.connect && this.connect.close();
   }
 
   /**
@@ -325,8 +398,13 @@ class WsSocket {
    * @param {Object} data 数据
    */
   emit(event, data) {
+    const payload = JSON.stringify(data);
     if (this.connect && this.connect.readyState === 1) {
-      this.connect.send(JSON.stringify(data));
+      if (!this.authenticated) {
+        this.pendingMessages.push(payload);
+        return;
+      }
+      this.connect.send(payload);
     } else {
       console.error("WebSocket 连接已关闭...", this.connect);
     }
