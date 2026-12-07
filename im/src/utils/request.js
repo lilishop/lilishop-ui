@@ -35,7 +35,7 @@ const errorHandler = (error) => {
         position: "top-right",
         type: "error",
       });
-    } else if (error.response.status === 400 || error.response.status >= 500) {
+    } else if (error.response.status === 400 || error.response.status === 429 || error.response.status >= 500) {
       ElNotification({
         message: error.response.data?.message || "系统异常，请稍后重试",
         position: "top-right",
