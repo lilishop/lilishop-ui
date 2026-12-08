@@ -23,7 +23,7 @@
       <!-- 购物车商品列表 -->
       <div class="cart-goods">
         <div class="cart-goods-table">
-        <div class="cart-goods-title">
+        <div v-if="cartList.length > 0" class="cart-goods-title">
           <div class="width_60 cart-col-check">
             <el-checkbox
               v-model="allChecked"
@@ -37,9 +37,18 @@
           <div class="width_150">小计</div>
           <div class="cart-ops-col">操作</div>
         </div>
-        <div v-if="cartList.length === 0" class="cart-empty">
-          <p>购物车空空如也</p>
-          <router-link to="/">去选购&gt;</router-link>
+        <div v-if="!isLoggedIn" class="cart-empty cart-empty--guest">
+          <p class="cart-empty-title">您尚未登录，登录后可同步购物车中的商品</p>
+          <div class="cart-empty-actions">
+            <el-button type="danger" @click="goLogin">立即登录</el-button>
+            <el-button @click="router.push('/')">随便逛逛</el-button>
+          </div>
+        </div>
+        <div v-else-if="cartList.length === 0" class="cart-empty">
+          <p class="cart-empty-title">购物车空空如也</p>
+          <div class="cart-empty-actions">
+            <el-button type="danger" @click="router.push('/')">去选购</el-button>
+          </div>
         </div>
         <div v-else class="cart-goods-list-box">
           <div
@@ -191,8 +200,8 @@
           </div>
         </div>
         </div>
-        <!-- 底部支付栏 -->
-        <div class="cart-goods-footer">
+        <!-- 底部支付栏（仅购物车有商品时展示，未勾选商品时结算按钮置灰） -->
+        <div v-if="cartList.length > 0" class="cart-goods-footer">
           <div>
             <div class="width_60 cart-col-check">
               <el-checkbox
@@ -220,7 +229,13 @@
               总价（不含运费）:
               <div>{{ $filters.unitPrice(priceDetailDTO.flowPrice, "￥") }}</div>
             </div>
-            <button type="button" class="pay ml_20" @click="pay">去结算</button>
+            <button
+              type="button"
+              class="pay ml_20"
+              :class="{ 'pay--disabled': checkedNum === 0 }"
+              :disabled="checkedNum === 0"
+              @click="pay"
+            >去结算</button>
           </div>
         </div>
       </div>
@@ -255,6 +270,17 @@ const router = useRouter();
 const appStore = useAppStore();
 
 const logoImg = computed(() => appStore.logoImg);
+const isLoggedIn = computed(() =>
+  Boolean(storage.getItem("accessToken") && storage.getItem("userInfo"))
+);
+
+/** 引导游客前往登录页并在登录后返回购物车 */
+function goLogin() {
+  router.push({
+    path: "/login",
+    query: { rePath: "/cart" },
+  });
+}
 
 const couponAvailable = ref(false); // 展示优惠券
 const stepIndex = ref(0); // 当前处于哪一步，购物车==0，填写订单信息==1，成功提交订单==2
@@ -527,6 +553,12 @@ async function getCartList() {
 }
 
 onMounted(() => {
+  // 游客访问购物车时不发起需要鉴权的接口，避免触发 401 弹窗打断浏览
+  if (!isLoggedIn.value) {
+    cartList.value = [];
+    goodsTotal.value = 0;
+    return;
+  }
   getCartList();
   APICart.cartCount().then((res) => {
     // 购物车商品数量
@@ -642,8 +674,22 @@ onMounted(() => {
   .cart-empty {
     width: 100%;
     text-align: center;
-    height: 300px;
-    padding-top: 100px;
+    min-height: 280px;
+    padding: 96px 20px;
+    box-sizing: border-box;
+
+    .cart-empty-title {
+      font-size: 16px;
+      color: #4e5969;
+      margin: 0 0 24px;
+    }
+
+    .cart-empty-actions {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
   }
   .cart-goods-list-box {
     @include background_color($light_white_background_color);
@@ -1061,6 +1107,12 @@ onMounted(() => {
 
 .cart-collect-btn.is-collected {
   color: $theme_color !important;
+}
+
+.pay--disabled {
+  background: #d9dce3 !important;
+  color: #ffffff !important;
+  cursor: not-allowed !important;
 }
 </style>
 <style>

@@ -115,6 +115,32 @@ function getGoodsDetail (val) {
         if (!goodsMsg.value.data.intro) {
           goodsMsg.value.data.intro = ''
         }
+        // 切换 SKU 后同步地址栏参数与页面标题，并在路由替换完成后再覆写标题避免被全局路由守卫重置
+        const syncDocumentTitle = () => {
+          if (result.data?.goodsName) {
+            document.title = result.data.goodsName;
+          }
+        };
+        const resolvedSkuId = result.data?.id != null ? String(result.data.id) : "";
+        const resolvedGoodsId = result.data?.goodsId != null ? String(result.data.goodsId) : "";
+        if (
+          resolvedSkuId &&
+          (String(route.query.skuId || "") !== resolvedSkuId ||
+            (resolvedGoodsId && String(route.query.goodsId || "") !== resolvedGoodsId))
+        ) {
+          router
+            .replace({
+              path: route.path,
+              query: {
+                ...route.query,
+                skuId: resolvedSkuId,
+                ...(resolvedGoodsId ? { goodsId: resolvedGoodsId } : {}),
+              },
+            })
+            .finally(syncDocumentTitle);
+        } else {
+          syncDocumentTitle();
+        }
       } else {
         Message.error(res.message);
         isLoading.value = false

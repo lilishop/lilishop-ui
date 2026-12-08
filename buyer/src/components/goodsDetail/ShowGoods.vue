@@ -456,7 +456,13 @@ const showArrivalNotice = computed(() => canShowArrivalNotice(skuDetail.value, r
 watch(
   () => props.detail,
   (val) => {
+    if (!val || !val.data) return;
     skuDetail.value = val.data;
+    goodsSpecList.value = Array.isArray(val.specs) ? val.specs : [];
+    formatSku(goodsSpecList.value);
+    if (val.data.goodsName) {
+      document.title = val.data.goodsName;
+    }
     syncCountWithQuantity();
     promotion();
     swiperGoodsImg();
@@ -556,24 +562,52 @@ function syncCountWithQuantity() {
 
 function changeCount(val) {}
 
+/** 提取单个 SKU 中除图片外的有效规格值列表 */
+function getEffectiveSpecValues(specItem) {
+  return Array.isArray(specItem?.specValues)
+    ? specItem.specValues.filter((j) => j && j.specName !== "images")
+    : [];
+}
+
+/** 切换规格时优先精确匹配，稀疏 SKU 组合不存在时平滑回退到包含当前点击规格的首个有效 SKU */
 function select(index, value) {
-  // 选择规格
-  currentSelceted.value[index] = value;
-  let selectedSkuId = goodsSpecList.value.find((i) => {
-    let matched = true;
-    let specValues = i.specValues.filter((j) => j.specName !== "images");
-    for (let n = 0; n < specValues.length; n++) {
-      if (specValues[n].specValue !== currentSelceted.value[n]) {
-        matched = false;
-        return;
-      }
-    }
-    if (matched) {
-      return i;
-    }
+  const prevSelected = [...currentSelceted.value];
+  const nextSelected = [...currentSelceted.value];
+  nextSelected[index] = value;
+
+  const list = Array.isArray(goodsSpecList.value) ? goodsSpecList.value : [];
+  let matchedSku = list.find((item) => {
+    const specValues = getEffectiveSpecValues(item);
+    return (
+      specValues.length > 0 &&
+      specValues.every((spec, n) => spec.specValue === nextSelected[n])
+    );
   });
+
+  if (!matchedSku) {
+    // 稀疏 SKU 场景（如新颜色仅对应部分容量）自动切到该规格下首个有效组合，避免空指针报错
+    matchedSku = list.find((item) => {
+      const specValues = getEffectiveSpecValues(item);
+      return specValues[index]?.specValue === value;
+    });
+  }
+
+  if (!matchedSku || !matchedSku.skuId) {
+    currentSelceted.value = prevSelected;
+    Message.warning("该规格组合暂不可售");
+    return;
+  }
+
+  currentSelceted.value = getEffectiveSpecValues(matchedSku).map(
+    (spec) => spec.specValue
+  );
+
+  if (String(matchedSku.skuId) === String(skuDetail.value.id || "")) {
+    return;
+  }
+
   emit("handleClickSku", {
-    skuId: selectedSkuId.skuId,
+    skuId: matchedSku.skuId,
     goodsId: skuDetail.value.goodsId,
   });
 }
@@ -767,13 +801,13 @@ function formatSku(list) {
   arr.shift();
   formatList.value = arr;
 
-  let cur = list.filter((i) => i.skuId === route.query.skuId)[0];
+  const activeSkuId = String(skuDetail.value.id || route.query.skuId || "");
+  let cur =
+    list.find((i) => String(i.skuId) === activeSkuId) || list[0];
   if (cur) {
-    cur.specValues
-      .filter((i) => i.specName !== "images")
-      .forEach((value, _index) => {
-        currentSelceted.value[_index] = value.specValue;
-      });
+    currentSelceted.value = getEffectiveSpecValues(cur).map(
+      (item) => item.specValue
+    );
   }
   skuList.value = list;
 }
@@ -851,9 +885,7 @@ onMounted(() => {
     });
   }
 
-  formatSku(goodsSpecList.value);
-  // promotion();
-  document.title = skuDetail.value.goodsName;
+  // 规格与标题已在 immediate watch(props.detail) 中初始化并随 SKU 切换保持同步
 });
 
 onBeforeUnmount(() => {
