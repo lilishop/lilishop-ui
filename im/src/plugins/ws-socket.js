@@ -1,5 +1,4 @@
 import { ElNotification, ElMessageBox } from "element-plus";
-let wsSignIn; // ws 是否是掉线状态
 import { useDialogueStore } from "@/stores/dialogue";
 class WsSocket {
   /**
@@ -49,6 +48,9 @@ class WsSocket {
   /** 是否已被异地登录踢下线或鉴权失败，停止自动重连 */
   stopReconnect = false;
 
+  /** 当前展示中的掉线重连提示实例，仅在真正连通后关闭并提示重连成功 */
+  reconnectNotice = null;
+
   /**
    * 创建 WsSocket 的实例
    *
@@ -86,24 +88,12 @@ class WsSocket {
    * 加载 WebSocket
    */
   loadSocket() {
-    /**
-     * 判断当前如果是掉线提示
-     * 重连成功后关闭掉线提示，新增重连提示
-     */
-    if (wsSignIn) {
-      useDialogueStore().SET_WS_STATUS(true);
-      wsSignIn.close();
-
-      ElNotification({
-        title: "成功",
-        message: "重连成功",
-        type: "success",
-        position: "top-right",
-        duration: 1000,
-      });
-    }
     // 判断当前是否已经连接
     if (this.connect != null) {
+      this.connect.onerror = null;
+      this.connect.onopen = null;
+      this.connect.onmessage = null;
+      this.connect.onclose = null;
       this.connect.close();
       this.connect = null;
     }
@@ -117,8 +107,37 @@ class WsSocket {
     connect.onmessage = this.onMessage.bind(this);
     connect.onclose = this.onClose.bind(this);
     this.connect = connect;
-    
+
+    if (!this.reconnectNotice) {
+      useDialogueStore().SET_WS_STATUS(false);
+    }
+  }
+
+  /**
+   * 关闭当前挂起的掉线重连提示（若存在）
+   */
+  closeReconnectNotice() {
+    if (this.reconnectNotice) {
+      this.reconnectNotice.close();
+      this.reconnectNotice = null;
+    }
+  }
+
+  /**
+   * 连接真正就绪（建连成功或首帧 AUTH_SUCCESS）时同步在线状态，若来自断线重连则关闭掉线提示并提示重连成功
+   */
+  notifyConnected() {
     useDialogueStore().SET_WS_STATUS(false);
+    if (this.reconnectNotice) {
+      this.closeReconnectNotice();
+      ElNotification({
+        title: "成功",
+        message: "重连成功",
+        type: "success",
+        position: "top-right",
+        duration: 1000,
+      });
+    }
   }
 
   /**
@@ -137,6 +156,7 @@ class WsSocket {
      * 长时间挂载页面中并且重连次数为空的时候进行提示
      */
     if (this.config.reconnect.number == 0) {
+      this.closeReconnectNotice();
       ElMessageBox("当前对话链接已失效，请从关闭重新进入。", "提示", {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
@@ -163,14 +183,16 @@ class WsSocket {
         });
       return false;
     }
-    // 掉线重连提示
-    wsSignIn = ElNotification({
-      title: "掉线重连接提示",
-      message: `网络连接已断开，正在尝试重新连接......`,
-      type: "error",
-      position: "top-right",
-      duration: 0,
-    });
+    // 掉线重连提示（避免连续失败时重复堆叠多个常驻错误弹窗）
+    if (!this.reconnectNotice) {
+      this.reconnectNotice = ElNotification({
+        title: "掉线重连接提示",
+        message: `网络连接已断开，正在尝试重新连接......`,
+        type: "error",
+        position: "top-right",
+        duration: 0,
+      });
+    }
     // 掉线更改消息状态
     useDialogueStore().SET_WS_STATUS(true);
     let reconnect = this.config.reconnect;
@@ -260,6 +282,7 @@ class WsSocket {
     }
 
     this.authenticated = true;
+    this.notifyConnected();
     this.events.onOpen(evt);
     this.flushPendingMessages();
 
@@ -281,6 +304,7 @@ class WsSocket {
     this.events.onClose(evt);
 
     if (this.stopReconnect || evt?.code === 1008) {
+      this.closeReconnectNotice();
       return;
     }
 
@@ -308,6 +332,7 @@ class WsSocket {
     // 首帧鉴权成功确认：标记连接就绪、触发 onOpen 回调并冲刷排队业务帧
     if (envelope.messageResultType === "AUTH_SUCCESS") {
       this.authenticated = true;
+      this.notifyConnected();
       this.events.onOpen(evt);
       this.flushPendingMessages();
       if (this.config.heartbeat.enabled) {
@@ -319,6 +344,7 @@ class WsSocket {
     if (envelope.messageResultType === "OFFLINE") {
       this.stopReconnect = true;
       this.authenticated = false;
+      this.closeReconnectNotice();
       ElNotification({
         title: "下线提醒",
         message: typeof envelope.result === "string" ? envelope.result : "账号已在其他设备登录",
@@ -388,6 +414,7 @@ class WsSocket {
    */
   close() {
     this.authenticated = false;
+    this.closeReconnectNotice();
     this.connect && this.connect.close();
   }
 
