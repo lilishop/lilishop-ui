@@ -75,7 +75,7 @@
                 <span>{{ item.goodsName }}</span>
               </div>
               <div class="goods-show-num">
-                <span>{{ formatGrade(item.grade) }}%好评</span>
+                <span>{{ formatReviewSummary(item) }}</span>
                 <span class="goods-show-sales">销量 {{ item.buyCount || 0 }}</span>
               </div>
               <div class="goods-show-seller">
@@ -195,11 +195,16 @@ watch(
   }
 );
 
-// 搜索
+// 搜索（同步地址栏 keyword 并清空旧分类参数，避免 URL 与结果不一致）
 function handleSearch(key) {
-  params.keyword = key;
-  route.query.keyword = key;
+  const normalized = typeof key === "string" ? key.trim() : "";
+  params.keyword = normalized;
+  params.categoryId = "";
   params.pageNumber = 1;
+  if (String(route.query.keyword || "") !== normalized || route.query.categoryId) {
+    const nextQuery = normalized ? { keyword: normalized } : {};
+    router.replace({ path: "/goodsList", query: nextQuery });
+  }
   getGoodsList();
 }
 
@@ -221,6 +226,15 @@ function orderBy(data, index) {
     sortPriceIndex.value = false;
   }
   getGoodsList();
+}
+
+/** 0 评价商品显示暂无评价，避免误导性展示 100% 好评 */
+function formatReviewSummary(item) {
+  const commentCount = Number(item?.commentNum) || 0;
+  if (commentCount <= 0) {
+    return "暂无评价";
+  }
+  return `${formatGrade(item?.grade)}%好评`;
 }
 
 function formatGrade(grade) {

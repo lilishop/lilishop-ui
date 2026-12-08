@@ -330,6 +330,16 @@ function appendBrandIdsByNames (names) {
   });
 }
 
+/** 过滤缺失品牌名或退化为纯雪花数字 ID 的异常品牌筛选项 */
+function filterValidBrands (brands) {
+  return (Array.isArray(brands) ? brands : []).filter((item) => {
+    const name = typeof item?.name === 'string' ? item.name.trim() : '';
+    if (!name) return false;
+    if (/^\d{10,}$/.test(name)) return false;
+    return true;
+  });
+}
+
 function getFilterList (params) {
   // 筛选、分类  列表
   APIGoods.filterList(params).then((res) => {
@@ -340,7 +350,7 @@ function getFilterList (params) {
         key: '品牌',
         more: false,
         show: !hiddenKeys.has('品牌'),
-        values: data.brands || []
+        values: filterValidBrands(data.brands)
       }].concat(data.paramOptions || []);
       tagsContent.value.forEach((item) => {
         item.show = !hiddenKeys.has(item.key);

@@ -1,6 +1,6 @@
 <template>
   <div class="cart" @click="couponAvailable = false">
-    <BaseHeader></BaseHeader>
+    <TopBar></TopBar>
     <!-- LOGO 搜索 -->
     <div class="width_1200 logo">
       <div>
@@ -260,6 +260,7 @@ import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Message, Modal } from "@/utils/message";
 import Promotion from "@/components/goodsDetail/Promotion";
+import TopBar from "@/components/indexDecorate/components/TopBar.vue";
 import * as APICart from "@/api/cart";
 import * as APIMember from "@/api/member";
 import { isECoupon } from "@/constants/goodsType";

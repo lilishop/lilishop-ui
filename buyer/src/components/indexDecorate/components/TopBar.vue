@@ -66,10 +66,10 @@ const props = defineProps({
 });
 
 const defaultMenus = [
-  { title: '基本信息', url: '/home/Profile' },
+  { title: '个人中心', url: '/home' },
   { title: '我的订单', url: '/home/MyOrder' },
-  { title: '账户安全', url: '/home/AccountSafe' },
-  { title: '消息', url: '/home/MsgList' }
+  { title: '领券中心', url: '/coupon' },
+  { title: '消息通知', url: '/home/MsgList' }
 ];
 
 const username = computed(() => {

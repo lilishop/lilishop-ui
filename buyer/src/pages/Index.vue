@@ -281,8 +281,12 @@ onUnmounted(() => {
   top: 0;
 }
 .fixed-bar{
+  position: fixed;
+  left: calc(50% + 716px);
+  right: auto;
+  top: 50%;
   opacity: 0 !important;
-  transform: translateY(-10px);
+  transform: translateY(calc(-50% - 10px));
   transition: .35s;
   z-index: 999999;
   height: 0px !important;
@@ -291,38 +295,14 @@ onUnmounted(() => {
 .show-fixed{
   height: 354px !important;
   opacity: 1 !important;
-  transform: translateY(0) translateZ(0);
+  transform: translateY(-50%) translateZ(0);
 }
 
-
-/* 2K */
-@media screen and (min-width: 2561px) and (max-width: 3840px) {
-  /* 样式 */
-  .fixed-bar{
-    position: fixed;
-    right:900px;
-    top: 500px;
-  }
-}
-
-/* 1080p */
-@media screen and (max-width: 2560px) {
-  /* 样式 */
-  .fixed-bar{
-    position: fixed;
-    right:300px;
-    top: 500px;
-  }
-}
-
-
-
-@media screen and (max-width: 2025px) {
-  /* 样式 */
-  .fixed-bar{
-    position: fixed;
-    right:150px;
-    top: 300px;
+/* 视口宽度不足以在 1400px 装修主容器外留出完整悬浮条空间时紧贴右边沿显示 */
+@media screen and (max-width: 1560px) {
+  .fixed-bar {
+    left: auto;
+    right: 6px;
   }
 }
 

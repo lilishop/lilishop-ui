@@ -94,6 +94,10 @@ const props = defineProps({
     type: [String, Number],
     default: "",
   },
+  categoryPath: {
+    type: String,
+    default: "",
+  },
   storeNameFallback: {
     type: String,
     default: "",
@@ -149,22 +153,85 @@ function loadStore(id) {
   });
 }
 
-// 按销量取店内商品，去掉当前商品，最多 4 个
-function loadRecommend(id) {
-  goodsList({
-    storeId: id,
-    pageNumber: 1,
-    pageSize: 8,
-    sort: "buyCount",
-    order: "desc",
-  }).then((res) => {
-    const records = (res.success && res.result && res.result.records) || [];
-    recommends.value = records
-      .filter((item) => String(item.goodsId) !== String(props.goodsId))
-      .slice(0, 4);
-  }).catch(() => {
+/** 从商品分类路径提取二级（兜底一级）分类 ID */
+function resolveCategoryId(path) {
+  if (typeof path !== "string" || !path.trim()) return "";
+  const parts = path.split(",").map((p) => p.trim()).filter(Boolean);
+  return parts.length >= 2 ? parts[1] : parts[0] || "";
+}
+
+/** 按商品 SPU 去重并排除当前正在浏览的商品，最多保留 limit 条 */
+function mergeUniqueRecommends(existing, incoming, excludeGoodsId, limit = 4) {
+  const exclude = excludeGoodsId != null ? String(excludeGoodsId) : "";
+  const seen = new Set(existing.map((it) => String(it.goodsId || it.id || "")));
+  const result = [...existing];
+  for (const item of incoming || []) {
+    if (!item) continue;
+    const gid = String(item.goodsId || item.id || "");
+    if ((exclude && gid === exclude) || (gid && seen.has(gid))) continue;
+    if (gid) seen.add(gid);
+    result.push(item);
+    if (result.length >= limit) break;
+  }
+  return result;
+}
+
+/** 优先展示店铺精选推荐，不足 4 条时依次用店内同品类商品与热销商品补齐 */
+async function loadRecommend(id) {
+  try {
+    const recRes = await goodsList({
+      storeId: id,
+      recommend: true,
+      pageNumber: 1,
+      pageSize: 12,
+    });
+    let picked = mergeUniqueRecommends(
+      [],
+      (recRes.success && recRes.result && recRes.result.records) || [],
+      props.goodsId,
+      4
+    );
+
+    if (picked.length < 4) {
+      const categoryId = resolveCategoryId(props.categoryPath);
+      if (categoryId) {
+        const cateRes = await goodsList({
+          storeId: id,
+          categoryId,
+          pageNumber: 1,
+          pageSize: 12,
+          sort: "buyCount",
+          order: "desc",
+        });
+        picked = mergeUniqueRecommends(
+          picked,
+          (cateRes.success && cateRes.result && cateRes.result.records) || [],
+          props.goodsId,
+          4
+        );
+      }
+    }
+
+    if (picked.length < 4) {
+      const hotRes = await goodsList({
+        storeId: id,
+        pageNumber: 1,
+        pageSize: 12,
+        sort: "buyCount",
+        order: "desc",
+      });
+      picked = mergeUniqueRecommends(
+        picked,
+        (hotRes.success && hotRes.result && hotRes.result.records) || [],
+        props.goodsId,
+        4
+      );
+    }
+
+    recommends.value = picked;
+  } catch {
     // 推荐商品为可选数据，加载失败时静默
-  });
+  }
 }
 
 // 同时有 token 和用户信息才查收藏，避免残留 userInfo 触发登录跳转

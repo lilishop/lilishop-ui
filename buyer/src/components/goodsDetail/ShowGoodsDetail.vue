@@ -29,8 +29,14 @@
         <div class="remarks-container">
           <div class="remarks-summary">
             <div class="remarks-score">
-              <div class="remarks-score-value">{{ skuDetail.grade || 0 }}<em>%</em></div>
-              <div class="remarks-score-label">好评率</div>
+              <template v-if="hasComments">
+                <div class="remarks-score-value">{{ skuDetail.grade || 0 }}<em>%</em></div>
+                <div class="remarks-score-label">好评率</div>
+              </template>
+              <template v-else>
+                <div class="remarks-score-value remarks-score-value--empty">暂无</div>
+                <div class="remarks-score-label">暂无评价</div>
+              </template>
             </div>
             <div class="remarks-bar" role="tablist" aria-label="评价筛选">
               <button type="button" role="tab" :aria-selected="commentParams.grade === ''" @click="viewByGrade('')" :class="{ selectedBar: commentParams.grade === '' }">全部({{ commentTypeNum.all || 0 }})</button>
@@ -133,6 +139,7 @@
       :store-id="skuDetail.storeId"
       :goods-id="skuDetail.goodsId"
       :sku-id="skuDetail.id"
+      :category-path="skuDetail.categoryPath"
       :store-name-fallback="skuDetail.storeName"
     />
     </div>
@@ -183,6 +190,10 @@ const commentTotal = ref(0);
 
 const skuDetail = computed(() => {
   return props.detail.data;
+});
+/** 仅在存在至少一条评价时展示好评率百分比 */
+const hasComments = computed(() => {
+  return Number(commentTypeNum.value?.all || skuDetail.value?.commentNum || 0) > 0;
 });
 const goodsParamsList = computed(() => {
   const list = props.detail && Array.isArray(props.detail.goodsParamsDTOList) ? props.detail.goodsParamsDTOList : [];
@@ -503,6 +514,12 @@ onBeforeUnmount(() => {
     font-style: normal;
     font-size: 14px;
     font-weight: 500;
+  }
+
+  &--empty {
+    font-size: 20px;
+    color: #909399;
+    line-height: 28px;
   }
 }
 
