@@ -93,52 +93,57 @@
         empty-text="暂无退款单记录"
         style="width: 100%"
       >
-        <el-table-column prop="sn" label="售后服务单号" min-width="160" show-overflow-tooltip>
+        <el-table-column prop="sn" label="售后服务单号" min-width="195" show-overflow-tooltip>
           <template #default="{ row }">
             <span class="mgmt-sn-primary mgmt-tabular">{{ row?.sn || "-" }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="orderSn" label="订单编号" min-width="160" show-overflow-tooltip>
+        <el-table-column prop="orderSn" label="订单编号" min-width="195" show-overflow-tooltip>
           <template #default="{ row }">
             <span class="mgmt-num-text is-muted">{{ row?.orderSn || "-" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="商品" min-width="300">
+        <el-table-column label="商品" min-width="260">
           <template #default="{ row }">
-            <div v-if="row" style="margin-top: 5px; height: 80px; display: flex">
-              <div>
-                <img
-                  :src="row.goodsImage"
-                  :alt="row.goodsName ? `${row.goodsName} 商品图` : '商品图片'"
-                  width="60"
-                  height="60"
-                  loading="lazy"
-                  style="width: 60px; height: 60px; margin-top: 3px; object-fit: cover; border-radius: 4px"
-                />
-              </div>
-              <div style="margin-left: 13px; min-width: 0">
-                <div class="div-zoom">
-                  <button type="button" class="link-text link-btn" @click="linkTo(row.goodsId, row.skuId)">{{ row.goodsName }}</button>
-                </div>
-                <div class="mgmt-cell-secondary mgmt-tabular" style="margin-top: 5px">
-                  SPU编码: {{ row.goodsId }}
+            <div v-if="row" class="goods-cell">
+              <img
+                :src="row.goodsImage"
+                :alt="row.goodsName ? `${row.goodsName} 商品图` : '商品图片'"
+                width="60"
+                height="60"
+                loading="lazy"
+                class="goods-thumb"
+              />
+              <div class="goods-meta">
+                <button
+                  type="button"
+                  class="link-text link-btn goods-name"
+                  :title="row.goodsName"
+                  @click="linkTo(row.goodsId, row.skuId)"
+                >{{ row.goodsName }}</button>
+                <div class="mgmt-cell-secondary mgmt-tabular goods-spu" :title="`SPU编码: ${row.goodsId || '-'}`">
+                  SPU编码: {{ row.goodsId || "-" }}
                 </div>
               </div>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="memberId" label="会员ID" min-width="120" show-overflow-tooltip>
+        <el-table-column label="会员信息" min-width="155" show-overflow-tooltip>
           <template #default="{ row }">
-            <span class="mgmt-num-text is-muted">{{ row?.memberId || "-" }}</span>
+            <div v-if="row" class="member-cell">
+              <div class="member-name" :title="row.memberName">{{ row.memberName || "-" }}</div>
+              <div class="mgmt-cell-secondary mgmt-tabular member-id" :title="`ID: ${row.memberId || '-'}`">
+                ID: {{ row.memberId || "-" }}
+              </div>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="memberName" label="会员名称" width="140" show-overflow-tooltip />
-        <el-table-column label="售后金额" width="120" align="right">
+        <el-table-column label="售后金额" width="110" align="right">
           <template #default="{ row }">
             <span v-if="row" class="mgmt-money-out">¥{{ formatMoney(row.applyRefundPrice) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="售后状态" width="180" align="center">
+        <el-table-column label="售后状态" width="145" align="center">
           <template #default="{ row }">
             <el-tag
               v-if="row"
@@ -149,12 +154,12 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="申请时间" width="180">
+        <el-table-column label="申请时间" width="165">
           <template #default="{ row }">
             <span class="mgmt-time-text">{{ row?.createTime || "-" }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" fixed="right" align="center" width="90">
+        <el-table-column label="操作" fixed="right" align="center" width="76">
           <template #default="{ row }">
             <div v-if="row" class="mgmt-row-actions">
               <a
@@ -283,14 +288,14 @@ function serviceStatusText(status) {
 function serviceStatusTagType(status) {
   const map = {
     APPLY: "primary",
-    PASS: "info",
-    REFUSE: "warning",
+    PASS: "success",
+    REFUSE: "danger",
     BUYER_RETURN: "warning",
     SELLER_CONFIRM: "primary",
-    SELLER_TERMINATION: "success",
-    BUYER_CANCEL: "danger",
+    SELLER_TERMINATION: "danger",
+    BUYER_CANCEL: "info",
     COMPLETE: "success",
-    WAIT_REFUND: "primary",
+    WAIT_REFUND: "warning",
   };
   return map[status] || "info";
 }
@@ -307,7 +312,6 @@ function changePageSize() {
 }
 function handleSearch() {
   searchForm.value.pageNumber = 1;
-  searchForm.value.pageSize = 20;
   getDataList();
   getAfterSaleNumData();
 }
@@ -373,6 +377,7 @@ function onStatusTabClick(tab) {
 }
 function serviceStatusClick(item) {
   currentStatus.value = item;
+  searchForm.value.pageNumber = 1;
   if (item === "" || item === undefined) {
     delete searchForm.value.serviceStatus;
   } else {
@@ -425,6 +430,61 @@ function serviceStatusClick(item) {
   background: transparent;
   font: inherit;
   text-align: left;
+}
+
+.goods-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.goods-thumb {
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 6px;
+  background-color: #f5f7fa;
+}
+
+.goods-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.goods-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.45;
+  word-break: break-all;
+}
+
+.goods-spu {
+  margin-top: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-cell {
+  min-width: 0;
+}
+
+.member-name {
+  color: #303133;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-id {
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mt_10 {

@@ -171,6 +171,8 @@
               <span class="as-row-value">
                 <el-input-number
                   :min="0"
+                  :max="maxActualRefundPrice"
+                  :precision="2"
                   v-model="params.actualRefundPrice"
                   aria-label="实际退款金额"
                   style="width: 260px"
@@ -186,6 +188,7 @@
                   aria-label="审核备注信息"
                   placeholder="请输入审核备注…"
                   maxlength="200"
+                  show-word-limit
                   :rows="4"
                   clearable
                   style="width: 320px"
@@ -545,6 +548,10 @@ const afterSaleStatusList = ref([
 const isRefundOnly = computed(() => {
   return afterSaleInfo.value.serviceType === "RETURN_MONEY";
 });
+const maxActualRefundPrice = computed(() => {
+  const raw = Number(afterSaleInfo.value.applyRefundPrice);
+  return Number.isFinite(raw) && raw >= 0 ? raw : undefined;
+});
 const sectionTitle = computed(() => {
   return isRefundOnly.value ? "退款申请" : "退货申请";
 });
@@ -734,13 +741,17 @@ function refundPriceSubmit() {
     content: "请确认退款？",
     loading: true,
     onOk: () => {
-      API_Order.refundPrice(sn.value, refundPriceForm).then((res) => {
-        Modal.remove();
-        if (res.success) {
-          Message.success("收款成功");
-          getDetail();
-        }
-      });
+      API_Order.refundPrice(sn.value, refundPriceForm)
+        .then((res) => {
+          Modal.remove();
+          if (res.success) {
+            Message.success("退款成功");
+            getDetail();
+          }
+        })
+        .catch(() => {
+          Modal.remove();
+        });
     },
   });
 }
@@ -784,24 +795,40 @@ function sellerConfirmSubmit(type) {
 function logisticsClose() {
   logisticsModal.value = false;
 }
-//回复
+/** 提交商家售后审核意见，带防连点锁与退款金额边界校验 */
 function handleSubmit() {
-  if (params.remark == "") {
+  if (submitLoading.value) return;
+  const trimmedRemark = String(params.remark || "").trim();
+  if (!trimmedRemark) {
     Message.error("请输入备注信息");
     return;
   }
-  if (params.serviceStatus === "PASS" && params.actualRefundPrice === "") {
-    Message.error("请输入退款金额");
-    return;
-  }
-  API_Order.afterSaleSellerReview(sn.value, params).then((res) => {
-    submitLoading.value = false;
-    if (res.success) {
-      Message.success("审核成功");
-      params.remark = "";
-      getDetail();
+  if (params.serviceStatus === "PASS") {
+    const amount = params.actualRefundPrice;
+    if (amount === null || amount === undefined || amount === "" || Number.isNaN(Number(amount))) {
+      Message.error("请输入退款金额");
+      return;
     }
-  });
+    if (maxActualRefundPrice.value !== undefined && Number(amount) > maxActualRefundPrice.value) {
+      Message.error(`实际退款金额不能超过申请退款金额 ¥${fmtPrice(maxActualRefundPrice.value)}`);
+      return;
+    }
+  }
+  submitLoading.value = true;
+  API_Order.afterSaleSellerReview(sn.value, {
+    ...params,
+    remark: trimmedRemark,
+  })
+    .then((res) => {
+      if (res.success) {
+        Message.success("审核成功");
+        params.remark = "";
+        getDetail();
+      }
+    })
+    .finally(() => {
+      submitLoading.value = false;
+    });
 }
 function filterOrderStatus(status) {
   const list =
