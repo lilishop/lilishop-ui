@@ -62,21 +62,27 @@ export function useTable(fetcher, options = {}) {
   function getDataList() {
     const current = ++requestId;
     loading.value = true;
-    const params = beforeRequest ? beforeRequest({ ...searchForm }) : searchForm;
-    return Promise.resolve(fetcher(params))
-      .then((res) => {
-        if (current !== requestId) return res;
-        const parsed = resolve(res);
-        if (parsed) {
-          data.value = parsed.records || [];
-          total.value = parsed.total || 0;
-          if (onSuccess) onSuccess(res, parsed);
-        }
-        return res;
-      })
-      .finally(() => {
-        if (current === requestId) loading.value = false;
-      });
+    try {
+      const params = beforeRequest ? beforeRequest({ ...searchForm }) : searchForm;
+      return Promise.resolve(fetcher(params))
+        .then((res) => {
+          if (current !== requestId) return res;
+          const parsed = resolve(res);
+          if (parsed) {
+            data.value = parsed.records || [];
+            total.value = parsed.total || 0;
+            if (onSuccess) onSuccess(res, parsed);
+          }
+          return res;
+        })
+        .finally(() => {
+          if (current === requestId) loading.value = false;
+        });
+    } catch (error) {
+      // 请求函数或 beforeRequest 同步抛错时不会进入 Promise 链，需在此复位 loading 并保持原有同步抛错语义
+      if (current === requestId) loading.value = false;
+      throw error;
+    }
   }
 
   /** 以当前条件从第 1 页重新查询 */
