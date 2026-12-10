@@ -18,13 +18,14 @@
       <div class="as-amounts">
         <div class="as-amount">
           <span class="as-amount-label">申请退款金额</span>
-          <span class="as-amount-value numeric-value"
-            >¥{{ fmtPrice(afterSaleInfo.applyRefundPrice) }}</span
-          >
+          <span
+            class="as-amount-value numeric-value"
+            :class="afterSaleInfo.actualRefundPrice ? 'is-muted' : 'is-primary'"
+          >¥{{ fmtPrice(afterSaleInfo.applyRefundPrice) }}</span>
         </div>
         <div class="as-amount" v-if="afterSaleInfo.actualRefundPrice">
           <span class="as-amount-label">实际退款金额</span>
-          <span class="as-amount-value strong numeric-value"
+          <span class="as-amount-value is-primary numeric-value"
             >¥{{ fmtPrice(afterSaleInfo.actualRefundPrice) }}</span
           >
         </div>
@@ -34,6 +35,134 @@
     <div class="as-body">
       <!-- 左侧主区 -->
       <div class="as-main">
+        <!-- 待审核：处理意见置顶首屏 -->
+        <el-card
+          shadow="never"
+          class="as-handle-card as-action-card"
+          v-if="afterSaleInfo.serviceStatus == 'APPLY'"
+        >
+          <div class="as-sec-title">待审核处理</div>
+          <div class="as-action-tip">
+            买家已发起{{ sectionTitle }}，请核对申请原因与退款金额后及时审核。
+          </div>
+          <div class="as-rows">
+            <div class="as-row">
+              <span class="as-row-label">商家</span>
+              <span class="as-row-value">{{ afterSaleInfo.storeName }}</span>
+            </div>
+            <div class="as-row">
+              <span class="as-row-label">是否同意</span>
+              <span class="as-row-value">
+                <el-radio-group v-model="params.serviceStatus">
+                  <el-radio-button value="PASS">同意</el-radio-button>
+                  <el-radio-button value="REFUSE">拒绝</el-radio-button>
+                </el-radio-group>
+              </span>
+            </div>
+            <div class="as-row">
+              <span class="as-row-label">申请退款金额</span>
+              <span class="as-row-value as-money"
+                >¥{{ fmtPrice(afterSaleInfo.applyRefundPrice) }}</span
+              >
+            </div>
+            <div class="as-row" v-if="params.serviceStatus === 'PASS'">
+              <span class="as-row-label">实际退款金额</span>
+              <span class="as-row-value">
+                <el-input-number
+                  :min="0"
+                  :max="maxActualRefundPrice"
+                  :precision="2"
+                  v-model="params.actualRefundPrice"
+                  aria-label="实际退款金额"
+                  style="width: 260px"
+                />
+              </span>
+            </div>
+            <div class="as-row">
+              <span class="as-row-label">备注信息</span>
+              <span class="as-row-value">
+                <el-input
+                  v-model="params.remark"
+                  type="textarea"
+                  aria-label="审核备注信息"
+                  placeholder="请输入审核备注…"
+                  maxlength="200"
+                  show-word-limit
+                  :rows="3"
+                  clearable
+                  style="width: 360px"
+                />
+              </span>
+            </div>
+            <div class="as-row">
+              <span class="as-row-label"></span>
+              <span class="as-row-value">
+                <el-button
+                  type="primary"
+                  :loading="submitLoading"
+                  @click="handleSubmit"
+                >
+                  确定
+                </el-button>
+              </span>
+            </div>
+          </div>
+        </el-card>
+
+        <!-- 待收货：商家签收/拒收置顶首屏 -->
+        <el-card
+          shadow="never"
+          class="as-action-card"
+          v-if="canConfirmReceipt"
+        >
+          <div class="as-sec-title">待卖家收货</div>
+          <div class="as-action-tip">
+            买家已寄回退货商品（{{ buyerLogisticsName }}
+            <span class="numeric-value">{{ buyerLogisticsNo }}</span>）
+          </div>
+          <div class="as-rows">
+            <div class="as-row">
+              <span class="as-row-label">收货备注</span>
+              <span class="as-row-value">
+                <el-input
+                  v-model="receiptRemark"
+                  type="textarea"
+                  aria-label="收货或拒收备注"
+                  placeholder="请输入收货或拒收说明（拒收时必填）…"
+                  maxlength="200"
+                  show-word-limit
+                  :rows="2"
+                  clearable
+                  style="width: 440px; max-width: 100%"
+                />
+              </span>
+            </div>
+            <div class="as-row">
+              <span class="as-row-label"></span>
+              <span class="as-row-value as-action-btns">
+                <el-button
+                  type="primary"
+                  :loading="confirmLoading"
+                  @click="sellerConfirmSubmit('PASS')"
+                >
+                  确认收货
+                </el-button>
+                <el-button
+                  type="danger"
+                  plain
+                  :loading="confirmLoading"
+                  @click="sellerConfirmSubmit('REFUSE')"
+                >
+                  拒收
+                </el-button>
+                <el-button @click="logisticsSeller()">
+                  查看物流
+                </el-button>
+              </span>
+            </div>
+          </div>
+        </el-card>
+
         <el-card shadow="never">
           <div class="as-sec-title">申请信息</div>
           <div class="as-goods">
@@ -135,77 +264,6 @@
             <div class="as-row" v-if="afterSaleInfo.refundTime">
               <span class="as-row-label">退款时间</span>
               <span class="as-row-value">{{ afterSaleInfo.refundTime }}</span>
-            </div>
-          </div>
-        </el-card>
-
-        <!-- 待审核：处理意见表单 -->
-        <el-card
-          shadow="never"
-          class="as-handle-card"
-          v-if="afterSaleInfo.serviceStatus == 'APPLY'"
-        >
-          <div class="as-sec-title">处理意见</div>
-          <div class="as-rows">
-            <div class="as-row">
-              <span class="as-row-label">商家</span>
-              <span class="as-row-value">{{ afterSaleInfo.storeName }}</span>
-            </div>
-            <div class="as-row">
-              <span class="as-row-label">是否同意</span>
-              <span class="as-row-value">
-                <el-radio-group v-model="params.serviceStatus">
-                  <el-radio-button value="PASS">同意</el-radio-button>
-                  <el-radio-button value="REFUSE">拒绝</el-radio-button>
-                </el-radio-group>
-              </span>
-            </div>
-            <div class="as-row">
-              <span class="as-row-label">申请退款金额</span>
-              <span class="as-row-value as-money"
-                >¥{{ fmtPrice(afterSaleInfo.applyRefundPrice) }}</span
-              >
-            </div>
-            <div class="as-row" v-if="params.serviceStatus === 'PASS'">
-              <span class="as-row-label">实际退款金额</span>
-              <span class="as-row-value">
-                <el-input-number
-                  :min="0"
-                  :max="maxActualRefundPrice"
-                  :precision="2"
-                  v-model="params.actualRefundPrice"
-                  aria-label="实际退款金额"
-                  style="width: 260px"
-                />
-              </span>
-            </div>
-            <div class="as-row">
-              <span class="as-row-label">备注信息</span>
-              <span class="as-row-value">
-                <el-input
-                  v-model="params.remark"
-                  type="textarea"
-                  aria-label="审核备注信息"
-                  placeholder="请输入审核备注…"
-                  maxlength="200"
-                  show-word-limit
-                  :rows="4"
-                  clearable
-                  style="width: 320px"
-                />
-              </span>
-            </div>
-            <div class="as-row">
-              <span class="as-row-label"></span>
-              <span class="as-row-value">
-                <el-button
-                  type="primary"
-                  :loading="submitLoading"
-                  @click="handleSubmit"
-                >
-                  确定
-                </el-button>
-              </span>
             </div>
           </div>
         </el-card>
@@ -375,74 +433,79 @@
               <span class="as-row-label">物流单号</span>
               <span class="as-row-value">{{ buyerLogisticsNo }}</span>
             </div>
-            <div class="as-row">
-              <span class="as-row-label"></span>
-              <span class="as-row-value">
-                <el-button
-                  v-if="canConfirmReceipt"
-                  type="primary"
-                  :loading="confirmLoading"
-                  @click="sellerConfirmSubmit('PASS')"
-                >
-                  确认收货
-                </el-button>
-                <el-button
-                  v-if="canConfirmReceipt"
-                  type="danger"
-                  :loading="confirmLoading"
-                  @click="sellerConfirmSubmit('REFUSE')"
-                >
-                  拒收
-                </el-button>
-                <el-button :loading="submitLoading" @click="logisticsSeller()">
-                  查询物流
-                </el-button>
-              </span>
+            <div class="as-side-actions">
+              <el-button @click="logisticsSeller()">
+                查询物流
+              </el-button>
             </div>
           </div>
         </el-card>
       </div>
     </div>
 
-    <!-- 查询物流 -->
-    <el-dialog v-model="logisticsModal" title="查询物流" width="640px" append-to-body>
-      <div class="layui-layer-wrap">
-        <dl>
-          <dt>售后单号：</dt>
-          <dd>
-            <div class="text-box">{{ sn }}</div>
-          </dd>
-        </dl>
-        <dl>
-          <dt>物流公司：</dt>
-          <dd>
-            <div class="text-box">{{ buyerLogisticsName }}</div>
-          </dd>
-        </dl>
-        <dl>
-          <dt>物流单号：</dt>
-          <dd>
-            <div class="text-box">{{ buyerLogisticsNo }}</div>
-          </dd>
-        </dl>
-        <div class="div-express-log">
-          <ul class="express-log">
-            <template v-if="Object.keys(logisticsInfo).length">
-              <li v-for="(item, index) in logisticsInfo.traces" :key="index">
-                <span class="time">{{ item.AcceptTime }}</span>
-                <span class="detail">{{ item.AcceptStation }}</span>
-              </li>
-            </template>
-            <template v-else>
-              <li style="text-align: center">暂无物流信息</li>
-            </template>
-          </ul>
+    <!-- 查询物流右抽屉 -->
+    <el-drawer
+      v-model="logisticsModal"
+      title="退货物流详情"
+      direction="rtl"
+      size="460px"
+      append-to-body
+      class="logistics-drawer"
+    >
+      <div class="logistics-drawer-body" v-loading="logisticsLoading">
+        <div class="logistics-summary-card">
+          <div class="logistics-carrier-row">
+            <span class="logistics-carrier-name">{{ buyerLogisticsName }}</span>
+            <el-button link type="primary" size="small" @click="logisticsSeller()">刷新轨迹</el-button>
+          </div>
+          <div class="logistics-meta-row">
+            <span class="logistics-meta-label">物流单号</span>
+            <span class="logistics-meta-value numeric-value">
+              {{ buyerLogisticsNo }}
+              <button
+                v-if="buyerLogisticsNo && buyerLogisticsNo !== '-'"
+                type="button"
+                class="logistics-copy-btn"
+                @click="copyLogisticsNo"
+              >复制</button>
+            </span>
+          </div>
+          <div class="logistics-meta-row">
+            <span class="logistics-meta-label">售后单号</span>
+            <span class="logistics-meta-value numeric-value">{{ sn }}</span>
+          </div>
+          <div class="logistics-meta-row" v-if="afterSaleInfo.mDeliverTime">
+            <span class="logistics-meta-label">发货时间</span>
+            <span class="logistics-meta-value numeric-value">{{ afterSaleInfo.mDeliverTime }}</span>
+          </div>
+          <div class="logistics-meta-row" v-if="storeMsg.salesConsigneeAddressPath">
+            <span class="logistics-meta-label">收货地址</span>
+            <span class="logistics-meta-value">
+              {{ storeMsg.salesConsigneeAddressPath }} {{ storeMsg.salesConsigneeDetail }}
+            </span>
+          </div>
+        </div>
+
+        <div class="logistics-trace-section">
+          <div class="logistics-trace-title">物流轨迹</div>
+          <el-timeline v-if="logisticsTraces.length > 0" class="logistics-timeline">
+            <el-timeline-item
+              v-for="(item, index) in logisticsTraces"
+              :key="index"
+              :type="index === 0 ? 'primary' : 'info'"
+              :hollow="index !== 0"
+              :timestamp="item.AcceptTime || item.acceptTime"
+              placement="top"
+            >
+              <div class="logistics-trace-text" :class="{ 'is-latest': index === 0 }">
+                {{ item.AcceptStation || item.acceptStation }}
+              </div>
+            </el-timeline-item>
+          </el-timeline>
+          <el-empty v-else description="暂无物流轨迹信息" :image-size="72" />
         </div>
       </div>
-      <template #footer>
-        <el-button @click="logisticsClose">取消</el-button>
-      </template>
-    </el-dialog>
+    </el-drawer>
   </div>
 </template>
 
@@ -458,13 +521,18 @@ const route = useRoute();
 const router = useRouter();
 
 const sn = ref(""); // 订单号
-const logisticsModal = ref(false); //查询物流模态框
+const logisticsModal = ref(false); // 查询物流抽屉开关
+const logisticsLoading = ref(false); // 物流轨迹加载态
 
-const logisticsInfo = ref({}); //物流信息
+const logisticsInfo = ref({}); // 物流信息
+const logisticsTraces = computed(() =>
+  Array.isArray(logisticsInfo.value?.traces) ? logisticsInfo.value.traces : []
+);
 const afterSaleInfo = ref({}); // 售后信息
 const afterSaleImage = ref([]); //会员申诉图片
 const submitLoading = ref(false); // 添加或编辑提交状态
 const confirmLoading = ref(false); // 确认收货提交状态
+const receiptRemark = ref(""); // 商家收货/拒收备注
 const storeMsg = ref({}); // 商家地址信息
 //商家处理意见
 const params = reactive({
@@ -755,39 +823,72 @@ function refundPriceSubmit() {
     },
   });
 }
-//查询物流
+/** 打开右侧物流抽屉并拉取最新轨迹 */
 function logisticsSeller() {
   logisticsModal.value = true;
+  logisticsLoading.value = true;
   logisticsInfo.value = {};
-  API_Order.getAfterSaleTraces(sn.value).then((res) => {
-    if (res.success && res.result != null) {
-      logisticsInfo.value = res.result;
-    }
-  });
+  API_Order.getAfterSaleTraces(sn.value)
+    .then((res) => {
+      if (res.success && res.result != null) {
+        logisticsInfo.value = res.result;
+      }
+    })
+    .finally(() => {
+      logisticsLoading.value = false;
+    });
 }
-// 商家确认收货 / 拒收
+
+/** 复制退货物流单号 */
+function copyLogisticsNo() {
+  const no = buyerLogisticsNo.value;
+  if (!no || no === "-") return;
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(no).then(() => {
+      Message.success("物流单号已复制");
+    });
+    return;
+  }
+  const textarea = document.createElement("textarea");
+  textarea.value = no;
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand("copy");
+  document.body.removeChild(textarea);
+  Message.success("物流单号已复制");
+}
+/** 商家确认收货或拒收；拒收时校验必填原因并防止重复提交 */
 function sellerConfirmSubmit(type) {
+  if (confirmLoading.value) return;
   const isPass = type === "PASS";
+  const remark = String(receiptRemark.value || "").trim();
+  if (!isPass && !remark) {
+    Message.error("拒收时请填写拒收说明");
+    return;
+  }
   Modal.confirm({
     title: isPass ? "确认收货" : "确认拒收",
-    content: isPass ? "请确认已经收到退货货物？" : "确认拒收此货物？",
+    content: isPass ? "请确认已经收到退货货物？" : "确认拒收此退货货物？",
     loading: true,
     onOk: () => {
       confirmLoading.value = true;
       API_Order.afterSaleSellerConfirm(sn.value, {
         serviceStatus: type,
-        remark: params.remark || "",
-      }).then((res) => {
-        Modal.remove();
-        confirmLoading.value = false;
-        if (res.success) {
-          Message.success(isPass ? "收货成功" : "拒收成功");
-          getDetail();
-        }
-      }).catch(() => {
-        Modal.remove();
-        confirmLoading.value = false;
-      });
+        remark,
+      })
+        .then((res) => {
+          Modal.remove();
+          confirmLoading.value = false;
+          if (res.success) {
+            receiptRemark.value = "";
+            Message.success(isPass ? "收货成功" : "拒收成功");
+            getDetail();
+          }
+        })
+        .catch(() => {
+          Modal.remove();
+          confirmLoading.value = false;
+        });
     },
   });
 }
@@ -947,28 +1048,76 @@ onMounted(() => {
 
   .as-amounts {
     display: flex;
-    gap: 32px;
+    align-items: flex-end;
+    gap: 28px;
   }
 
   .as-amount {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
+    gap: 4px;
 
     .as-amount-label {
       font-size: 12px;
+      line-height: 16px;
       color: #909399;
     }
 
     .as-amount-value {
-      font-size: 16px;
-      font-weight: 600;
-      color: #f56c6c;
+      font-size: 20px;
+      line-height: 26px;
+      font-weight: 700;
+      color: #303133;
 
-      &.strong {
-        font-size: 20px;
-        font-weight: 700;
+      &.is-primary {
+        color: #f56c6c;
       }
+
+      &.is-muted {
+        color: #303133;
+        font-weight: 600;
+      }
+    }
+  }
+
+  .as-side-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 14px;
+    border-top: 1px solid #f0f2f5;
+
+    .el-button + .el-button {
+      margin-left: 0;
+    }
+  }
+
+  .as-action-card {
+    border-color: #d9ecff;
+    background-color: #fafcff;
+  }
+
+  .as-action-tip {
+    margin: -4px 0 14px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background-color: #ecf5ff;
+    color: #409eff;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .as-action-btns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+
+    .el-button + .el-button {
+      margin-left: 0;
     }
   }
 
@@ -1210,67 +1359,104 @@ onMounted(() => {
   }
 }
 
-// 查询物流弹窗样式
-.div-express-log {
-  max-height: 300px;
-  border: solid 1px #e7e7e7;
-  background: #fafafa;
-  overflow-y: auto;
-  overflow-x: auto;
+// 退货物流右抽屉样式
+.logistics-drawer-body {
+  min-height: 240px;
 }
 
-.express-log {
-  margin: 5px;
-  padding: 10px;
-  list-style-type: none;
+.logistics-summary-card {
+  padding: 16px;
+  border-radius: 8px;
+  background-color: #f7f9fc;
+  border: 1px solid #ebeef5;
+}
 
-  .time {
-    width: 30%;
-    display: inline-block;
-    float: left;
-  }
+.logistics-carrier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #ebeef5;
+}
 
-  .detail {
-    width: 60%;
-    margin-left: 30px;
-    display: inline-block;
-  }
+.logistics-carrier-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #303133;
+}
 
-  li {
-    line-height: 30px;
+.logistics-meta-row {
+  display: flex;
+  align-items: flex-start;
+  padding: 5px 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.logistics-meta-label {
+  flex: 0 0 68px;
+  color: #909399;
+}
+
+.logistics-meta-value {
+  flex: 1;
+  min-width: 0;
+  color: #303133;
+  word-break: break-all;
+}
+
+.logistics-copy-btn {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--el-color-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
   }
 }
 
-.layui-layer-wrap {
-  dl {
-    border-top: solid 1px #f5f5f5;
-    margin-top: -1px;
-    overflow: hidden;
-    display: flex;
+.logistics-trace-section {
+  margin-top: 20px;
+}
 
-    dt {
-      font-size: 14px;
-      line-height: 28px;
-      padding: 8px 1% 8px 0;
-      color: #999;
-      width: 100px;
-      text-align: right;
-    }
+.logistics-trace-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+  margin-bottom: 16px;
+  padding-left: 10px;
+  position: relative;
 
-    dd {
-      font-size: 14px;
-      line-height: 28px;
-      padding: 8px 0 8px 8px;
-      border-left: solid 1px #f5f5f5;
-      margin: 0;
-      flex: 1;
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 3px;
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background-color: var(--el-color-primary);
+  }
+}
 
-      .text-box {
-        line-height: 40px;
-        color: #333;
-        word-break: break-all;
-      }
-    }
+.logistics-timeline {
+  padding-left: 4px;
+}
+
+.logistics-trace-text {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #606266;
+
+  &.is-latest {
+    color: #303133;
+    font-weight: 500;
   }
 }
 </style>
