@@ -1,511 +1,574 @@
 <template>
-  <div class="order-detail-page">
-    <div class="page-heading">
-      <div>
-        <h1>订单详情</h1>
-        <p>查看订单信息、商品明细与履约进度</p>
-      </div>
-      <el-button class="back-btn" :icon="ArrowLeft" @click="goBack">返回列表</el-button>
-    </div>
-    <!-- 顶部一体化状态与履约进度卡片 -->
-    <el-card shadow="never" class="top-overview-card">
-      <!-- 第一层：返回导航 + 核心状态/单号 + 操作按钮组 -->
-      <div class="overview-header">
-        <div class="header-left">
-          <el-tag
-            :type="getOrderStatusTagType(orderInfo.order.orderStatus)"
-            effect="light"
-             class="main-status-tag"
+  <div class="order-detail-page" v-loading="loading">
+    <!-- 顶部单行紧凑头栏 -->
+    <div class="detail-top-bar">
+      <div class="top-bar-left">
+        <el-button link class="back-link" @click="goBack">返回</el-button>
+        <span class="top-divider" />
+        <div class="sn-block">
+          <span class="sn-value font-mono">{{ orderInfo.order.sn || sn }}</span>
+          <button
+            v-if="orderInfo.order.sn || sn"
+            type="button"
+            class="copy-inline-btn"
+            @click="copyText(orderInfo.order.sn || sn, '订单号')"
           >
-            {{ orderInfo.orderStatusValue || "加载中..." }}
-          </el-tag>
-          <div class="sn-title-group">
-            <span class="sn-label">订单号：</span>
-            <span class="sn-value font-mono">{{ orderInfo.order.sn || sn }}</span>
-            <el-tooltip content="复制订单编号" placement="top">
-              <el-button
-                link
-                type="primary"
-                :icon="CopyDocument"
-                class="copy-icon-btn"
-                aria-label="复制订单编号"
-                @click="copyText(orderInfo.order.sn || sn, '订单编号')"
-              />
-            </el-tooltip>
-          </div>
-          <div class="meta-tags">
-            <el-tag v-if="orderInfo.order.clientType" size="small" type="info" effect="plain">
-              {{ clientTypeWay(orderInfo.order.clientType) }}
-            </el-tag>
-            <el-tag v-if="orderInfo.paymentMethodValue" size="small" type="success" effect="plain">
-              {{ orderInfo.paymentMethodValue }}
-            </el-tag>
-          </div>
+            复制
+          </button>
         </div>
-
-        <div class="header-actions">
-          <el-button v-if="allowOperation.editConsignee" size="default" plain type="primary" @click="editAddress">
-            修改收件信息
-          </el-button>
-          <el-button v-if="allowOperation.cancel" size="default" plain type="warning" @click="orderCancel">
-            取消订单
-          </el-button>
-          <el-button
-            v-if="isAppointmentOrder && canPlatformRefund"
-            size="default"
-            plain
-            type="danger"
-            @click="openPlatformRefund"
-          >
-            平台退款
-          </el-button>
-          <el-button
-            v-if="isAppointmentOrder && canNoShowRefund"
-            size="default"
-            plain
-            type="danger"
-            @click="openNoShowRefund"
-          >
-            爽约退款
-          </el-button>
-          <el-button v-if="orderInfo.order.orderStatus === 'UNPAID'" size="default" type="primary" @click="confirmPrice">
-            确认收款
-          </el-button>
-          <el-button size="default" plain :icon="Tickets" @click="orderLogDrawer = true">订单日志</el-button>
-          <el-button
-            v-if="!isNonPhysicalOrder"
-            size="default"
-            plain
-            type="primary"
-            :icon="Printer"
-            @click="printOrder"
-          >
-            打印发货单
-          </el-button>
-        </div>
+        <span :class="['status-indicator', `is-${getOrderStatusTagType(orderInfo.order.orderStatus)}`]">
+          <span class="status-dot" />
+          <span>{{ orderInfo.orderStatusValue || "加载中..." }}</span>
+        </span>
+        <span class="top-meta-text">{{ headerMetaText }}</span>
       </div>
 
-      <!-- 第二层：紧凑型横向履约步骤条 -->
-      <div class="fulfillment-stepper">
-        <div
-          v-for="(step, sIdx) in orderSteps"
-          :key="sIdx"
-          class="step-item"
-          :class="getStepStateClass(sIdx)"
+      <div class="top-bar-actions">
+        <el-button v-if="allowOperation.editConsignee" plain @click="editAddress">
+          修改收件信息
+        </el-button>
+        <el-button v-if="allowOperation.cancel" plain type="warning" @click="orderCancel">
+          取消订单
+        </el-button>
+        <el-button
+          v-if="isAppointmentOrder && canPlatformRefund"
+          plain
+          type="danger"
+          @click="openPlatformRefund"
         >
-          <div class="step-node">
-            <div class="step-circle">
-              <el-icon v-if="isStepFinished(sIdx)"><Check /></el-icon>
-              <span v-else>{{ sIdx + 1 }}</span>
-            </div>
-            <div class="step-text">
-              <div class="step-title">{{ step.title }}</div>
-              <div class="step-desc">{{ step.desc }}</div>
-            </div>
-          </div>
-          <div v-if="sIdx < orderSteps.length - 1" class="step-connector"></div>
-        </div>
+          平台退款
+        </el-button>
+        <el-button
+          v-if="isAppointmentOrder && canNoShowRefund"
+          plain
+          type="danger"
+          @click="openNoShowRefund"
+        >
+          爽约退款
+        </el-button>
+        <el-button v-if="orderInfo.order.orderStatus === 'UNPAID'" type="primary" @click="confirmPrice">
+          确认收款
+        </el-button>
+        <el-button plain @click="orderLogDrawer = true">订单日志</el-button>
+        <el-button
+          v-if="!isNonPhysicalOrder"
+          plain
+          type="primary"
+          @click="printOrder"
+        >
+          打印发货单
+        </el-button>
       </div>
-    </el-card>
+    </div>
 
-    <!-- 中部：三列等高核心信息面板 -->
-    <el-row :gutter="16" class="info-grid-row">
-      <!-- 1. 订单与买家信息 -->
-      <el-col :xs="24" :sm="24" :md="8">
-        <el-card shadow="never" class="section-card equal-card">
-          <template #header>
-            <div class="card-title">
-              <el-icon><User /></el-icon>
-              <span>订单与买家信息</span>
-            </div>
-          </template>
-
-          <div class="kv-list">
-            <div class="kv-row">
-              <span class="kv-label">买家账号</span>
-              <div class="kv-val">
-                <el-tooltip
-                  :content="orderInfo.order.memberName || '匿名买家'"
-                  placement="top"
-                  :disabled="!orderInfo.order.memberName || orderInfo.order.memberName.length < 20"
-                >
-                  <span class="member-name-text font-bold">{{ orderInfo.order.memberName || "匿名买家" }}</span>
-                </el-tooltip>
-              </div>
-            </div>
-
-            <div class="kv-row">
-              <span class="kv-label">成交店铺</span>
-              <div class="kv-val font-bold text-dark">{{ orderInfo.order.storeName || "-" }}</div>
-            </div>
-
-            <div class="kv-row">
-              <span class="kv-label">下单时间</span>
-              <div class="kv-val font-mono">{{ orderInfo.order.createTime || "-" }}</div>
-            </div>
-
-            <div class="kv-row">
-              <span class="kv-label">支付状态</span>
-              <div class="kv-val">
-                <el-tag
-                  size="small"
-                  :type="orderInfo.order.payStatus === 'PAID' ? 'success' : 'warning'"
-                  effect="light"
-                >
-                  {{ orderInfo.order.payStatus === "PAID" ? "已付款" : "待付款" }}
-                </el-tag>
-                <span v-if="orderInfo.paymentMethodValue" class="sub-pay-method">
-                  （{{ orderInfo.paymentMethodValue }}）
-                </span>
-              </div>
-            </div>
-
-            <div class="kv-row">
-              <span class="kv-label">应付总额</span>
-              <div class="kv-val text-danger font-bold font-mono">
-                ¥ {{ unitPrice(orderInfo.order.flowPrice) }}
-              </div>
-            </div>
+    <!-- 主内容区：左主右辅 2 栏布局 -->
+    <div class="detail-main-grid">
+      <!-- 左侧主栏：商品与履约 + 费用结算 -->
+      <div class="detail-primary-col">
+        <!-- 1. 商品与履约（拆包时按包裹归组展示） -->
+        <section class="detail-card">
+          <div class="detail-card-header">
+            <h2 class="section-title">商品与履约</h2>
+            <span class="section-meta">{{ fulfillmentSummaryText }}</span>
           </div>
-        </el-card>
-      </el-col>
 
-      <!-- 2. 收货与配送信息 -->
-      <el-col :xs="24" :sm="24" :md="8">
-        <el-card shadow="never" class="section-card equal-card">
-          <template #header>
-            <div class="card-title justify-between">
-              <div class="flex-title">
-                <el-icon><Location /></el-icon>
-                <span>收货与配送信息</span>
-              </div>
-              <el-button
-                v-if="allowOperation.editConsignee"
-                link
-                type="primary"
-                size="small"
-                :icon="Edit"
-                @click="editAddress"
-              >
-                修改
-              </el-button>
-            </div>
-          </template>
-
-          <div class="kv-list">
-            <template v-if="!isECouponOrder && orderInfo.order.deliveryMethod !== 'SELF_PICK_UP'">
-              <div class="kv-row">
-                <span class="kv-label">收货人</span>
-                <div class="kv-val font-bold">{{ orderInfo.order.consigneeName || "-" }}</div>
-              </div>
-
-              <div class="kv-row">
-                <span class="kv-label">联系电话</span>
-                <div class="kv-val">
-                  <span class="font-mono">{{ orderInfo.order.consigneeMobile || "-" }}</span>
-                  <el-tooltip v-if="orderInfo.order.consigneeMobile" content="复制手机号" placement="top">
-                    <el-button
-                      link
-                      type="primary"
-                      :icon="CopyDocument"
-                      aria-label="复制手机号"
-                      @click="copyText(orderInfo.order.consigneeMobile, '手机号')"
-                    />
-                  </el-tooltip>
-                </div>
-              </div>
-
-              <div class="kv-row">
-                <span class="kv-label">收货地址</span>
-                <div class="kv-val address-val">
-                  {{ formatAddress(orderInfo.order.consigneeAddressPath, orderInfo.order.consigneeDetail) }}
-                </div>
-              </div>
-            </template>
-
-            <div v-else-if="orderInfo.order.deliveryMethod === 'SELF_PICK_UP'" class="kv-row">
-              <span class="kv-label">履约方式</span>
-              <div class="kv-val font-bold text-success">买家自提</div>
-            </div>
-
-            <div v-if="!isNonPhysicalOrder" class="kv-row">
-              <span class="kv-label">配送方式</span>
-              <div class="kv-val">{{ orderInfo.deliveryMethodValue || "-" }}</div>
-            </div>
-
-            <div class="kv-row">
-              <span class="kv-label">买家留言</span>
-              <div class="kv-val" :class="{ 'text-gray': !orderInfo.order.remark }">
-                {{ orderInfo.order.remark || "暂无买家留言" }}
-              </div>
-            </div>
-          </div>
-        </el-card>
-      </el-col>
-
-      <!-- 3. 发票与扩展信息 -->
-      <el-col :xs="24" :sm="24" :md="8">
-        <el-card shadow="never" class="section-card equal-card">
-          <template #header>
-            <div class="card-title">
-              <el-icon><Document /></el-icon>
-              <span>{{ isAppointmentOrder ? "发票与预约信息" : "发票与备注信息" }}</span>
-            </div>
-          </template>
-
-          <div class="kv-list">
-            <template v-if="orderInfo.order.needReceipt">
-              <div class="kv-row">
-                <span class="kv-label">开票状态</span>
-                <div class="kv-val">
-                  <el-tag size="small" :type="orderInfo.receipt?.receiptStatus === 1 ? 'success' : 'info'">
-                    {{ orderInfo.receipt?.receiptStatus === 1 ? "已开票" : "未开票" }}
-                  </el-tag>
-                </div>
-              </div>
-
-              <div class="kv-row">
-                <span class="kv-label">发票抬头</span>
-                <div class="kv-val font-bold">{{ orderInfo.receipt?.receiptTitle || "-" }}</div>
-              </div>
-
-              <div v-if="orderInfo.receipt?.taxpayerId" class="kv-row">
-                <span class="kv-label">纳税人识别号</span>
-                <div class="kv-val font-mono">{{ orderInfo.receipt.taxpayerId }}</div>
-              </div>
-
-              <div class="kv-row">
-                <span class="kv-label">发票内容</span>
-                <div class="kv-val">{{ orderInfo.receipt?.receiptContent || "-" }}</div>
-              </div>
-
-              <div class="kv-row">
-                <span class="kv-label">发票金额</span>
-                <div class="kv-val text-danger font-bold font-mono">
-                  ¥ {{ Number(orderInfo.receipt?.receiptPrice || 0).toFixed(2) }}
-                </div>
-              </div>
-            </template>
-
-            <template v-else>
-              <div class="kv-row">
-                <span class="kv-label">是否开票</span>
-                <div class="kv-val">
-                  <el-tag size="small" type="info" effect="plain">未申请开票</el-tag>
-                </div>
-              </div>
-              <div class="kv-row">
-                <span class="kv-label">发票抬头</span>
-                <div class="kv-val text-gray">-</div>
-              </div>
-              <div class="kv-row">
-                <span class="kv-label">发票内容</span>
-                <div class="kv-val text-gray">-</div>
-              </div>
-            </template>
-
-            <div class="kv-row">
-              <span class="kv-label">商家备注</span>
-              <div class="kv-val" :class="{ 'text-gray': !orderInfo.order.sellerRemark }">
-                {{ orderInfo.order.sellerRemark || "暂无商家备注" }}
-              </div>
-            </div>
-
-            <template v-if="isAppointmentOrder">
-              <div v-if="appointmentSlotText" class="kv-row">
-                <span class="kv-label">预约时段</span>
-                <div class="kv-val font-bold text-primary">{{ appointmentSlotText }}</div>
-              </div>
+          <div class="detail-card-body no-pad">
+            <!-- 拆包展示模式 -->
+            <template v-if="packageGroups.length > 0">
               <div
-                v-for="(rows, gi) in appointmentFormGroups"
-                :key="'form-' + gi"
-                class="kv-row"
+                v-for="(group, gIdx) in packageGroups"
+                :key="group.key"
+                class="package-group"
               >
-                <span class="kv-label">{{ appointmentFormGroups.length > 1 ? `补充信息${gi + 1}` : "补充信息" }}</span>
-                <div class="kv-val flex-col">
-                  <div v-for="row in rows" :key="row.fieldKey" class="form-ans-line">
-                    <span class="f-label">{{ row.fieldLabel }}：</span>
-                    <span class="f-val">{{ row.value }}</span>
+                <div class="package-group-bar">
+                  <div class="pkg-bar-left">
+                    <span class="pkg-title">{{ group.title }}</span>
+                    <template v-if="!group.isPending">
+                      <span class="pkg-sep">·</span>
+                      <span class="pkg-carrier">{{ group.pkg.logisticsName || "快递发货" }}</span>
+                      <template v-if="group.pkg.logisticsNo">
+                        <span class="pkg-sep">·</span>
+                        <span class="pkg-no font-mono">
+                          {{ group.pkg.logisticsNo }}
+                          <button
+                            type="button"
+                            class="copy-inline-btn"
+                            @click="copyText(group.pkg.logisticsNo, '物流单号')"
+                          >
+                            复制
+                          </button>
+                        </span>
+                      </template>
+                      <template v-if="group.pkg.logisticsTime">
+                        <span class="pkg-sep">·</span>
+                        <span class="pkg-time font-mono">{{ group.pkg.logisticsTime }} 发货</span>
+                      </template>
+                    </template>
+                    <template v-else>
+                      <span class="pkg-sep">·</span>
+                      <span class="pkg-pending-tip">商家尚未发货</span>
+                    </template>
+                  </div>
+                  <div v-if="!group.isPending" class="pkg-bar-right">
+                    <el-button link type="primary" size="small" @click="openPackageLogistics(group.pkg, gIdx)">
+                      查看物流
+                    </el-button>
+                  </div>
+                </div>
+
+                <div class="item-list">
+                  <div v-for="(item, idx) in group.items" :key="item.rowKey || idx" class="order-item-row">
+                    <div class="item-main">
+                      <el-image
+                        v-if="item.image"
+                        :src="item.image"
+                        :preview-src-list="[item.image]"
+                        preview-teleported
+                        lazy
+                        fit="cover"
+                        class="item-thumb"
+                      />
+                      <div v-else class="item-thumb item-thumb-empty">无图</div>
+                      <div class="item-info">
+                        <div class="item-name">
+                          <span v-if="item.isGift" class="gift-prefix">[赠品]</span>
+                          <span>{{ item.goodsName }}</span>
+                        </div>
+                        <div v-if="item.specsText" class="item-specs">{{ item.specsText }}</div>
+                        <div v-if="item.promotionText || item.refundText" class="item-sub-notes">
+                          <span v-if="item.promotionText" class="note-promo">{{ item.promotionText }}</span>
+                          <span v-if="item.refundText" class="note-refund">{{ item.refundText }}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="item-price-col font-mono">
+                      <template v-if="item.isGift">
+                        <span class="strike-price">¥{{ unitPrice(item.unitPrice) }}</span>
+                        <span class="gift-zero">¥0.00</span>
+                      </template>
+                      <span v-else>¥{{ unitPrice(item.unitPrice) }}</span>
+                      <span class="item-qty">× {{ item.displayQty }}</span>
+                    </div>
+                    <div class="item-subtotal-col font-mono">
+                      ¥{{ unitPrice(item.displaySubtotal) }}
+                    </div>
                   </div>
                 </div>
               </div>
             </template>
-          </div>
-        </el-card>
-      </el-col>
-    </el-row>
 
-    <!-- 底部：全宽商品清单与费用结算 -->
-    <el-card shadow="never" class="section-card goods-section-card">
-      <template #header>
-        <div class="card-title justify-between">
-          <div class="flex-title">
-            <el-icon><Goods /></el-icon>
-            <span>商品清单</span>
-            <el-tag size="small" type="info" effect="plain" round class="count-badge">
-              共 {{ data.length }} 种 / {{ totalGoodsNum }} 件
-            </el-tag>
-          </div>
-        </div>
-      </template>
-
-      <el-table
-        v-loading="loading"
-        :data="data"
-        class="goods-table"
-        style="width: 100%"
-      >
-        <el-table-column label="商品信息" min-width="320">
-          <template #default="{ row }">
-            <div v-if="row" class="goods-item-cell">
-              <el-image
-                :src="row.image"
-                :preview-src-list="[row.image]"
-                preview-teleported
-                lazy
-                fit="cover"
-                class="goods-thumb"
-              />
-              <div class="goods-info">
-                <div class="goods-name">
-                  <el-tag v-if="isGiftItem(row)" size="small" type="danger" effect="plain" class="mr_5">赠品</el-tag>
-                  <span>{{ row.goodsName }}</span>
+            <!-- 非拆包模式（待付款 / 待发货 / 虚拟 / 卡券 / 预约 / 单运单兜底） -->
+            <template v-else>
+              <div v-if="fallbackSinglePackage" class="package-group-bar">
+                <div class="pkg-bar-left">
+                  <span class="pkg-title">{{ fallbackSinglePackage.logisticsName || "快递发货" }}</span>
+                  <template v-if="fallbackSinglePackage.logisticsNo">
+                    <span class="pkg-sep">·</span>
+                    <span class="pkg-no font-mono">
+                      {{ fallbackSinglePackage.logisticsNo }}
+                      <button
+                        type="button"
+                        class="copy-inline-btn"
+                        @click="copyText(fallbackSinglePackage.logisticsNo, '物流单号')"
+                      >
+                        复制
+                      </button>
+                    </span>
+                  </template>
+                  <template v-if="fallbackSinglePackage.logisticsTime">
+                    <span class="pkg-sep">·</span>
+                    <span class="pkg-time font-mono">{{ fallbackSinglePackage.logisticsTime }} 发货</span>
+                  </template>
                 </div>
-                <div v-if="row.specs" class="goods-specs">
-                  <span v-for="(val, key) in parseSpecs(row.specs)" :key="key" class="spec-tag">
-                    {{ key }}: {{ val }}
-                  </span>
+                <div class="pkg-bar-right">
+                  <el-button link type="primary" size="small" @click="openPackageLogistics(fallbackSinglePackage, 0)">
+                    查看物流
+                  </el-button>
+                </div>
+              </div>
+
+              <div v-if="flatOrderItems.length > 0" class="item-list">
+                <div v-for="(item, idx) in flatOrderItems" :key="item.rowKey || idx" class="order-item-row">
+                  <div class="item-main">
+                    <el-image
+                      v-if="item.image"
+                      :src="item.image"
+                      :preview-src-list="[item.image]"
+                      preview-teleported
+                      lazy
+                      fit="cover"
+                      class="item-thumb"
+                    />
+                    <div v-else class="item-thumb item-thumb-empty">无图</div>
+                    <div class="item-info">
+                      <div class="item-name">
+                        <span v-if="item.isGift" class="gift-prefix">[赠品]</span>
+                        <span>{{ item.goodsName }}</span>
+                      </div>
+                      <div v-if="item.specsText" class="item-specs">{{ item.specsText }}</div>
+                      <div v-if="item.promotionText || item.refundText" class="item-sub-notes">
+                        <span v-if="item.promotionText" class="note-promo">{{ item.promotionText }}</span>
+                        <span v-if="item.refundText" class="note-refund">{{ item.refundText }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="item-price-col font-mono">
+                    <template v-if="item.isGift">
+                      <span class="strike-price">¥{{ unitPrice(item.unitPrice) }}</span>
+                      <span class="gift-zero">¥0.00</span>
+                    </template>
+                    <span v-else>¥{{ unitPrice(item.unitPrice) }}</span>
+                    <span class="item-qty">× {{ item.displayQty }}</span>
+                  </div>
+                  <div class="item-subtotal-col font-mono">
+                    ¥{{ unitPrice(item.displaySubtotal) }}
+                  </div>
+                </div>
+              </div>
+              <div v-else class="empty-items-text">暂无商品明细</div>
+            </template>
+
+            <!-- 电子卡券卡密发放明细 -->
+            <div v-if="isECouponOrder" class="ecoupon-card-keys">
+              <div class="sub-header-title">卡密发放明细</div>
+              <el-alert
+                v-if="!ecouponCardKeyDelivered"
+                type="info"
+                show-icon
+                :closable="false"
+                title="卡密尚未发放"
+              />
+              <el-table
+                v-else-if="ecouponCardKeyRows.length"
+                border
+                size="small"
+                :data="ecouponCardKeyRows"
+                style="width: 100%"
+              >
+                <el-table-column type="index" label="序号" width="60" align="center" />
+                <el-table-column prop="cardNo" label="卡号" min-width="140" show-overflow-tooltip />
+                <el-table-column prop="cardSecret" label="卡密" min-width="120" show-overflow-tooltip />
+                <el-table-column prop="allocatedTime" label="发卡时间" width="170" align="center" />
+                <el-table-column label="状态" width="100" align="center">
+                  <template #default="{ row }">
+                    <span class="card-key-status">{{ formatCardKeyStatus(row.status || "ALLOCATED") }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" width="80" align="center">
+                  <template #default="{ row }">
+                    <el-button link type="primary" size="small" @click="copyCardKey(row)">复制</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. 费用结算（财务账单式） -->
+        <section class="detail-card">
+          <div class="detail-card-header">
+            <h2 class="section-title">费用结算</h2>
+            <span :class="['pay-status-meta', orderInfo.order.payStatus === 'PAID' ? 'is-paid' : 'is-unpaid']">
+              <span class="status-dot" />
+              <span>
+                {{ orderInfo.order.payStatus === "PAID" ? "已付款" : "待付款" }}
+                <template v-if="orderInfo.paymentMethodValue"> · {{ orderInfo.paymentMethodValue }}</template>
+              </span>
+            </span>
+          </div>
+
+          <div class="detail-card-body">
+            <div class="settlement-ledger">
+              <div class="ledger-row">
+                <span class="ledger-label">商品总额</span>
+                <span class="ledger-value font-mono">¥{{ unitPrice(orderPriceDetail.goodsPrice || orderInfo.order.goodsPrice || 0) }}</span>
+              </div>
+
+              <div v-if="!isECouponOrder" class="ledger-row">
+                <span class="ledger-label">运费</span>
+                <span class="ledger-value font-mono">+ ¥{{ unitPrice(orderInfo.order.freightPrice || 0) }}</span>
+              </div>
+
+              <div v-if="orderPriceDetail.discountPrice > 0" class="ledger-row">
+                <span class="ledger-label">活动优惠</span>
+                <span class="ledger-value is-discount font-mono">- ¥{{ unitPrice(orderPriceDetail.discountPrice) }}</span>
+              </div>
+
+              <div v-if="orderPriceDetail.couponPrice > 0" class="ledger-row">
+                <span class="ledger-label">优惠券抵扣</span>
+                <span class="ledger-value is-discount font-mono">- ¥{{ unitPrice(orderPriceDetail.couponPrice) }}</span>
+              </div>
+
+              <div v-if="orderPriceDetail.giftCardPrice > 0" class="ledger-row">
+                <span class="ledger-label">礼品卡抵扣</span>
+                <span class="ledger-value is-discount font-mono">- ¥{{ unitPrice(orderPriceDetail.giftCardPrice) }}</span>
+              </div>
+
+              <div v-if="orderPriceDetail.updatePrice" class="ledger-row">
+                <span class="ledger-label">人工改价</span>
+                <span class="ledger-value font-mono">¥{{ unitPrice(orderPriceDetail.updatePrice) }}</span>
+              </div>
+
+              <div v-if="orderPriceDetail.payPoint > 0" class="ledger-row">
+                <span class="ledger-label">积分抵扣</span>
+                <span class="ledger-value font-mono">{{ orderPriceDetail.payPoint }} 积分</span>
+              </div>
+
+              <div class="ledger-divider" />
+
+              <template v-if="totalRefundPrice > 0">
+                <div class="ledger-row">
+                  <span class="ledger-label">买家实付</span>
+                  <span class="ledger-value font-mono">¥{{ unitPrice(orderFlowPrice) }}</span>
+                </div>
+                <div class="ledger-row">
+                  <span class="ledger-label">已退款金额</span>
+                  <span class="ledger-value is-refund font-mono">- ¥{{ unitPrice(totalRefundPrice) }}</span>
+                </div>
+                <div class="ledger-divider" />
+                <div class="ledger-row is-emphasis">
+                  <span class="ledger-label">订单实收净额</span>
+                  <span class="ledger-final-value font-mono">¥{{ unitPrice(netPaidPrice) }}</span>
+                </div>
+              </template>
+
+              <template v-else>
+                <div class="ledger-row is-emphasis">
+                  <span class="ledger-label">订单实付总额</span>
+                  <span class="ledger-final-value font-mono">¥{{ unitPrice(orderFlowPrice) }}</span>
+                </div>
+              </template>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右侧信息栏：履约进度 + 买家与收货 + 备注与发票 -->
+      <aside class="detail-side-col">
+        <!-- 1. 履约进度（紧凑纵向时间轴） -->
+        <section class="detail-card">
+          <div class="detail-card-header">
+            <h2 class="section-title">履约进度</h2>
+          </div>
+          <div class="detail-card-body">
+            <div class="vertical-stepper">
+              <div
+                v-for="(step, sIdx) in orderSteps"
+                :key="sIdx"
+                class="v-step-item"
+                :class="getStepStateClass(sIdx)"
+              >
+                <div class="v-step-axis">
+                  <span class="v-step-dot" />
+                  <span v-if="sIdx < orderSteps.length - 1" class="v-step-line" />
+                </div>
+                <div class="v-step-content">
+                  <div class="v-step-title">{{ step.title }}</div>
+                  <div v-if="step.desc" class="v-step-desc font-mono">{{ step.desc }}</div>
                 </div>
               </div>
             </div>
-          </template>
-        </el-table-column>
+          </div>
+        </section>
 
-        <el-table-column label="优惠活动" min-width="140" align="center">
-          <template #default="{ row }">
-            <el-tag v-if="getPromotionText(row) !== '未参与'" size="small" type="warning">
-              {{ getPromotionText(row) }}
-            </el-tag>
-            <span v-else class="text-gray">-</span>
-          </template>
-        </el-table-column>
+        <!-- 2. 买家与收货信息 -->
+        <section class="detail-card">
+          <div class="detail-card-header">
+            <h2 class="section-title">买家与收货</h2>
+            <el-button
+              v-if="allowOperation.editConsignee"
+              link
+              type="primary"
+              size="small"
+              @click="editAddress"
+            >
+              修改
+            </el-button>
+          </div>
+          <div class="detail-card-body">
+            <div class="side-kv-list">
+              <div class="side-kv-row">
+                <span class="side-kv-label">买家账号</span>
+                <span class="side-kv-val is-strong">{{ orderInfo.order.memberName || "匿名买家" }}</span>
+              </div>
+              <div class="side-kv-row">
+                <span class="side-kv-label">成交店铺</span>
+                <span class="side-kv-val">{{ orderInfo.order.storeName || "—" }}</span>
+              </div>
 
-        <el-table-column label="单价" width="150" align="center">
-          <template #default="{ row }">
-            <template v-if="isGiftItem(row)">
-              <div class="font-mono text-gray" style="text-decoration: line-through;">¥ {{ Number(row.unitPrice || 0).toFixed(2) }}</div>
-              <div class="text-danger font-bold">赠品 ¥ 0.00</div>
-            </template>
-            <span v-else class="font-mono font-bold">¥ {{ Number(row.unitPrice || 0).toFixed(2) }}</span>
-          </template>
-        </el-table-column>
+              <div class="side-divider" />
 
-        <el-table-column prop="num" label="数量" width="110" align="center" />
+              <template v-if="!isECouponOrder && orderInfo.order.deliveryMethod !== 'SELF_PICK_UP'">
+                <div class="side-kv-row">
+                  <span class="side-kv-label">收货人</span>
+                  <span class="side-kv-val is-strong">{{ orderInfo.order.consigneeName || "—" }}</span>
+                </div>
+                <div class="side-kv-row">
+                  <span class="side-kv-label">联系电话</span>
+                  <span class="side-kv-val font-mono">
+                    {{ orderInfo.order.consigneeMobile || "—" }}
+                    <button
+                      v-if="orderInfo.order.consigneeMobile"
+                      type="button"
+                      class="copy-inline-btn"
+                      @click="copyText(orderInfo.order.consigneeMobile, '手机号')"
+                    >
+                      复制
+                    </button>
+                  </span>
+                </div>
+                <div class="side-kv-row">
+                  <span class="side-kv-label">收货地址</span>
+                  <span class="side-kv-val">
+                    {{ formatAddress(orderInfo.order.consigneeAddressPath, orderInfo.order.consigneeDetail) }}
+                  </span>
+                </div>
+              </template>
 
-        <el-table-column prop="returnGoodsNumber" label="已退款" width="110" align="center">
-          <template #default="{ row }">
-            <span :class="row.returnGoodsNumber > 0 ? 'text-danger font-bold' : 'text-gray'">
-              {{ row.returnGoodsNumber || 0 }}
+              <div v-else-if="orderInfo.order.deliveryMethod === 'SELF_PICK_UP'" class="side-kv-row">
+                <span class="side-kv-label">履约方式</span>
+                <span class="side-kv-val is-strong">到店自提</span>
+              </div>
+
+              <div v-if="!isNonPhysicalOrder" class="side-kv-row">
+                <span class="side-kv-label">配送方式</span>
+                <span class="side-kv-val">{{ deliveryMethodLabel }}</span>
+              </div>
+
+              <div class="side-kv-row">
+                <span class="side-kv-label">买家留言</span>
+                <span :class="['side-kv-val', !orderInfo.order.remark ? 'is-muted' : '']">
+                  {{ orderInfo.order.remark || "无" }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 备注与发票（预约订单合并展示预约信息） -->
+        <section class="detail-card">
+          <div class="detail-card-header">
+            <h2 class="section-title">{{ isAppointmentOrder ? "预约与发票" : "备注与发票" }}</h2>
+          </div>
+          <div class="detail-card-body">
+            <div class="side-kv-list">
+              <div class="side-kv-row">
+                <span class="side-kv-label">商家备注</span>
+                <span :class="['side-kv-val', !orderInfo.order.sellerRemark ? 'is-muted' : '']">
+                  {{ orderInfo.order.sellerRemark || "无" }}
+                </span>
+              </div>
+
+              <template v-if="orderInfo.order.needReceipt">
+                <div class="side-divider" />
+                <div class="side-kv-row">
+                  <span class="side-kv-label">开票状态</span>
+                  <span :class="['side-kv-val', orderInfo.receipt?.receiptStatus === 1 ? 'is-success' : '']">
+                    {{ orderInfo.receipt?.receiptStatus === 1 ? "已开票" : "待开票" }}
+                  </span>
+                </div>
+                <div class="side-kv-row">
+                  <span class="side-kv-label">发票抬头</span>
+                  <span class="side-kv-val is-strong">{{ orderInfo.receipt?.receiptTitle || "—" }}</span>
+                </div>
+                <div v-if="orderInfo.receipt?.taxpayerId" class="side-kv-row">
+                  <span class="side-kv-label">税号</span>
+                  <span class="side-kv-val font-mono">{{ orderInfo.receipt.taxpayerId }}</span>
+                </div>
+                <div class="side-kv-row">
+                  <span class="side-kv-label">发票内容</span>
+                  <span class="side-kv-val">{{ orderInfo.receipt?.receiptContent || "—" }}</span>
+                </div>
+                <div class="side-kv-row">
+                  <span class="side-kv-label">发票金额</span>
+                  <span class="side-kv-val font-mono">
+                    ¥{{ unitPrice(orderInfo.receipt?.receiptPrice || 0) }}
+                  </span>
+                </div>
+              </template>
+
+              <div v-else class="side-kv-row">
+                <span class="side-kv-label">开票信息</span>
+                <span class="side-kv-val is-muted">未申请开票</span>
+              </div>
+
+              <template v-if="isAppointmentOrder">
+                <div class="side-divider" />
+                <div v-if="appointmentSlotText" class="side-kv-row">
+                  <span class="side-kv-label">预约时段</span>
+                  <span class="side-kv-val is-strong">{{ appointmentSlotText }}</span>
+                </div>
+                <div
+                  v-for="(rows, gi) in appointmentFormGroups"
+                  :key="'form-' + gi"
+                  class="side-kv-row"
+                >
+                  <span class="side-kv-label">{{ appointmentFormGroups.length > 1 ? `补充信息${gi + 1}` : "补充信息" }}</span>
+                  <div class="side-kv-val flex-col">
+                    <div v-for="row in rows" :key="row.fieldKey" class="form-ans-line">
+                      <span class="f-label">{{ row.fieldLabel }}：</span>
+                      <span class="f-val">{{ row.value }}</span>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- 抽屉：包裹物流轨迹 -->
+    <el-drawer
+      v-model="logisticsDrawer"
+      :title="activePackageTitle"
+      direction="rtl"
+      size="460px"
+      append-to-body
+    >
+      <div class="logistics-drawer-body" v-loading="logisticsLoading">
+        <div v-if="activePackage" class="logistics-summary-card">
+          <div class="logistics-carrier-row">
+            <span class="logistics-carrier-name">{{ activePackage.logisticsName || "快递发货" }}</span>
+            <el-button link type="primary" size="small" @click="refreshActivePackageTraces">刷新轨迹</el-button>
+          </div>
+          <div class="logistics-meta-row" v-if="activePackage.logisticsNo">
+            <span class="logistics-meta-label">物流单号</span>
+            <span class="logistics-meta-value font-mono">
+              {{ activePackage.logisticsNo }}
+              <el-button link type="primary" size="small" @click="copyText(activePackage.logisticsNo, '物流单号')">复制</el-button>
             </span>
-          </template>
-        </el-table-column>
-
-        <el-table-column label="小计" width="160" align="right" header-align="center">
-          <template #default="{ row }">
-            <span class="text-danger font-bold font-mono pr_12">
-              ¥ {{ Number(row.flowPrice || 0).toFixed(2) }}
-            </span>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <!-- 电子卡券卡密列表 -->
-      <div v-if="isECouponOrder" class="ecoupon-card-keys mt_16">
-        <div class="sub-header-title">
-          <el-icon><Tickets /></el-icon>
-          <span>卡密发放明细</span>
+          </div>
+          <div class="logistics-meta-row" v-if="activePackage.logisticsTime">
+            <span class="logistics-meta-label">发货时间</span>
+            <span class="logistics-meta-value font-mono">{{ activePackage.logisticsTime }}</span>
+          </div>
+          <div class="logistics-meta-row" v-if="activePackage.itemsText">
+            <span class="logistics-meta-label">包含商品</span>
+            <span class="logistics-meta-value">{{ activePackage.itemsText }}</span>
+          </div>
         </div>
-        <el-alert
-          v-if="!ecouponCardKeyDelivered"
-          type="info"
-          show-icon
-          :closable="false"
-          title="卡密尚未发放"
-          class="mb_10"
-        />
-        <el-table
-          v-else-if="ecouponCardKeyRows.length"
-          border
-          size="small"
-          :data="ecouponCardKeyRows"
-          style="width: 100%"
-        >
-          <el-table-column type="index" label="序号" width="60" align="center" />
-          <el-table-column prop="cardNo" label="卡号" min-width="140" show-overflow-tooltip />
-          <el-table-column prop="cardSecret" label="卡密" min-width="120" show-overflow-tooltip />
-          <el-table-column prop="allocatedTime" label="发卡时间" width="170" align="center" />
-          <el-table-column label="状态" width="100" align="center">
-            <template #default="{ row }">
-              <el-tag size="small" type="success">{{ formatCardKeyStatus(row.status || 'ALLOCATED') }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="80" align="center">
-            <template #default="{ row }">
-              <el-button link type="primary" size="small" @click="copyCardKey(row)">复制</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-      </div>
 
-      <!-- 商品清单底部金额汇总与核算 -->
-      <div class="goods-summary-footer">
-        <div class="summary-rows">
-          <div class="summary-item">
-            <span class="label">商品总额</span>
-            <span class="value font-mono">¥ {{ unitPrice(orderPriceDetail.goodsPrice || orderInfo.order.goodsPrice || 0) }}</span>
-          </div>
-
-          <div v-if="!isECouponOrder" class="summary-item">
-            <span class="label">运费</span>
-            <span class="value font-mono">+ ¥ {{ unitPrice(orderInfo.order.freightPrice || 0) }}</span>
-          </div>
-
-          <div v-if="orderPriceDetail.discountPrice > 0" class="summary-item">
-            <span class="label">活动优惠抵扣</span>
-            <span class="value text-success font-mono">- ¥ {{ unitPrice(orderPriceDetail.discountPrice) }}</span>
-          </div>
-
-          <div v-if="orderPriceDetail.couponPrice > 0" class="summary-item">
-            <span class="label">优惠券抵扣</span>
-            <span class="value text-success font-mono">- ¥ {{ unitPrice(orderPriceDetail.couponPrice) }}</span>
-          </div>
-
-          <div v-if="orderPriceDetail.giftCardPrice > 0" class="summary-item">
-            <span class="label">礼品卡抵扣</span>
-            <span class="value text-success font-mono">- ¥ {{ unitPrice(orderPriceDetail.giftCardPrice) }}</span>
-          </div>
-
-          <div v-if="orderPriceDetail.updatePrice" class="summary-item">
-            <span class="label">人工改价调整</span>
-            <span class="value font-mono">¥ {{ unitPrice(orderPriceDetail.updatePrice) }}</span>
-          </div>
-
-          <div v-if="orderPriceDetail.payPoint > 0" class="summary-item">
-            <span class="label">使用积分抵扣</span>
-            <span class="value font-mono">{{ orderPriceDetail.payPoint }} 积分</span>
-          </div>
-
-          <div class="summary-divider"></div>
-
-          <div class="summary-item final-total">
-            <span class="label">订单应付总额</span>
-            <span class="final-price text-danger font-mono">
-              ¥ {{ unitPrice(orderPriceDetail.flowPrice || orderInfo.order.flowPrice || 0) }}
-            </span>
-          </div>
+        <div class="logistics-trace-section">
+          <div class="logistics-trace-title">物流轨迹</div>
+          <el-timeline v-if="activePackageTraces.length > 0" class="logistics-timeline">
+            <el-timeline-item
+              v-for="(trace, tIdx) in activePackageTraces"
+              :key="tIdx"
+              :type="tIdx === 0 ? 'primary' : 'info'"
+              :hollow="tIdx !== 0"
+              :timestamp="trace.AcceptTime || trace.acceptTime"
+              placement="top"
+            >
+              <div class="logistics-trace-text" :class="{ 'is-latest': tIdx === 0 }">
+                {{ trace.AcceptStation || trace.acceptStation }}
+              </div>
+            </el-timeline-item>
+          </el-timeline>
+          <el-empty v-else description="暂无物流轨迹信息" :image-size="72" />
         </div>
       </div>
-    </el-card>
+    </el-drawer>
 
     <!-- 弹窗：取消订单 -->
     <el-dialog v-model="orderCancelModal" title="取消订单" width="480px" destroy-on-close>
@@ -624,18 +687,6 @@ import {
   parsePriceDetail,
   resolveOrderStepState,
 } from "@lilishop/shared/utils/orderDetail";
-import {
-  Goods,
-  Location,
-  Document,
-  Tickets,
-  Printer,
-  CopyDocument,
-  ArrowLeft,
-  User,
-  Edit,
-  Check,
-} from "@element-plus/icons-vue";
 
 defineOptions({ name: "orderDetail" });
 
@@ -660,6 +711,12 @@ const orderInfo = ref({
 });
 const appointmentExt = ref({});
 const orderLogDrawer = ref(false);
+const orderPackages = ref([]);
+const logisticsDrawer = ref(false);
+const logisticsLoading = ref(false);
+const activePackage = ref(null);
+const activePackageIndex = ref(0);
+const activePackageTraces = ref([]);
 
 const orderCancelForm = reactive({ reason: "" });
 const orderCancelModal = ref(false);
@@ -725,6 +782,227 @@ const isNonPhysicalOrder = computed(() => {
 
 const totalGoodsNum = computed(() => calcOrderItemsTotalNum(data.value));
 
+const deliveryMethodLabel = computed(() => {
+  const code = orderInfo.value?.order?.deliveryMethod;
+  const map = {
+    LOGISTICS: "快递发货",
+    SELF_PICK_UP: "到店自提",
+    LOCAL_TOWN_DELIVERY: "同城配送",
+    VIRTUAL: "虚拟发货",
+  };
+  return map[code] || orderInfo.value?.deliveryMethodValue || "—";
+});
+
+/** 顶部单行纯文本元信息（下单时间 · 来源端 · 支付方式 · 成交店铺） */
+const headerMetaText = computed(() => {
+  const order = orderInfo.value?.order || {};
+  const parts = [];
+  if (order.createTime) parts.push(order.createTime);
+  if (order.clientType) parts.push(clientTypeWay(order.clientType));
+  if (orderInfo.value?.paymentMethodValue) parts.push(orderInfo.value.paymentMethodValue);
+  if (order.storeName) parts.push(order.storeName);
+  return parts.join(" · ");
+});
+
+const orderFlowPrice = computed(() =>
+  Number(orderPriceDetail.value?.flowPrice ?? orderInfo.value?.order?.flowPrice ?? 0)
+);
+
+/** 汇总子订单已退款金额（以落库 refundPrice 为准） */
+const totalRefundPrice = computed(() => {
+  const total = (data.value || []).reduce((sum, item) => {
+    const explicit = Number(item?.refundPrice || 0);
+    return explicit > 0 ? sum + explicit : sum;
+  }, 0);
+  return Math.round(total * 100) / 100;
+});
+
+const netPaidPrice = computed(() =>
+  Math.max(0, Math.round((orderFlowPrice.value - totalRefundPrice.value) * 100) / 100)
+);
+
+/** 格式化规格为纯文本，替代灰底胶囊标签 */
+function formatSpecsInline(specs) {
+  const parsed = parseOrderItemSpecs(specs);
+  if (!parsed || typeof parsed !== "object") return "";
+  return Object.entries(parsed)
+    .map(([k, v]) => `${k}：${v}`)
+    .join("  ");
+}
+
+/** 生成单品退款/退货纯文本提示 */
+function formatItemRefundNote(item) {
+  if (!item) return "";
+  const refundAmt = Number(item.refundPrice || 0);
+  const returnQty = Number(item.returnGoodsNumber || 0);
+  if (item.isRefund === "REFUNDING") {
+    return returnQty > 0 ? `退款中（${returnQty} 件）` : "退款中";
+  }
+  if (returnQty > 0 && refundAmt > 0) {
+    return `已退 ${returnQty} 件 · ¥${unitPrice(refundAmt)}`;
+  }
+  if (refundAmt > 0) {
+    return `已退 ¥${unitPrice(refundAmt)}`;
+  }
+  if (returnQty > 0) {
+    return `已退 ${returnQty} 件`;
+  }
+  return "";
+}
+
+/** 构造统一的商品展示行对象 */
+function buildItemView(orderItem, displayQty, showRefund = true, rowKey = "") {
+  const isGift = isGiftOrderItem(orderItem);
+  const promoText = formatOrderPromotionText(orderItem);
+  const totalQty = Number(orderItem?.num || 0);
+  const qty = Number(displayQty ?? totalQty);
+  const flowPrice = Number(orderItem?.flowPrice || 0);
+  const subtotal =
+    totalQty > 0 && qty !== totalQty
+      ? Math.round(((flowPrice * qty) / totalQty) * 100) / 100
+      : flowPrice;
+  return {
+    rowKey: rowKey || orderItem?.sn || orderItem?.skuId || orderItem?.goodsName,
+    image: orderItem?.image || "",
+    goodsName: orderItem?.goodsName || "—",
+    specsText: formatSpecsInline(orderItem?.specs),
+    isGift,
+    promotionText: promoText && promoText !== "未参与" ? promoText : "",
+    refundText: showRefund ? formatItemRefundNote(orderItem) : "",
+    unitPrice: Number(orderItem?.unitPrice || 0),
+    displayQty: qty,
+    displaySubtotal: subtotal,
+  };
+}
+
+/** 归一化订单分包裹列表；若暂无分包裹记录但订单已有运单号则兜底展示主单物流 */
+const displayPackages = computed(() => {
+  if (Array.isArray(orderPackages.value) && orderPackages.value.length > 0) {
+    return orderPackages.value.map((pkg) => {
+      const items = Array.isArray(pkg.orderPackageItemList) ? pkg.orderPackageItemList : [];
+      const itemsText = items
+        .map((it) => `${it.goodsName || ""}${it.deliverNumber ? ` ×${it.deliverNumber}` : ""}`)
+        .filter(Boolean)
+        .join("、");
+      return {
+        ...pkg,
+        itemsText,
+        tracesList: Array.isArray(pkg.traces?.traces) ? pkg.traces.traces : [],
+      };
+    });
+  }
+  const order = orderInfo.value?.order;
+  if (order?.logisticsNo) {
+    return [
+      {
+        packageNo: order.sn,
+        logisticsName: order.logisticsName || "快递发货",
+        logisticsNo: order.logisticsNo,
+        logisticsTime: order.logisticsTime || "",
+        itemsText: "",
+        tracesList: [],
+        fallbackMainOrder: true,
+      },
+    ];
+  }
+  return [];
+});
+
+/** 将订单商品按实际发货包裹归组，未发货部分归入「待发货」分组，消除重复列商品 */
+const packageGroups = computed(() => {
+  const realPackages = displayPackages.value.filter(
+    (pkg) => !pkg.fallbackMainOrder && Array.isArray(pkg.orderPackageItemList) && pkg.orderPackageItemList.length > 0
+  );
+  if (realPackages.length === 0) {
+    return [];
+  }
+
+  const itemBySn = new Map();
+  (data.value || []).forEach((item) => {
+    if (item?.sn) itemBySn.set(item.sn, item);
+  });
+
+  const deliveredBySn = new Map();
+  const refundShownForSn = new Set();
+
+  const groups = realPackages.map((pkg, idx) => {
+    const rows = pkg.orderPackageItemList.map((pkgItem, pIdx) => {
+      const matched = itemBySn.get(pkgItem.orderItemSn);
+      const qty = Number(pkgItem.deliverNumber || matched?.num || 0);
+      if (pkgItem.orderItemSn) {
+        deliveredBySn.set(pkgItem.orderItemSn, (deliveredBySn.get(pkgItem.orderItemSn) || 0) + qty);
+      }
+      if (matched) {
+        const showRefund = !refundShownForSn.has(matched.sn);
+        refundShownForSn.add(matched.sn);
+        return buildItemView(matched, qty, showRefund, `${pkg.packageNo || idx}-${matched.sn}-${pIdx}`);
+      }
+      return {
+        rowKey: `${pkg.packageNo || idx}-${pIdx}`,
+        image: pkgItem.thumbnail || "",
+        goodsName: pkgItem.goodsName || "—",
+        specsText: "",
+        isGift: false,
+        promotionText: "",
+        refundText: "",
+        unitPrice: 0,
+        displayQty: qty,
+        displaySubtotal: 0,
+      };
+    });
+    return {
+      key: pkg.packageNo || pkg.logisticsNo || `pkg-${idx}`,
+      title: realPackages.length > 1 ? `包裹 ${idx + 1}` : "已发货包裹",
+      isPending: false,
+      pkg,
+      items: rows,
+    };
+  });
+
+  // 若存在尚未发出或部分未发的商品，单独归到「待发货」组
+  const pendingRows = [];
+  (data.value || []).forEach((item) => {
+    const delivered = deliveredBySn.get(item.sn) || 0;
+    const remain = Math.max(0, Number(item.num || 0) - delivered);
+    if (remain > 0) {
+      const showRefund = !refundShownForSn.has(item.sn);
+      refundShownForSn.add(item.sn);
+      pendingRows.push(buildItemView(item, remain, showRefund, `pending-${item.sn}`));
+    }
+  });
+  if (pendingRows.length > 0) {
+    groups.push({
+      key: "pending-items",
+      title: "待发货",
+      isPending: true,
+      pkg: null,
+      items: pendingRows,
+    });
+  }
+
+  return groups;
+});
+
+const fallbackSinglePackage = computed(() =>
+  packageGroups.value.length === 0 && displayPackages.value.length > 0 ? displayPackages.value[0] : null
+);
+
+const flatOrderItems = computed(() =>
+  (data.value || []).map((item, idx) => buildItemView(item, item.num, true, item.sn || `item-${idx}`))
+);
+
+const fulfillmentSummaryText = computed(() => {
+  const realPkgCount = packageGroups.value.filter((g) => !g.isPending).length;
+  const base = `共 ${data.value.length} 种 · ${totalGoodsNum.value} 件`;
+  return realPkgCount > 0 ? `${realPkgCount} 个包裹 · ${base}` : base;
+});
+
+const activePackageTitle = computed(() =>
+  displayPackages.value.length > 1
+    ? `包裹 ${activePackageIndex.value + 1} 物流详情`
+    : "订单物流详情"
+);
+
 // 订单履约步骤（带时间节点与状态）
 const orderSteps = computed(() => buildOrderSteps(orderInfo.value?.order));
 
@@ -755,28 +1033,12 @@ const ecouponCardKeyRows = computed(() => {
   return rows;
 });
 
-function isStepFinished(sIdx) {
-  return resolveOrderStepState(orderInfo.value?.order?.orderStatus, sIdx).finished;
-}
-
 function getStepStateClass(sIdx) {
   return resolveOrderStepState(orderInfo.value?.order?.orderStatus, sIdx).stateClass;
 }
 
 function formatAddress(path, detail) {
   return formatConsigneeAddress(path, detail);
-}
-
-function parseSpecs(specs) {
-  return parseOrderItemSpecs(specs);
-}
-
-function isGiftItem(row) {
-  return isGiftOrderItem(row);
-}
-
-function getPromotionText(row) {
-  return formatOrderPromotionText(row);
 }
 
 function copyText(text, label = "内容") {
@@ -830,6 +1092,7 @@ function getDataList() {
         orderInfo.value = res.result;
         allowOperation.value = res.result.allowOperationVO || {};
         data.value = res.result.orderItems || [];
+        loadOrderPackages();
         if (isAppointmentOrder.value) {
           loadAppointmentExt();
         }
@@ -837,6 +1100,68 @@ function getDataList() {
     })
     .finally(() => {
       loading.value = false;
+    });
+}
+
+/** 拉取订单分包裹及物流轨迹列表 */
+function loadOrderPackages() {
+  if (!sn.value) {
+    orderPackages.value = [];
+    return Promise.resolve();
+  }
+  return API_Order.getOrderPackage(sn.value)
+    .then((res) => {
+      if (res?.success && Array.isArray(res.result)) {
+        orderPackages.value = res.result;
+      } else {
+        orderPackages.value = [];
+      }
+    })
+    .catch(() => {
+      orderPackages.value = [];
+    });
+}
+
+/** 打开右侧抽屉查看指定包裹物流轨迹 */
+function openPackageLogistics(pkg, idx) {
+  activePackage.value = pkg;
+  activePackageIndex.value = idx;
+  activePackageTraces.value = Array.isArray(pkg?.tracesList) ? pkg.tracesList : [];
+  logisticsDrawer.value = true;
+  if (pkg?.fallbackMainOrder && activePackageTraces.value.length === 0) {
+    refreshActivePackageTraces();
+  }
+}
+
+/** 刷新当前抽屉中的包裹物流轨迹 */
+function refreshActivePackageTraces() {
+  if (!activePackage.value || !sn.value) return;
+  logisticsLoading.value = true;
+  if (activePackage.value.fallbackMainOrder) {
+    API_Order.getTraces(sn.value, {})
+      .then((res) => {
+        activePackageTraces.value = Array.isArray(res?.result?.traces) ? res.result.traces : [];
+      })
+      .finally(() => {
+        logisticsLoading.value = false;
+      });
+    return;
+  }
+  loadOrderPackages()
+    .then(() => {
+      const latest =
+        displayPackages.value.find(
+          (item) =>
+            (activePackage.value.packageNo && item.packageNo === activePackage.value.packageNo) ||
+            (activePackage.value.logisticsNo && item.logisticsNo === activePackage.value.logisticsNo)
+        ) || displayPackages.value[activePackageIndex.value];
+      if (latest) {
+        activePackage.value = latest;
+        activePackageTraces.value = latest.tracesList || [];
+      }
+    })
+    .finally(() => {
+      logisticsLoading.value = false;
     });
 }
 

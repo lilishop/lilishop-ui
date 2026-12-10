@@ -140,6 +140,10 @@ export const getLogisticsChecked = () => {
 export const getTraces = (sn, params) => {
   return postRequest(`/order/order/getTraces/${sn}`, params)
 }
+//获取订单分包裹及物流轨迹列表
+export const getOrderPackage = (sn) => {
+  return getRequest(`/order/order/getPackage/${sn}`)
+}
 //获取发票列表
 export const getReceiptPage = (params) => {
   return getRequest(`/trade/receipt`, params)
