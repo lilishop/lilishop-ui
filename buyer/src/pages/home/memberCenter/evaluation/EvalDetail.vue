@@ -1,14 +1,28 @@
 <template>
-  <div class="add-eval">
-    <UserCenterLayout>
-      <div class="order-card status-card" v-if="orderGoods.goodsName || orderGoods.content">
-        <div class="status-head">
-          <div class="status-main">
-            <el-tag :type="gradeTagType" effect="dark">{{ gradeText }}</el-tag>
-            <p class="status-sn">评价时间：{{ orderGoods.createTime }}</p>
-          </div>
+  <div class="eval-detail-page">
+    <header class="page-head">
+      <button type="button" class="back-link" @click="goBack">‹ 返回我的评价</button>
+      <div v-if="orderGoods.id || orderGoods.goodsName || orderGoods.content" class="head-main">
+        <h1 class="grade-title" :class="gradeToneClass">{{ gradeText }}</h1>
+        <div class="head-meta">
+          <span>评价时间 {{ orderGoods.createTime }}</span>
+          <template v-if="orderGoods.orderNo">
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <button type="button" class="inline-action" @click="goOrderDetail(orderGoods.orderNo)">
+              订单号 {{ orderGoods.orderNo }}
+            </button>
+          </template>
         </div>
-        <div class="goods-row" v-if="orderGoods.goodsName">
+      </div>
+      <h1 v-else class="grade-title">评价详情</h1>
+    </header>
+
+    <el-skeleton v-if="loading" :rows="5" animated />
+
+    <template v-else-if="orderGoods.id || orderGoods.goodsName || orderGoods.content">
+      <!-- 评价商品与评分汇总 -->
+      <section class="summary-surface">
+        <div v-if="orderGoods.goodsName" class="goods-row">
           <button
             type="button"
             class="goods-thumb-btn"
@@ -25,213 +39,212 @@
               @error="$event.target.style.visibility = 'hidden'"
             />
           </button>
-          <button type="button" class="goods-name" @click="goGoodsDetail(orderGoods.skuId, orderGoods.goodsId)">
+          <button
+            type="button"
+            class="goods-name"
+            @click="goGoodsDetail(orderGoods.skuId, orderGoods.goodsId)"
+          >
             {{ orderGoods.goodsName }}
           </button>
         </div>
-      </div>
 
-      <div class="order-card">
-        <h3>物流服务评价</h3>
-        <div class="rate-list">
+        <div class="rate-block">
           <div class="rate-row">
-            <span>物流评价</span>
-            <el-rate disabled :model-value="Number(orderGoods.deliveryScore) || 0" :colors="rateThemeColors" class="theme-rate" />
-          </div>
-          <div class="rate-row">
-            <span>服务评价</span>
-            <el-rate disabled :model-value="Number(orderGoods.serviceScore) || 0" :colors="rateThemeColors" class="theme-rate" />
-          </div>
-          <div class="rate-row">
-            <span>描述评价</span>
-            <el-rate disabled :model-value="Number(orderGoods.descriptionScore) || 0" :colors="rateThemeColors" class="theme-rate" />
-          </div>
-        </div>
-      </div>
-
-      <div class="order-card">
-        <h3>评价内容</h3>
-        <p class="eval-text">{{ orderGoods.content || '暂无评价内容' }}</p>
-        <div class="image-list" v-if="orderGoods.images">
-          <button
-            v-for="(img, index) in orderGoods.images.split(',')"
-            :key="index"
-            type="button"
-            class="image-preview-btn"
-            :aria-label="`查看评价图片 ${index + 1}`"
-            @click="handleView(img)"
-          >
-            <img
-              :src="img"
-              width="88"
-              height="88"
-              loading="lazy"
-              decoding="async"
-              alt=""
+            <span class="rate-label">物流评价</span>
+            <el-rate
+              disabled
+              :model-value="Number(orderGoods.deliveryScore) || 0"
+              :colors="rateThemeColors"
+              class="theme-rate"
             />
-          </button>
-        </div>
-      </div>
-
-      <div class="order-card" v-if="orderGoods.reply || orderGoods.replyImage">
-        <h3>商家回复</h3>
-        <p class="eval-text" v-if="orderGoods.reply">{{ orderGoods.reply }}</p>
-        <div class="image-list" v-if="orderGoods.replyImage">
-          <button
-            v-for="(img, index) in orderGoods.replyImage.split(',')"
-            :key="index"
-            type="button"
-            class="image-preview-btn"
-            :aria-label="`查看商家回复图片 ${index + 1}`"
-            @click="handleView(img)"
-          >
-            <img
-              :src="img"
-              width="88"
-              height="88"
-              loading="lazy"
-              decoding="async"
-              alt=""
+            <span class="rate-score">{{ Number(orderGoods.deliveryScore) || 0 }} 分</span>
+          </div>
+          <div class="rate-row">
+            <span class="rate-label">服务评价</span>
+            <el-rate
+              disabled
+              :model-value="Number(orderGoods.serviceScore) || 0"
+              :colors="rateThemeColors"
+              class="theme-rate"
             />
-          </button>
+            <span class="rate-score">{{ Number(orderGoods.serviceScore) || 0 }} 分</span>
+          </div>
+          <div class="rate-row">
+            <span class="rate-label">描述评价</span>
+            <el-rate
+              disabled
+              :model-value="Number(orderGoods.descriptionScore) || 0"
+              :colors="rateThemeColors"
+              class="theme-rate"
+            />
+            <span class="rate-score">{{ Number(orderGoods.descriptionScore) || 0 }} 分</span>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <el-dialog title="查看图片" v-model="visible" width="640px">
-        <img :src="previewImage" loading="lazy" decoding="async" v-if="visible" class="preview-img" alt="" />
-      </el-dialog>
-    </UserCenterLayout>
+      <!-- 评价正文与晒图 -->
+      <section class="detail-section">
+        <div class="section-head">
+          <h2 class="section-title">评价内容</h2>
+          <span v-if="evalImages.length" class="section-note">点击图片查看大图</span>
+        </div>
+        <p class="eval-text">{{ decodedContent || "暂无评价内容" }}</p>
+        <div v-if="evalImages.length" class="image-list">
+          <el-image
+            v-for="(img, index) in evalImages"
+            :key="img + index"
+            :src="img"
+            :preview-src-list="evalImages"
+            :initial-index="index"
+            preview-teleported
+            fit="cover"
+            class="eval-img"
+          />
+        </div>
+      </section>
+
+      <!-- 商家回复 -->
+      <section v-if="decodedReply || replyImages.length" class="detail-section">
+        <div class="reply-surface">
+          <h2 class="section-title">商家回复</h2>
+          <p v-if="decodedReply" class="eval-text reply-text">{{ decodedReply }}</p>
+          <div v-if="replyImages.length" class="image-list">
+            <el-image
+              v-for="(img, index) in replyImages"
+              :key="img + index"
+              :src="img"
+              :preview-src-list="replyImages"
+              :initial-index="index"
+              preview-teleported
+              fit="cover"
+              class="eval-img"
+            />
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <empty v-else _Title="未找到该评价记录" />
   </div>
 </template>
+
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { evaluationDetail } from "@/api/member.js";
+import { decodeHtmlEntities } from "@/utils/htmlEntity.js";
+
+defineOptions({ name: "EvalDetail" });
 
 const route = useRoute();
 const router = useRouter();
 
-const order = ref({}); // 订单详情
-const orderGoods = ref({}); // 订单商品
-const visible = ref(false); // 图片预览
-const previewImage = ref(""); // 预览图片链接
-const loading = ref(false); // 加载状态
+const orderGoods = ref({});
+const loading = ref(false);
 // el-rate SVG 通过 colors 写入 fill-color，跟随平台主题色
 const rateThemeColors = ref(["var(--theme-color)", "var(--theme-color)", "var(--theme-color)"]);
 
 const gradeText = computed(() => {
-  const map = { GOOD: '好评', MODERATE: '中评', WORSE: '差评' }
-  return map[orderGoods.value.grade] || '评价详情'
-});
-const gradeTagType = computed(() => {
-  const map = { GOOD: 'success', MODERATE: 'warning', WORSE: 'info' }
-  return map[orderGoods.value.grade] || 'info'
+  const map = { GOOD: "好评", MODERATE: "中评", WORSE: "差评" };
+  return map[orderGoods.value.grade] || "评价详情";
 });
 
-function getDetail() {
-  // 获取评价详情
-  evaluationDetail(route.query.id).then((res) => {
-    if (res.success) orderGoods.value = res.result;
-  });
+const gradeToneClass = computed(() => {
+  const grade = orderGoods.value.grade;
+  if (grade === "GOOD") return "is-good";
+  if (grade === "WORSE") return "is-worse";
+  if (grade === "MODERATE") return "is-moderate";
+  return "";
+});
+
+const decodedContent = computed(() => decodeHtmlEntities(orderGoods.value.content || "").trim());
+const decodedReply = computed(() => decodeHtmlEntities(orderGoods.value.reply || "").trim());
+
+const evalImages = computed(() => parseImages(orderGoods.value.images));
+const replyImages = computed(() => parseImages(orderGoods.value.replyImage));
+
+/**
+ * 将逗号分隔的图片字符串解析为 URL 数组
+ * @param {string} raw 原始图片字符串
+ * @returns {string[]} 有效图片链接列表
+ */
+function parseImages(raw) {
+  if (!raw) return [];
+  return String(raw)
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
+
+/**
+ * 拉取评价详情数据
+ */
+function getDetail() {
+  loading.value = true;
+  evaluationDetail(route.query.id)
+    .then((res) => {
+      if (res.success && res.result) {
+        orderGoods.value = res.result;
+      }
+    })
+    .finally(() => {
+      loading.value = false;
+    });
+}
+
+/**
+ * 返回我的评价列表
+ */
+function goBack() {
+  router.push({ name: "CommentList" });
+}
+
+/**
+ * 跳转至关联原订单详情
+ * @param {string} sn 订单编号
+ */
+function goOrderDetail(sn) {
+  if (!sn) return;
+  router.push({ name: "OrderDetail", query: { sn } });
+}
+
+/**
+ * 在新标签页打开商品详情
+ * @param {string} skuId SKU 编号
+ * @param {string} goodsId 商品编号
+ */
 function goGoodsDetail(skuId, goodsId) {
-  // 跳转商品详情
-  let routerUrl = router.resolve({
+  const routerUrl = router.resolve({
     path: "/goodsDetail",
     query: { skuId, goodsId },
   });
   window.open(routerUrl.href, "_blank", "noopener,noreferrer");
-}
-function handleView(name) {
-  // 预览图片
-  previewImage.value = name;
-  visible.value = true;
 }
 
 onMounted(() => {
   getDetail();
 });
 </script>
+
 <style lang="scss" scoped>
-.add-eval {
-  color: #333;
+.eval-detail-page {
+  color: #14171f;
 }
 
-.order-card {
-  margin-top: 16px;
-  padding: 16px 20px;
-  border: 1px solid #eee;
-  border-radius: 8px;
-  background: #fff;
-
-  h3 {
-    margin: 0 0 12px;
-    font-size: 16px;
-    font-weight: 600;
-    color: #333;
-    line-height: 24px;
-  }
+.page-head {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #eef0f3;
 }
 
-.status-card {
-  margin-top: 0;
-}
-
-.status-sn {
-  margin: 6px 0 0;
-  color: #171A26;
-  font-size: 14px;
-  line-height: 22px;
-  font-variant-numeric: tabular-nums;
-
-  span {
-    margin-left: 16px;
-  }
-}
-
-.goods-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 16px;
-  padding: 12px;
-  background: #fafafa;
-  border-radius: 8px;
-
-  .goods-thumb-btn {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    flex-shrink: 0;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid $theme_color;
-      outline-offset: 2px;
-    }
-
-    img {
-      display: block;
-      width: 64px;
-      height: 64px;
-      object-fit: cover;
-      border: 1px solid #f0f0f0;
-      background: #f5f5f5;
-    }
-  }
-}
-
-.goods-name {
-  padding: 0;
-  border: 0;
+.back-link {
+  border: none;
   background: transparent;
-  font: inherit;
-  text-align: left;
-  color: #333;
-  font-size: 16px;
-  line-height: 22px;
-  word-break: break-all;
+  padding: 0;
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 20px;
   cursor: pointer;
+  transition: color 0.18s ease;
 
   &:hover {
     color: $theme_color;
@@ -244,24 +257,151 @@ onMounted(() => {
   }
 }
 
-.rate-list {
+.grade-title {
+  margin: 8px 0 0;
+  color: #14171f;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 30px;
+
+  &.is-good {
+    color: #15803d;
+  }
+
+  &.is-moderate {
+    color: #c26a0a;
+  }
+
+  &.is-worse {
+    color: $theme_color;
+  }
+}
+
+.head-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 6px;
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-dot {
+  color: #cbd5e1;
+}
+
+.inline-action {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #4b5563;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 0.18s ease;
+
+  &:hover {
+    color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}
+
+.summary-surface {
+  margin-top: 20px;
+  padding: 18px 20px;
+  border-radius: 10px;
+  background: #f7f8fa;
+}
+
+.goods-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e9ecf0;
+}
+
+.goods-thumb-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  flex-shrink: 0;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
+
+  img {
+    display: block;
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: #fff;
+  }
+}
+
+.goods-name {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  color: #14171f;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+  word-break: break-word;
+  cursor: pointer;
+  transition: color 0.18s ease;
+
+  &:hover {
+    color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}
+
+.rate-block {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 32px;
+  gap: 10px 32px;
+  padding-top: 14px;
 }
 
 .rate-row {
   display: flex;
   align-items: center;
-  min-width: 180px;
-  color: #171A26;
-  font-size: 14px;
+  gap: 8px;
+  font-size: 13px;
   line-height: 22px;
+}
 
-  span {
-    width: 72px;
-    flex-shrink: 0;
-  }
+.rate-label {
+  color: #6b7280;
+}
+
+.rate-score {
+  color: #5a606c;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .rate-row :deep(.theme-rate.el-rate) {
@@ -274,46 +414,73 @@ onMounted(() => {
   color: $theme_color !important;
 }
 
+.detail-section {
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid #eef0f3;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  margin: 0;
+  color: #14171f;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.section-note {
+  color: #8c929f;
+  font-size: 12px;
+}
+
 .eval-text {
   margin: 0;
-  color: #171A26;
+  color: #1f2430;
   font-size: 14px;
-  line-height: 22px;
+  line-height: 1.8;
   white-space: pre-wrap;
-  word-break: break-all;
+  word-break: break-word;
 }
 
 .image-list {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 12px;
-
-  .image-preview-btn {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    border-radius: 6px;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid $theme_color;
-      outline-offset: 2px;
-    }
-
-    img {
-      display: block;
-      width: 88px;
-      height: 88px;
-      object-fit: cover;
-      border: 1px solid #f0f0f0;
-      border-radius: 6px;
-    }
-  }
+  margin-top: 14px;
 }
 
-.preview-img {
-  display: block;
-  width: 100%;
+.eval-img {
+  width: 96px;
+  height: 96px;
+  border-radius: 8px;
+  background: #f5f6f8;
+  cursor: pointer;
+}
+
+.reply-surface {
+  padding: 18px 20px;
+  border-radius: 10px;
+  background: #f7f8fa;
+}
+
+.reply-text {
+  margin-top: 10px;
+  color: #4b5563;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back-link,
+  .inline-action,
+  .goods-name {
+    transition: none;
+  }
 }
 </style>

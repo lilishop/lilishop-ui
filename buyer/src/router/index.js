@@ -255,11 +255,13 @@ export const router = createRouter({
           path: "AccountSafe",
           name: "AccountSafe",
           component: AccountSafe,
+          meta: { title: "账户安全" },
         },
         {
           path: "ModifyPwd",
           name: "ModifyPwd",
           component: ModifyPwd,
+          meta: { title: "修改密码" },
         },
         {
           path: "Favorites",
@@ -287,6 +289,7 @@ export const router = createRouter({
           path: "Profile",
           name: "Profile",
           component: Profile,
+          meta: { title: "用户信息" },
         },
         {
           path: "AfterSale",
@@ -310,6 +313,7 @@ export const router = createRouter({
           path: "AddAddress",
           name: "AddAddress",
           component: AddAddress,
+          meta: { title: "收货地址" },
         },
         {
           // 兼容已保存的装修顶部菜单中的旧消息地址，统一进入现有消息列表。
