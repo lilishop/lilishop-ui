@@ -1,65 +1,68 @@
 <template>
   <div class="member-home">
-    <div class="home-head">
-      <div>
+    <header class="home-head">
+      <div class="home-head-copy">
         <h1 class="home-hello">你好，{{ displayName }}</h1>
-        <div class="home-sub">查看订单进度、优惠券和账户余额</div>
+        <p class="home-sub">管理你的订单进度、账户资产与收藏商品</p>
       </div>
-      <button type="button" class="msg-entry" @click="go('MsgList')">
-        <el-icon :size="18" aria-hidden="true"><Bell /></el-icon>
-        <span>我的消息</span>
-        <i v-if="unreadMsg > 0" class="msg-badge">{{ unreadLabel }}</i>
-      </button>
-    </div>
+    </header>
 
-    <div class="status-grid">
-      <button
-        v-for="item in orderStats"
-        :key="item.key"
-        type="button"
-        class="stat-card"
-        @click="item.action()"
-      >
-        <span class="stat-count">{{ item.count }}</span>
-        <span class="stat-label">{{ item.label }}</span>
-      </button>
-    </div>
+    <section class="overview-group" aria-label="订单与资产概览">
+      <div class="status-grid">
+        <button
+          v-for="item in orderStats"
+          :key="item.key"
+          type="button"
+          class="stat-tile"
+          @click="item.action()"
+        >
+          <span class="stat-count" :class="{ 'is-active': item.count > 0 }">
+            {{ formatCount(item.count) }}
+          </span>
+          <span class="stat-label">{{ item.label }}</span>
+        </button>
+      </div>
 
-    <div class="asset-grid">
-      <button type="button" class="asset-card" @click="go('Coupons')">
-        <div>
-          <div class="asset-label">优惠券</div>
-          <div class="asset-value">{{ couponCount }}<span>张可用</span></div>
-        </div>
-        <span class="asset-link">查看</span>
-      </button>
-      <button type="button" class="asset-card" @click="go('MoneyManagement')">
-        <div>
-          <div class="asset-label">账户余额</div>
-          <div class="asset-value">￥{{ $filters.unitPrice(balance) }}</div>
-        </div>
-        <span class="asset-link">查看</span>
-      </button>
-      <button type="button" class="asset-card" @click="go('Point')">
-        <div>
-          <div class="asset-label">我的积分</div>
-          <div class="asset-value">{{ point }}<span>积分</span></div>
-        </div>
-        <span class="asset-link">查看</span>
-      </button>
-      <button type="button" class="asset-card" @click="go('MemberGrade')">
-        <div>
-          <div class="asset-label">会员等级</div>
+      <div class="asset-grid">
+        <button type="button" class="asset-tile" @click="go('Coupons')">
+          <div class="asset-top">
+            <span class="asset-label">优惠券</span>
+            <span class="asset-arrow" aria-hidden="true">›</span>
+          </div>
+          <div class="asset-value">
+            {{ formatCount(couponCount) }}<span class="asset-unit">张可用</span>
+          </div>
+        </button>
+        <button type="button" class="asset-tile" @click="go('MoneyManagement')">
+          <div class="asset-top">
+            <span class="asset-label">账户余额</span>
+            <span class="asset-arrow" aria-hidden="true">›</span>
+          </div>
+          <div class="asset-value">¥{{ $filters.unitPrice(balance) }}</div>
+        </button>
+        <button type="button" class="asset-tile" @click="go('Point')">
+          <div class="asset-top">
+            <span class="asset-label">我的积分</span>
+            <span class="asset-arrow" aria-hidden="true">›</span>
+          </div>
+          <div class="asset-value">
+            {{ formatCount(point) }}<span class="asset-unit">积分</span>
+          </div>
+        </button>
+        <button type="button" class="asset-tile" @click="go('MemberGrade')">
+          <div class="asset-top">
+            <span class="asset-label">会员等级</span>
+            <span class="asset-arrow" aria-hidden="true">›</span>
+          </div>
           <div class="asset-value grade-value">{{ gradeName }}</div>
-        </div>
-        <span class="asset-link">查看</span>
-      </button>
-    </div>
+        </button>
+      </div>
+    </section>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h2 class="panel-title">最近订单</h2>
-        <button type="button" class="panel-more" @click="go('MyOrder')">全部订单 ›</button>
+    <section class="home-section">
+      <div class="section-head">
+        <h2 class="section-title">最近订单</h2>
+        <button type="button" class="section-more" @click="go('MyOrder')">全部订单 ›</button>
       </div>
       <div v-if="recentOrders.length" class="order-list">
         <button
@@ -72,37 +75,39 @@
           <div class="order-thumb">
             <img
               :src="firstItem(order).image"
-              :alt="firstItem(order).name"
+              :alt="firstItem(order).name || '订单商品'"
               loading="lazy"
               decoding="async"
             />
           </div>
           <div class="order-info">
             <div class="order-name">
-              {{ firstItem(order).name }}
-              <span v-if="order.orderItems.length > 1" class="order-more">
-                等{{ order.orderItems.length }}件
+              <span class="order-title-text">{{ firstItem(order).name }}</span>
+              <span v-if="orderTotalQuantity(order) > 1" class="order-more">
+                共 {{ orderTotalQuantity(order) }} 件
               </span>
             </div>
             <div class="order-meta">{{ order.createTime }} · {{ order.storeName }}</div>
           </div>
           <div class="order-side">
-            <div class="order-amount">{{ $filters.unitPrice(order.flowPrice, "￥") }}</div>
-            <div class="order-status">{{ orderStatusText(order.orderStatus) }}</div>
+            <div class="order-amount">¥{{ $filters.unitPrice(order.flowPrice) }}</div>
+            <div class="order-status" :class="orderStatusTone(order.orderStatus)">
+              {{ orderStatusText(order.orderStatus) }}
+            </div>
           </div>
         </button>
       </div>
-      <div v-else-if="ordersLoaded" class="panel-empty">暂无订单</div>
-    </div>
+      <div v-else-if="ordersLoaded" class="section-empty">暂无订单记录</div>
+    </section>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h2 class="panel-title">我的足迹</h2>
-        <button type="button" class="panel-more" @click="go('MyTracks')">查看更多 ›</button>
+    <section class="home-section">
+      <div class="section-head">
+        <h2 class="section-title">我的足迹</h2>
+        <button type="button" class="section-more" @click="go('MyTracks')">查看更多 ›</button>
       </div>
-      <div v-if="tracks.length" class="goods-strip">
+      <div v-if="displayTracks.length" class="goods-grid">
         <button
-          v-for="item in tracks"
+          v-for="item in displayTracks"
           :key="item.id"
           type="button"
           class="goods-card"
@@ -112,20 +117,20 @@
             <img :src="item.thumbnail" :alt="item.goodsName" loading="lazy" decoding="async" />
           </div>
           <div class="goods-name">{{ item.goodsName }}</div>
-          <div class="goods-price">{{ $filters.unitPrice(item.price, "￥") }}</div>
+          <div class="goods-price">¥{{ $filters.unitPrice(item.price) }}</div>
         </button>
       </div>
-      <div v-else-if="tracksLoaded" class="panel-empty">暂无足迹</div>
-    </div>
+      <div v-else-if="tracksLoaded" class="section-empty">暂无浏览足迹</div>
+    </section>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h2 class="panel-title">我的收藏</h2>
-        <button type="button" class="panel-more" @click="go('Favorites')">查看更多 ›</button>
+    <section class="home-section">
+      <div class="section-head">
+        <h2 class="section-title">我的收藏</h2>
+        <button type="button" class="section-more" @click="go('Favorites')">查看更多 ›</button>
       </div>
-      <div v-if="favorites.length" class="goods-strip">
+      <div v-if="displayFavorites.length" class="goods-grid">
         <button
-          v-for="item in favorites"
+          v-for="item in displayFavorites"
           :key="item.skuId"
           type="button"
           class="goods-card"
@@ -135,18 +140,17 @@
             <img :src="item.image" :alt="item.goodsName" loading="lazy" decoding="async" />
           </div>
           <div class="goods-name">{{ item.goodsName }}</div>
-          <div class="goods-price">{{ $filters.unitPrice(item.price, "￥") }}</div>
+          <div class="goods-price">¥{{ $filters.unitPrice(item.price) }}</div>
         </button>
       </div>
-      <div v-else-if="favoritesLoaded" class="panel-empty">暂无收藏</div>
-    </div>
+      <div v-else-if="favoritesLoaded" class="section-empty">暂无收藏商品</div>
+    </section>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
-import { Bell } from "@element-plus/icons-vue";
 import storage from "@/plugins/storage";
 import { getOrderList } from "@/api/order";
 import {
@@ -159,18 +163,26 @@ import {
   tracksList,
 } from "@/api/member";
 import { refreshUnreadMessage } from "@/utils/unreadMessage";
-import { useAppStore } from "@/stores/app";
 import { orderStatusList } from "./enumeration.js";
 
 defineOptions({ name: "UserCenterHome" });
 
 const router = useRouter();
-const appStore = useAppStore();
 
+/**
+ * 提取分页接口中的总条数
+ * @param {object|null} res 接口响应对象
+ * @returns {number} 合法非负整数
+ */
 function totalOf(res) {
   return res && res.success ? Number(res.result && res.result.total) || 0 : 0;
 }
 
+/**
+ * 提取分页接口中的记录列表，过滤空项
+ * @param {object|null} res 接口响应对象
+ * @returns {Array} 记录数组
+ */
 function recordsOf(res) {
   return res && res.success && res.result && Array.isArray(res.result.records)
     ? res.result.records.filter((item) => item != null)
@@ -193,15 +205,20 @@ const ordersLoaded = ref(false);
 const tracksLoaded = ref(false);
 const favoritesLoaded = ref(false);
 
-const unreadMsg = computed(() => appStore.unreadMsg);
-const unreadLabel = computed(() => (unreadMsg.value > 99 ? "99+" : String(unreadMsg.value)));
 const orderStats = computed(() => [
   { key: "pay", label: "待付款", count: waitPay.value, action: () => goOrder("WAIT_PAY") },
   { key: "ship", label: "待发货", count: waitShip.value, action: () => goOrder("WAIT_SHIP") },
   { key: "receive", label: "待收货", count: waitReceive.value, action: () => goOrder("WAIT_USE") },
-  { key: "after", label: "售后", count: afterSale.value, action: () => go("AfterSale") },
+  { key: "after", label: "退换/售后", count: afterSale.value, action: () => go("AfterSale") },
 ]);
 
+/** 足迹与收藏在个人中心首页按 5 列单行展示，完整列表通过“查看更多”进入 */
+const displayTracks = computed(() => tracks.value.slice(0, 5));
+const displayFavorites = computed(() => favorites.value.slice(0, 5));
+
+/**
+ * 读取本地缓存的当前登录会员昵称
+ */
 function readUser() {
   try {
     const raw = storage.getItem("userInfo");
@@ -212,15 +229,60 @@ function readUser() {
   }
 }
 
+/**
+ * 获取订单展示用首件商品
+ * @param {object} order 订单对象
+ * @returns {object} 首条商品记录
+ */
 function firstItem(order) {
   return (order.orderItems && order.orderItems[0]) || {};
 }
 
+/**
+ * 按子订单商品数量汇总整单真实件数，避免按 SKU 行数统计偏少
+ * @param {object} order 订单对象
+ * @returns {number} 订单总件数
+ */
+function orderTotalQuantity(order) {
+  if (!order || !Array.isArray(order.orderItems)) return 0;
+  return order.orderItems.reduce((sum, item) => sum + (Number(item?.num) || 0), 0);
+}
+
+/**
+ * 格式化整数展示（千分位）
+ * @param {number|string} value 数值
+ * @returns {string} 格式化后的字符串
+ */
+function formatCount(value) {
+  const num = Number(value) || 0;
+  return num.toLocaleString("zh-CN");
+}
+
+/**
+ * 将订单状态码转为中文文案
+ * @param {string} status 订单状态码
+ * @returns {string} 状态文案
+ */
 function orderStatusText(status) {
   const hit = orderStatusList.find((e) => e.status === status);
   return hit ? hit.name : status;
 }
 
+/**
+ * 返回订单状态对应的语义色调类名
+ * @param {string} status 订单状态码
+ * @returns {string} 语义类名
+ */
+function orderStatusTone(status) {
+  if (status === "COMPLETED") return "is-success";
+  if (status === "CANCELLED") return "is-muted";
+  if (status === "UNPAID") return "is-danger";
+  return "is-progress";
+}
+
+/**
+ * 并行拉取个人中心首页所需的订单计数、账户资产、最近订单、足迹与收藏
+ */
 function loadSummary() {
   const page = { pageNumber: 1, pageSize: 1 };
   Promise.all([
@@ -232,8 +294,8 @@ function loadSummary() {
     getMembersWallet().catch(() => null),
     refreshUnreadMessage(),
     getOrderList({ pageNumber: 1, pageSize: 3 }).catch(() => null),
-    tracksList({ pageNumber: 1, pageSize: 10, order: "desc", sort: "updateTime" }).catch(() => null),
-    collectList({ pageNumber: 1, pageSize: 10, type: "GOODS" }).catch(() => null),
+    tracksList({ pageNumber: 1, pageSize: 5, order: "desc", sort: "updateTime" }).catch(() => null),
+    collectList({ pageNumber: 1, pageSize: 5, type: "GOODS" }).catch(() => null),
     memberPoint().catch(() => null),
     memberGradeCurrent({ pageNumber: 1, pageSize: 10 }).catch(() => null),
   ]).then(
@@ -272,18 +334,35 @@ function loadSummary() {
   );
 }
 
+/**
+ * 跳转至会员中心命名路由
+ * @param {string} name 路由名
+ */
 function go(name) {
   router.push({ name });
 }
 
+/**
+ * 跳转至我的订单并定位到对应状态页签
+ * @param {string} tag 订单状态标签
+ */
 function goOrder(tag) {
   router.push({ name: "MyOrder", query: { tag } });
 }
 
+/**
+ * 跳转至订单详情
+ * @param {string} sn 订单编号
+ */
 function goOrderDetail(sn) {
   router.push({ name: "OrderDetail", query: { sn } });
 }
 
+/**
+ * 在新标签页打开商品详情
+ * @param {string} skuId SKU 编号
+ * @param {string} goodsId 商品编号
+ */
 function openGoods(skuId, goodsId) {
   const routeUrl = router.resolve({ path: "/goodsDetail", query: { skuId, goodsId } });
   window.open(routeUrl.href, "_blank", "noopener,noreferrer");
@@ -299,94 +378,58 @@ onMounted(() => {
 .member-home {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
 }
 
 .home-head {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  padding: 4px 4px 8px;
+  padding-top: 2px;
 }
 
 .home-hello {
   margin: 0;
-  color: #333;
-  font-size: 18px;
+  color: #14171f;
+  font-size: 20px;
   font-weight: 600;
-  line-height: 26px;
+  line-height: 28px;
+  letter-spacing: -0.01em;
 }
 
 .home-sub {
-  margin-top: 4px;
-  color: #606266;
-  font-size: 14px;
-  line-height: 22px;
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 20px;
 }
 
-.msg-entry {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid #eee;
-  border-radius: 18px;
-  background: #fff;
-  color: #333;
-  font-size: 14px;
-  cursor: pointer;
-
-  &:hover {
-    color: $theme_color;
-    border-color: $theme_color;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $theme_color;
-    outline-offset: 2px;
-  }
-}
-
-.msg-badge {
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 8px;
-  background: $theme_color;
-  color: #fff;
-  font-size: 12px;
-  font-style: normal;
-  line-height: 16px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+.overview-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .status-grid,
 .asset-grid {
   display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
-.status-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.asset-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.stat-card,
-.asset-card {
-  border: 1px solid #eee;
-  border-radius: 8px;
-  background: #fff;
+.stat-tile,
+.asset-tile {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #f7f8fa;
   cursor: pointer;
   text-align: left;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
 
   &:hover {
-    border-color: $theme_color;
+    background: #fff;
+    border-color: #dce1e8;
   }
 
   &:focus-visible {
@@ -395,104 +438,114 @@ onMounted(() => {
   }
 }
 
-.stat-card {
+.stat-tile {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 18px 16px;
+  gap: 4px;
+  padding: 16px 18px;
 }
 
 .stat-count {
-  color: $theme_color;
+  color: #9ca3af;
   font-size: 24px;
   font-weight: 600;
-  line-height: 32px;
+  line-height: 30px;
   font-variant-numeric: tabular-nums;
+
+  &.is-active {
+    color: $theme_color;
+  }
 }
 
 .stat-label {
-  color: #666;
-  font-size: 14px;
-  line-height: 22px;
+  color: #5a606c;
+  font-size: 13px;
+  line-height: 20px;
 }
 
-.asset-card {
+.asset-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  min-width: 0;
+
+  &:hover .asset-arrow {
+    color: $theme_color;
+    transform: translateX(2px);
+  }
+}
+
+.asset-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 18px 20px;
-
-  > div {
-    min-width: 0;
-  }
 }
 
 .asset-label {
-  color: #606266;
-  font-size: 14px;
-  line-height: 22px;
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.asset-arrow {
+  color: #b0b7c3;
+  font-size: 15px;
+  line-height: 1;
+  transition: color 0.18s ease, transform 0.18s ease;
 }
 
 .asset-value {
-  margin-top: 4px;
-  color: #333;
-  font-size: 20px;
+  color: #14171f;
+  font-size: 18px;
   font-weight: 600;
-  line-height: 28px;
+  line-height: 26px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
 
-  span {
-    margin-left: 4px;
-    color: #606266;
-    font-size: 14px;
-    font-weight: 400;
-  }
+.asset-unit {
+  margin-left: 4px;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .grade-value {
   font-size: 16px;
 }
 
-.asset-link {
-  flex: 0 0 auto;
-  color: $theme_color;
-  font-size: 14px;
-  white-space: nowrap;
+.home-section {
+  padding-top: 22px;
+  border-top: 1px solid #eef0f3;
 }
 
-.panel {
-  border: 1px solid #eee;
-  border-radius: 8px;
-  background: #fff;
-  padding: 16px 20px 20px;
-}
-
-.panel-head {
+.section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
-.panel-title {
+.section-title {
   margin: 0;
-  color: #333;
+  color: #14171f;
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
 }
 
-.panel-more {
+.section-more {
   border: none;
-  background: none;
-  color: #606266;
-  font-size: 14px;
+  background: transparent;
+  color: #6b7280;
+  font-size: 13px;
   cursor: pointer;
-  padding: 0;
+  padding: 2px 0;
+  transition: color 0.18s ease;
 
   &:hover {
     color: $theme_color;
@@ -505,17 +558,16 @@ onMounted(() => {
   }
 }
 
-.panel-empty {
-  padding: 32px 0;
-  color: #606266;
-  font-size: 14px;
+.section-empty {
+  padding: 28px 0;
+  color: #8c929f;
+  font-size: 13px;
   text-align: center;
 }
 
 .order-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .order-row {
@@ -523,15 +575,21 @@ onMounted(() => {
   align-items: center;
   gap: 14px;
   width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #f0f0f0;
+  padding: 12px 10px;
+  border: none;
+  border-bottom: 1px solid #f2f4f7;
   border-radius: 8px;
-  background: #fff;
+  background: transparent;
   cursor: pointer;
   text-align: left;
+  transition: background-color 0.18s ease;
+
+  &:last-child {
+    border-bottom: none;
+  }
 
   &:hover {
-    border-color: $theme_color;
+    background: #f7f8fa;
   }
 
   &:focus-visible {
@@ -544,8 +602,8 @@ onMounted(() => {
   flex: 0 0 56px;
   width: 56px;
   height: 56px;
-  border-radius: 6px;
-  background: #f5f5f5;
+  border-radius: 8px;
+  background: #f5f6f8;
   overflow: hidden;
 
   img {
@@ -562,8 +620,16 @@ onMounted(() => {
 }
 
 .order-name {
-  color: #333;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.order-title-text {
+  color: #14171f;
   font-size: 14px;
+  font-weight: 500;
   line-height: 22px;
   white-space: nowrap;
   overflow: hidden;
@@ -571,15 +637,17 @@ onMounted(() => {
 }
 
 .order-more {
-  color: #606266;
-  font-size: 13px;
+  flex-shrink: 0;
+  color: #6b7280;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .order-meta {
   margin-top: 4px;
-  color: #606266;
-  font-size: 13px;
-  line-height: 20px;
+  color: #8c929f;
+  font-size: 12px;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
@@ -589,10 +657,11 @@ onMounted(() => {
 .order-side {
   flex: 0 0 auto;
   text-align: right;
+  padding-left: 12px;
 }
 
 .order-amount {
-  color: #333;
+  color: #14171f;
   font-size: 15px;
   font-weight: 600;
   line-height: 22px;
@@ -600,46 +669,66 @@ onMounted(() => {
 }
 
 .order-status {
-  margin-top: 4px;
-  color: $theme_color;
-  font-size: 13px;
-  line-height: 20px;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+
+  &.is-success {
+    color: #15803d;
+  }
+
+  &.is-danger {
+    color: $theme_color;
+  }
+
+  &.is-progress {
+    color: #c26a0a;
+  }
+
+  &.is-muted {
+    color: #8c929f;
+  }
 }
 
-.goods-strip {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  padding-bottom: 4px;
+.goods-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .goods-card {
-  flex: 0 0 140px;
   display: flex;
   flex-direction: column;
-  border: 1px solid #f0f0f0;
+  border: none;
   border-radius: 8px;
-  background: #fff;
-  overflow: hidden;
+  background: transparent;
   cursor: pointer;
   text-align: left;
   padding: 0;
+  min-width: 0;
 
   &:hover {
-    border-color: $theme_color;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    .goods-thumb img {
+      transform: scale(1.03);
+    }
+
+    .goods-name {
+      color: $theme_color;
+    }
   }
 
   &:focus-visible {
     outline: 2px solid $theme_color;
-    outline-offset: 2px;
+    outline-offset: 3px;
   }
 }
 
 .goods-thumb {
   width: 100%;
   aspect-ratio: 1;
-  background: #f5f5f5;
+  border-radius: 8px;
+  background: #f5f6f8;
   overflow: hidden;
 
   img {
@@ -647,27 +736,63 @@ onMounted(() => {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform 0.24s ease;
   }
 }
 
 .goods-name {
-  margin: 8px 10px 0;
-  color: #333;
+  margin-top: 8px;
+  color: #1f2430;
   font-size: 13px;
-  line-height: 1.4;
-  height: 36px;
+  line-height: 1.45;
+  height: 38px;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+  word-break: break-word;
+  transition: color 0.18s ease;
 }
 
 .goods-price {
-  margin: 6px 10px 10px;
+  margin-top: 6px;
   color: $theme_color;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1024px) {
+  .status-grid,
+  .asset-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .goods-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .goods-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-tile,
+  .asset-tile,
+  .asset-arrow,
+  .section-more,
+  .order-row,
+  .goods-thumb img,
+  .goods-name {
+    transition: none;
+  }
+
+  .goods-card:hover .goods-thumb img {
+    transform: none;
+  }
 }
 </style>

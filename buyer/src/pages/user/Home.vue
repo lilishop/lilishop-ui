@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 .content {
-  padding: 15px 50px;
+  padding: 20px 36px 36px;
 }
 
 .header {
@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
 
 .layoutAll {
   display: flex;
-  min-height: 1200px;
+  min-height: 680px;
   @include background_color($light_background_color);
 }
 
