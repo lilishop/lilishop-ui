@@ -8,8 +8,11 @@
           <el-image
             v-show="!isCurrentVideo"
             :src="currentImg"
+            :preview-src-list="imageOnlyList"
+            :initial-index="currentImagePreviewIndex"
+            preview-teleported
             fit="cover"
-            style="width: 100%; height: 100%"
+            style="width: 100%; height: 100%; cursor: zoom-in"
           />
           <div v-show="isCurrentVideo" class="goods-video-wrap">
             <div class="goods-video-bg" :style="videoBgStyle"></div>
@@ -92,6 +95,7 @@
             class="collect-btn"
             :class="{ 'is-collected': isCollected }"
             :aria-pressed="isCollected"
+            :disabled="collecting"
             @click="collect"
           >
             <el-icon class="collect-icon" aria-hidden="true"><StarFilled /></el-icon>
@@ -126,13 +130,13 @@
                 <span class="item-price-title" v-if="promotionMap['SECKILL']"
                   >秒杀价</span>
                 <span class="item-price-title" v-else>立减价</span>
-                <span class="item-price">{{ $filters.unitPrice(skuDetail.promotionPrice, "￥") }}</span>
-                <span class="item-price-old">{{ $filters.unitPrice(skuDetail.price, "￥") }}</span>
+                <span class="item-price">{{ $filters.unitPrice(skuDetail.promotionPrice, "¥") }}</span>
+                <span class="item-price-old">{{ $filters.unitPrice(skuDetail.price, "¥") }}</span>
               </p>
             </div>
             <!-- 商品原价 -->
             <div class="item-price-row" v-else>
-              <span class="item-price">{{ $filters.unitPrice(skuDetail.price, "￥") }}</span>
+              <span class="item-price">{{ $filters.unitPrice(skuDetail.price, "¥") }}</span>
             </div>
           </div>
           <div class="item-price-right">
@@ -373,10 +377,12 @@ const skuDetail = ref({
 const goodsSpecList = ref(props.detail.specs); // 商品spec
 const promotionMap = ref(createEmptyPromotionMap());
 const formatList = ref([]); // 选择商品品类的数组
-const loading = ref(false); // 立即购买loading
-const loading1 = ref(false); // 加入购物车loading
+const loading = ref(false); // 加入购物车/积分购买 loading
+const loading1 = ref(false); // 立即购买 loading
 const isCollected = ref(false); // 是否收藏
+const collecting = ref(false); // 收藏操作提交锁
 const skuList = ref([]); // formatSku 中赋值（原 data 未声明）
+let collectCheckSeq = 0;
 
 // startCheckout 通过字符串 key 操作对应 loading
 const loadings = { loading, loading1 };
@@ -386,6 +392,18 @@ const isCurrentVideo = computed(() => currentMedia.value?.type === "video");
 const hasVideo = computed(() =>
   mediaList.value.some((item) => item.type === "video")
 );
+/** 仅包含图片地址的预览列表，供大图点击放大查看 */
+const imageOnlyList = computed(() =>
+  mediaList.value
+    .filter((item) => item && item.type !== "video")
+    .map((item) => (typeof item === "string" ? item : item.url))
+    .filter(Boolean)
+);
+/** 当前大图在纯图片预览列表中的下标 */
+const currentImagePreviewIndex = computed(() => {
+  const idx = imageOnlyList.value.indexOf(currentImg.value);
+  return idx >= 0 ? idx : 0;
+});
 // 视频两侧用封面的高斯模糊填充，避免竖视频出现黑边
 const videoBgStyle = computed(() => {
   const video = mediaList.value.find((item) => item.type === "video");
@@ -466,6 +484,7 @@ watch(
     syncCountWithQuantity();
     promotion();
     swiperGoodsImg();
+    checkCollectStatus(val.data.id);
   },
   { deep: true, immediate: true }
 );
@@ -736,7 +755,31 @@ function startCheckout(action, loadingKey) {
     });
 }
 
+/**
+ * 查询当前 SKU 的收藏状态（切换 SKU 时同步刷新）
+ * @param {string|number} skuId 当前 SKU 编号
+ */
+function checkCollectStatus(skuId) {
+  isCollected.value = false;
+  if (!skuId || !storage.getItem("accessToken") || !storage.getItem("userInfo")) {
+    return;
+  }
+  const seq = ++collectCheckSeq;
+  isCollection("GOODS", skuId)
+    .then((res) => {
+      if (seq !== collectCheckSeq) return;
+      isCollected.value = !!(res && res.success && res.result);
+    })
+    .catch(() => {
+      // 收藏状态为可选数据，失败时静默
+    });
+}
+
+/**
+ * 切换商品收藏状态（带防连点锁与重复收藏兜底）
+ */
 async function collect() {
+  if (collecting.value || !skuDetail.value?.id) return;
   if (!storage.getItem("accessToken") || !storage.getItem("userInfo")) {
     router.push({
       path: "/login",
@@ -747,19 +790,28 @@ async function collect() {
     });
     return;
   }
-  // 收藏商品
-  if (isCollected.value) {
-    let cancel = await cancelCollect("GOODS", skuDetail.value.id);
-    if (cancel.success) {
-      Message.success("取消收藏成功");
-      isCollected.value = false;
+  collecting.value = true;
+  try {
+    if (isCollected.value) {
+      const cancel = await cancelCollect("GOODS", skuDetail.value.id);
+      if (cancel && cancel.success) {
+        Message.success("取消收藏成功");
+        isCollected.value = false;
+      }
+    } else {
+      const res = await collectGoods("GOODS", skuDetail.value.id);
+      if (res && (res.success || res.code === 200)) {
+        isCollected.value = true;
+        Message.success("收藏商品成功，可前往个人中心我的收藏查看");
+      }
     }
-  } else {
-    let collect = await collectGoods("GOODS", skuDetail.value.id);
-    if (collect.code === 200) {
+  } catch (err) {
+    const msg = err?.message || err?.data?.message || "";
+    if (msg.includes("重复收藏")) {
       isCollected.value = true;
-      Message.success("收藏商品成功,可以前往个人中心我的收藏查看");
     }
+  } finally {
+    collecting.value = false;
   }
 }
 
@@ -812,15 +864,33 @@ function formatSku(list) {
   skuList.value = list;
 }
 
+/**
+ * 领取商品优惠券（未登录时引导登录，捕获异常避免未处理 Promise 拒绝）
+ * @param {string} id 优惠券 ID
+ */
 function handleReceiveCoupon(id) {
-  // 领取优惠券
-  receiveCoupon(id).then((res) => {
-    if (res.success) {
-      Message.success("优惠券领取成功");
-    } else {
-      Message.warning(res.message);
-    }
-  });
+  if (!storage.getItem("accessToken") || !storage.getItem("userInfo")) {
+    Message.warning("请先登录后领取优惠券");
+    router.push({
+      path: "/login",
+      query: {
+        rePath: route.path,
+        query: JSON.stringify(route.query || {}),
+      },
+    });
+    return;
+  }
+  receiveCoupon(id)
+    .then((res) => {
+      if (res && res.success) {
+        Message.success("优惠券领取成功");
+      } else if (res?.message) {
+        Message.warning(res.message);
+      }
+    })
+    .catch(() => {
+      // 业务提示由全局请求拦截器处理
+    });
 }
 
 /** 仅接收 PC 支持的促销类型，切换 SKU 时清理旧活动。 */
@@ -874,18 +944,7 @@ function swiperGoodsImg() {
 }
 
 onMounted(() => {
-  // 用户登录才会判断是否收藏（须同时有 token，避免残留 userInfo 触发 401 跳转登录）
-  if (storage.getItem("accessToken") && storage.getItem("userInfo")) {
-    isCollection("GOODS", skuDetail.value.id).then((res) => {
-      if (res.success && res.result) {
-        isCollected.value = true;
-      }
-    }).catch(() => {
-      // 收藏状态为可选数据，失败时静默
-    });
-  }
-
-  // 规格与标题已在 immediate watch(props.detail) 中初始化并随 SKU 切换保持同步
+  // 规格、标题与收藏状态已在 immediate watch(props.detail) 中初始化并随 SKU 切换保持同步
 });
 
 onBeforeUnmount(() => {

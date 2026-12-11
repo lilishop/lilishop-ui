@@ -1,47 +1,52 @@
 <template>
-  <div>
+  <div class="add-cart-page">
     <TopBar></TopBar>
     <SearchHeader></SearchHeader>
 
-    <!-- 添加成功提示 -->
-    <div class="add-info-box-container">
-      <div class="add-info-box">
+    <main class="add-cart-main">
+      <section class="add-info-card">
         <div class="add-info-detail">
           <div class="add-info-title">
-            <p>
-              <i class="fa fa-check-circle"></i> 商品已成功加入购物车！</p>
+            <el-icon class="success-icon" aria-hidden="true"><CircleCheckFilled /></el-icon>
+            <h1>商品已成功加入购物车</h1>
           </div>
-          <div class="add-info-box-row">
+          <div class="add-info-row">
             <div class="add-info-img">
-              <img :src="detail.thumbnail" loading="lazy" decoding="async" alt="">
+              <GoodsThumb :src="detail.thumbnail" :alt="detail.goodsName || '商品图片'" />
             </div>
             <div class="add-info-intro">
-              <p>{{detail.goodsName}}</p>
-              <p class="add-info-intro-detail">数量：{{$route.query.count}}</p>
+              <p class="add-info-name">{{ detail.goodsName || "已加购商品" }}</p>
+              <p class="add-info-qty">数量：{{ detail.count }}</p>
             </div>
           </div>
         </div>
-        <div class="car-btn-group">
-          <div></div>
-          <div class="car-btn-row">
-            <router-link :to="{ path: '/goodsDetail', query: { skuId: detail.skuId, goodsId: detail.goodsId } }">
-              <button class="btn-car hover-pointer btn-car-to-detail">查看商品详情</button>
-            </router-link>
-            <router-link to="/cart">
-              <button class="btn-car hover-pointer btn-car-to-pay">去购物车结算></button>
-            </router-link>
-          </div>
+
+        <div class="add-info-actions">
+          <router-link
+            v-if="detail.skuId || detail.goodsId"
+            class="btn-secondary"
+            :to="{ path: '/goodsDetail', query: { skuId: detail.skuId, goodsId: detail.goodsId } }"
+          >
+            查看商品详情
+          </router-link>
+          <router-link v-else class="btn-secondary" to="/">
+            继续逛逛
+          </router-link>
+          <router-link class="btn-primary" to="/cart">
+            去购物车结算
+          </router-link>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
+
     <BaseFooter></BaseFooter>
   </div>
 </template>
 
 <script>
 export default {
-  name: 'ShoppingCart',
-  beforeRouteEnter (to, from, next) {
+  name: "ShoppingCart",
+  beforeRouteEnter(to, from, next) {
     window.scrollTo(0, 0);
     next();
   },
@@ -49,159 +54,164 @@ export default {
 </script>
 
 <script setup>
-import { onMounted, ref } from "vue";
-import TopBar from '@/components/indexDecorate/components/TopBar.vue';
-import SearchHeader from '@/components/indexDecorate/components/SearchHeader.vue';
+import { computed } from "vue";
 import { useRoute } from "vue-router";
+import { CircleCheckFilled } from "@element-plus/icons-vue";
+import GoodsThumb from "@/components/goods/GoodsThumb.vue";
+import TopBar from "@/components/indexDecorate/components/TopBar.vue";
+import SearchHeader from "@/components/indexDecorate/components/SearchHeader.vue";
 
 const route = useRoute();
 
-const detail = ref({}); // 商品详情
-
-onMounted(() => {
-  const { skuId, goodsId, thumbnail, goodsName } = route.query;
-  detail.value = {
-    skuId,
-    goodsId,
-    thumbnail,
-    goodsName
-  };
-});
+const detail = computed(() => ({
+  skuId: route.query.skuId || "",
+  goodsId: route.query.goodsId || "",
+  thumbnail: route.query.thumbnail || "",
+  goodsName: route.query.goodsName || "",
+  count: route.query.count || 1,
+}));
 </script>
 
 <style scoped lang="scss">
-/****************************加入购物车页面开始*****************************/
-.add-info-box-container{
-  width: 100%;
-  background-color: #F5F5F5;
+$theme_hover: color-mix(in srgb, #{$theme_color} 88%, #000);
+
+.add-cart-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f5f6f8;
 }
-.add-info-box{
+
+.add-cart-main {
+  flex: 1;
   width: 1200px;
-  margin: 0px auto;
-  padding: 15px 0px;
+  margin: 24px auto 48px;
+}
+
+.add-info-card {
   display: flex;
-    flex-direction: row;
-    justify-content: space-between;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px 32px;
+  background: #fff;
+  border: 1px solid #eef0f3;
+  border-radius: 8px;
 }
-.add-info-detail{
+
+.add-info-detail {
+  min-width: 0;
+  flex: 1;
+}
+
+.add-info-title {
   display: flex;
-    flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #15803d;
+
+  .success-icon {
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 26px;
+  }
 }
-.add-info-title{
-  font-size: 25px;
-  color: #71b247;
-}
-.add-info-box-row{
+
+.add-info-row {
   display: flex;
-    flex-direction: row;
-    margin-top: 15px;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
 }
-.add-info-img{
-  width: 56px;
-  height: 56px;
-  margin-right: 15px;
+
+.add-info-img {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #eef0f3;
+  background: #f7f8fa;
 }
-.add-info-img img{
-  width: 100%;
+
+.add-info-intro {
+  min-width: 0;
 }
-.add-info-intro{
-  display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-.add-info-intro-detail{
-  font-size: 12px;
-  color: #999999;
-}
-.car-btn-group{
-  display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-/*按钮*/
-.btn-car{
-  padding: 8px 10px;
-  font-size: 16px;
-  border-radius: 0px;
-  border:none;
-  margin-right: 15px;
-}
-.btn-car-to-detail{
-  background-color: #fff;
-  color: $theme_color;
-  border:1px solid #fff;
-}
-.btn-car-to-detail:hover{
-border:1px solid $theme_color;
-}
-.btn-car-to-pay{
-  background-color: $theme_color;
-  color: #fff;
-  border:1px solid $theme_color;
-}
-.btn-car-to-pay:hover{
-  background-color: $theme_color;
-  border:1px solid $theme_color;
-}
-/*其他用户购买*/
-.other-user-buy-box{
-  width: 90%;
-  margin: 0px auto;
-  display: flex;
-    flex-direction: column;
-}
-.other-user-buy-title{
-  margin-top: 25px;
+
+.add-info-name {
+  margin: 0;
+  color: #171a26;
   font-size: 14px;
-  color: #666;
-  font-weight: bold;
+  font-weight: 500;
+  line-height: 22px;
+  word-break: break-word;
 }
-.other-user-buy-row{
-  margin-top: 25px;
+
+.add-info-qty {
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.add-info-actions {
   display: flex;
-    flex-direction: row;
-    justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
 }
-.other-user-buy-item-box{
-  display: flex;
-    flex-direction: row;
-}
-.other-user-buy-item-img{
-  width: 96px;
-  height: 96px;
-}
-.other-user-buy-item-img img{
-  width: 100%;
-}
-.other-buy-detail-box{
-  width: 160px;
-  margin-left: 15px;
-  display: flex;
-    flex-direction: column;
-}
-.other-buy-title{
-  font-size: 12px;
-}
-.other-buy-title a{
-  color: #2c2c2c;
+
+.btn-secondary,
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
-.other-buy-price{
-  font-size: 12px;
-  font-weight: bold;
-  color: $theme_color;
+
+.btn-secondary {
+  border: 1px solid #dce0e7;
+  background: #fff;
+  color: #374151;
+
+  &:hover {
+    border-color: $theme_color;
+    color: $theme_color;
+  }
 }
-.other-buy-btn{
-  padding: 3px 10px;
-  color: $theme_color;
-  font-size: 12px;
+
+.btn-primary {
   border: 1px solid $theme_color;
-  border-radius: 0px;
-  background-color: #fff;
+  background: $theme_color;
+  color: #fff;
+
+  &:hover {
+    background: $theme_hover;
+    border-color: $theme_hover;
+  }
 }
-.other-buy-btn:hover{
-  color: $theme_color;
-  border: 1px solid $theme_color;
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-secondary,
+  .btn-primary {
+    transition: none;
+  }
 }
-/****************************加入购物车页面结束*****************************/
 </style>

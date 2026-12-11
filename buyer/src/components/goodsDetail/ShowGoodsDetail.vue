@@ -18,8 +18,8 @@
     <div class="detail-panel">
       <section class="detail-section" ref="intro">
         <h2 class="detail-section__title">商品介绍</h2>
-        <div class="item-intro-img" v-if="skuDetail.intro">
-          <div class="item-intro" v-html="skuDetail.intro"></div>
+        <div class="item-intro-img" v-if="sanitizedIntro">
+          <div class="item-intro" v-html="sanitizedIntro"></div>
         </div>
         <div class="detail-empty" v-else>暂无商品介绍</div>
       </section>
@@ -30,7 +30,7 @@
           <div class="remarks-summary">
             <div class="remarks-score">
               <template v-if="hasComments">
-                <div class="remarks-score-value">{{ skuDetail.grade || 0 }}<em>%</em></div>
+                <div class="remarks-score-value">{{ displayGrade }}<em>%</em></div>
                 <div class="remarks-score-label">好评率</div>
               </template>
               <template v-else>
@@ -61,7 +61,7 @@
                 class="remarks-star"
                 :colors="['var(--theme-color)', 'var(--theme-color)', 'var(--theme-color)']"
               ></el-rate>
-              <p class="remarks-content">{{ item.content }}</p>
+              <p class="remarks-content">{{ decodeHtmlEntities(item.content) }}</p>
               <div class="comment-img" v-if="item.images">
                 <button
                   type="button"
@@ -91,7 +91,7 @@
 
               <div class="reply" v-if="item.reply">
                 <p>商家回复</p>
-                <p class="remarks-content">{{ item.reply }}</p>
+                <p class="remarks-content">{{ decodeHtmlEntities(item.reply) }}</p>
                 <div class="comment-img" v-if="item.replyImage">
                   <button
                     type="button"
@@ -148,9 +148,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onBeforeUnmount, reactive, ref } from 'vue';
+import { computed, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { Refresh } from '@element-plus/icons-vue';
 import { goodsComment, goodsCommentNum } from '@/api/member.js';
+import { decodeHtmlEntities } from '@/utils/htmlEntity';
+import { sanitizeHtml } from '@/utils/sanitizeHtml';
 import storage from '@/plugins/storage.js';
 import StoreSide from './StoreSide.vue';
 
@@ -190,6 +192,13 @@ const commentTotal = ref(0);
 
 const skuDetail = computed(() => {
   return props.detail.data;
+});
+/** 清洗后的商品图文介绍 HTML，防范富文本 XSS */
+const sanitizedIntro = computed(() => sanitizeHtml(skuDetail.value?.intro || ''));
+/** 好评率展示值（避免直接修改 props 对象） */
+const displayGrade = computed(() => {
+  const g = skuDetail.value?.grade;
+  return g === null || g === undefined || g === '' ? 100 : g;
 });
 /** 仅在存在至少一条评价时展示好评率百分比 */
 const hasComments = computed(() => {
@@ -303,12 +312,19 @@ function rotatePreviewImg (type, item) {
   item.deg = type ? current + 90 : current - 90;
 }
 
+watch(
+  () => skuDetail.value?.goodsId,
+  (newGoodsId, oldGoodsId) => {
+    if (!newGoodsId || newGoodsId === oldGoodsId) return;
+    commentParams.pageNumber = 1;
+    commentParams.grade = '';
+    getList();
+  }
+);
+
 onMounted(() => {
   window.addEventListener('scroll', handleScroll, { passive: true });
   getList();
-  if (skuDetail.value.grade === null || skuDetail.value.grade === undefined) {
-    skuDetail.value.grade = 100;
-  }
 });
 
 onBeforeUnmount(() => {

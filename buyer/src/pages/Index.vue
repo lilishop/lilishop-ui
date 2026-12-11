@@ -1,28 +1,34 @@
 <template>
   <div class="container">
-    <el-dialog v-model="showCpmodel" width="350">
-            <template #header>
-                <p style="color:black;text-align:left">
-                    <!-- <el-icon><InfoFilled /></el-icon> -->
-                    <span>活动优惠券</span>
-                </p>
-            </template>
-              <div class="coupon-scroll" @scroll="handleReachBottom">
-                      <el-card shadow="never" v-for="(item, index) in autoCoupList" :key="index" style="margin: 10px 15px">
-                            <span v-if="item.couponType === 'PRICE'" class="fontsize_12 global_color" style="font-size: 15px;">￥<span class="price">{{ $filters.unitPrice(item.price) }}</span></span>
-                            <span v-if="item.couponType === 'DISCOUNT'" class="fontsize_12 global_color" style="font-size: 15px;"><span class="price">{{item.discount}}</span>折</span>
-                            <span class="describe" style="font-size: 15px;margin-left: 5px;">{{ item.consumeThreshold > 0 ? '满' + item.consumeThreshold + '元可用' : '无门槛使用' }}</span>
-                            <p style="font-size: 14px;">使用范围：{{useScope(item.scopeType, item.storeName)}}</p>
-                            <p style="font-size: 14px;">有效期：{{item.endTime}}</p>
-                      </el-card>
-              </div>
-            <template #footer>
-                <el-button type="danger" @click="showCpmodel=false">确定</el-button>
-            </template>
-        </el-dialog>
+    <el-dialog v-model="showCpmodel" title="活动优惠券" width="400px" align-center>
+      <div class="auto-coupon-list">
+        <div
+          v-for="(item, index) in autoCoupList"
+          :key="item.id || index"
+          class="auto-coupon-item"
+        >
+          <div class="coupon-value-row">
+            <span v-if="item.couponType === 'PRICE'" class="coupon-amount">
+              ¥<span class="amount-num">{{ $filters.unitPrice(item.price) }}</span>
+            </span>
+            <span v-else-if="item.couponType === 'DISCOUNT'" class="coupon-amount">
+              <span class="amount-num">{{ item.discount }}</span>折
+            </span>
+            <span class="coupon-threshold">
+              {{ item.consumeThreshold > 0 ? `满 ${item.consumeThreshold} 元可用` : "无门槛使用" }}
+            </span>
+          </div>
+          <p class="coupon-meta">使用范围：{{ useScope(item.scopeType, item.storeName) }}</p>
+          <p class="coupon-meta">有效期至：{{ item.endTime }}</p>
+        </div>
+      </div>
+      <template #footer>
+        <el-button type="danger" @click="showCpmodel = false">知道了</el-button>
+      </template>
+    </el-dialog>
 
     <!-- 固定头部 -->
-    <hover-search class="hover-search" :class="{show: topSearchShow}" :options="searchHeaderOptions"></hover-search>
+    <hover-search class="index-hover-search" :class="{ 'is-show': topSearchShow }" :options="searchHeaderOptions"></hover-search>
     <!-- 顶部广告 -->
     <FixedTopPage :data="topAdvert" v-if="!isVersion2"></FixedTopPage>
     <!-- 头部 包括登录，我的订单等 -->
@@ -42,7 +48,7 @@
     <!-- 底部栏 -->
     <BaseFooter v-if="!hasComponentInV2('footerNav')"></BaseFooter>
     <!-- 侧边栏 -->
-    <fixedBar class="fixed-bar" :class="{'show-fixed': topSearchShow}"></fixedBar>
+    <fixedBar class="index-fixed-bar" :class="{ 'is-show': topSearchShow }"></fixedBar>
   </div>
 </template>
 
@@ -117,49 +123,61 @@ function useScope(type, storeName) {
   return `${shop}${goods}可用`;
 }
 
+/**
+ * 获取当日日期键（YYYY-MM-DD），避免跨月时按日号比较失效
+ * @param {Date} date 日期对象
+ * @returns {string} 日期键
+ */
+function getTodayKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * 每日首次（或次日 6 点后）检查平台自动发放的活动优惠券
+ */
 function fetchAutoCoup() {
-  let data = new Date();
-  let datas = data.getDate();
-  let hours = data.getHours();
-  let flagCoup = storage.getItem('getTimes'); //缓存
-  if (flagCoup && flagCoup != undefined && flagCoup != null) {  //判断当前是否有缓存
-    if (Number(datas) > Number(flagCoup)) { //判断缓存是否小于当前天数
-      if (Number(hours) >= 6) { //超过或等于6时清楚缓存
-        storage.setItem('getTimes', datas); //存储缓存
-        getcps();
-      }
+  const now = new Date();
+  const todayKey = getTodayKey(now);
+  const hours = now.getHours();
+  const lastFetchedKey = storage.getItem("getTimes");
+  if (lastFetchedKey && lastFetchedKey !== "undefined" && lastFetchedKey !== "null") {
+    if (String(lastFetchedKey) !== todayKey && hours >= 6) {
+      storage.setItem("getTimes", todayKey);
+      getcps();
     }
   } else {
     getcps();
   }
 }
 
+/**
+ * 调用自动发券接口并去重展示弹窗
+ */
 function getcps() {
-  let data = new Date();
-  let datas = data.getDate();
-  getAutoCoup().then(res => { //调用自动发券
-    if (res.success) {
-      autoCoupList.value.push(...res.result);
-      let objs = {};
+  const todayKey = getTodayKey();
+  getAutoCoup().then(res => {
+    if (res && res.success) {
+      const incoming = Array.isArray(res.result) ? res.result : [];
+      autoCoupList.value.push(...incoming);
+      const seen = {};
       autoCoupList.value = autoCoupList.value.reduce((cur, next) => {
-        //对象去重
-        if (next.id != undefined && !objs[next.id]) {
-          objs[next.id] = true;
+        if (next && next.id !== undefined && !seen[next.id]) {
+          seen[next.id] = true;
           cur.push(next);
         }
         return cur;
       }, []);
-      if (autoCoupList.value != '' && autoCoupList.value.length > 0) {
+      if (autoCoupList.value.length > 0) {
         showCpmodel.value = true;
       }
-      storage.setItem('getTimes', datas); //存储缓存
+      storage.setItem("getTimes", todayKey);
     }
   }).catch((err) => {
-    console.warn('获取自动发券信息失败', err);
+    console.warn("获取自动发券信息失败", err);
   });
-}
-
-function handleReachBottom() {
 }
 
 function getIndexData() {
@@ -239,71 +257,127 @@ function handleScroll() {
 
 onMounted(() => {
   getIndexData();
-  window.onscroll = handleScroll;
-  if (storage.getItem('userInfo')) {
+  window.addEventListener("scroll", handleScroll, { passive: true });
+  if (storage.getItem("userInfo")) {
     fetchAutoCoup();
   }
 });
 
 onUnmounted(() => {
-  if (window.onscroll === handleScroll) {
-    window.onscroll = null;
-  }
+  window.removeEventListener("scroll", handleScroll);
 });
 </script>
 
 <style scoped lang="scss">
- @import '../assets/styles/coupon.scss';
+@import "../assets/styles/coupon.scss";
+
 .container {
   @include sub_background_color($light_background_color);
 }
+
 .v2-index-main {
   width: 100%;
   position: relative;
   box-sizing: border-box;
 }
-</style>
-<style>
-.hover-search {
+
+.auto-coupon-list {
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auto-coupon-item {
+  padding: 12px 14px;
+  border: 1px solid #eef0f3;
+  border-radius: 8px;
+  background: #f7f8fa;
+}
+
+.coupon-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.coupon-amount {
+  color: $theme_color;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  .amount-num {
+    font-size: 22px;
+    font-weight: 700;
+  }
+}
+
+.coupon-threshold {
+  color: #171a26;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.coupon-meta {
+  margin: 2px 0 0;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.index-hover-search {
   width: 100%;
   height: 60px;
   transform: translateY(-200px);
   background-color: #fff;
   position: fixed;
   top: 0;
+  left: 0;
   z-index: 9999;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
-  border-bottom: 1px solid #f1f5f9;
-  transition: 0.35s;
+  transition: transform 0.25s ease;
+
+  &.is-show {
+    transform: translateY(0) translateZ(0);
+  }
 }
-.show {
-  transform: translateY(0) translateZ(0);
-  top: 0;
-}
-.fixed-bar{
+
+.index-fixed-bar {
   position: fixed;
   left: calc(50% + 716px);
   right: auto;
   top: 50%;
-  opacity: 0 !important;
+  opacity: 0;
+  pointer-events: none;
   transform: translateY(calc(-50% - 10px));
-  transition: .35s;
-  z-index: 999999;
-  height: 0px !important;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 9999;
+  height: 0;
   overflow: hidden;
-}
-.show-fixed{
-  height: 354px !important;
-  opacity: 1 !important;
-  transform: translateY(-50%) translateZ(0);
+
+  &.is-show {
+    height: 354px;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(-50%) translateZ(0);
+  }
 }
 
 /* 视口宽度不足以在 1400px 装修主容器外留出完整悬浮条空间时紧贴右边沿显示 */
 @media screen and (max-width: 1560px) {
-  .fixed-bar {
+  .index-fixed-bar {
     left: auto;
     right: 6px;
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .index-hover-search,
+  .index-fixed-bar {
+    transition: none;
+  }
+}
 </style>

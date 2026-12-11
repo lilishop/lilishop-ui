@@ -104,7 +104,7 @@
         </div>
         <div class="delivery-method">
 
-          <button type="button" class="method-item" v-show="moreAddr ? true : index < 3"
+          <button type="button" class="method-item"
             :aria-pressed="selectedDeliverMethod === item.value"
             :class="selectedDeliverMethod === item.value ? 'border-red' : ''" @mouseenter="showEditBtn = item.value"
             @mouseleave="showEditBtn = ''" @click="selectDeliverMethod(item)" v-for="(item, index) in shippingMethod"
@@ -147,10 +147,10 @@
                   <img :src="goods.goodsSku?.thumbnail" alt="" width="72" height="72" loading="lazy" decoding="async" />
                   <span class="goods-name">{{ goods.goodsSku?.goodsName }}</span>
                 </button>
-                <span class="goods-price">{{ $filters.unitPrice(goods.purchasePrice, "￥") }}</span>
+                <span class="goods-price">{{ $filters.unitPrice(goods.purchasePrice, "¥") }}</span>
                 <span>{{ goods.num }}</span>
                 <span>{{ goods.goodsSku?.quantity > 0 ? "有货" : "无货" }}</span>
-                <span class="goods-price">{{ $filters.unitPrice(goods.subTotal, "￥") }}</span>
+                <span class="goods-price">{{ $filters.unitPrice(goods.subTotal, "¥") }}</span>
               </div>
               <!-- 随单实物赠品行 -->
               <div
@@ -227,7 +227,7 @@
               @click="useCoupon(item.id, !usedCouponId.includes(item.id))"
             >
               <div class="pay-coupon-price">
-                <template v-if="item.couponType === 'PRICE'">￥{{ $filters.unitPrice(item.price) }}</template>
+                <template v-if="item.couponType === 'PRICE'">¥{{ $filters.unitPrice(item.price) }}</template>
                 <template v-else>{{ item.discount }}折</template>
               </div>
               <div class="pay-coupon-info">
@@ -298,26 +298,26 @@
       <!-- 订单价格 -->
       <div class="order-price" aria-live="polite">
         <div>
-          <span>{{ totalNum }}件商品，总商品金额：</span><span>{{ $filters.unitPrice(priceDetailDTO.goodsPrice, "￥") }}</span>
+          <span>{{ totalNum }}件商品，总商品金额：</span><span>{{ $filters.unitPrice(priceDetailDTO.goodsPrice, "¥") }}</span>
         </div>
         <div v-if="priceDetailDTO.freightPrice > 0">
-          <span>运费：</span><span>{{ $filters.unitPrice(priceDetailDTO.freightPrice, "￥") }}</span>
+          <span>运费：</span><span>{{ $filters.unitPrice(priceDetailDTO.freightPrice, "¥") }}</span>
         </div>
         <div v-if="priceDetailDTO.discountPrice > 0">
-          <span>优惠金额：</span><span>-{{ $filters.unitPrice(priceDetailDTO.discountPrice, "￥") }}</span>
+          <span>优惠金额：</span><span>-{{ $filters.unitPrice(priceDetailDTO.discountPrice, "¥") }}</span>
         </div>
         <div v-if="priceDetailDTO.couponPrice > 0">
-          <span>优惠券金额：</span><span>-{{ $filters.unitPrice(priceDetailDTO.couponPrice, "￥") }}</span>
+          <span>优惠券金额：</span><span>-{{ $filters.unitPrice(priceDetailDTO.couponPrice, "¥") }}</span>
         </div>
         <div v-if="giftCardDeductAmount > 0">
-          <span>礼品卡抵扣：</span><span>-{{ $filters.unitPrice(giftCardDeductAmount, "￥") }}</span>
+          <span>礼品卡抵扣：</span><span>-{{ $filters.unitPrice(giftCardDeductAmount, "¥") }}</span>
         </div>
 
         <div v-if="$route.query.way === 'POINTS'">
           <span>应付积分：</span><span class="actrual-price">{{ priceDetailDTO.payPoint }}</span>
         </div>
         <div v-else>
-          <span>应付金额：</span><span class="actrual-price">{{ $filters.unitPrice(priceDetailDTO.flowPrice, "￥") }}</span>
+          <span>应付金额：</span><span class="actrual-price">{{ $filters.unitPrice(priceDetailDTO.flowPrice, "¥") }}</span>
         </div>
       </div>
       <!-- 底部支付栏 -->
@@ -329,8 +329,8 @@
               selectedAddress.name
           }}&nbsp;&nbsp;{{ selectedAddress.mobile }}
         </div>
-        <div class="pay-address" v-if="!isVirtualLikeCheckout && addressList.length && selectedDeliverMethod === 'SELF_PICK_UP'">
-          自提地点：{{selectedStoreAddress.address}} &nbsp;&nbsp;联系方式：{{ selectedStoreAddress.mobile }}
+        <div class="pay-address" v-if="!isVirtualLikeCheckout && storeAddressList.length && selectedStoreAddress.address && selectedDeliverMethod === 'SELF_PICK_UP'">
+          自提地点：{{ selectedStoreAddress.address }} &nbsp;&nbsp;联系方式：{{ selectedStoreAddress.mobile }}
         </div>
       </div>
     </main>
@@ -740,7 +740,7 @@ function goGoodsDetail(skuId, goodsId) {
     path: "/goodsDetail",
     query: { skuId, goodsId },
   });
-  window.open(routeUrl.href, "_blank");
+  window.open(routeUrl.href, "_blank", "noopener,noreferrer");
 }
 // 跳转店铺首页
 function goShopPage(id) {

@@ -38,8 +38,10 @@
       <!-- 无商品分类，展示搜索结果 -->
       <template v-else>
         <div class="result-label">全部结果</div>
-        <el-icon aria-hidden="true"><ArrowRight /></el-icon>
-        <div class="result-keyword">“{{params.keyword}}”</div>
+        <template v-if="params.keyword">
+          <el-icon aria-hidden="true"><ArrowRight /></el-icon>
+          <div class="result-keyword">“{{ params.keyword }}”</div>
+        </template>
       </template>
       <!-- 所选分类 -->
       <button
@@ -163,14 +165,45 @@ const brandIds = ref([]); // 品牌id合集
 const params = reactive({}); // 请求参数
 const rowOverflow = ref({}); // 一行排不下时才显示更多
 const rootEl = ref(null); // 根元素，用于测量行溢出
+let navRetryTimer = null;
+let navRetryCount = 0;
+let filterReqSeq = 0;
+let suppressSelectedWatch = false;
 
 const cateList = computed(() => appStore.category || []); // 商品分类
 
+/**
+ * 同步路由 query 到筛选参数，清空已不存在的旧参数并重置已选筛选项
+ * @param {Object} query 路由查询参数
+ * @param {boolean} resetSelected 是否重置已选品牌/属性标签
+ */
+function syncParamsFromQuery (query, resetSelected = false) {
+  Object.keys(params).forEach((key) => {
+    delete params[key];
+  });
+  Object.assign(params, query || {});
+  if (query && query.categoryId) {
+    const cateId = String(query.categoryId).split(',');
+    params.categoryId = cateId[cateId.length - 1];
+  } else {
+    params.categoryId = '';
+  }
+  if (resetSelected) {
+    suppressSelectedWatch = true;
+    selectedItem.value = [];
+    brandIds.value = [];
+    nextTick(() => {
+      suppressSelectedWatch = false;
+    });
+  }
+}
+
 // 监听已选条件，来调用列表接口
 watch(selectedItem, (val) => {
+  if (suppressSelectedWatch) return;
   let classification = [];
-  params.brandId = ''
-  params.prop = ''
+  params.brandId = '';
+  params.prop = '';
   val.forEach((item) => {
     if (item.type === '品牌') {
       params.brandId = brandIds.value.join('@');
@@ -183,33 +216,35 @@ watch(selectedItem, (val) => {
   });
   params.prop = classification.join('@');
   getFilterList(params);
-  emit('getParams', params);
+  emit('getParams', { brandId: params.brandId, prop: params.prop });
 }, { deep: true });
 
-// 监听路由
-watch(() => route.query, () => {
-  if (route.query.categoryId) {
-    let cateId = route.query.categoryId.split(',')
-    Object.assign(params, route.query)
-    params.categoryId = cateId[cateId.length - 1]
-  } else {
-    Object.assign(params, route.query)
-  }
-  getFilterList(params)
-  getNav()
+// 监听路由变化，重置失效条件后重新加载筛选项
+watch(() => route.query, (query) => {
+  if (route.path !== '/goodsList') return;
+  syncParamsFromQuery(query, true);
+  navRetryCount = 0;
+  getFilterList(params);
+  getNav();
 }, { deep: true });
 
 function getNav () { // 获取商品分类，分类下展示
-  if (!route.query.categoryId) return
-  if (!cateList.value.length) { // 商品分类存储在localstorage，接口未调用成功前再次刷新数据
-    setTimeout(() => {
-      getNav()
-    }, 500)
-    return
+  if (navRetryTimer) {
+    clearTimeout(navRetryTimer);
+    navRetryTimer = null;
   }
-  const arr = route.query.categoryId.split(',')
-  const source = cateList.value.find((e) => e.id === arr[0])
-  if (!source) return
+  if (!route.query.categoryId) return;
+  if (!cateList.value.length) { // 商品分类接口未返回前有限次数重试
+    if (navRetryCount >= 10) return;
+    navRetryCount += 1;
+    navRetryTimer = setTimeout(() => {
+      getNav();
+    }, 500);
+    return;
+  }
+  const arr = String(route.query.categoryId).split(',');
+  const source = cateList.value.find((e) => e.id === arr[0]);
+  if (!source) return;
   const newTabBar = {
     id: source.id,
     name: source.name,
@@ -217,14 +252,14 @@ function getNav () { // 获取商品分类，分类下展示
     children: source.children || [],
     first: null,
     second: null,
-  }
+  };
   if (arr.length > 1) {
-    newTabBar.first = newTabBar.children.find((e) => e.id === arr[1]) || null
+    newTabBar.first = newTabBar.children.find((e) => e.id === arr[1]) || null;
   }
   if (arr.length > 2 && newTabBar.first && newTabBar.first.children) {
-    newTabBar.second = newTabBar.first.children.find((e) => e.id === arr[2]) || null
+    newTabBar.second = newTabBar.first.children.find((e) => e.id === arr[2]) || null;
   }
-  tabBar.value = newTabBar
+  tabBar.value = newTabBar;
 }
 
 function cateClick (item, index) { // 点选分类
@@ -340,11 +375,13 @@ function filterValidBrands (brands) {
   });
 }
 
-function getFilterList (params) {
-  // 筛选、分类  列表
-  APIGoods.filterList(params).then((res) => {
-    if (res.success) {
-      const data = res.result;
+function getFilterList (queryParams) {
+  // 筛选、分类列表（使用请求序号防过期响应覆盖）
+  const seq = ++filterReqSeq;
+  APIGoods.filterList(queryParams).then((res) => {
+    if (seq !== filterReqSeq) return;
+    if (res && res.success) {
+      const data = res.result || {};
       const hiddenKeys = new Set(selectedItem.value.map((item) => item.type));
       tagsContent.value = [{
         key: '品牌',
@@ -356,8 +393,10 @@ function getFilterList (params) {
         item.show = !hiddenKeys.has(item.key);
         item.more = false;
       });
-      nextTick(() => measureRows())
+      nextTick(() => measureRows());
     }
+  }).catch(() => {
+    // 筛选项加载失败不阻塞主商品列表
   });
 }
 
@@ -368,21 +407,18 @@ function moreOptions () {
 }
 
 onMounted(() => {
-  // 有分类id就根据id搜索
-  if (route.query.categoryId) {
-    let cateId = route.query.categoryId.split(',')
-    Object.assign(params, route.query)
-    params.categoryId = cateId[cateId.length - 1]
-  } else {
-    Object.assign(params, route.query)
-  }
+  syncParamsFromQuery(route.query, false);
   getFilterList(params);
   getNav();
-  window.addEventListener('resize', measureRows)
+  window.addEventListener('resize', measureRows);
 });
 
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', measureRows)
+  if (navRetryTimer) {
+    clearTimeout(navRetryTimer);
+    navRetryTimer = null;
+  }
+  window.removeEventListener('resize', measureRows);
 });
 </script>
 
@@ -397,10 +433,10 @@ onBeforeUnmount(() => {
   min-height: 48px;
   align-items: center;
   padding: 8px 16px;
-  border: 1px solid #eee;
+  border: 1px solid #eef0f3;
   border-bottom: none;
-  border-radius: 4px 4px 0 0;
-  color: #666;
+  border-radius: 8px 8px 0 0;
+  color: #6b7280;
   font-size: 14px;
   box-sizing: border-box;
 
@@ -596,10 +632,10 @@ onBeforeUnmount(() => {
 /** 筛选主体 */
 .content {
   background: #fff;
-  border: 1px solid #eee;
+  border: 1px solid #eef0f3;
   border-top: none;
-  margin: 0 0 12px;
-  border-radius: 0 0 4px 4px;
+  margin: 0 0 14px;
+  border-radius: 0 0 8px 8px;
 }
 /** 品牌 start */
 .brand {
@@ -759,7 +795,7 @@ onBeforeUnmount(() => {
 
 .more-toggle-btn {
   margin-left: 12px;
-  color: #438cde;
+  color: #6b7280;
   background: transparent;
   display: inline-flex;
   align-items: center;
@@ -767,7 +803,7 @@ onBeforeUnmount(() => {
   padding: 0 2px;
   border: none;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 28px;
   cursor: pointer;
   border-radius: 3px;
@@ -793,8 +829,8 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 0 2px;
   font-family: inherit;
-  color: #438cde;
-  font-size: 14px;
+  color: #6b7280;
+  font-size: 13px;
   cursor: pointer;
   border-radius: 3px;
 

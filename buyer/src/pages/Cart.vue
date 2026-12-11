@@ -85,7 +85,7 @@
                     :key="couponIndex"
                   >
                     <span v-if="item.couponType === 'PRICE'"
-                      >￥{{ item.price }}</span>
+                      >¥{{ item.price }}</span>
                     <span v-if="item.couponType === 'DISCOUNT'"
                       >{{ item.couponDiscount }}折</span>
                     <span>{{ item.consumeThreshold > 0 ? '满' + item.consumeThreshold + '元可用' : '无门槛使用' }}</span>
@@ -121,17 +121,9 @@
                   goGoodsDetail(goods.goodsSku.id, goods.goodsSku.goodsId)
                 "
               >
-                <img
-                  :src="
-                    goods.goodsSku.thumbnail ||
-                    '../assets/images/goodsDetail/item-detail-1.jpg'
-                  "
-                  alt=""
-                  width="72"
-                  height="72"
-                  loading="lazy"
-                  decoding="async"
-                />
+                <div class="cart-goods-thumb">
+                  <GoodsThumb :src="goods.goodsSku.thumbnail" :alt="goods.goodsSku.goodsName" />
+                </div>
                 <div>
                   <p>
                     {{ goods.goodsSku.goodsName }}
@@ -155,11 +147,13 @@
                 </div>
               </button>
               <div class="width_150 cart-col-price">
-                {{ $filters.unitPrice(goods.purchasePrice, "￥") }}
+                {{ $filters.unitPrice(goods.purchasePrice, "¥") }}
               </div>
               <div class="width_100 cart-col-qty">
                 <el-input-number
                   :min="1"
+                  :max="Math.max(Number(goods.goodsSku.quantity) || 1, Number(goods.num) || 1)"
+                  :precision="0"
                   size="small"
                   :aria-label="goods.goodsSku.goodsName + ' 购买数量'"
                   v-model="goods.num"
@@ -170,7 +164,7 @@
                 </div>
               </div>
               <div class="width_150 cart-col-subtotal">
-                {{ $filters.unitPrice(goods.subTotal, "￥") }}
+                {{ $filters.unitPrice(goods.subTotal, "¥") }}
               </div>
               <div class="cart-ops-col">
                 <div v-if="!goods.errorMessage" class="cart-ops">
@@ -223,11 +217,11 @@
               已选择<span>{{ checkedNum }}</span>件商品
             </div>
             <div class="ml_20 save-price">
-              已节省<span>{{ $filters.unitPrice(priceDetailDTO.discountPrice, "￥") }}</span>
+              已节省<span>{{ $filters.unitPrice(priceDetailDTO.discountPrice, "¥") }}</span>
             </div>
             <div class="ml_20 total-price">
-              总价（不含运费）:
-              <div>{{ $filters.unitPrice(priceDetailDTO.flowPrice, "￥") }}</div>
+              总价（不含运费）：
+              <div>{{ $filters.unitPrice(priceDetailDTO.flowPrice, "¥") }}</div>
             </div>
             <button
               type="button"
@@ -239,7 +233,9 @@
           </div>
         </div>
       </div>
-      <el-skeleton size="large" fix v-if="loading"></el-skeleton>
+      <div v-if="loading && cartList.length === 0" class="cart-skeleton-box" aria-busy="true">
+        <el-skeleton :rows="5" animated />
+      </div>
     </main>
     <BaseFooter class="footer"></BaseFooter>
   </div>
@@ -259,6 +255,7 @@ export default {
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Message, Modal } from "@/utils/message";
+import GoodsThumb from "@/components/goods/GoodsThumb.vue";
 import Promotion from "@/components/goodsDetail/Promotion";
 import TopBar from "@/components/indexDecorate/components/TopBar.vue";
 import * as APICart from "@/api/cart";
@@ -296,11 +293,11 @@ const skuList = ref([]); // sku列表
 
 // 跳转商品详情
 function goGoodsDetail(skuId, goodsId) {
-  let routeUrl = router.resolve({
+  const routeUrl = router.resolve({
     path: "/goodsDetail",
     query: { skuId, goodsId },
   });
-  window.open(routeUrl.href, "_blank");
+  window.open(routeUrl.href, "_blank", "noopener,noreferrer");
 }
 // 跳转店铺首页
 function goShopPage(id) {
@@ -390,11 +387,15 @@ function delGoods(id) {
   } else {
     idArr.push(id);
   }
+  if (!idArr.length) {
+    Message.warning("请先选择要删除的商品");
+    return;
+  }
   Modal.confirm({
     title: "删除",
-    content: "确定要删除该商品吗？",
+    content: id ? "确定要删除该商品吗？" : `确定要删除已选中的 ${idArr.length} 件商品吗？`,
     onOk: () => {
-      APICart.delCartGoods({ skuIds: idArr.toString() }).then((res) => {
+      return APICart.delCartGoods({ skuIds: idArr.toString() }).then((res) => {
         if (res.success) {
           Message.success("删除成功");
           getCartList();
@@ -525,30 +526,47 @@ async function receiveShopCoupon(item) {
 async function getCartList() {
   loading.value = true;
   try {
-    let res = await APICart.cartGoodsAll();
-    loading.value = false;
-    if (res.success) {
-      cartList.value = res.result.cartList;
-      priceDetailDTO.value = res.result.priceDetailDTO;
-      skuList.value = res.result.skuList;
+    const res = await APICart.cartGoodsAll();
+    if (res && res.success) {
+      const nextCartList = Array.isArray(res.result?.cartList) ? res.result.cartList : [];
+      const nextSkuList = Array.isArray(res.result?.skuList) ? res.result.skuList : [];
+      cartList.value = nextCartList;
+      priceDetailDTO.value = res.result?.priceDetailDTO || {};
+      skuList.value = nextSkuList;
       checkedNum.value = 0;
-      let allCheckedVal = true;
-      for (let k = 0; k < cartList.value.length; k++) {
-        let shop = cartList.value[k];
-        let list = await APIMember.couponList({ storeId: shop.storeId });
-        shop.couponList.push(...list.result.records);
-      }
-      for (let i = 0; i < skuList.value.length; i++) {
-        if (skuList.value[i].checked) {
-          checkedNum.value += skuList.value[i].num;
+      let totalQty = 0;
+      let allCheckedVal = nextSkuList.length > 0;
+      for (let i = 0; i < nextSkuList.length; i++) {
+        const itemQty = Number(nextSkuList[i].num) || 0;
+        totalQty += itemQty;
+        if (nextSkuList[i].checked) {
+          checkedNum.value += itemQty;
         } else {
           allCheckedVal = false;
         }
       }
+      goodsTotal.value = totalQty;
+      appStore.setCartNum(totalQty);
+      storage.setItem("cartNum", totalQty);
       allChecked.value = allCheckedVal;
+
+      // 并行拉取各店铺优惠券，单店失败不影响购物车主体展示
+      await Promise.allSettled(
+        nextCartList.map(async (shop) => {
+          if (!Array.isArray(shop.couponList)) {
+            shop.couponList = [];
+          }
+          const list = await APIMember.couponList({ storeId: shop.storeId });
+          if (list && list.success && Array.isArray(list.result?.records)) {
+            shop.couponList.push(...list.result.records);
+          }
+        })
+      );
       syncCartCollectionStatus();
     }
   } catch (error) {
+    // 异常提示由全局拦截器兜底
+  } finally {
     loading.value = false;
   }
 }
@@ -569,6 +587,23 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+.cart-goods-thumb {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #f7f8fa;
+}
+
+.cart-skeleton-box {
+  padding: 24px;
+  margin-top: 12px;
+  background: #fff;
+  border: 1px solid #eef0f3;
+  border-radius: 8px;
+}
+
 .footer{
   margin-top: 10px;
 }

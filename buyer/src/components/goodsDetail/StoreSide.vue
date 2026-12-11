@@ -39,7 +39,14 @@
 
       <div class="store-actions">
         <button type="button" class="store-btn" @click="contact">联系客服</button>
-        <button type="button" class="store-btn" :class="{ 'is-on': collected }" :aria-pressed="collected" @click="toggleCollect">
+        <button
+          type="button"
+          class="store-btn"
+          :class="{ 'is-on': collected }"
+          :aria-pressed="collected"
+          :disabled="collecting"
+          @click="toggleCollect"
+        >
           {{ collected ? "已收藏" : "收藏店铺" }}
         </button>
       </div>
@@ -59,7 +66,7 @@
         <div class="recommend-info">
           <p class="recommend-name">{{ item.goodsName }}</p>
           <div class="recommend-meta">
-            <p class="recommend-price">{{ $filters.unitPrice(item.price, "￥") }}</p>
+            <p class="recommend-price">{{ $filters.unitPrice(item.price, "¥") }}</p>
             <span class="recommend-sales">销量 {{ item.buyCount || 0 }}</span>
           </div>
         </div>
@@ -110,6 +117,7 @@ const router = useRouter();
 const store = ref({});
 const logoError = ref(false);
 const collected = ref(false);
+const collecting = ref(false);
 const recommends = ref([]);
 // 原 talkIm mixin 的 IM 链接
 const IMLink = ref("");
@@ -293,18 +301,26 @@ async function IMService(id, goodsId, skuId) {
 
   try {
     await getIMDetailMethods();
+    if (!IMLink.value) {
+      Message.warning("当前暂未配置在线客服");
+      return;
+    }
     const userInfo = await getMemberMsg();
-    if (!userInfo.success) {
+    if (!userInfo || !userInfo.success) {
       promptLogin();
       return;
     }
 
     const accessToken = storage.getItem("accessToken");
     const storeId = id;
-    const baseUrl = `${IMLink.value}?token=${accessToken}&id=${storeId}`;
+    const baseUrl = `${IMLink.value}?token=${encodeURIComponent(accessToken)}&id=${encodeURIComponent(storeId || "")}`;
 
     if (goodsId && skuId) {
-      window.open(`${baseUrl}&goodsId=${goodsId}&skuId=${skuId}`, "_blank", "noopener,noreferrer");
+      window.open(
+        `${baseUrl}&goodsId=${encodeURIComponent(goodsId)}&skuId=${encodeURIComponent(skuId)}`,
+        "_blank",
+        "noopener,noreferrer"
+      );
     } else {
       window.open(baseUrl, "_blank", "noopener,noreferrer");
     }
@@ -320,8 +336,9 @@ function contact() {
   IMService(props.storeId, props.goodsId, props.skuId);
 }
 
-// 未登录先去登录，并带回当前商品页
+// 未登录先去登录，并带回当前商品页；加防连点锁避免重复提交
 async function toggleCollect() {
+  if (collecting.value || !props.storeId) return;
   if (!storage.getItem("accessToken") || !storage.getItem("userInfo")) {
     router.push({
       path: "/login",
@@ -332,18 +349,28 @@ async function toggleCollect() {
     });
     return;
   }
-  if (collected.value) {
-    const cancel = await cancelStoreCollect("STORE", props.storeId);
-    if (cancel.success) {
-      collected.value = false;
-      Message.success("已取消收藏");
+  collecting.value = true;
+  try {
+    if (collected.value) {
+      const cancel = await cancelStoreCollect("STORE", props.storeId);
+      if (cancel && cancel.success) {
+        collected.value = false;
+        Message.success("已取消收藏");
+      }
+      return;
     }
-    return;
-  }
-  const collect = await collectStore("STORE", props.storeId);
-  if (collect.code === 200) {
-    collected.value = true;
-    Message.success("收藏店铺成功，可以前往个人中心我的收藏查看");
+    const res = await collectStore("STORE", props.storeId);
+    if (res && (res.success || res.code === 200)) {
+      collected.value = true;
+      Message.success("收藏店铺成功，可以前往个人中心我的收藏查看");
+    }
+  } catch (err) {
+    const msg = err?.message || err?.data?.message || "";
+    if (msg.includes("重复收藏")) {
+      collected.value = true;
+    }
+  } finally {
+    collecting.value = false;
   }
 }
 </script>
@@ -429,13 +456,13 @@ async function toggleCollect() {
 
 .store-self {
   flex-shrink: 0;
-  padding: 0 6px;
-  border-radius: 2px;
-  background: $theme_color;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 18px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, #{$theme_color} 10%, #fff);
+  color: $theme_color;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
 }
 
 .store-scores {
@@ -512,15 +539,15 @@ async function toggleCollect() {
 
 .recommend-card {
   margin-top: 12px;
-  padding: 12px 12px 4px;
+  padding: 14px 14px 6px;
 }
 
 .recommend-title {
   margin: 0 0 8px;
-  color: #171A26;
-  font-size: 18px;
+  color: #171a26;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 26px;
+  line-height: 22px;
 }
 
 .recommend-item {
@@ -532,11 +559,11 @@ async function toggleCollect() {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 0 12px;
+  padding: 10px 0 12px;
   cursor: pointer;
 
   & + & {
-    border-top: 1px solid #f5f5f5;
+    border-top: 1px solid #f2f4f7;
   }
 
   &:focus-visible {
@@ -544,14 +571,18 @@ async function toggleCollect() {
     outline-offset: 2px;
     border-radius: 4px;
   }
+
+  &:hover .recommend-name {
+    color: $theme_color;
+  }
 }
 
 .recommend-img {
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
-  border-radius: 4px;
-  background: #fafafa;
+  border-radius: 6px;
+  background: #f7f8fa;
 }
 
 .recommend-info {
@@ -560,17 +591,18 @@ async function toggleCollect() {
 
 .recommend-name {
   margin: 0;
-  color: #333;
-  font-size: 16px;
-  line-height: 24px;
+  color: #171a26;
+  font-size: 13px;
+  line-height: 19px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color 0.15s ease;
 }
 
 .recommend-meta {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
   margin-top: 4px;
@@ -579,17 +611,23 @@ async function toggleCollect() {
 .recommend-price {
   margin: 0;
   color: $theme_color;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 26px;
+  line-height: 22px;
   font-variant-numeric: tabular-nums;
 }
 
 .recommend-sales {
   flex-shrink: 0;
-  color: #606266;
-  font-size: 15px;
-  line-height: 22px;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recommend-name {
+    transition: none;
+  }
 }
 </style>
