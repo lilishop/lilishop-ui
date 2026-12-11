@@ -108,7 +108,7 @@ const customStyle = computed(() => {
   const fontSize = opt.fontSize ? `${opt.fontSize}px` : '12px';
 
   return {
-    backgroundColor: s.backgroundColor || '#f8fafc',
+    backgroundColor: s.backgroundColor || '#f7f8fa',
     color: textColor,
     fontSize: fontSize,
     height: `${s.height || 40}px`,
@@ -124,8 +124,8 @@ const customStyle = computed(() => {
   box-sizing: border-box;
   font-size: 12px;
   overflow: hidden;
-  background-color: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: #f7f8fa;
+  border-bottom: 1px solid #eef0f3;
 
   *, *::before, *::after {
     box-sizing: border-box;
@@ -163,7 +163,7 @@ const customStyle = computed(() => {
           background: transparent;
           padding: 0;
           font: inherit;
-          color: #409EFF;
+          color: $theme_color;
           text-decoration: none;
           cursor: pointer;
           border-radius: 3px;
@@ -173,7 +173,7 @@ const customStyle = computed(() => {
           }
 
           &:focus-visible {
-            outline: 2px solid #409EFF;
+            outline: 2px solid $theme_color;
             outline-offset: 2px;
           }
         }
@@ -195,11 +195,11 @@ const customStyle = computed(() => {
           border-radius: 3px;
 
           &:hover {
-            color: #409EFF;
+            color: $theme_color;
           }
 
           &:focus-visible {
-            outline: 2px solid #409EFF;
+            outline: 2px solid $theme_color;
             outline-offset: 2px;
           }
         }
@@ -225,15 +225,21 @@ const customStyle = computed(() => {
         white-space: nowrap;
 
         &:hover {
-          color: #409EFF;
+          color: $theme_color;
         }
 
         &:focus-visible {
-          outline: 2px solid #409EFF;
+          outline: 2px solid $theme_color;
           outline-offset: 2px;
         }
       }
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-top-bar .top-bar-inner .bar-right .bar-link {
+    transition: none;
   }
 }
 </style>

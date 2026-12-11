@@ -9,7 +9,7 @@
         </router-link>
       </div>
 
-      <!-- 2. 中间搜索区域：与 SearchHeader 样式完全一致（蓝底色、圆角4px、搜索按钮） -->
+      <!-- 2. 中间搜索区域：与 SearchHeader 样式保持一致（商城主题色、圆角4px、搜索按钮） -->
       <div class="search-main">
         <form class="search-box" role="search" @submit.prevent="handleSearch">
           <input
@@ -136,7 +136,7 @@ onMounted(() => {
     height: 40px;
 
     &:focus-visible {
-      outline: 2px solid #409EFF;
+      outline: 2px solid $theme_color;
       outline-offset: 2px;
       border-radius: 4px;
     }
@@ -151,7 +151,7 @@ onMounted(() => {
     .text-logo {
       font-size: 22px;
       font-weight: 800;
-      color: #409EFF;
+      color: $theme_color;
       letter-spacing: -0.5px;
       line-height: 1;
     }
@@ -164,7 +164,7 @@ onMounted(() => {
 
   .search-box {
     display: flex;
-    border: 2px solid #409EFF;
+    border: 2px solid $theme_color;
     border-radius: 4px;
     overflow: hidden;
     height: 38px;
@@ -172,7 +172,7 @@ onMounted(() => {
     background: #ffffff;
 
     &:focus-within {
-      box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.25);
+      box-shadow: 0 0 0 2px color-mix(in srgb, #{$theme_color} 18%, transparent);
     }
 
     .search-input {
@@ -181,7 +181,7 @@ onMounted(() => {
       border: none;
       padding: 0 14px;
       font-size: 13px;
-      color: #334155;
+      color: #1f2937;
       background: #ffffff;
 
       &:focus {
@@ -189,12 +189,12 @@ onMounted(() => {
       }
 
       &::placeholder {
-        color: #64748b;
+        color: #6b7280;
       }
     }
 
     .search-btn {
-      background: #409EFF;
+      background: $theme_color;
       color: #ffffff;
       border: none;
       padding: 0 22px;
@@ -208,7 +208,7 @@ onMounted(() => {
       flex-shrink: 0;
 
       &:hover {
-        background: #66b1ff;
+        background: color-mix(in srgb, #{$theme_color} 88%, #000);
       }
 
       &:focus-visible {
@@ -228,20 +228,19 @@ onMounted(() => {
     align-items: center;
     gap: 8px;
     padding: 0 16px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #e5e7eb;
     border-radius: 4px;
     font-size: 13px;
-    color: #334155;
+    color: #374151;
     background: #ffffff;
     text-decoration: none;
     cursor: pointer;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-    transition: border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    transition: border-color 0.15s ease, color 0.15s ease;
     box-sizing: border-box;
 
     .cart-icon {
       font-size: 16px;
-      color: #409EFF;
+      color: $theme_color;
     }
 
     .cart-text {
@@ -250,7 +249,7 @@ onMounted(() => {
     }
 
     .cart-count {
-      background: #409EFF;
+      background: $theme_color;
       color: #ffffff;
       font-size: 11px;
       font-weight: 700;
@@ -262,12 +261,12 @@ onMounted(() => {
     }
 
     &:hover {
-      border-color: #409EFF;
-      color: #409EFF;
+      border-color: color-mix(in srgb, #{$theme_color} 55%, #e5e7eb);
+      color: $theme_color;
     }
 
     &:focus-visible {
-      outline: 2px solid #409EFF;
+      outline: 2px solid $theme_color;
       outline-offset: 2px;
     }
   }

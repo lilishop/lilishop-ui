@@ -274,9 +274,9 @@ const cartBtnStyle = computed(() => {
   };
 });
 
-/** 购物车数量徽标颜色：options.cartBadgeColor，未配置时使用主题蓝 */
+/** 购物车数量徽标颜色：options.cartBadgeColor，未配置时使用商城主题色 */
 const cartBadgeStyle = computed(() => ({
-  backgroundColor: props.options?.cartBadgeColor || '#409EFF'
+  backgroundColor: props.options?.cartBadgeColor || 'var(--theme-color, #ff3c2a)'
 }));
 
 /**
@@ -298,7 +298,7 @@ function normalizeHotWord(word) {
 <style lang="scss" scoped>
 .decor-search-header {
   width: 100%;
-  min-height: 120px;
+  min-height: 112px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -307,7 +307,7 @@ function normalizeHotWord(word) {
   /* 独立页面使用时自带白底与分隔线；装修行内由外层格子套用组件背景 */
   &.is-standalone {
     background: #ffffff;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid #eef0f3;
   }
 
   .header-inner {
@@ -334,7 +334,7 @@ function normalizeHotWord(word) {
         border-radius: 4px;
 
         &:focus-visible {
-          outline: 2px solid #409EFF;
+          outline: 2px solid $theme_color;
           outline-offset: 2px;
         }
       }
@@ -349,7 +349,7 @@ function normalizeHotWord(word) {
       .text-logo {
         font-size: 26px;
         font-weight: 800;
-        color: #409EFF;
+        color: $theme_color;
         letter-spacing: -0.5px;
         line-height: 1;
       }
@@ -373,24 +373,24 @@ function normalizeHotWord(word) {
           padding: 4px 16px;
           font-size: 13px;
           font-weight: 500;
-          color: #475569;
+          color: #4b5563;
           cursor: pointer;
           border-radius: 4px 4px 0 0;
           transition: background-color 0.15s ease, color 0.15s ease;
           user-select: none;
 
           &:hover {
-            color: #409EFF;
+            color: $theme_color;
           }
 
           &:focus-visible {
-            outline: 2px solid #409EFF;
+            outline: 2px solid $theme_color;
             outline-offset: 1px;
           }
 
           &.active {
             color: #ffffff;
-            background: #409EFF;
+            background: $theme_color;
             font-weight: 600;
           }
         }
@@ -398,7 +398,7 @@ function normalizeHotWord(word) {
 
       .search-box {
         display: flex;
-        border: 2px solid #409EFF;
+        border: 2px solid $theme_color;
         border-radius: 0 4px 4px 4px;
         overflow: hidden;
         height: 40px;
@@ -406,7 +406,7 @@ function normalizeHotWord(word) {
         box-sizing: border-box;
 
         &:focus-within {
-          box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.25);
+          box-shadow: 0 0 0 2px color-mix(in srgb, #{$theme_color} 18%, transparent);
         }
 
         &.tab-store-active {
@@ -419,7 +419,7 @@ function normalizeHotWord(word) {
           border: none;
           padding: 0 14px;
           font-size: 14px;
-          color: #334155;
+          color: #1f2937;
           background: #ffffff;
 
           &:focus {
@@ -427,12 +427,12 @@ function normalizeHotWord(word) {
           }
 
           &::placeholder {
-            color: #64748b;
+            color: #6b7280;
           }
         }
 
         .search-btn {
-          background: #409EFF;
+          background: $theme_color;
           color: #ffffff;
           border: none;
           padding: 0 24px;
@@ -447,12 +447,12 @@ function normalizeHotWord(word) {
           flex-shrink: 0;
 
           &:hover {
-            background: #66b1ff;
+            background: color-mix(in srgb, #{$theme_color} 88%, #000);
           }
 
           &:focus-visible {
-            outline: 2px solid #1d4ed8;
-            outline-offset: -2px;
+            outline: 2px solid #ffffff;
+            outline-offset: -3px;
           }
         }
       }
@@ -463,7 +463,7 @@ function normalizeHotWord(word) {
         align-items: center;
         gap: 12px;
         font-size: 12px;
-        color: #64748b;
+        color: #6b7280;
         line-height: 1.4;
         white-space: nowrap;
         overflow: hidden;
@@ -479,11 +479,11 @@ function normalizeHotWord(word) {
           transition: color 0.15s;
 
           &:hover {
-            color: #409EFF;
+            color: $theme_color;
           }
 
           &:focus-visible {
-            outline: 2px solid #409EFF;
+            outline: 2px solid $theme_color;
             outline-offset: 2px;
           }
         }
@@ -503,20 +503,19 @@ function normalizeHotWord(word) {
         justify-content: center;
         gap: 8px;
         padding: 0 12px;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #e5e7eb;
         border-radius: 4px;
         font-size: 13px;
-        color: #334155;
+        color: #374151;
         background: #ffffff;
         text-decoration: none;
         cursor: pointer;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-        transition: box-shadow 0.2s ease;
+        transition: border-color 0.15s ease, color 0.15s ease;
         box-sizing: border-box;
 
         .cart-icon {
           font-size: 18px;
-          color: #409EFF;
+          color: $theme_color;
           flex-shrink: 0;
         }
 
@@ -528,7 +527,7 @@ function normalizeHotWord(word) {
         }
 
         .cart-count {
-          background: #409EFF;
+          background: $theme_color;
           color: #ffffff;
           font-size: 11px;
           font-weight: 700;
@@ -541,14 +540,26 @@ function normalizeHotWord(word) {
         }
 
         &:hover {
-          box-shadow: 0 2px 6px rgba(64, 158, 255, 0.15);
+          border-color: color-mix(in srgb, #{$theme_color} 55%, #e5e7eb);
+          color: $theme_color;
         }
 
         &:focus-visible {
-          outline: 2px solid #409EFF;
+          outline: 2px solid $theme_color;
           outline-offset: 2px;
         }
       }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-search-header {
+    .search-main .search-tabs .tab-item,
+    .search-main .search-box .search-btn,
+    .search-main .hot-words .hot-w,
+    .cart-entry .cart-btn {
+      transition: none;
     }
   }
 }
