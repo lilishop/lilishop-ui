@@ -1,97 +1,127 @@
 <template>
-  <div class="wrapper">
-    <BaseHeader></BaseHeader>
-    <main>
-      <div class="wrapper-head">
+  <div class="third-pay-page">
+    <TopBar></TopBar>
+
+    <main class="pay-main">
+      <section class="wrapper-head">
         <div class="head-left">
-          <h1 class="left-tips">订单提交成功，请尽快付款！</h1>
-          <div class="left-tips-time">请您尽快完成支付，否则订单会被自动取消</div>
+          <h1 class="left-tips">订单提交成功，请尽快付款</h1>
+          <p class="left-tips-time">请在有效期内完成扫码支付，超时后订单将自动取消</p>
         </div>
         <div class="head-right">
-          <div>应付金额 <span class="price">{{ $filters.unitPrice($route.query.price) }}</span>元</div>
+          <span class="amount-label">应付金额</span>
+          <span class="price">{{ $filters.unitPrice(route.query.price, "¥") }}</span>
         </div>
-      </div>
-      <div class="content">
-        <h2 class="pay-way">{{ payWayName }}支付</h2>
-        <div class="qrcode">
-          <div class="qrcode-box">
-            <div v-if="payLoading" class="qrcode-status" aria-live="polite">正在生成支付二维码...</div>
-            <div v-else-if="payError" class="qrcode-status qrcode-status--error" role="alert">
-              <p>{{ payError }}</p>
-              <p class="qrcode-status-tip">您可点击「重新支付」重试，或返回选择其他支付方式</p>
+      </section>
+
+      <section class="pay-card">
+        <div class="card-top">
+          <h2 class="pay-way">{{ payWayName }}扫码支付</h2>
+          <button type="button" class="back-pay-btn" @click="router.back()">‹ 选择其他支付方式</button>
+        </div>
+
+        <div class="card-body">
+          <div class="qrcode-col">
+            <div class="qrcode-box">
+              <div v-if="payLoading" class="qrcode-status" aria-live="polite">正在生成支付二维码...</div>
+              <div v-else-if="payError" class="qrcode-status qrcode-status--error" role="alert">
+                <p>{{ payError }}</p>
+                <p class="qrcode-status-tip">请点击「刷新二维码」重试，或返回选择其他支付方式</p>
+              </div>
+              <vue-qr
+                v-else
+                :text="qrcode"
+                :margin="0"
+                colorDark="#14171f"
+                colorLight="#ffffff"
+                :size="200"
+              />
             </div>
-            <vue-qr
-              v-else
-              :text="qrcode"
-              :margin="0"
-              colorDark="#000"
-              colorLight="#fff"
-              :size="200"
-            />
+            <div v-if="!payError" class="intro">
+              请打开{{ payWayName }}扫一扫完成付款
+            </div>
           </div>
-          <div v-if="!payError" class="intro">
-            <el-icon aria-hidden="true"><Iphone /></el-icon> 请使用{{ payWayName }}扫码付款
-          </div>
-        </div>
-        <div class="btn-div">
-          <p class="mb_10">支付成功后自动跳转，如未跳转请点击按钮手动跳转。。。</p>
-          <div>
-            <el-button :loading="payLoading" @click="handlePay">重新支付</el-button>
-            <el-button type="success" @click="$router.push('/payDone')">支付成功</el-button>
+
+          <div class="action-col">
+            <p class="poll-tip">
+              {{ pollStopped ? "自动查询已暂停，如已完成付款请点击下方按钮核验结果。" : "支付完成后系统将自动核验并跳转，无需重复付款。" }}
+            </p>
+            <div class="btn-group">
+              <el-button type="primary" :loading="checkingPay" :disabled="payLoading || Boolean(payError)" @click="checkPayResultManual">
+                我已完成支付
+              </el-button>
+              <el-button :loading="payLoading" @click="handlePay">刷新二维码</el-button>
+            </div>
           </div>
         </div>
-        <button type="button" class="back-pay-btn" @click="$router.back()">选择其他支付方式&gt;</button>
-      </div>
+      </section>
     </main>
+
     <BaseFooter></BaseFooter>
   </div>
 </template>
+
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Message } from "@/utils/message";
-import { Iphone } from '@element-plus/icons-vue';
-import vueQr from 'vue-qr';
-import { payCallback, pay } from '@/api/pay.js';
+import TopBar from "@/components/indexDecorate/components/TopBar.vue";
+import vueQr from "vue-qr";
+import { payCallback, pay } from "@/api/pay.js";
+
+defineOptions({ name: "ThirdPay" });
+
+const MAX_POLL_COUNT = 24;
 
 const route = useRoute();
 const router = useRouter();
 
-const qrcode = ref('');
-const params = ref(route.query);
+const qrcode = ref("");
 const num = ref(0);
 const payLoading = ref(false);
-const payError = ref('');
+const checkingPay = ref(false);
+const pollStopped = ref(false);
+const payError = ref("");
 let interval = null;
 
 const payWayName = computed(() => {
-  return params.value.paymentMethod === 'ALIPAY' ? '支付宝' : '微信';
+  return route.query.paymentMethod === "ALIPAY" ? "支付宝" : "微信";
 });
 
-function formatPayError (rawMessage) {
-  const message = (rawMessage || '').trim();
-  if (!message || message === '支付业务异常，请稍后重试') {
+/** 格式化支付通道异常提示 */
+function formatPayError(rawMessage) {
+  const message = (rawMessage || "").trim();
+  if (!message || message === "支付业务异常，请稍后重试") {
     return `${payWayName.value}支付暂不可用，请稍后重试或选择其他支付方式`;
   }
   return message;
 }
 
-function clearPayPoll () {
+/** 清理支付结果轮询定时器 */
+function clearPayPoll() {
   if (interval) {
     clearInterval(interval);
     interval = null;
   }
 }
 
-function handlePay () {
+/** 构造服务端支付状态核验参数（剥离前端通道参数） */
+function buildCallbackParams() {
+  const query = { ...route.query };
+  delete query.paymentMethod;
+  delete query.paymentClient;
+  return query;
+}
+
+/** 发起第三方支付并获取扫码链接，成功后启动服务端结果轮询 */
+function handlePay() {
   clearPayPoll();
-  const params = route.query;
   payLoading.value = true;
-  payError.value = '';
-  qrcode.value = '';
-  pay(params, { skipMessage: true })
+  payError.value = "";
+  pollStopped.value = false;
+  qrcode.value = "";
+  pay(route.query, { skipMessage: true })
     .then((res) => {
-      payLoading.value = false;
       if (res.success && res.result) {
         qrcode.value = res.result;
         num.value = 0;
@@ -102,26 +132,54 @@ function handlePay () {
       Message.error(payError.value);
     })
     .catch((err) => {
-      payLoading.value = false;
       payError.value = formatPayError(err?.message || err?.data?.message);
       Message.error(payError.value);
+    })
+    .finally(() => {
+      payLoading.value = false;
     });
 }
 
-function callback () {
-  num.value++;
-  if (num.value >= 7) {
+/** 定时轮询服务端支付状态，确认成功后再跳转支付结果页 */
+function callback() {
+  num.value += 1;
+  if (num.value >= MAX_POLL_COUNT) {
     clearPayPoll();
+    pollStopped.value = true;
   }
-  const params = JSON.parse(JSON.stringify(route.query));
-  delete params.paymentMethod;
-  delete params.paymentClient;
-  payCallback(params).then((res) => {
-    if (res.result) {
-      clearPayPoll();
-      router.push({ path: '/payDone', query: { orderType: route.query.orderType } });
-    }
-  });
+  payCallback(buildCallbackParams())
+    .then((res) => {
+      if (res && res.result) {
+        clearPayPoll();
+        router.push({ path: "/payDone", query: { orderType: route.query.orderType } });
+      }
+    })
+    .catch(() => {
+      // 单次轮询网络抖动不打断后续轮询或手动核验
+    });
+}
+
+/**
+ * 用户手动点击「我已完成支付」时，向服务端核验真实支付结果，不直接无校验跳转成功页
+ */
+function checkPayResultManual() {
+  if (checkingPay.value) return;
+  checkingPay.value = true;
+  payCallback(buildCallbackParams())
+    .then((res) => {
+      if (res && res.result) {
+        clearPayPoll();
+        router.push({ path: "/payDone", query: { orderType: route.query.orderType } });
+      } else {
+        Message.info("暂未查询到支付成功记录，请完成扫码后稍候再试");
+      }
+    })
+    .catch(() => {
+      Message.error("查询支付状态失败，请稍后重试");
+    })
+    .finally(() => {
+      checkingPay.value = false;
+    });
 }
 
 onMounted(() => {
@@ -132,118 +190,194 @@ onBeforeUnmount(() => {
   clearPayPoll();
 });
 </script>
+
 <style scoped lang="scss">
-.head-left {
-  font-weight: bold;
-}
-.left-tips {
-  margin: 0;
-  font-size: 21px;
+.third-pay-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f5f6f8;
 }
 
-.left-tips-time {
-  font-size: 16px;
+.pay-main {
+  flex: 1;
+  width: 1000px;
+  max-width: calc(100% - 32px);
+  margin: 24px auto 48px;
 }
+
 .wrapper-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  line-height: 1.75;
+  gap: 20px;
+  padding: 20px 28px;
+  background: #fff;
+  border: 1px solid #eceef2;
+  border-radius: 10px;
+  margin-bottom: 16px;
 }
-.wrapper-head,
-.content {
-  padding: 20px 40px;
-  width: 1000px;
-  margin: 20px auto;
-}
-.wrapper {
-  width: 100%;
-  height: 100%;
-}
-.content {
-  background-color: #fff;
-  box-shadow: 0 6px 10px #ddd;
-  position: relative;
-  display: flex;
-  .pay-way {
-    margin: 0;
-    font-weight: bold;
-    font-size: 18px;
-  }
 
-  .qrcode {
-    margin: 30px 0 0 70px;
-  }
-
-  .qrcode-box {
-    width: 200px;
-    height: 200px;
-    border: 1px solid #eee;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .qrcode-status {
-    padding: 16px;
-    text-align: center;
-    color: #666;
-    font-size: 14px;
-    line-height: 1.6;
-  }
-
-  .qrcode-status--error {
-    color: #f56c6c;
-  }
-
-  .qrcode-status-tip {
-    margin-top: 8px;
-    color: #606266;
-    font-size: 14px;
-  }
-
-  .intro {
-    background-color: #ff7674;
-    height: 40px;
-    line-height: 40px;
-    margin-top: 10px;
-    color: #fff;
-    font-size: 16px;
-    text-align: center;
-  }
-
-  .btn-div {
-    margin:120px 0 0 30px;
-  }
-
-  .back-pay-btn {
-    position: absolute;
-    right: 20px;
-    top: 20px;
-    border: none;
-    background: transparent;
-    padding: 2px 4px;
-    font: inherit;
-    cursor: pointer;
-    color: #409eff;
-    border-radius: 3px;
-
-    &:focus-visible {
-      outline: 2px solid #409eff;
-      outline-offset: 2px;
-    }
-  }
-}
-.price {
+.left-tips {
+  margin: 0;
+  color: #14171f;
   font-size: 18px;
-  font-weight: bold;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.left-tips-time {
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.head-right {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.amount-label {
+  color: #5a606c;
+  font-size: 14px;
+}
+
+.price {
+  font-size: 24px;
+  font-weight: 700;
   color: $theme_color;
   font-variant-numeric: tabular-nums;
 }
-.head-right {
-  font-weight: bold;
+
+.pay-card {
+  background: #fff;
+  border: 1px solid #eceef2;
+  border-radius: 10px;
+  padding: 24px 28px 36px;
 }
-.mb_10 {
-  margin-bottom: 10px;
+
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f1f3f5;
+}
+
+.pay-way {
+  margin: 0;
+  color: #14171f;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.back-pay-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #5a606c;
+  cursor: pointer;
+  border-radius: 3px;
+
+  &:hover {
+    color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
+}
+
+.card-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+  padding-top: 32px;
+}
+
+.qrcode-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.qrcode-box {
+  width: 224px;
+  height: 224px;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid #eceef2;
+  border-radius: 8px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qrcode-status {
+  padding: 12px;
+  text-align: center;
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.qrcode-status--error {
+  color: $theme_color;
+}
+
+.qrcode-status-tip {
+  margin: 8px 0 0;
+  color: #5a606c;
+  font-size: 12px;
+}
+
+.intro {
+  width: 224px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: color-mix(in srgb, #{$theme_color} 8%, #fff);
+  color: $theme_color;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.action-col {
+  max-width: 340px;
+}
+
+.poll-tip {
+  margin: 0 0 20px;
+  color: #5a606c;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.btn-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .wrapper-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .card-body {
+    flex-direction: column;
+    gap: 24px;
+  }
 }
 </style>

@@ -40,7 +40,7 @@
           </section>
           <footer class="pickup-checkout">
             <div class="pickup-selection"><strong>已选 <b>{{ selected.length }}</b> / {{ detail.pickupCount }} 种商品</strong><span>{{ selectionHint }}</span></div>
-            <div class="pickup-submit"><div class="pickup-payable">实付 <strong>￥0<span>.00</span></strong><small>免运费</small></div><el-button type="primary" :loading="busy" :disabled="!canSubmit" @click="submit">确认兑换</el-button></div>
+            <div class="pickup-submit"><div class="pickup-payable">实付 <strong>¥0<span>.00</span></strong><small>免运费</small></div><el-button type="primary" :loading="busy" :disabled="!canSubmit" @click="submit">确认兑换</el-button></div>
           </footer>
           <p class="pickup-terms">兑换成功后取消不退权益，不支持退款或退货。</p>
         </template>
@@ -159,7 +159,7 @@ onBeforeUnmount(() => { active = false; requestVersion++; });
   background: var(--lili-surface-card, #fff);
   transition: border-color .2s, box-shadow .2s;
   &:hover:not(.is-unavailable) { border-color: #e7acb1; }
-  &:focus-within { outline: var(--lili-focus-ring, 2px solid #409eff); outline-offset: 2px; }
+  &:focus-within { outline: 2px solid $theme_color; outline-offset: 2px; }
   &.is-selected { border-color: $theme_color; box-shadow: 0 0 0 1px $theme_color; }
   &.is-unavailable { background: var(--lili-surface-subtle, #fafafa); }
   :deep(.el-checkbox__input) { position: absolute; z-index: 1; top: 12px; right: 12px; }

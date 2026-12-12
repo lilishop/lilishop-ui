@@ -20,9 +20,8 @@
       </el-form-item>
       <el-form-item prop="companyAddressIdPath" label="公司所在地">
         <button type="button" class="address-select" @click="openMap">
-          <el-icon class="addr-icon" aria-hidden="true"><Location /></el-icon>
           <span class="addr-text" :class="{ placeholder: !form.companyAddressPath }">
-            {{ form.companyAddressPath || '请选择公司所在地' }}
+            {{ form.companyAddressPath ? form.companyAddressPath.replace(/,/g, ' ') : '请选择公司所在地' }}
           </span>
           <span class="addr-action">{{ form.companyAddressPath ? '重新选择' : '选择' }}</span>
         </button>
@@ -217,7 +216,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { Message } from "@/utils/message";
-import { Delete, Loading, Location, Plus, View } from '@element-plus/icons-vue';
+import { Delete, Loading, Plus, View } from '@element-plus/icons-vue';
 import { applyFirst } from '@/api/shopentry';
 import * as RegExp from '@/plugins/RegExp.js';
 import multipleMap from "@/components/map/multiple-map";
@@ -299,8 +298,12 @@ const uploadLoading1 = ref(false); // 上传loading
 const uploadLoading = ref(false); // 上传loading
 const contentInitialized = ref(false);
 
+/** 打开省市区选择器并回显已选地区 */
 function openMap() {
-  map.value?.open();
+  map.value?.open({
+    ids: form.value.companyAddressIdPath,
+    names: form.value.companyAddressPath,
+  });
 }
 
 // 获取店铺地址
@@ -314,10 +317,12 @@ function getAddress(val){
     form.value['companyAddressIdPath'] = val.data.addrId
     form.value['companyAddressPath'] = val.data.addr
   }
+  firstFormRef.value?.clearValidate('companyAddressIdPath')
 }
 
 // 下一步
 function next () {
+  if (loading.value) return;
   firstFormRef.value.validate((valid) => {
     if (valid) {
       loading.value = true;

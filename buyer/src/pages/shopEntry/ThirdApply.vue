@@ -66,9 +66,8 @@
 
       <el-form-item prop="storeAddressIdPath" label="店铺所在地">
         <button type="button" class="address-select" @click="openMap">
-          <el-icon class="addr-icon" aria-hidden="true"><Location /></el-icon>
           <span class="addr-text" :class="{ placeholder: !form.storeAddressPath }">
-            {{ form.storeAddressPath || '请选择店铺所在地' }}
+            {{ form.storeAddressPath ? form.storeAddressPath.replace(/,/g, ' ') : '请选择店铺所在地' }}
           </span>
           <span class="addr-action">{{ form.storeAddressPath ? '重新选择' : '选择' }}</span>
         </button>
@@ -109,7 +108,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { Message } from "@/utils/message";
-import { Delete, Loading, Location, Plus, View } from '@element-plus/icons-vue';
+import { Delete, Loading, Plus, View } from '@element-plus/icons-vue';
 import { applyThird } from '@/api/shopentry';
 import { getCategory } from '@/api/goods';
 
@@ -163,12 +162,17 @@ const rules = { // 验证规则
 };
 const categoryList = ref([]); // 分类数据
 
+/** 打开省市区选择器并回显已选地区 */
 function openMap() {
-  map.value?.open();
+  map.value?.open({
+    ids: form.value.storeAddressIdPath,
+    names: form.value.storeAddressPath,
+  });
 }
 
 // 下一步
 function next () {
+  if (loading.value) return;
   thirdFormRef.value.validate((valid) => {
     if (valid) {
       loading.value = true;
@@ -255,9 +259,9 @@ function getAddress (val) {
     form.value["storeAddressPath"] = val.data.addr;
     form.value["storeAddressIdPath"] = val.data.addrId;
 
-      form.value['storeCenter'] = val.data.position.lng + ',' + val.data.position.lat
-    ;
+    form.value['storeCenter'] = val.data.position.lng + ',' + val.data.position.lat;
   }
+  thirdFormRef.value?.clearValidate('storeAddressIdPath');
 }
 // 获取商品分类
 function getCategoryList () {

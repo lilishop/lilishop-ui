@@ -21,9 +21,12 @@ function loadElButton() {
 
 const source = fs.readFileSync(path.join(__dirname, '../src/pages/home/orderCenter/OrderDetail.vue'), 'utf8');
 const start = source.indexOf('<div class="goods-actions">');
-const template = source.slice(start, source.indexOf('\n        </div>', start));
+const indentMatch = source.slice(0, start).match(/(?:^|\r?\n)([ \t]*)$/);
+const closeTag = `${indentMatch ? indentMatch[1] : ''}</div>`;
+const end = source.indexOf(`\n${closeTag}`, start);
+const template = source.slice(start, end + closeTag.length + 1);
 const render = new Function('Vue', compile(template, { mode: 'function', prefixIdentifiers: true }).code)(Vue);
-const methodNames = ['isGiftItem', 'canEvaluateGoods', 'canApplyGoodsAfterSale'];
+const methodNames = ['isGiftItem', 'canEvaluateGoods', 'canApplyGoodsAfterSale', 'goodsFallbackStatus'];
 const methods = methodNames.map(name => source.match(new RegExp(`function ${name}\\([^]*?\\n\\}`))[0]).join('\n');
 
 /** 按接口数据渲染实际操作区，不请求或改写业务订单。 */

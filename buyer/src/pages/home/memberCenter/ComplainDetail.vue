@@ -1,153 +1,170 @@
 <template>
   <div class="complain-detail">
     <UserCenterLayout>
-      <div class="detail-head">
-        <el-tag :type="statusTagType" effect="dark">{{ statusText }}</el-tag>
-        <span class="create-time">创建时间：{{ detail.createTime || "-" }}</span>
+      <div class="detail-top">
+        <button type="button" class="back-link" @click="router.push('/home/ComplainList')">
+          ‹ 返回我的投诉
+        </button>
       </div>
 
-      <section class="panel">
-        <h2 class="panel-title">我的申诉信息</h2>
-        <div class="info-row">
-          <span class="info-label">关联售后单</span>
-          <span class="info-value">{{ detail.afterSaleSn || '历史订单投诉' }}</span>
+      <el-skeleton v-if="loading && !loaded" :rows="6" animated class="detail-skeleton" />
+
+      <div v-else-if="loadError" class="state-box">
+        <p class="state-text">投诉详情加载失败，请稍后重试</p>
+        <el-button type="primary" size="small" @click="getDetail">重新加载</el-button>
+      </div>
+
+      <template v-else>
+        <div class="detail-head">
+          <span class="status-title" :class="statusToneClass">{{ statusText || "处理中" }}</span>
+          <span class="create-time">创建时间：{{ detail.createTime || "-" }}</span>
         </div>
-        <div class="info-row" v-if="detail.afterSaleSn">
-          <span class="info-label">发起时售后状态</span>
-          <span class="info-value">{{ detail.afterSaleStatus === 'REFUSE' ? '商家拒绝售后' : '商家终止售后' }}</span>
-        </div>
-        <div class="info-row" v-if="detail.afterSaleSn">
-          <span class="info-label">发起时商家意见</span>
-          <span class="info-value">{{ detail.afterSaleRemark || '暂无' }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-label">投诉商品</span>
-          <div class="info-value">
-            <button
-              v-if="detail.goodsId"
-              type="button"
-              class="goods-info"
-              @click="goGoodsDetail(detail.skuId, detail.goodsId)"
+
+        <section class="panel">
+          <h2 class="panel-title">我的申诉信息</h2>
+          <div class="info-row">
+            <span class="info-label">关联售后单</span>
+            <span class="info-value">{{ detail.afterSaleSn || "历史订单投诉" }}</span>
+          </div>
+          <div class="info-row" v-if="detail.afterSaleSn">
+            <span class="info-label">发起时售后状态</span>
+            <span class="info-value">{{ detail.afterSaleStatus === "REFUSE" ? "商家拒绝售后" : "商家终止售后" }}</span>
+          </div>
+          <div class="info-row" v-if="detail.afterSaleSn">
+            <span class="info-label">发起时商家意见</span>
+            <span class="info-value">{{ detail.afterSaleRemark || "暂无" }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">投诉商品</span>
+            <div class="info-value">
+              <button
+                v-if="detail.goodsId"
+                type="button"
+                class="goods-info"
+                @click="goGoodsDetail(detail.skuId, detail.goodsId)"
+              >
+                <img :src="detail.goodsImage" width="56" height="56" loading="lazy" decoding="async" alt="" />
+                <span class="goods-name">{{ detail.goodsName }}</span>
+              </button>
+              <span v-else class="empty-text">暂无</span>
+            </div>
+          </div>
+          <div class="info-row">
+            <span class="info-label">投诉主题</span>
+            <span class="info-value">{{ detail.complainTopic || "暂无" }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">投诉内容</span>
+            <span class="info-value">{{ detail.content || "暂无" }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">补充凭证</span>
+            <div class="info-value">
+              <div v-if="images.length" class="img-list">
+                <button
+                  type="button"
+                  v-for="(img, index) in images"
+                  :key="index"
+                  class="demo-upload-list"
+                  aria-label="预览投诉凭证图片"
+                  @click="handleView(img)"
+                >
+                  <img :src="img" width="88" height="88" loading="lazy" decoding="async" alt="" />
+                  <span class="demo-upload-list-cover" aria-hidden="true">
+                    <el-icon><View /></el-icon>
+                  </span>
+                </button>
+              </div>
+              <span v-else class="empty-text">暂无</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">商家申诉信息</h2>
+          <div class="info-row">
+            <span class="info-label">申诉时间</span>
+            <span class="info-value">{{ detail.appealTime || "暂无" }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">申诉内容</span>
+            <span class="info-value">{{ detail.appealContent || "暂无" }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">申诉凭证</span>
+            <div class="info-value">
+              <div v-if="appealImages.length" class="img-list">
+                <button
+                  type="button"
+                  v-for="(img, index) in appealImages"
+                  :key="index"
+                  class="demo-upload-list"
+                  aria-label="预览商家申诉凭证图片"
+                  @click="handleView(img)"
+                >
+                  <img :src="img" width="88" height="88" loading="lazy" decoding="async" alt="" />
+                  <span class="demo-upload-list-cover" aria-hidden="true">
+                    <el-icon><View /></el-icon>
+                  </span>
+                </button>
+              </div>
+              <span v-else class="empty-text">暂无</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">平台仲裁</h2>
+          <div class="info-row">
+            <span class="info-label">仲裁意见</span>
+            <span class="info-value">{{ detail.arbitrationResult || "暂无" }}</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">对话详情</h2>
+          <div v-if="communications.length" class="chat-list">
+            <div
+              v-for="(item, i) in communications"
+              :key="i"
+              class="chat-item"
+              :class="{
+                'is-buyer': item.owner === 'BUYER',
+                'is-platform': item.owner === 'PLATFORM',
+              }"
             >
-              <img :src="detail.goodsImage" width="56" height="56" loading="lazy" decoding="async" alt="" />
-              <span class="goods-name">{{ detail.goodsName }}</span>
-            </button>
-            <span v-else class="empty-text">暂无</span>
-          </div>
-        </div>
-        <div class="info-row">
-          <span class="info-label">投诉主题</span>
-          <span class="info-value">{{ detail.complainTopic || "暂无" }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-label">投诉内容</span>
-          <span class="info-value">{{ detail.content || "暂无" }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-label">补充内容</span>
-          <div class="info-value">
-            <div v-if="images.length" class="img-list">
-              <button
-                type="button"
-                v-for="(img, index) in images"
-                :key="index"
-                class="demo-upload-list"
-                aria-label="预览投诉凭证图片"
-                @click="handleView(img)"
-              >
-                <img :src="img" width="100" height="100" loading="lazy" decoding="async" alt="" />
-                <span class="demo-upload-list-cover" aria-hidden="true">
-                  <el-icon><View /></el-icon>
-                </span>
-              </button>
+              <div class="chat-meta">{{ ownerName(item.owner) }} · {{ item.createTime }}</div>
+              <div class="chat-bubble">{{ item.content }}</div>
             </div>
-            <span v-else class="empty-text">暂无</span>
           </div>
-        </div>
-      </section>
+          <div v-else class="empty-text chat-empty">暂无对话</div>
 
-      <section class="panel">
-        <h2 class="panel-title">商家申诉信息</h2>
-        <div class="info-row">
-          <span class="info-label">申诉时间</span>
-          <span class="info-value">{{ detail.appealTime || "暂无" }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-label">申诉内容</span>
-          <span class="info-value">{{ detail.appealContent || "暂无" }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-label">申诉凭证</span>
-          <div class="info-value">
-            <div v-if="appealImages.length" class="img-list">
-              <button
-                type="button"
-                v-for="(img, index) in appealImages"
-                :key="index"
-                class="demo-upload-list"
-                aria-label="预览商家申诉凭证图片"
-                @click="handleView(img)"
+          <div v-if="canReply" class="reply-box">
+            <el-input
+              v-model="params.content"
+              type="textarea"
+              :rows="3"
+              maxlength="200"
+              show-word-limit
+              aria-label="回复内容"
+              placeholder="请输入回复内容"
+            />
+            <div class="reply-actions">
+              <el-button
+                type="primary"
+                size="small"
+                :loading="submitLoading"
+                @click="handleSubmit"
               >
-                <img :src="img" width="100" height="100" loading="lazy" decoding="async" alt="" />
-                <span class="demo-upload-list-cover" aria-hidden="true">
-                  <el-icon><View /></el-icon>
-                </span>
-              </button>
+                发送回复
+              </el-button>
             </div>
-            <span v-else class="empty-text">暂无</span>
           </div>
-        </div>
-      </section>
+        </section>
+      </template>
 
-      <section class="panel">
-        <h2 class="panel-title">平台仲裁</h2>
-        <div class="info-row">
-          <span class="info-label">仲裁意见</span>
-          <span class="info-value">{{ detail.arbitrationResult || "暂无" }}</span>
-        </div>
-      </section>
-
-      <section class="panel">
-        <h2 class="panel-title">对话详情</h2>
-        <div v-if="communications.length" class="chat-list">
-          <div
-            v-for="(item, i) in communications"
-            :key="i"
-            class="chat-item"
-            :class="{
-              'is-buyer': item.owner === 'BUYER',
-              'is-platform': item.owner === 'PLATFORM',
-            }"
-          >
-            <div class="chat-meta">{{ ownerName(item.owner) }} · {{ item.createTime }}</div>
-            <div class="chat-bubble">{{ item.content }}</div>
-          </div>
-        </div>
-        <div v-else class="empty-text">暂无对话</div>
-
-        <div v-if="detail.complainStatus !== 'COMPLETE'" class="reply-box">
-          <el-input
-            v-model="params.content"
-            type="textarea"
-            :rows="3"
-            maxlength="200"
-            show-word-limit
-            aria-label="回复内容"
-            placeholder="请输入回复内容"
-          />
-          <el-button
-            type="primary"
-            :loading="submitLoading"
-            class="reply-btn"
-            @click="handleSubmit"
-          >
-            回复
-          </el-button>
-        </div>
-      </section>
-
-      <el-dialog title="图片预览" v-model="visible">
-        <img :src="previewImage" alt="投诉凭证预览" loading="lazy" decoding="async" v-if="visible" style="width: 100%" />
+      <el-dialog title="图片预览" v-model="visible" width="640px" align-center>
+        <img :src="previewImage" alt="投诉凭证预览" loading="lazy" decoding="async" v-if="visible" style="width: 100%; display: block; border-radius: 6px" />
       </el-dialog>
     </UserCenterLayout>
   </div>
@@ -162,23 +179,30 @@ import { View } from "@element-plus/icons-vue";
 import { getComplainDetail } from "@/api/member.js";
 import { communication } from "@/api/order";
 
+defineOptions({ name: "ComplainDetail" });
+
 const route = useRoute();
 const router = useRouter();
 
-const detail = ref({}); // 投诉详情
-const visible = ref(false); // 图片预览
-const previewImage = ref(""); // 预览图片地址
-const submitLoading = ref(false); // 回复消息loading
-// 状态
+const detail = ref({});
+const loading = ref(false);
+const loaded = ref(false);
+const loadError = ref(false);
+const visible = ref(false);
+const previewImage = ref("");
+const submitLoading = ref(false);
+
 const statusLabel = {
   NO_APPLY: "未申请",
   APPLYING: "申请中",
+  COMMUNICATION: "对话中",
+  WAIT_ARBITRATION: "待仲裁",
   COMPLETE: "已完成",
   EXPIRED: "已失效",
   CANCEL: "已取消",
   NEW: "待审核",
 };
-// 商家回复内容
+
 const params = reactive({
   content: "",
   complainId: "",
@@ -187,17 +211,20 @@ const params = reactive({
 const statusText = computed(
   () => statusLabel[detail.value.complainStatus] || detail.value.complainStatus || ""
 );
-const statusTagType = computed(() => {
-  const map = {
-    COMPLETE: "success",
-    APPLYING: "warning",
-    NEW: "warning",
-    CANCEL: "info",
-    EXPIRED: "info",
-    NO_APPLY: "info",
-  };
-  return map[detail.value.complainStatus] || "info";
+
+const statusToneClass = computed(() => {
+  const s = detail.value.complainStatus;
+  if (s === "COMPLETE") return "is-done";
+  if (s === "CANCEL" || s === "EXPIRED" || s === "NO_APPLY") return "is-muted";
+  return "is-active";
 });
+
+/** 终态投诉单（已完成、已取消、已失效）不再显示对话回复框 */
+const canReply = computed(() => {
+  const s = detail.value.complainStatus;
+  return Boolean(s) && !["COMPLETE", "CANCEL", "EXPIRED"].includes(s);
+});
+
 const images = computed(() =>
   detail.value.images ? detail.value.images.split(",").filter(Boolean) : []
 );
@@ -210,47 +237,69 @@ const communications = computed(() =>
     : []
 );
 
+/** 返回对话发送方中文名称 */
 function ownerName(owner) {
   return owner === "PLATFORM" ? "平台" : owner === "BUYER" ? "买家" : "卖家";
 }
 
+/** 拉取投诉详情 */
 function getDetail() {
-  // 获取投诉详情
-  getComplainDetail(route.query.id).then((res) => {
-    if (res.success) detail.value = res.result;
-  });
+  loading.value = true;
+  loadError.value = false;
+  getComplainDetail(route.query.id)
+    .then((res) => {
+      if (res && res.success && res.result) {
+        detail.value = res.result;
+      } else {
+        loadError.value = true;
+      }
+    })
+    .catch(() => {
+      loadError.value = true;
+    })
+    .finally(() => {
+      loading.value = false;
+      loaded.value = true;
+    });
 }
+
+/** 在新标签页安全打开商品详情 */
 function goGoodsDetail(skuId, goodsId) {
-  // 跳转商品详情
-  let routerUrl = router.resolve({
+  const routerUrl = router.resolve({
     path: "/goodsDetail",
     query: { skuId, goodsId },
   });
-  window.open(routerUrl.href, "_blank");
+  window.open(routerUrl.href, "_blank", "noopener,noreferrer");
 }
+
+/** 预览凭证大图 */
 function handleView(name) {
-  // 预览图片
   previewImage.value = name;
   visible.value = true;
 }
-// 回复消息
+
+/** 提交投诉对话回复 */
 function handleSubmit() {
-  if (params.content === "") {
-    Message.error("请填写对话内容");
+  const trimmed = String(params.content || "").trim();
+  if (!trimmed) {
+    Message.warning("请填写对话内容");
     return;
   }
+  if (submitLoading.value) return;
   submitLoading.value = true;
   params.complainId = route.query.id;
-  communication(params).then((res) => {
-    submitLoading.value = false;
-    if (res.success) {
-      Message.success("对话成功");
-      params.content = "";
-      getDetail();
-    }
-  }).catch(catchHandledRequestError).finally(() => {
-    submitLoading.value = false;
-  });
+  communication({ complainId: route.query.id, content: trimmed })
+    .then((res) => {
+      if (res.success) {
+        Message.success("发送成功");
+        params.content = "";
+        getDetail();
+      }
+    })
+    .catch(catchHandledRequestError)
+    .finally(() => {
+      submitLoading.value = false;
+    });
 }
 
 onMounted(() => {
@@ -259,22 +308,85 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+.detail-top {
+  margin-bottom: 12px;
+}
+
+.back-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #6b7280;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}
+
+.detail-skeleton {
+  padding: 12px 0;
+}
+
+.state-box {
+  padding: 48px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.state-text {
+  margin: 0;
+  color: #5a606c;
+  font-size: 14px;
+}
+
 .detail-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 12px;
-  padding-bottom: 4px;
+  padding: 14px 20px;
+  border: 1px solid #eceef2;
+  border-radius: 8px;
+  background: #fafbfc;
+}
+
+.status-title {
+  font-size: 18px;
+  font-weight: 600;
+
+  &.is-active {
+    color: $theme_color;
+  }
+
+  &.is-done {
+    color: #15803d;
+  }
+
+  &.is-muted {
+    color: #6b7280;
+  }
 }
 
 .create-time {
-  color: #606266;
-  font-size: 14px;
+  color: #6b7280;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
 .panel {
   margin-top: 16px;
-  border: 1px solid #eee;
+  border: 1px solid #eceef2;
   border-radius: 8px;
   background: #fff;
   padding: 16px 20px;
@@ -282,67 +394,66 @@ onMounted(() => {
 
 .panel-title {
   margin: 0;
-  color: #333;
-  font-size: 16px;
+  color: #14171f;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 24px;
+  line-height: 22px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #f5f5f5;
+  border-bottom: 1px solid #f1f3f5;
 }
 
 .info-row {
   display: flex;
   gap: 16px;
   padding: 12px 0;
-  border-bottom: 1px solid #f5f5f5;
+  border-bottom: 1px solid #f5f6f8;
 
   &:last-child {
     border-bottom: none;
-    padding-bottom: 4px;
+    padding-bottom: 0;
   }
 }
 
 .info-label {
-  flex: 0 0 80px;
-  color: #606266;
-  font-size: 14px;
+  width: 112px;
+  flex-shrink: 0;
+  color: #6b7280;
+  font-size: 13px;
   line-height: 22px;
 }
 
 .info-value {
   flex: 1;
   min-width: 0;
-  color: #333;
-  font-size: 14px;
+  color: #14171f;
+  font-size: 13px;
   line-height: 22px;
-  word-break: break-all;
+  word-break: break-word;
 }
 
 .empty-text {
-  color: #606266;
-  font-size: 14px;
+  color: #9ca3af;
 }
 
 .goods-info {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  padding: 0;
   border: none;
-  background: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
   cursor: pointer;
 
   img {
     width: 56px;
     height: 56px;
     border-radius: 6px;
-    background: #f5f5f5;
     object-fit: cover;
-  }
-
-  .goods-name {
-    color: #333;
-    font-size: 14px;
+    border: 1px solid #f0f0f0;
+    flex-shrink: 0;
   }
 
   &:hover .goods-name {
@@ -363,16 +474,22 @@ onMounted(() => {
 }
 
 .demo-upload-list {
-  width: 100px;
-  height: 100px;
+  position: relative;
+  width: 88px;
+  height: 88px;
   padding: 0;
-  border: none;
+  border: 1px solid #eceef2;
   border-radius: 6px;
   overflow: hidden;
-  background: #f5f5f5;
-  position: relative;
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+  background: #f5f6f8;
   cursor: pointer;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
 
   &:focus-visible {
     outline: 2px solid $theme_color;
@@ -380,25 +497,15 @@ onMounted(() => {
   }
 }
 
-.demo-upload-list img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .demo-upload-list-cover {
   display: none;
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: rgba(0, 0, 0, 0.6);
+  inset: 0;
   align-items: center;
   justify-content: center;
+  background: rgba(20, 23, 31, 0.5);
   color: #fff;
-  font-size: 24px;
+  font-size: 20px;
 }
 
 .demo-upload-list:hover .demo-upload-list-cover,
@@ -407,59 +514,65 @@ onMounted(() => {
 }
 
 .chat-list {
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px 0 4px;
+}
+
+.chat-empty {
+  margin-top: 12px;
+  font-size: 13px;
 }
 
 .chat-item {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  max-width: 80%;
+  gap: 4px;
 
   &.is-buyer {
-    align-self: flex-end;
     align-items: flex-end;
 
     .chat-bubble {
-      background: $theme_color;
-      color: #fff;
+      background: color-mix(in srgb, #{$theme_color} 7%, #fff);
+      border-color: color-mix(in srgb, #{$theme_color} 22%, #fff);
     }
   }
 
   &.is-platform .chat-bubble {
-    background: #fdf3e4;
-    color: #8a5a00;
+    background: #f5f7fa;
   }
 }
 
 .chat-meta {
-  margin-bottom: 4px;
-  color: #606266;
+  color: #8c929f;
   font-size: 12px;
-  line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
 
 .chat-bubble {
-  padding: 8px 12px;
+  max-width: 78%;
+  padding: 10px 14px;
+  border: 1px solid #eceef2;
   border-radius: 8px;
-  background: #f5f5f5;
-  color: #333;
-  font-size: 14px;
-  line-height: 22px;
-  word-break: break-all;
+  background: #fafbfc;
+  color: #14171f;
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .reply-box {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid #f5f5f5;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #f1f3f5;
 }
 
-.reply-btn {
+.reply-actions {
+  display: flex;
+  justify-content: flex-end;
   margin-top: 10px;
 }
 </style>

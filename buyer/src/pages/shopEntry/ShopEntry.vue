@@ -1,14 +1,14 @@
 <template>
   <div class="shop-entry">
+    <TopBar></TopBar>
+    <main class="shop-entry-main">
     <div class="content">
       <div class="page-header">
-        <div class="header-icon" aria-hidden="true">
-          <el-icon aria-hidden="true"><Shop /></el-icon>
-        </div>
         <div class="header-text">
           <h1>店铺入驻</h1>
           <p>完善企业资质信息，快速开启您的电商之旅</p>
         </div>
+        <router-link to="/" class="back-home-link">‹ 返回商城首页</router-link>
       </div>
 
       <ol class="steps-bar">
@@ -104,10 +104,12 @@
         </el-result>
       </div>
     </div>
+    </main>
+    <BaseFooter></BaseFooter>
 
-    <el-dialog title="店铺入驻协议" v-model="showAgreement" width="900px" :show-close="false" :close-on-click-modal="false">
+    <el-dialog title="店铺入驻协议" v-model="showAgreement" width="840px" align-center :show-close="false" :close-on-click-modal="false">
       <div class="agreement-scroll">
-        <div class="agreeent-con" v-html="agreementCon"></div>
+        <div class="agreeent-con" v-html="sanitizedAgreementCon"></div>
       </div>
 
       <template #footer><div style="text-align: center">
@@ -120,8 +122,10 @@
   </div>
 </template>
 <script setup>
-import { onMounted, reactive, ref } from "vue";
-import { Check, Shop } from "@element-plus/icons-vue";
+import { computed, onMounted, reactive, ref } from "vue";
+import { Check } from "@element-plus/icons-vue";
+import TopBar from "@/components/indexDecorate/components/TopBar.vue";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 import { agreement, applyStatus } from "@/api/shopentry";
 import firstApply from "./FirstApply";
 import secondApply from "./SecondApply";
@@ -130,6 +134,8 @@ import thirdApply from "./ThirdApply";
 const currentIndex = ref(0); // 当前步骤
 const showAgreement = ref(false); // 协议显示
 const agreementCon = ref(""); // 协议内容
+/** 清洗后的入驻协议富文本 */
+const sanitizedAgreementCon = computed(() => sanitizeHtml(agreementCon.value || ""));
 const checked = ref(false); // 选中协议
 const firstData = reactive({}); // 第一步数据
 const secondData = reactive({}); // 第二步数据
@@ -268,46 +274,64 @@ onMounted(() => {
 });
 </script>
 <style lang="scss" scoped>
+.shop-entry {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f5f6f8;
+}
+
+.shop-entry-main {
+  flex: 1;
+  padding: 24px 0 48px;
+}
+
 .content {
   width: 1200px;
+  max-width: calc(100% - 32px);
   margin: 0 auto;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  border: 1px solid #eceef2;
   min-height: 500px;
-  border-radius: 20px;
+  border-radius: 10px;
   background: #fff;
   padding: 28px 48px 48px;
+  box-sizing: border-box;
 }
 
 .page-header {
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 16px;
   padding-bottom: 20px;
   border-bottom: 1px solid #f0f0f0;
-
-  .header-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: $theme_color;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 24px;
-    flex-shrink: 0;
-  }
 
   h1 {
     margin: 0;
     font-size: 22px;
-    color: #303133;
+    color: #14171f;
   }
 
   p {
     margin: 4px 0 0;
     font-size: 13px;
-    color: #606266;
+    color: #6b7280;
+  }
+}
+
+.back-home-link {
+  color: #5a606c;
+  font-size: 13px;
+  text-decoration: none;
+
+  &:hover {
+    color: $theme_color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+    border-radius: 3px;
   }
 }
 
@@ -444,9 +468,5 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-.shop-entry {
-  min-height: 100vh;
-  padding: 32px 0;
 }
 </style>

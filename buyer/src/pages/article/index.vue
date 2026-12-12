@@ -77,7 +77,7 @@
           <div v-show="!showList && !contentLoading && !contentError" class="article-detail">
             <button type="button" class="back-btn" @click="backToList">返回列表</button>
             <h2>{{ decodeHtmlEntities(detail.title) }}</h2>
-            <div class="article-html" v-html="detail.content"></div>
+            <div class="article-html" v-html="sanitizedDetailContent"></div>
           </div>
         </el-main>
       </div>
@@ -88,12 +88,13 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import TopBar from '@/components/indexDecorate/components/TopBar.vue'
 import SearchHeader from '@/components/indexDecorate/components/SearchHeader.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { articleCateList, articleDetail, articleList as fetchArticleList } from '@/api/common.js'
 import { decodeHtmlEntities } from '@/utils/htmlEntity.js'
+import { sanitizeHtml } from '@/utils/sanitizeHtml'
 
 defineOptions({ name: 'ArticleIndex' })
 
@@ -104,6 +105,7 @@ const router = useRouter()
 
 const list = ref([])
 const detail = ref({})
+const sanitizedDetailContent = computed(() => sanitizeHtml(detail.value?.content || ''))
 const articleList = ref([])
 const activeName = ref(ALL_CATEGORY_KEY)
 const openName = ref([])

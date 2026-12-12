@@ -12,6 +12,7 @@
       <el-form-item prop="settlementBankAccountNum" label="银行账号">
         <el-input
           type="text"
+          inputmode="numeric"
           v-model="form.settlementBankAccountNum"
           placeholder="请填写银行账号"
         />
@@ -26,6 +27,7 @@
       <el-form-item prop="settlementBankJointName" label="支行联行号">
         <el-input
           type="text"
+          inputmode="numeric"
           v-model="form.settlementBankJointName"
           placeholder="请填写支行联行号"
         />
@@ -76,6 +78,7 @@ const rules = { // 验证规则
 
 // 下一步
 function next() {
+  if (loading.value) return;
   secondForm.value.validate((valid) => {
     if (valid) {
       loading.value = true;
