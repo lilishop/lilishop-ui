@@ -85,11 +85,11 @@
           <!-- 商品网格 -->
           <div
             v-if="displayGoods.length"
-            class="goods-list"
+            class="goods-grid"
             :class="{ 'is-refreshing': loading }"
           >
             <article
-              class="goods-show-info"
+              class="goods-card"
               role="button"
               tabindex="0"
               v-for="(item, index) in displayGoods"
@@ -98,22 +98,22 @@
               @keydown.enter.self.prevent="goGoodsDetail(item.id, item.goodsId)"
               @keydown.space.self.prevent="goGoodsDetail(item.id, item.goodsId)"
             >
-              <div class="goods-show-img">
+              <div class="goods-card-img">
                 <GoodsThumb :src="item.thumbnail" :alt="item.goodsName" />
               </div>
-              <div class="goods-show-price">
-                <span class="seckill-price">{{
+              <div class="goods-card-price">
+                <span class="price-text">{{
                   formatPrice($filters.goodsDisplayPrice(item))
                 }}</span>
               </div>
-              <div class="goods-show-detail" :title="item.goodsName">
+              <div class="goods-card-title" :title="item.goodsName">
                 {{ item.goodsName }}
               </div>
-              <div class="goods-show-num">
+              <div class="goods-card-meta">
                 <span>{{ formatReviewSummary(item) }}</span>
-                <span class="goods-show-sales">销量 {{ formatCount(item.buyCount) }}</span>
+                <span class="goods-card-sales">销量 {{ formatCount(item.buyCount) }}</span>
               </div>
-              <div class="goods-show-seller">
+              <div class="goods-card-seller">
                 <button
                   type="button"
                   class="store-link-btn"
@@ -684,10 +684,11 @@ $theme_tint: color-mix(in srgb, #{$theme_color} 8%, #fff);
 }
 
 /* ---------------商品网格------------------- */
-.goods-list {
+.goods-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
+  width: 100%;
   padding: 20px;
   background: #fff;
   box-sizing: border-box;
@@ -699,10 +700,12 @@ $theme_tint: color-mix(in srgb, #{$theme_color} 8%, #fff);
   }
 }
 
-.goods-show-info {
+.goods-card {
   display: flex;
   flex-direction: column;
+  width: 100%;
   min-width: 0;
+  margin: 0;
   padding: 10px;
   border: 1px solid #eef0f3;
   border-radius: 8px;
@@ -721,7 +724,7 @@ $theme_tint: color-mix(in srgb, #{$theme_color} 8%, #fff);
   }
 }
 
-.goods-show-img {
+.goods-card-img {
   width: 100%;
   border-radius: 6px;
   overflow: hidden;
@@ -732,15 +735,15 @@ $theme_tint: color-mix(in srgb, #{$theme_color} 8%, #fff);
   }
 }
 
-.goods-show-info:hover .goods-show-img :deep(img) {
+.goods-card:hover .goods-card-img :deep(img) {
   transform: scale(1.03);
 }
 
-.goods-show-price {
+.goods-card-price {
   margin-top: 10px;
 }
 
-.seckill-price {
+.price-text {
   color: $theme_color;
   font-size: 18px;
   font-weight: 600;
@@ -748,7 +751,7 @@ $theme_tint: color-mix(in srgb, #{$theme_color} 8%, #fff);
   font-variant-numeric: tabular-nums;
 }
 
-.goods-show-detail {
+.goods-card-title {
   height: 40px;
   margin: 6px 0 8px;
   color: #171a26;
@@ -764,11 +767,11 @@ $theme_tint: color-mix(in srgb, #{$theme_color} 8%, #fff);
   transition: color 0.15s ease;
 }
 
-.goods-show-info:hover .goods-show-detail {
+.goods-card:hover .goods-card-title {
   color: $theme_color;
 }
 
-.goods-show-num {
+.goods-card-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -776,15 +779,16 @@ $theme_tint: color-mix(in srgb, #{$theme_color} 8%, #fff);
   margin-bottom: 8px;
   color: #6b7280;
   font-size: 12px;
+  font-weight: 400;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
 
-.goods-show-sales {
+.goods-card-sales {
   flex-shrink: 0;
 }
 
-.goods-show-seller {
+.goods-card-seller {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -839,16 +843,16 @@ $theme_tint: color-mix(in srgb, #{$theme_color} 8%, #fff);
 
 @media (prefers-reduced-motion: reduce) {
   .goods-list-tool .sort-btn,
-  .goods-list,
-  .goods-show-info,
-  .goods-show-img :deep(img),
-  .goods-show-detail,
-  .goods-show-seller .store-link-btn,
+  .goods-grid,
+  .goods-card,
+  .goods-card-img :deep(img),
+  .goods-card-title,
+  .goods-card-seller .store-link-btn,
   .list-state-box .state-btn {
     transition: none;
   }
 
-  .goods-show-info:hover .goods-show-img :deep(img) {
+  .goods-card:hover .goods-card-img :deep(img) {
     transform: none;
   }
 }

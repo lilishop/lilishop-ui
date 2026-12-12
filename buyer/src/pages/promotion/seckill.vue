@@ -1,134 +1,179 @@
 <template>
-  <div class="seckill-list">
-    <BaseHeader></BaseHeader>
+  <div class="seckill-page">
+    <TopBar></TopBar>
     <SearchHeader></SearchHeader>
 
-    <main>
-    <!-- 秒杀顶部氛围横幅 -->
-    <section class="seckill-hero">
-      <div class="hero-inner">
-        <div class="hero-left">
-          <div class="hero-tag">
-            <span class="lightning" aria-hidden="true">⚡</span>
-            <span>限时特惠 · 爆款直降</span>
-          </div>
-          <h1 class="hero-title">限时秒杀</h1>
-          <p class="hero-subtitle">正品严选 · 限量低价 · 抢完即止</p>
-        </div>
+    <main class="seckill-main">
+      <!-- 顶部标题、倒计时与场次切换 -->
+      <section class="seckill-header-band">
+        <div class="base-width">
+          <div class="header-top">
+            <div class="header-copy">
+              <h1 class="page-title">限时秒杀</h1>
+              <p class="page-subtitle">平台严选爆款，整点限量开抢，先到先得</p>
+            </div>
 
-        <div class="hero-countdown" v-if="list.length && list[currIndex]">
-          <div class="countdown-badge">
-            <span class="status-dot" :class="{ 'is-live': isCurrentSessionActive }" aria-hidden="true"></span>
-            <span>{{ isCurrentSessionActive ? "正在抢购中" : "即将准点开抢" }}</span>
-          </div>
-          <div class="countdown-label">
-            {{ isCurrentSessionActive ? "距本场结束仅剩" : "距本场开始仅剩" }}
-          </div>
-          <div class="countdown-boxes" aria-live="polite">
-            <span class="time-block">{{ countdownHours }}</span>
-            <span class="time-sep" aria-hidden="true">:</span>
-            <span class="time-block">{{ countdownMinutes }}</span>
-            <span class="time-sep" aria-hidden="true">:</span>
-            <span class="time-block">{{ countdownSeconds }}</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 秒杀时间段导航 -->
-    <nav class="time-line-wrap" aria-label="秒杀场次" v-if="list.length">
-      <ul class="time-line" role="tablist" :class="{ 'single-session': list.length === 1 }">
-        <template v-for="(time, index) in list">
-          <li
-            v-if="index < 5"
-            :key="index"
-            role="presentation"
-            :class="{ currTimeline: currIndex === index }"
-          >
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="currIndex === index"
-              class="timeline-btn"
-              @click="currIndex = index"
-            >
-              <span class="timeline-hour">{{ time.timeLine + ":00" }}</span>
-              <span class="timeline-status">
-                <span class="status-pill">{{ nowHour >= time.timeLine ? "秒杀中" : "即将开始" }}</span>
+            <div class="header-countdown" v-if="list.length && currentSession">
+              <span class="countdown-label" :class="{ 'is-live': isCurrentSessionActive }">
+                {{ isCurrentSessionActive ? "本场抢购中 · 距结束" : "本场即将开抢 · 距开始" }}
               </span>
-            </button>
-          </li>
-        </template>
-      </ul>
-    </nav>
-
-    <!-- 秒杀商品列表 -->
-    <section class="seckill-goods-wrap">
-      <div v-if="goodsList.length === 0" class="empty-wrap">
-        <empty :_Title="list.length ? '当前场次暂无秒杀商品，去其他场次看看吧' : '今日暂无秒杀活动，去首页逛逛吧'" />
-      </div>
-
-      <div v-else class="goods-grid">
-        <button
-          type="button"
-          class="goods-card"
-          v-for="(item, index) in goodsList"
-          :key="index"
-          @click="goGoodsDetail(item.skuId, item.goodsId)"
-        >
-          <div class="goods-img-box">
-            <img :src="item.goodsImage" loading="lazy" decoding="async" :alt="item.goodsName" />
-            <div v-if="isSoldOut(item)" class="sold-out-overlay">
-              <span>已抢光</span>
+              <div class="countdown-boxes" aria-live="polite">
+                <span class="time-block">{{ countdownHours }}</span>
+                <span class="time-sep" aria-hidden="true">:</span>
+                <span class="time-block">{{ countdownMinutes }}</span>
+                <span class="time-sep" aria-hidden="true">:</span>
+                <span class="time-block">{{ countdownSeconds }}</span>
+              </div>
             </div>
           </div>
 
-          <div class="goods-price-row">
-            <div class="price-main">
-              <span class="price-symbol">￥</span>
-              <span class="price-val">{{ $filters.unitPrice(item.price, "") }}</span>
-            </div>
-            <div class="price-origin">
-              {{ $filters.unitPrice(item.originalPrice, "￥") }}
-            </div>
+          <!-- 秒杀场次切换条 -->
+          <div class="session-bar" v-if="visibleSessions.length">
+            <nav aria-label="秒杀场次">
+              <ul class="time-line" role="tablist">
+                <li
+                  v-for="(time, index) in visibleSessions"
+                  :key="time.timeLine"
+                  role="presentation"
+                  :class="{ 'is-active': currIndex === index }"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="currIndex === index"
+                    class="timeline-btn"
+                    @click="currIndex = index"
+                  >
+                    <span class="timeline-hour">{{ formatHour(time.timeLine) }}</span>
+                    <span class="timeline-status">
+                      {{ nowHour >= time.timeLine ? "抢购中" : "即将开始" }}
+                    </span>
+                  </button>
+                </li>
+              </ul>
+            </nav>
+            <span v-if="loaded && !loadError" class="session-count">
+              本场共 <strong>{{ goodsList.length }}</strong> 件商品
+            </span>
           </div>
+        </div>
+      </section>
 
-          <div class="goods-name-row" :title="item.goodsName">
-            {{ item.goodsName }}
+      <!-- 秒杀商品内容区 -->
+      <section class="base-width seckill-body">
+        <!-- 首次加载骨架屏 -->
+        <div v-if="loading && !loaded" class="sk-skeleton-grid" aria-busy="true">
+          <div v-for="n in 4" :key="n" class="sk-skeleton-card">
+            <el-skeleton animated>
+              <template #template>
+                <el-skeleton-item variant="image" class="sk-img" />
+                <el-skeleton-item variant="text" class="sk-price" />
+                <el-skeleton-item variant="text" class="sk-title" />
+                <el-skeleton-item variant="text" class="sk-btn" />
+              </template>
+            </el-skeleton>
           </div>
+        </div>
 
-          <div class="goods-progress-row">
-            <template v-if="nowHour >= list[currIndex].timeLine">
-              <span class="progress-label">已抢 {{ salePercent(item) }}%</span>
-              <el-progress
-                :show-text="false"
-                :stroke-width="6"
-                :color="'var(--theme-color, #ff3c2a)'"
-                :percentage="salePercent(item)"
-              />
-            </template>
-            <template v-else>
-              <span class="upcoming-tip">限量抢购 · 准点开抢</span>
-            </template>
-          </div>
+        <!-- 加载失败状态 -->
+        <div v-else-if="loadError" class="state-box">
+          <p class="state-text">秒杀活动加载失败，请稍后重试</p>
+          <button type="button" class="state-btn" @click="getListByDay">重新加载</button>
+        </div>
 
-          <div class="goods-store-row" :title="item.storeName">
-            <span class="store-name">{{ item.storeName }}</span>
-          </div>
+        <!-- 空态 -->
+        <div v-else-if="goodsList.length === 0" class="state-box">
+          <empty
+            :_Title="
+              list.length
+                ? '当前场次暂无秒杀商品，去其他场次看看吧'
+                : '今日暂无秒杀活动，去首页逛逛吧'
+            "
+          />
+        </div>
 
-          <div
-            class="goods-action-btn"
-            :class="{
-              'btn-disabled': !canBuy(item),
-              'btn-upcoming': nowHour < list[currIndex].timeLine,
-              'btn-active': canBuy(item)
-            }"
+        <!-- 秒杀商品 4 列网格 -->
+        <div v-else class="seckill-grid">
+          <button
+            type="button"
+            class="seckill-card"
+            v-for="(item, index) in goodsList"
+            :key="item.skuId || index"
+            @click="goGoodsDetail(item.skuId, item.goodsId)"
           >
-            {{ buyText(item) }}
-          </div>
-        </button>
-      </div>
-    </section>
+            <div class="card-img-box">
+              <GoodsThumb :src="item.goodsImage" :alt="item.goodsName" />
+              <div v-if="isSoldOut(item)" class="sold-out-overlay">
+                <span>已抢光</span>
+              </div>
+            </div>
+
+            <div class="card-price-row">
+              <div class="price-main">
+                <span class="price-symbol">¥</span>
+                <span class="price-val">{{ formatNumber(item.price) }}</span>
+              </div>
+              <span v-if="Number(item.originalPrice) > Number(item.price)" class="price-origin">
+                {{ formatPrice(item.originalPrice) }}
+              </span>
+              <span v-if="calcSaveAmount(item) > 0" class="price-save">
+                直降 ¥{{ formatSave(calcSaveAmount(item)) }}
+              </span>
+            </div>
+
+            <div class="card-name" :title="item.goodsName">
+              {{ item.goodsName }}
+            </div>
+
+            <div class="card-progress-row">
+              <template v-if="isCurrentSessionActive">
+                <template v-if="isSoldOut(item)">
+                  <span class="progress-label">已抢 100%</span>
+                  <el-progress
+                    :show-text="false"
+                    :stroke-width="6"
+                    color="#c0c4cc"
+                    :percentage="100"
+                  />
+                </template>
+                <template v-else-if="Number(item.salesNum) > 0">
+                  <span class="progress-label">已抢 {{ salePercent(item) }}%</span>
+                  <el-progress
+                    :show-text="false"
+                    :stroke-width="6"
+                    :color="'var(--theme-color, #ff3c2a)'"
+                    :percentage="salePercent(item)"
+                  />
+                  <span class="stock-remain">剩 {{ formatCount(remainingQty(item)) }} 件</span>
+                </template>
+                <template v-else>
+                  <span class="live-stock-tip">限量 {{ formatCount(item.quantity) }} 件 · 正在热抢</span>
+                </template>
+              </template>
+              <template v-else>
+                <span class="upcoming-tip">
+                  限量 {{ formatCount(item.quantity) }} 件 · {{ currentSession ? formatHour(currentSession.timeLine) : "" }} 开抢
+                </span>
+              </template>
+            </div>
+
+            <div v-if="item.storeName" class="card-store" :title="item.storeName">
+              {{ item.storeName }}
+            </div>
+
+            <div
+              class="card-action-btn"
+              :class="{
+                'btn-active': canBuy(item),
+                'btn-upcoming': !isCurrentSessionActive,
+                'btn-soldout': isSoldOut(item),
+              }"
+            >
+              {{ buyText(item) }}
+            </div>
+          </button>
+        </div>
+      </section>
     </main>
 
     <BaseFooter />
@@ -139,124 +184,227 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { seckillByDay } from "@/api/promotion";
+import TopBar from "@/components/indexDecorate/components/TopBar.vue";
 import SearchHeader from "@/components/indexDecorate/components/SearchHeader.vue";
+import GoodsThumb from "@/components/goods/GoodsThumb.vue";
+
+defineOptions({ name: "Seckill" });
 
 const router = useRouter();
 
-const list = ref([]); // 秒杀时段列表
-const goodsList = ref([]); // 商品列表
-let interval = null; // 定时器
-const currIndex = ref(0); // 当前时间段的下标
-const currTime = ref("00:00:00"); // 当前显示的倒计时格式字符串
+const list = ref([]);
+const goodsList = ref([]);
+const loading = ref(false);
+const loaded = ref(false);
+const loadError = ref(false);
+const currIndex = ref(0);
 const countdownHours = ref("00");
 const countdownMinutes = ref("00");
 const countdownSeconds = ref("00");
-const diffSeconds = ref(0); // 倒计时时间戳差值
-const nowHour = ref(new Date().getHours()); // 当前小时数
+const diffSeconds = ref(0);
+const nowHour = ref(new Date().getHours());
+let interval = null;
 
-// 当前选中场次是否处于开抢中
+/** 最多展示前 5 个场次 */
+const visibleSessions = computed(() => list.value.slice(0, 5));
+
+/** 当前选中的场次对象 */
+const currentSession = computed(() => visibleSessions.value[currIndex.value] || null);
+
+/** 当前选中场次是否已开抢 */
 const isCurrentSessionActive = computed(() => {
-  if (!list.value.length || !list.value[currIndex.value]) return false;
-  return nowHour.value >= list.value[currIndex.value].timeLine;
+  if (!currentSession.value) return false;
+  return nowHour.value >= currentSession.value.timeLine;
 });
 
 watch(currIndex, (val) => {
-  clearInterval(interval);
-  interval = null;
+  clearTimer();
   nowHour.value = new Date().getHours();
-  countDown(val);
-  goodsList.value = list.value[val]?.seckillGoodsList || [];
+  goodsList.value = visibleSessions.value[val]?.seckillGoodsList || [];
+  startCountDown(val);
 });
 
 watch(diffSeconds, (val) => {
   if (val <= 0) {
-    clearInterval(interval);
-    interval = null;
+    clearTimer();
     countdownHours.value = "00";
     countdownMinutes.value = "00";
     countdownSeconds.value = "00";
-    currTime.value = "00:00:00";
     return;
   }
   const hours = Math.floor(val / 3600);
   const minutes = Math.floor(val / 60) % 60;
   const seconds = val % 60;
-  countdownHours.value = hours < 10 ? "0" + hours : String(hours);
-  countdownMinutes.value = minutes < 10 ? "0" + minutes : String(minutes);
-  countdownSeconds.value = seconds < 10 ? "0" + seconds : String(seconds);
-  currTime.value = `${countdownHours.value}:${countdownMinutes.value}:${countdownSeconds.value}`;
+  countdownHours.value = String(hours).padStart(2, "0");
+  countdownMinutes.value = String(minutes).padStart(2, "0");
+  countdownSeconds.value = String(seconds).padStart(2, "0");
 });
 
-function getListByDay () {
-  // 当天秒杀活动；result 可能为空数组（当天无活动），需判空避免取下标 0 报错
-  seckillByDay().then((res) => {
-    if (res.success && res.result && res.result.length) {
-      list.value = res.result;
-      goodsList.value = list.value[0].seckillGoodsList || [];
-      countDown(currIndex.value);
-    }
+/** 清理倒计时定时器 */
+function clearTimer() {
+  if (interval) {
+    clearInterval(interval);
+    interval = null;
+  }
+}
+
+/** 格式化场次时刻为 HH:00 */
+function formatHour(hour) {
+  return `${String(hour).padStart(2, "0")}:00`;
+}
+
+/** 格式化数字为两位小数千分位字符串 */
+function formatNumber(val) {
+  const num = Number(val);
+  const safe = Number.isNaN(num) ? 0 : num;
+  return safe.toLocaleString("zh-CN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   });
 }
 
-function goGoodsDetail (skuId, goodsId) {
-  // 跳转商品详情
+/** 格式化带半角 ¥ 前缀金额 */
+function formatPrice(val) {
+  return `¥${formatNumber(val)}`;
+}
+
+/** 格式化千分位整数 */
+function formatCount(val) {
+  const num = Number(val);
+  return Number.isNaN(num) ? "0" : num.toLocaleString("zh-CN");
+}
+
+/** 计算秒杀直降金额（单位：元） */
+function calcSaveAmount(item) {
+  const origin = Number(item?.originalPrice);
+  const price = Number(item?.price);
+  if (!Number.isFinite(origin) || !Number.isFinite(price) || origin <= price) {
+    return 0;
+  }
+  return Math.round((origin - price) * 100) / 100;
+}
+
+/** 格式化直降金额，整数省略 .00 */
+function formatSave(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return "0";
+  if (Number.isInteger(num)) return num.toLocaleString("zh-CN");
+  return num.toLocaleString("zh-CN", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+}
+
+/** 计算剩余活动库存 */
+function remainingQty(item) {
+  const qty = Number(item?.quantity) || 0;
+  const sales = Number(item?.salesNum) || 0;
+  return Math.max(0, qty - sales);
+}
+
+/**
+ * 加载当日秒杀场次与商品
+ */
+function getListByDay() {
+  loading.value = true;
+  loadError.value = false;
+  seckillByDay()
+    .then((res) => {
+      if (res && res.success) {
+        list.value = Array.isArray(res.result) ? res.result : [];
+        if (currIndex.value >= visibleSessions.value.length) {
+          currIndex.value = 0;
+        }
+        goodsList.value = visibleSessions.value[currIndex.value]?.seckillGoodsList || [];
+        startCountDown(currIndex.value);
+      } else {
+        loadError.value = true;
+      }
+    })
+    .catch(() => {
+      loadError.value = true;
+    })
+    .finally(() => {
+      loading.value = false;
+      loaded.value = true;
+    });
+}
+
+/**
+ * 在新标签页安全打开秒杀商品详情
+ * @param {string} skuId SKU 编号
+ * @param {string} goodsId 商品编号
+ */
+function goGoodsDetail(skuId, goodsId) {
   const routeUrl = router.resolve({
     path: "/goodsDetail",
     query: { skuId, goodsId },
   });
-  window.open(routeUrl.href, "_blank");
+  window.open(routeUrl.href, "_blank", "noopener,noreferrer");
 }
 
-// 已售占比。没有库存时按售罄展示
-function salePercent (item) {
-  if (!item.quantity || item.quantity <= 0) return 100;
-  return Math.min(100, Math.ceil((item.salesNum / item.quantity) * 100));
+/** 已售占比；无库存时按 100% 售罄展示 */
+function salePercent(item) {
+  const qty = Number(item?.quantity) || 0;
+  const sales = Number(item?.salesNum) || 0;
+  if (qty <= 0) return 100;
+  return Math.min(100, Math.ceil((sales / qty) * 100));
 }
 
-// 场次已开始，且销量达到库存
-function isSoldOut (item) {
-  if (!list.value[currIndex.value]) return false;
-  return nowHour.value >= list.value[currIndex.value].timeLine && item.quantity <= item.salesNum;
+/** 场次已开始且销量达到或超过活动库存 */
+function isSoldOut(item) {
+  if (!isCurrentSessionActive.value) return false;
+  return (Number(item?.quantity) || 0) <= (Number(item?.salesNum) || 0);
 }
 
-// 场次已开始且未售罄才可抢
-function canBuy (item) {
-  if (!list.value[currIndex.value]) return false;
-  return nowHour.value >= list.value[currIndex.value].timeLine && !isSoldOut(item);
+/** 场次已开始且未售罄才可立即抢购 */
+function canBuy(item) {
+  return isCurrentSessionActive.value && !isSoldOut(item);
 }
 
-// 按钮文案：未开始 / 已售罄 / 立即抢购
-function buyText (item) {
-  if (!list.value[currIndex.value]) return "即将开始";
-  if (nowHour.value < list.value[currIndex.value].timeLine) return "即将开始";
-  if (isSoldOut(item)) return "已售罄";
+/** 底部操作文案 */
+function buyText(item) {
+  if (!currentSession.value || !isCurrentSessionActive.value) return "即将开抢 · 查看详情";
+  if (isSoldOut(item)) return "已抢光";
   return "立即抢购";
 }
 
-function countDown (currIndex) {
-  if (!list.value[currIndex]) return;
-  // 倒计时：0点时间戳
-  const zeroTime = new Date(new Date().toLocaleDateString()).getTime();
-  const currTimeMs = new Date().getTime();
-  let actTime = 0;
-  const currentHour = new Date().getHours();
+/**
+ * 启动指定场次的倒计时；归零时自动刷新一次场次状态
+ * @param {number} index 场次下标
+ */
+function startCountDown(index) {
+  clearTimer();
+  const session = visibleSessions.value[index];
+  if (!session) return;
+
+  const now = new Date();
+  const zeroTime = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const currTimeMs = now.getTime();
+  const currentHour = now.getHours();
   nowHour.value = currentHour;
 
-  if (list.value[currIndex].timeLine > currentHour) {
-    // 活动未开始：距开始时间
-    actTime = zeroTime + list.value[currIndex].timeLine * 3600 * 1000;
+  let targetMs = 0;
+  if (session.timeLine > currentHour) {
+    targetMs = zeroTime + session.timeLine * 3600 * 1000;
+  } else if (index === visibleSessions.value.length - 1) {
+    targetMs = zeroTime + 24 * 3600 * 1000;
   } else {
-    // 活动进行中：距结束时间
-    if (currIndex === list.value.length - 1) {
-      actTime = zeroTime + 24 * 3600 * 1000;
-    } else {
-      actTime = zeroTime + list.value[currIndex + 1].timeLine * 3600 * 1000;
-    }
+    targetMs = zeroTime + visibleSessions.value[index + 1].timeLine * 3600 * 1000;
   }
 
-  diffSeconds.value = Math.max(0, Math.floor((actTime - currTimeMs) / 1000));
+  diffSeconds.value = Math.max(0, Math.floor((targetMs - currTimeMs) / 1000));
+  if (diffSeconds.value <= 0) return;
+
   interval = setInterval(() => {
-    diffSeconds.value--;
+    if (diffSeconds.value <= 1) {
+      diffSeconds.value = 0;
+      clearTimer();
+      nowHour.value = new Date().getHours();
+      getListByDay();
+      return;
+    }
+    diffSeconds.value -= 1;
   }, 1000);
 }
 
@@ -265,479 +413,486 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  clearInterval(interval);
+  clearTimer();
 });
 </script>
 
 <style lang="scss" scoped>
-.seckill-list {
-  background: #f7f8fa;
+$theme_tint: color-mix(in srgb, #{$theme_color} 8%, #fff);
+$theme_hover: color-mix(in srgb, #{$theme_color} 88%, #000);
+
+.seckill-page {
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f5f6f8;
 }
 
-/* 顶部氛围 Hero 横幅 */
-.seckill-hero {
-  background: linear-gradient(135deg, #e52d27 0%, #b31217 60%, #790c10 100%);
-  color: #fff;
-  padding: 30px 0 38px;
-  box-shadow: inset 0 -4px 12px rgba(0, 0, 0, 0.15);
-
-  .hero-inner {
-    width: 1200px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .hero-left {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-
-    .hero-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      background: rgba(255, 255, 255, 0.2);
-      border-radius: 20px;
-      font-size: 13px;
-      width: fit-content;
-      backdrop-filter: blur(4px);
-
-      .lightning {
-        color: #ffeb3b;
-        font-weight: bold;
-      }
-    }
-
-    .hero-title {
-      margin: 0;
-      font-size: 34px;
-      font-weight: 800;
-      letter-spacing: 2px;
-      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
-    }
-
-    .hero-subtitle {
-      margin: 0;
-      font-size: 14px;
-      color: rgba(255, 255, 255, 0.85);
-      letter-spacing: 1px;
-    }
-  }
-
-  .hero-countdown {
-    background: rgba(0, 0, 0, 0.25);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 12px;
-    padding: 16px 24px;
-    backdrop-filter: blur(8px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
-
-    .countdown-badge {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      color: #fff;
-      font-weight: 500;
-
-      .status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #ffc107;
-
-        &.is-live {
-          background: #4caf50;
-          box-shadow: 0 0 8px #4caf50;
-        }
-      }
-    }
-
-    .countdown-label {
-      font-size: 13px;
-      color: rgba(255, 255, 255, 0.9);
-    }
-
-    .countdown-boxes {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-variant-numeric: tabular-nums;
-
-      .time-block {
-        display: inline-block;
-        min-width: 38px;
-        height: 38px;
-        line-height: 38px;
-        text-align: center;
-        background: #1e1e1e;
-        color: #ffeb3b;
-        font-size: 20px;
-        font-weight: 700;
-        font-family: Consolas, Monaco, monospace;
-        border-radius: 6px;
-        padding: 0 4px;
-        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
-      }
-
-      .time-sep {
-        font-size: 20px;
-        font-weight: bold;
-        color: #fff;
-      }
-    }
-  }
+.seckill-main {
+  flex: 1;
+  padding-bottom: 56px;
 }
 
-/* 时间轴导航 */
-.time-line-wrap {
+.base-width {
   width: 1200px;
-  margin: -18px auto 0;
-  position: relative;
-  z-index: 10;
-
-  .time-line {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    background: #fff;
-    border-radius: 10px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
-    display: flex;
-    overflow: hidden;
-
-    &.single-session {
-      justify-content: center;
-
-      li {
-        max-width: 300px;
-      }
-    }
-
-    li {
-      flex: 1;
-      min-width: 160px;
-      max-width: 240px;
-      height: 68px;
-      background: #fff;
-      color: #333;
-      transition: background-color 0.2s ease, color 0.2s ease;
-      position: relative;
-      box-sizing: border-box;
-
-      & + li {
-        box-shadow: inset 1px 0 0 #f0f0f0;
-      }
-
-      &:hover:not(.currTimeline) {
-        background: #fafafa;
-        color: var(--theme-color, #e52d27);
-      }
-
-      .timeline-btn {
-        width: 100%;
-        height: 100%;
-        border: none;
-        background: transparent;
-        padding: 10px 16px;
-        font-family: inherit;
-        color: inherit;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        cursor: pointer;
-        box-sizing: border-box;
-
-        &:focus-visible {
-          outline: 2px solid var(--theme-color, #e52d27);
-          outline-offset: -3px;
-        }
-      }
-
-      .timeline-hour {
-        font-size: 19px;
-        font-weight: 700;
-        line-height: 22px;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .timeline-status {
-        .status-pill {
-          display: inline-block;
-          font-size: 12px;
-          padding: 1px 8px;
-          border-radius: 10px;
-          background: #f5f5f5;
-          color: #606266;
-          line-height: 16px;
-        }
-      }
-    }
-
-    .currTimeline {
-      background: linear-gradient(135deg, var(--theme-color, #e52d27) 0%, #ff5252 100%);
-      color: #fff;
-      box-shadow: 0 4px 12px rgba(229, 45, 39, 0.3);
-
-      &:hover {
-        background: linear-gradient(135deg, var(--theme-color, #e52d27) 0%, #ff5252 100%);
-      }
-
-      .timeline-hour {
-        font-size: 21px;
-      }
-
-      .timeline-status {
-        .status-pill {
-          background: rgba(255, 255, 255, 0.25);
-          color: #fff;
-          font-weight: 500;
-        }
-      }
-    }
-  }
+  margin: 0 auto;
 }
 
-/* 秒杀商品容器 */
-.seckill-goods-wrap {
-  width: 1200px;
-  margin: 20px auto 50px;
+/* ---------------顶部标题、倒计时与场次栏------------------- */
+.seckill-header-band {
   background: #fff;
+  border-bottom: 1px solid #eceef2;
+  padding: 24px 0 20px;
+}
+
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.header-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.page-title {
+  margin: 0;
+  color: #14171f;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.page-subtitle {
+  margin: 0;
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.header-countdown {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.countdown-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #5a606c;
+
+  &.is-live {
+    color: $theme_color;
+  }
+}
+
+.countdown-boxes {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+
+  .time-block {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 32px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: #14171f;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    box-sizing: border-box;
+  }
+
+  .time-sep {
+    color: #14171f;
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+/* ---------------场次切换条------------------- */
+.session-bar {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f3f5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.time-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    border-radius: 8px;
+    background: #f5f6f8;
+    color: #30343f;
+    transition: background-color 0.16s ease, color 0.16s ease;
+
+    &:hover:not(.is-active) {
+      background: #eceef2;
+      color: #14171f;
+    }
+
+    &.is-active {
+      background: $theme_color;
+      color: #fff;
+
+      .timeline-status {
+        color: rgba(255, 255, 255, 0.9);
+      }
+    }
+  }
+
+  .timeline-btn {
+    min-width: 144px;
+    height: 52px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    padding: 6px 20px;
+    font-family: inherit;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
+  }
+
+  .timeline-hour {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timeline-status {
+    font-size: 12px;
+    color: #6b7280;
+    line-height: 16px;
+  }
+}
+
+.session-count {
+  font-size: 13px;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    color: #14171f;
+    font-weight: 600;
+  }
+}
+
+/* ---------------商品内容区------------------- */
+.seckill-body {
+  margin-top: 20px;
+}
+
+.sk-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.sk-skeleton-card {
+  padding: 14px;
   border-radius: 10px;
-  padding: 24px;
-  box-sizing: border-box;
-  min-height: 380px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  background: #fff;
+  border: 1px solid #eceef2;
 
-  .empty-wrap {
-    padding: 60px 0;
+  .sk-img {
+    width: 100%;
+    height: 240px;
+    border-radius: 6px;
   }
 
-  .goods-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 20px;
+  .sk-price {
+    width: 50%;
+    height: 20px;
+    margin-top: 12px;
+  }
+
+  .sk-title {
+    width: 100%;
+    height: 14px;
+    margin-top: 8px;
+  }
+
+  .sk-btn {
+    width: 100%;
+    height: 36px;
+    margin-top: 14px;
+    border-radius: 6px;
   }
 }
 
-/* 商品卡片 */
-.goods-card {
-  width: 100%;
+.state-box {
+  padding: 64px 24px;
   background: #fff;
-  border: 1px solid #ebebeb;
-  border-radius: 8px;
-  padding: 12px;
+  border: 1px solid #eceef2;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+
+  .state-text {
+    margin: 0;
+    color: #4b5563;
+    font-size: 14px;
+  }
+
+  .state-btn {
+    height: 34px;
+    padding: 0 18px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    color: #14171f;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover {
+      border-color: $theme_color;
+      color: $theme_color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $theme_color;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.seckill-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.seckill-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #eceef2;
+  border-radius: 10px;
+  background: #fff;
   font-family: inherit;
   text-align: left;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
   cursor: pointer;
-  transition: border-color 0.25s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.25s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
-  position: relative;
+  transition: border-color 0.16s ease;
 
   &:hover {
-    border-color: #ffd0d0;
-    transform: translateY(-4px);
-    box-shadow: 0 10px 24px rgba(229, 45, 39, 0.12);
+    border-color: color-mix(in srgb, #{$theme_color} 45%, #eceef2);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--theme-color, #e52d27);
+    outline: 2px solid $theme_color;
     outline-offset: 2px;
   }
+}
 
-  .goods-img-box {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 1;
-    border-radius: 6px;
-    overflow: hidden;
-    background: #f9f9f9;
+.card-img-box {
+  position: relative;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f7f8fa;
 
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.3s ease;
-    }
-
-    &:hover img {
-      transform: scale(1.03);
-    }
-
-    .sold-out-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.55);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      span {
-        display: inline-block;
-        padding: 6px 14px;
-        border-radius: 20px;
-        background: rgba(255, 255, 255, 0.9);
-        color: #333;
-        font-size: 13px;
-        font-weight: 600;
-      }
-    }
+  :deep(img) {
+    transition: transform 0.25s ease;
   }
 
-  .goods-price-row {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin-top: 12px;
-
-    .price-main {
-      color: var(--theme-color, #e52d27);
-      font-weight: 800;
-      display: flex;
-      align-items: baseline;
-
-      .price-symbol {
-        font-size: 14px;
-      }
-
-      .price-val {
-        font-size: 22px;
-        font-family: Arial, Helvetica, sans-serif;
-        font-variant-numeric: tabular-nums;
-      }
-    }
-
-    .price-origin {
-      font-size: 13px;
-      color: #606266;
-      text-decoration: line-through;
-      font-variant-numeric: tabular-nums;
-    }
-  }
-
-  .goods-name-row {
-    margin-top: 8px;
-    height: 40px;
-    font-size: 14px;
-    line-height: 20px;
-    color: #333;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    word-break: break-all;
-    font-weight: 500;
-  }
-
-  .goods-progress-row {
-    margin-top: 10px;
-    height: 20px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    color: #606266;
-    font-variant-numeric: tabular-nums;
-
-    .progress-label {
-      flex-shrink: 0;
-    }
-
-    :deep(.el-progress) {
-      flex: 1;
-      margin: 0;
-    }
-
-    .upcoming-tip {
-      color: #e67e22;
-      font-size: 12px;
-      background: #fff8f0;
-      padding: 2px 8px;
-      border-radius: 4px;
-    }
-  }
-
-  .goods-store-row {
-    margin-top: 8px;
-    margin-bottom: 12px;
-    font-size: 12px;
-    color: #606266;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    .store-name {
-      &:hover {
-        color: var(--theme-color, #e52d27);
-      }
-    }
-  }
-
-  .goods-action-btn {
-    margin-top: auto;
-    height: 36px;
-    border-radius: 6px;
+  .sold-out-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 23, 31, 0.5);
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 100%;
-    font-size: 14px;
-    font-weight: 600;
-    transition: opacity 0.2s ease, box-shadow 0.2s ease;
-    user-select: none;
 
-    &.btn-active {
-      background: linear-gradient(135deg, var(--theme-color, #e52d27) 0%, #ff5252 100%);
-      color: #fff;
-      box-shadow: 0 4px 10px rgba(229, 45, 39, 0.25);
-
-      &:hover {
-        opacity: 0.92;
-        box-shadow: 0 6px 14px rgba(229, 45, 39, 0.35);
-      }
-    }
-
-    &.btn-upcoming {
-      background: #ff9800;
-      color: #fff;
-
-      &:hover {
-        opacity: 0.92;
-      }
-    }
-
-    &.btn-disabled {
-      background: #e0e0e0;
-      color: #606266;
-      cursor: not-allowed;
-      box-shadow: none;
+    span {
+      padding: 6px 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.94);
+      color: #14171f;
+      font-size: 13px;
+      font-weight: 600;
     }
   }
 }
 
+.seckill-card:hover .card-img-box :deep(img) {
+  transform: scale(1.03);
+}
+
+.card-price-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-main {
+  display: inline-flex;
+  align-items: baseline;
+  color: $theme_color;
+  font-weight: 700;
+
+  .price-symbol {
+    font-size: 14px;
+    margin-right: 1px;
+  }
+
+  .price-val {
+    font-size: 22px;
+    line-height: 24px;
+  }
+}
+
+.price-origin {
+  color: #9ca3af;
+  font-size: 12px;
+  text-decoration: line-through;
+}
+
+.price-save {
+  margin-left: auto;
+  color: $theme_color;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.card-name {
+  margin-top: 8px;
+  height: 40px;
+  color: #14171f;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  word-break: break-word;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  transition: color 0.16s ease;
+}
+
+.seckill-card:hover .card-name {
+  color: $theme_color;
+}
+
+.card-progress-row {
+  margin-top: 10px;
+  margin-bottom: 14px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+
+  .progress-label,
+  .stock-remain {
+    flex-shrink: 0;
+  }
+
+  :deep(.el-progress) {
+    flex: 1;
+    margin: 0;
+  }
+
+  .live-stock-tip {
+    color: #5a606c;
+  }
+
+  .upcoming-tip {
+    color: #9a5b13;
+  }
+}
+
+.card-store {
+  margin: -6px 0 12px;
+  color: #8c929f;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-action-btn {
+  margin-top: auto;
+  height: 38px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  user-select: none;
+  transition: background-color 0.16s ease, color 0.16s ease;
+
+  &.btn-active {
+    background: $theme_color;
+    color: #fff;
+  }
+
+  &.btn-upcoming {
+    background: $theme_tint;
+    color: $theme_color;
+  }
+
+  &.btn-soldout {
+    background: #f0f2f5;
+    color: #8c929f;
+  }
+}
+
+.seckill-card:hover .card-action-btn.btn-active {
+  background: $theme_hover;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .time-line-wrap .time-line li,
-  .goods-card,
-  .goods-card .goods-img-box img,
-  .goods-card .goods-action-btn {
+  .time-line li,
+  .seckill-card,
+  .card-img-box :deep(img),
+  .card-name,
+  .card-action-btn {
     transition: none;
   }
 
-  .goods-card:hover,
-  .goods-card .goods-img-box:hover img {
+  .seckill-card:hover .card-img-box :deep(img) {
     transform: none;
   }
 }

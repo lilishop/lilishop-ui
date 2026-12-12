@@ -1,58 +1,80 @@
 <template>
   <div class="pay-order">
-    <BaseHeader></BaseHeader>
-    <!-- LOGO 步骤条 -->
-    <div class="width_1200 logo">
-      <div>
-        <router-link to="/" class="logo-link" aria-label="返回首页"><img :src="logoImg" alt="商城首页" decoding="async" /></router-link>
-        <h1 class="pay-page-title">结算页</h1>
+    <TopBar></TopBar>
+    <!-- 顶部品牌与结算步骤条 -->
+    <header class="checkout-header">
+      <div class="width_1200 logo">
+        <div class="logo-left">
+          <router-link to="/" class="logo-link" aria-label="返回首页">
+            <img :src="logoImg" alt="商城首页" decoding="async" />
+          </router-link>
+          <span class="logo-sep" aria-hidden="true"></span>
+          <h1 class="pay-page-title">{{ isPointsCheckout ? "积分兑换结算" : "订单结算" }}</h1>
+        </div>
+        <ol class="cart-steps" aria-label="结算步骤">
+          <li class="step-item is-done">
+            <span class="step-num" aria-hidden="true">1</span>
+            <span class="step-text">{{ isPointsCheckout ? "选择积分商品" : "我的购物车" }}</span>
+          </li>
+          <li class="step-arrow" aria-hidden="true">›</li>
+          <li class="step-item is-active" aria-current="step">
+            <span class="step-num" aria-hidden="true">2</span>
+            <span class="step-text">{{ isPointsCheckout ? "确认兑换信息" : "填写订单信息" }}</span>
+          </li>
+          <li class="step-arrow" aria-hidden="true">›</li>
+          <li class="step-item">
+            <span class="step-num" aria-hidden="true">3</span>
+            <span class="step-text">{{ isPointsCheckout ? "兑换成功" : "成功提交订单" }}</span>
+          </li>
+        </ol>
       </div>
-      <div class="cart-steps" aria-label="结算步骤">
-        <span :class="stepIndex == 1 ? 'active' : ''">1.我的购物车</span>
-        <i class="icomoon icon-next" :class="stepIndex == 1 ? 'active-arrow' : ''" aria-hidden="true"></i>
-        <span :class="stepIndex == 1 ? 'active' : ''" :aria-current="stepIndex == 1 ? 'step' : undefined">2.填写订单信息</span>
-        <i class="icomoon icon-next" :class="stepIndex == 1 ? 'active-arrow' : ''" aria-hidden="true"></i>
-        <span :class="stepIndex == 2 ? 'active' : ''" :aria-current="stepIndex == 2 ? 'step' : undefined">3.成功提交订单</span>
-      </div>
-    </div>
-    <el-divider />
+    </header>
+
     <main class="content width_1200_auto">
-      <!-- 收货地址 -->
       <!-- 收货地址（E_COUPON / VIRTUAL 免地址，见 isVirtualLikeCheckout） -->
-      <section class="address" v-if="selectedDeliverMethod === 'LOGISTICS' && !isVirtualLikeCheckout">
+      <section class="checkout-section address" v-if="selectedDeliverMethod === 'LOGISTICS' && !isVirtualLikeCheckout">
         <div class="card-head">
           <h2>收货人信息</h2>
           <div class="card-head-links">
-            <button type="button" class="card-head-action" @click="editAddress('')">新增</button>
-            <button type="button" class="card-head-action" @click="goAddressManage">管理</button>
+            <button type="button" class="card-head-action is-primary" @click="editAddress('')">新增收货地址</button>
+            <button type="button" class="card-head-action" @click="goAddressManage">管理地址</button>
           </div>
         </div>
-        <div class="address-manage">
-          <div class="address-item" v-show="moreAddr ? true : index < 3"
-            role="button" tabindex="0" :aria-pressed="selectedAddress.id === item.id"
-            :class="selectedAddress.id === item.id ? 'border-red' : ''" @mouseenter="showEditBtn = index"
-            @mouseleave="showEditBtn = ''" @click="selectAddress(item)"
-            @keydown.enter.self.prevent="selectAddress(item)" @keydown.space.self.prevent="selectAddress(item)"
+        <div v-if="addressList.length" class="address-manage">
+          <div
+            class="address-item"
+            v-show="moreAddr ? true : index < 3"
+            role="button"
+            tabindex="0"
+            :aria-pressed="selectedAddress.id === item.id"
+            :class="selectedAddress.id === item.id ? 'border-red' : ''"
+            @mouseenter="showEditBtn = index"
+            @mouseleave="showEditBtn = ''"
+            @click="selectAddress(item)"
+            @keydown.enter.self.prevent="selectAddress(item)"
+            @keydown.space.self.prevent="selectAddress(item)"
             v-for="(item, index) in addressList"
-            :key="index">
-            <div>
-              <span>{{ item.name }}</span>
-              <el-tag class="ml_10 address-default-tag" v-if="item.isDefault" type="danger" effect="dark">默认</el-tag>
-              <el-tag
-                class="ml_10 address-alias-tag"
-                v-if="item.alias"
-                type="warning"
-                effect="dark"
-              >{{ item.alias }}
-              </el-tag>
+            :key="item.id || index"
+          >
+            <div class="addr-head">
+              <div class="addr-person">
+                <span class="addr-name">{{ item.name }}</span>
+                <span v-if="item.alias" class="addr-alias">· {{ item.alias }}</span>
+              </div>
+              <span v-if="item.isDefault" class="addr-default-text">默认地址</span>
             </div>
-            <div>{{ item.mobile }}</div>
-            <div>
+            <div class="addr-mobile">{{ item.mobile }}</div>
+            <div class="addr-detail">
               {{ $filters.unitAddress(item.consigneeAddressPath) }} {{ item.detail }}
             </div>
             <div class="edit-btn" :class="{ 'is-visible': showEditBtn === index }">
               <button type="button" class="addr-action-btn" @click.stop="editAddress(item.id)">修改</button>
-              <button type="button" class="addr-action-btn ml_10" v-if="!item.isDefault" @click.stop="delAddress(item)">删除</button>
+              <button
+                type="button"
+                class="addr-action-btn ml_10"
+                v-if="!item.isDefault"
+                @click.stop="delAddress(item)"
+              >删除</button>
             </div>
             <div class="corner-icon" v-show="selectedAddress.id === item.id" aria-hidden="true">
               <div></div>
@@ -60,30 +82,49 @@
             </div>
           </div>
         </div>
-        <button type="button" class="more-addr" :aria-expanded="moreAddr" @click="moreAddr = !moreAddr" v-if="addressList.length > 3">
+        <div v-else class="addr-empty">
+          <span>暂无收货地址，请先新增收货地址后再提交订单</span>
+          <button type="button" class="addr-empty-btn" @click="editAddress('')">新增收货地址</button>
+        </div>
+        <button
+          type="button"
+          class="more-addr"
+          :aria-expanded="moreAddr"
+          @click="moreAddr = !moreAddr"
+          v-if="addressList.length > 3"
+        >
           {{ moreAddr ? "收起地址" : "更多地址" }}
           <el-icon v-show="!moreAddr" aria-hidden="true"><ArrowDown /></el-icon>
           <el-icon v-show="moreAddr" aria-hidden="true"><ArrowUp /></el-icon>
         </button>
       </section>
 
-      <section class="address" v-if="selectedDeliverMethod === 'SELF_PICK_UP'">
+      <!-- 自提点信息 -->
+      <section class="checkout-section address" v-if="selectedDeliverMethod === 'SELF_PICK_UP'">
         <div class="card-head">
           <h2>自提点信息</h2>
         </div>
         <div class="address-manage">
-          <div class="address-item" v-show="storeMoreAddr ? true : index < 3"
-            role="button" tabindex="0" :aria-pressed="selectedStoreAddress.id === item.id"
-            :class="selectedStoreAddress.id === item.id ? 'border-red' : ''" @mouseenter="showEditBtn = index"
-            @mouseleave="showEditBtn = ''" @click="selectStoreAddress(item)"
-            @keydown.enter.prevent="selectStoreAddress(item)" @keydown.space.prevent="selectStoreAddress(item)"
+          <div
+            class="address-item"
+            v-show="storeMoreAddr ? true : index < 3"
+            role="button"
+            tabindex="0"
+            :aria-pressed="selectedStoreAddress.id === item.id"
+            :class="selectedStoreAddress.id === item.id ? 'border-red' : ''"
+            @mouseenter="showEditBtn = index"
+            @mouseleave="showEditBtn = ''"
+            @click="selectStoreAddress(item)"
+            @keydown.enter.prevent="selectStoreAddress(item)"
+            @keydown.space.prevent="selectStoreAddress(item)"
             v-for="(item, index) in storeAddressList"
-            :key="index">
-            <div>
-              <span>{{ item.addressName }}</span>
+            :key="item.id || index"
+          >
+            <div class="addr-head">
+              <span class="addr-name">{{ item.addressName }}</span>
             </div>
-            <div>{{ item.mobile }}</div>
-            <div>
+            <div class="addr-mobile">{{ item.mobile }}</div>
+            <div class="addr-detail">
               {{ $filters.unitAddress(item.address) }} {{ item.detail }}
             </div>
             <div class="corner-icon" v-show="selectedStoreAddress.id === item.id" aria-hidden="true">
@@ -92,23 +133,34 @@
             </div>
           </div>
         </div>
-        <button type="button" class="more-addr" :aria-expanded="storeMoreAddr" @click="storeMoreAddr = !storeMoreAddr" v-if="storeAddressList.length > 3">
+        <button
+          type="button"
+          class="more-addr"
+          :aria-expanded="storeMoreAddr"
+          @click="storeMoreAddr = !storeMoreAddr"
+          v-if="storeAddressList.length > 3"
+        >
           {{ storeMoreAddr ? "收起地址" : "更多地址" }}
           <el-icon v-show="!storeMoreAddr" aria-hidden="true"><ArrowDown /></el-icon>
           <el-icon v-show="storeMoreAddr" aria-hidden="true"><ArrowUp /></el-icon>
         </button>
       </section>
-      <section class="goods-content" v-if="!isVirtualLikeCheckout">
-        <div class="card-head mt_20 mb_20">
+
+      <!-- 配送方式 -->
+      <section class="checkout-section goods-content" v-if="!isVirtualLikeCheckout">
+        <div class="card-head">
           <h2>配送方式</h2>
         </div>
         <div class="delivery-method">
-
-          <button type="button" class="method-item"
+          <button
+            type="button"
+            class="method-item"
             :aria-pressed="selectedDeliverMethod === item.value"
-            :class="selectedDeliverMethod === item.value ? 'border-red' : ''" @mouseenter="showEditBtn = item.value"
-            @mouseleave="showEditBtn = ''" @click="selectDeliverMethod(item)" v-for="(item, index) in shippingMethod"
-            :key="index">
+            :class="selectedDeliverMethod === item.value ? 'border-red' : ''"
+            @click="selectDeliverMethod(item)"
+            v-for="(item, index) in shippingMethod"
+            :key="item.value || index"
+          >
             <span>{{ item.label }}</span>
             <span class="corner-icon" v-show="selectedDeliverMethod === item.value" aria-hidden="true">
               <span></span>
@@ -117,40 +169,52 @@
           </button>
         </div>
       </section>
+
       <!-- 商品信息 -->
-      <section class="goods-content">
-        <div class="card-head mt_20 mb_20">
-          <h2>商品信息</h2>
-          <router-link to="/cart" class="card-head-link">返回购物车</router-link>
+      <section class="checkout-section goods-content">
+        <div class="card-head">
+          <h2>{{ isPointsCheckout ? "兑换商品" : "商品信息" }}</h2>
+          <router-link v-if="isPointsCheckout" to="/PointMall" class="card-head-link">返回积分商城</router-link>
+          <router-link v-else to="/cart" class="card-head-link">返回购物车</router-link>
         </div>
-        <div class="goods-msg" v-for="(shop, shopIndex) in goodsList" :key="shopIndex">
+        <div class="goods-msg" v-for="(shop, shopIndex) in goodsList" :key="shop.storeId || shopIndex">
           <div v-if="shop.checked">
             <div class="shop-name">
-              <span>
-                <button type="button" class="shop-link-btn hover-color" @click="goShopPage(shop.storeId)">{{
-                    shop.storeName
-                }}</button>&nbsp;&nbsp;
-              </span>
+              <button type="button" class="shop-link-btn hover-color" @click="goShopPage(shop.storeId)">
+                {{ shop.storeName }}
+              </button>
             </div>
             <div class="goods-head">
               <span>商品</span>
-              <span>单价</span>
+              <span>{{ isPointsCheckout ? "所需积分" : "单价" }}</span>
               <span>数量</span>
               <span>库存</span>
               <span>小计</span>
             </div>
-            <div class="goods-list">
-              <div class="goods-item" v-for="(goods, goodsIndex) in shop.checkedSkuList" :key="goodsIndex">
-                <button type="button" class="goods-main goods-main-btn hover-color" @click="
-                  goGoodsDetail(goods.goodsSku?.id, goods.goodsSku?.goodsId)
-                ">
+            <div class="checkout-goods-list">
+              <div
+                class="goods-item"
+                v-for="(goods, goodsIndex) in shop.checkedSkuList"
+                :key="goods.goodsSku?.id || goodsIndex"
+              >
+                <button
+                  type="button"
+                  class="goods-main goods-main-btn hover-color"
+                  @click="goGoodsDetail(goods)"
+                >
                   <img :src="goods.goodsSku?.thumbnail" alt="" width="72" height="72" loading="lazy" decoding="async" />
                   <span class="goods-name">{{ goods.goodsSku?.goodsName }}</span>
                 </button>
-                <span class="goods-price">{{ $filters.unitPrice(goods.purchasePrice, "¥") }}</span>
-                <span>{{ goods.num }}</span>
-                <span>{{ goods.goodsSku?.quantity > 0 ? "有货" : "无货" }}</span>
-                <span class="goods-price">{{ $filters.unitPrice(goods.subTotal, "¥") }}</span>
+                <span class="goods-price">
+                  <template v-if="isPointsCheckout">{{ formatPoints(resolveSkuPoints(goods)) }} 积分</template>
+                  <template v-else>{{ $filters.unitPrice(goods.purchasePrice, "¥") }}</template>
+                </span>
+                <span class="goods-qty">{{ goods.num }}</span>
+                <span class="goods-stock">{{ goods.goodsSku?.quantity > 0 ? "有货" : "无货" }}</span>
+                <span class="goods-price goods-subtotal">
+                  <template v-if="isPointsCheckout">{{ formatPoints(resolveSkuSubtotalPoints(goods)) }} 积分</template>
+                  <template v-else>{{ $filters.unitPrice(goods.subTotal, "¥") }}</template>
+                </span>
               </div>
               <!-- 随单实物赠品行 -->
               <div
@@ -158,16 +222,20 @@
                 v-for="(gift, giftIndex) in getShopGifts(shop)"
                 :key="'gift-' + (gift.skuId || giftIndex)"
               >
-                <button type="button" class="goods-main goods-main-btn hover-color" @click="goGoodsDetail(gift.skuId, gift.goodsId)">
+                <button
+                  type="button"
+                  class="goods-main goods-main-btn hover-color"
+                  @click="goSkuPage(gift.skuId, gift.goodsId)"
+                >
                   <img :src="gift.thumbnail || gift.image" alt="" width="72" height="72" loading="lazy" decoding="async" />
                   <span class="goods-name">
-                    <el-tag size="small" type="danger" effect="plain" class="mr_5">赠品</el-tag>
-                    {{ gift.goodsName || gift.name || '随单实物赠品' }}
+                    <span class="gift-badge">赠品</span>
+                    {{ gift.goodsName || gift.name || "随单实物赠品" }}
                   </span>
                 </button>
                 <span class="goods-price gift-zero-price">¥0.00</span>
-                <span>{{ gift.num || 1 }}</span>
-                <span>有货</span>
+                <span class="goods-qty">{{ gift.num || 1 }}</span>
+                <span class="goods-stock">有货</span>
                 <span class="goods-price gift-zero-price">¥0.00</span>
               </div>
             </div>
@@ -193,9 +261,10 @@
           </div>
         </div>
       </section>
-      <!-- 发票信息（E_COUPON 虚拟型结算不开发票） -->
-      <section class="invoice" v-if="!isECouponCheckout">
-        <div class="card-head mt_20 mb_20">
+
+      <!-- 发票信息（电子卡券与纯积分兑换不开发票） -->
+      <section class="checkout-section invoice" v-if="!isECouponCheckout && !isPointsCheckout">
+        <div class="card-head">
           <h2>发票信息</h2>
         </div>
         <div class="inovice-content">
@@ -207,17 +276,18 @@
           <button type="button" class="invoice-edit-btn" @click="editInvoice">编辑</button>
         </div>
       </section>
-      <!-- 优惠券 -->
-      <section class="invoice">
-        <div class="card-head mt_20 mb_20">
-          <h2 class="relative">优惠券</h2>
+
+      <!-- 优惠券（积分兑换不支持叠加现金优惠券，与后端 CartServiceImpl.selectCoupon 校验一致） -->
+      <section class="checkout-section invoice" v-if="!isPointsCheckout">
+        <div class="card-head">
+          <h2>优惠券</h2>
         </div>
         <div v-if="couponList.length === 0" class="pay-empty">无可用优惠券</div>
         <ul v-else class="pay-coupon-list">
           <li
             v-for="(item, index) in couponList"
             class="pay-coupon-cell"
-            :key="index"
+            :key="item.id || index"
           >
             <button
               type="button"
@@ -227,29 +297,37 @@
               @click="useCoupon(item.id, !usedCouponId.includes(item.id))"
             >
               <div class="pay-coupon-price">
-                <template v-if="item.couponType === 'PRICE'">¥{{ $filters.unitPrice(item.price) }}</template>
-                <template v-else>{{ item.discount }}折</template>
+                <template v-if="item.couponType === 'PRICE'">
+                  <span class="coupon-yen">¥</span>{{ formatCouponFace(item.price) }}
+                </template>
+                <template v-else>{{ item.discount }}<span class="coupon-unit">折</span></template>
               </div>
               <div class="pay-coupon-info">
-                <p>{{ item.consumeThreshold > 0 ? '满' + item.consumeThreshold + '元可用' : '无门槛使用' }}</p>
-                <p>使用范围：{{ useScope(item.scopeType, item.storeName) }}</p>
-                <p>有效期：{{ item.endTime }}</p>
+                <p class="coupon-threshold">
+                  {{ item.consumeThreshold > 0 ? "满" + formatCouponFace(item.consumeThreshold) + "元可用" : "无门槛使用" }}
+                </p>
+                <p>适用范围：{{ useScope(item.scopeType, item.storeName) }}</p>
+                <p>有效期至 {{ item.endTime }}</p>
               </div>
+              <span v-if="usedCouponId.includes(item.id)" class="coupon-corner" aria-hidden="true">
+                <el-icon><Check /></el-icon>
+              </span>
             </button>
           </li>
         </ul>
       </section>
-      <!-- 礼品卡 -->
-      <section class="invoice">
-        <div class="card-head mt_20 mb_20">
+
+      <!-- 礼品卡（积分兑换商品金额为 0，后端 GiftCardRender 不参与抵扣） -->
+      <section class="checkout-section invoice" v-if="!isPointsCheckout">
+        <div class="card-head">
           <h2>
             礼品卡
             <span class="pay-gcc-deduct">
-              (已抵扣 <span class="pay-gcc-deduct-num">{{ $filters.unitPrice(giftCardDeductAmount, "¥") }}</span>)
+              （已抵扣 <span class="pay-gcc-deduct-num">{{ $filters.unitPrice(giftCardDeductAmount, "¥") }}</span>）
             </span>
           </h2>
           <button type="button" class="pay-gcc-help" @click="giftCardNoticeModal = true">
-            使用说明 <el-icon aria-hidden="true"><Help /></el-icon>
+            使用说明
           </button>
         </div>
         <div class="pay-gcc-body">
@@ -295,57 +373,103 @@
           </div>
         </div>
       </section>
-      <!-- 订单价格 -->
-      <div class="order-price" aria-live="polite">
-        <div>
-          <span>{{ totalNum }}件商品，总商品金额：</span><span>{{ $filters.unitPrice(priceDetailDTO.goodsPrice, "¥") }}</span>
-        </div>
-        <div v-if="priceDetailDTO.freightPrice > 0">
-          <span>运费：</span><span>{{ $filters.unitPrice(priceDetailDTO.freightPrice, "¥") }}</span>
-        </div>
-        <div v-if="priceDetailDTO.discountPrice > 0">
-          <span>优惠金额：</span><span>-{{ $filters.unitPrice(priceDetailDTO.discountPrice, "¥") }}</span>
-        </div>
-        <div v-if="priceDetailDTO.couponPrice > 0">
-          <span>优惠券金额：</span><span>-{{ $filters.unitPrice(priceDetailDTO.couponPrice, "¥") }}</span>
-        </div>
-        <div v-if="giftCardDeductAmount > 0">
-          <span>礼品卡抵扣：</span><span>-{{ $filters.unitPrice(giftCardDeductAmount, "¥") }}</span>
-        </div>
 
-        <div v-if="$route.query.way === 'POINTS'">
-          <span>应付积分：</span><span class="actrual-price">{{ priceDetailDTO.payPoint }}</span>
-        </div>
-        <div v-else>
-          <span>应付金额：</span><span class="actrual-price">{{ $filters.unitPrice(priceDetailDTO.flowPrice, "¥") }}</span>
-        </div>
+      <!-- 订单价格汇总 -->
+      <div class="order-price" aria-live="polite">
+        <template v-if="isPointsCheckout">
+          <div class="price-row">
+            <span class="price-label">{{ totalNum }} 件商品，兑换积分：</span>
+            <span class="price-val">{{ formatPoints(priceDetailDTO.payPoint) }} 积分</span>
+          </div>
+          <div class="price-row" v-if="Number(priceDetailDTO.freightPrice) > 0">
+            <span class="price-label">运费：</span>
+            <span class="price-val">{{ $filters.unitPrice(priceDetailDTO.freightPrice, "¥") }}</span>
+          </div>
+          <div class="price-row price-row--total">
+            <span class="price-label">应付积分：</span>
+            <span class="price-val price-val--total">
+              {{ formatPoints(priceDetailDTO.payPoint) }}<span class="price-unit">积分</span>
+            </span>
+          </div>
+          <div class="price-row" v-if="Number(priceDetailDTO.freightPrice) > 0">
+            <span class="price-label">另需支付运费：</span>
+            <span class="price-val price-val--freight">{{ $filters.unitPrice(priceDetailDTO.freightPrice, "¥") }}</span>
+          </div>
+        </template>
+        <template v-else>
+          <div class="price-row">
+            <span class="price-label">{{ totalNum }} 件商品，总商品金额：</span>
+            <span class="price-val">{{ $filters.unitPrice(priceDetailDTO.goodsPrice, "¥") }}</span>
+          </div>
+          <div class="price-row" v-if="priceDetailDTO.freightPrice > 0">
+            <span class="price-label">运费：</span>
+            <span class="price-val">{{ $filters.unitPrice(priceDetailDTO.freightPrice, "¥") }}</span>
+          </div>
+          <div class="price-row" v-if="priceDetailDTO.discountPrice > 0">
+            <span class="price-label">优惠金额：</span>
+            <span class="price-val">-{{ $filters.unitPrice(priceDetailDTO.discountPrice, "¥") }}</span>
+          </div>
+          <div class="price-row" v-if="priceDetailDTO.couponPrice > 0">
+            <span class="price-label">优惠券金额：</span>
+            <span class="price-val">-{{ $filters.unitPrice(priceDetailDTO.couponPrice, "¥") }}</span>
+          </div>
+          <div class="price-row" v-if="giftCardDeductAmount > 0">
+            <span class="price-label">礼品卡抵扣：</span>
+            <span class="price-val">-{{ $filters.unitPrice(giftCardDeductAmount, "¥") }}</span>
+          </div>
+          <div class="price-row price-row--total">
+            <span class="price-label">应付金额：</span>
+            <span class="price-val price-val--total">{{ $filters.unitPrice(priceDetailDTO.flowPrice, "¥") }}</span>
+          </div>
+        </template>
       </div>
-      <!-- 底部支付栏 -->
+
+      <!-- 底部提交栏 -->
       <div class="order-footer">
-        <button type="button" class="pay ml_20" :disabled="submitting" @click="pay">提交订单</button>
         <div class="pay-address" v-if="!isVirtualLikeCheckout && addressList.length && selectedDeliverMethod === 'LOGISTICS'">
           配送至：{{ $filters.unitAddress(selectedAddress.consigneeAddressPath) }}
-          {{ selectedAddress.detail }}&nbsp;&nbsp;收货人：{{
-              selectedAddress.name
-          }}&nbsp;&nbsp;{{ selectedAddress.mobile }}
+          {{ selectedAddress.detail }}&nbsp;&nbsp;收货人：{{ selectedAddress.name }}&nbsp;&nbsp;{{ selectedAddress.mobile }}
         </div>
-        <div class="pay-address" v-if="!isVirtualLikeCheckout && storeAddressList.length && selectedStoreAddress.address && selectedDeliverMethod === 'SELF_PICK_UP'">
-          自提地点：{{ selectedStoreAddress.address }} &nbsp;&nbsp;联系方式：{{ selectedStoreAddress.mobile }}
+        <div
+          class="pay-address"
+          v-else-if="!isVirtualLikeCheckout && storeAddressList.length && selectedStoreAddress.address && selectedDeliverMethod === 'SELF_PICK_UP'"
+        >
+          自提地点：{{ selectedStoreAddress.address }}&nbsp;&nbsp;联系方式：{{ selectedStoreAddress.mobile }}
+        </div>
+        <div v-else class="pay-address"></div>
+
+        <div class="footer-submit-group">
+          <div class="footer-total">
+            <template v-if="isPointsCheckout">
+              <span class="footer-total-label">应付积分</span>
+              <span class="footer-total-val">{{ formatPoints(priceDetailDTO.payPoint) }}</span>
+              <span class="footer-total-unit">积分</span>
+            </template>
+            <template v-else>
+              <span class="footer-total-label">应付金额</span>
+              <span class="footer-total-val">{{ $filters.unitPrice(priceDetailDTO.flowPrice, "¥") }}</span>
+            </template>
+          </div>
+          <button type="button" class="pay" :disabled="submitting" @click="pay">
+            {{ submitting ? "提交中..." : isPointsCheckout ? "确认兑换" : "提交订单" }}
+          </button>
         </div>
       </div>
     </main>
+
     <BaseFooter></BaseFooter>
     <!-- 添加发票模态框 -->
     <invoice-modal ref="invModal" :invoiceData="invoiceData" @change="getInvMsg" />
-    <!-- 选择地址模态框 -->
+    <!-- 新增/编辑收货地址模态框 -->
     <address-manage ref="address" :id="addrId" @change="addrChange"></address-manage>
-    <el-dialog v-model="giftCardNoticeModal" title="礼品卡使用说明" width="520">
+    <el-dialog v-model="giftCardNoticeModal" title="礼品卡使用说明" width="520px" align-center>
       <p class="pay-gcc-notice-p">
         请在礼品卡有效期内使用；结算时勾选礼品卡即可按规则抵扣订单金额，可与优惠券等活动叠加规则以平台说明为准。放弃勾选或取消抵扣将恢复对应余额。
       </p>
       <div class="pay-gcc-notice-foot">
         <el-button type="primary" @click="giftCardNoticeModal = false">我知道了</el-button>
-      </div></el-dialog>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -353,7 +477,8 @@
 import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Message, Modal, Spin } from "@/utils/message";
-import { ArrowDown, ArrowUp, Check, Help } from "@element-plus/icons-vue";
+import { ArrowDown, ArrowUp, Check } from "@element-plus/icons-vue";
+import TopBar from "@/components/indexDecorate/components/TopBar.vue";
 import invoiceModal from "@/components/invoiceModal";
 import addressManage from "@/components/addressManage";
 import { memberAddress, delMemberAddress } from "@/api/address";
@@ -397,7 +522,6 @@ const invModal = ref(null);
 const address = ref(null);
 
 const selectedStoreAddress = ref({});
-const stepIndex = ref(1); // 顶部步骤条状态
 const showEditBtn = ref(""); // 鼠标移入显示编辑按钮
 const remarkEditing = ref({}); // 正在填写备注的店铺
 const goodsType = ref(""); // 商品类型
@@ -431,6 +555,9 @@ const submitting = ref(false); // 提交订单防重复点击锁
 // 各店铺备注输入框组件实例，key 为 remarkKey(shop)
 const remarkInputRefs = {};
 
+/** 是否为积分商城兑换结算（纯积分单品结算，不适用优惠券、礼品卡及发票） */
+const isPointsCheckout = computed(() => route.query.way === "POINTS");
+
 const invoiceDisplay = computed(() => resolveInvoiceDisplay(invoiceData.value));
 const hasInvoiceInfo = computed(() => invoiceDisplay.value.hasInvoiceInfo);
 const invoiceDisplayTitle = computed(() => invoiceDisplay.value.displayTitle);
@@ -454,6 +581,61 @@ const isVirtualLikeCheckout = computed(() => {
 onMounted(() => {
   init();
 });
+
+/**
+ * 格式化千分位积分整数
+ * @param {number|string} val 积分值
+ * @returns {string} 格式化后的积分文本
+ */
+function formatPoints(val) {
+  const num = Number(val);
+  return Number.isFinite(num) ? Math.round(num).toLocaleString("zh-CN") : "0";
+}
+
+/**
+ * 格式化优惠券面额或门槛，整数省略 .00，小数保留最多两位
+ * @param {number|string} val 金额数值
+ * @returns {string} 格式化金额文本
+ */
+function formatCouponFace(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return "0";
+  if (Number.isInteger(num)) return num.toLocaleString("zh-CN");
+  return num.toLocaleString("zh-CN", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+}
+
+/**
+ * 解析积分商品行的单件所需积分
+ * @param {object} goods 结算 SKU 项
+ * @returns {number} 积分数值
+ */
+function resolveSkuPoints(goods) {
+  const raw =
+    goods?.point ??
+    goods?.priceDetailDTO?.payPoint ??
+    priceDetailDTO.value?.payPoint ??
+    0;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : 0;
+}
+
+/**
+ * 解析积分商品行的小计积分（与后端 priceDetailDTO.payPoint 口径一致）
+ * @param {object} goods 结算 SKU 项
+ * @returns {number} 小计积分数值
+ */
+function resolveSkuSubtotalPoints(goods) {
+  const raw =
+    goods?.priceDetailDTO?.payPoint ??
+    goods?.point ??
+    priceDetailDTO.value?.payPoint ??
+    0;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : 0;
+}
 
 // 初始化数据
 function init() {
@@ -524,7 +706,7 @@ function getGoodsDetail() {
           const firstSku = result.skuList?.[0];
           if (firstSku) {
             Modal.warning({
-              title: "购物车存在无效商品！",
+              title: isPointsCheckout.value ? "当前积分商品暂不可兑换" : "购物车存在无效商品！",
               content:
                 "[" +
                 (firstSku.goodsSku?.goodsName || "") +
@@ -533,7 +715,7 @@ function getGoodsDetail() {
             });
           }
           router.push({
-            path: "/cart",
+            path: isPointsCheckout.value ? "/PointMall" : "/cart",
             replace: true,
           });
           return;
@@ -701,14 +883,19 @@ function selectDeliverMethod(item) {
       console.warn("切换配送方式失败", err);
     });
 }
+/**
+ * 打开新增或编辑收货地址弹窗，显式传入目标 ID 避免重复编辑同一地址时未刷新
+ * @param {string} id 地址主键 ID，空串表示新增
+ */
 function editAddress(id) {
-  // 编辑地址
-  addrId.value = id;
-  address.value.show();
+  addrId.value = id || "";
+  address.value?.show(id || "");
 }
+/**
+ * 地址新增或编辑完成后刷新结算数据与收货地址列表，确保运费和底部收货信息同步
+ */
 function addrChange() {
-  // 添加，编辑地址回显
-  getAddress();
+  getGoodsDetail();
 }
 function delAddress(item) {
   // 删除地址
@@ -720,7 +907,7 @@ function delAddress(item) {
         .then((res) => {
           if (res.success) {
             Message.success("删除成功");
-            getAddress();
+            getGoodsDetail();
           }
         })
         .catch((err) => {
@@ -734,8 +921,27 @@ function delAddress(item) {
 function getShopGifts(shop) {
   return getShopGiftItems(shop);
 }
-function goGoodsDetail(skuId, goodsId) {
-  // 跳转商品详情
+/**
+ * 点击商品跳转对应详情页：积分商品打开积分商品详情，普通商品打开标准商品详情
+ * @param {object} goods 结算 SKU 项
+ */
+function goGoodsDetail(goods) {
+  if (isPointsCheckout.value && goods?.pointsId) {
+    const routeUrl = router.resolve({
+      path: "/pointGoodsDetail",
+      query: { id: goods.pointsId },
+    });
+    window.open(routeUrl.href, "_blank", "noopener,noreferrer");
+    return;
+  }
+  goSkuPage(goods?.goodsSku?.id, goods?.goodsSku?.goodsId);
+}
+/**
+ * 在新标签页打开标准商品详情页
+ * @param {string} skuId SKU ID
+ * @param {string} goodsId 商品 ID
+ */
+function goSkuPage(skuId, goodsId) {
   const routeUrl = router.resolve({
     path: "/goodsDetail",
     query: { skuId, goodsId },

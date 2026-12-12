@@ -119,7 +119,10 @@
           :time="promotionMap['SECKILL'].endTime"
         ></Promotion>
         <!-- 商品详细 价格 -->
-        <div class="item-detail-price-row">
+        <div
+          class="item-detail-price-row"
+          :class="{ 'has-seckill-bar': !!promotionMap['SECKILL'] }"
+        >
           <div class="item-price-left">
             <!-- 秒杀价格 -->
             <div
@@ -1210,8 +1213,12 @@ onBeforeUnmount(() => {
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
-  background: #fafafa;
-  border-radius: 4px;
+  background: #f7f8fa;
+  border-radius: 6px;
+
+  &.has-seckill-bar {
+    border-radius: 0 0 6px 6px;
+  }
 }
 
 .item-price-left {
@@ -1223,7 +1230,7 @@ onBeforeUnmount(() => {
   display: inline-block;
   width: 56px;
   margin-right: 12px;
-  color: #666;
+  color: #6b7280;
   font-size: 14px;
   text-align: left;
 }
@@ -1234,7 +1241,7 @@ onBeforeUnmount(() => {
   > div,
   > p {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     margin: 0;
   }
 }
@@ -1247,10 +1254,10 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
 }
 .item-price-old {
-  color: #606266;
+  color: #8c929f;
   text-decoration: line-through;
   font-size: 14px;
-  margin-left: 5px;
+  margin-left: 10px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1312,7 +1319,7 @@ onBeforeUnmount(() => {
   font-size: 13px;
   color: #333;
   line-height: 22px;
-  word-break: break-all;
+  word-break: break-word;
 }
 
 .coupon-tags {

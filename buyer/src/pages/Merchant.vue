@@ -225,26 +225,26 @@
         </div>
 
         <!-- 商品网格 -->
-        <div v-else class="goods-list" :class="{ 'is-refreshing': goodsLoading }">
+        <div v-else class="store-goods-grid" :class="{ 'is-refreshing': goodsLoading }">
           <button
             type="button"
             v-for="item in goodsList"
             :key="item.id || item.goodsId"
-            class="goods-show-info"
+            class="store-goods-card"
             @click="goGoodsDetail(item.id, item.goodsId)"
           >
-            <div class="goods-show-img">
+            <div class="store-goods-img">
               <GoodsThumb :src="item.thumbnail || item.small" :alt="item.goodsName" />
             </div>
-            <div class="goods-show-price">
-              <span class="seckill-price">{{ formatPrice($filters.goodsDisplayPrice(item)) }}</span>
+            <div class="store-goods-price">
+              <span class="price-text">{{ formatPrice($filters.goodsDisplayPrice(item)) }}</span>
             </div>
-            <div class="goods-show-detail" :title="item.goodsName">
+            <div class="store-goods-title" :title="item.goodsName">
               {{ item.goodsName }}
             </div>
-            <div class="goods-show-num">
+            <div class="store-goods-meta">
               <span>{{ formatReviewSummary(item) }}</span>
-              <span class="goods-show-sales">销量 {{ formatCount(item.buyCount) }}</span>
+              <span class="store-goods-sales">销量 {{ formatCount(item.buyCount) }}</span>
             </div>
           </button>
         </div>
@@ -1627,7 +1627,7 @@ $theme_hover: color-mix(in srgb, #{$theme_color} 88%, #000);
 }
 
 /* ---------------商品网格------------------- */
-.goods-list {
+.store-goods-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
@@ -1643,7 +1643,7 @@ $theme_hover: color-mix(in srgb, #{$theme_color} 88%, #000);
   }
 }
 
-.goods-show-info {
+.store-goods-card {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -1669,7 +1669,7 @@ $theme_hover: color-mix(in srgb, #{$theme_color} 88%, #000);
   }
 }
 
-.goods-show-img {
+.store-goods-img {
   width: 100%;
   border-radius: 6px;
   overflow: hidden;
@@ -1680,15 +1680,15 @@ $theme_hover: color-mix(in srgb, #{$theme_color} 88%, #000);
   }
 }
 
-.goods-show-info:hover .goods-show-img :deep(img) {
+.store-goods-card:hover .store-goods-img :deep(img) {
   transform: scale(1.03);
 }
 
-.goods-show-price {
+.store-goods-price {
   margin-top: 10px;
 }
 
-.seckill-price {
+.price-text {
   color: $theme_color;
   font-size: 18px;
   font-weight: 600;
@@ -1696,7 +1696,7 @@ $theme_hover: color-mix(in srgb, #{$theme_color} 88%, #000);
   font-variant-numeric: tabular-nums;
 }
 
-.goods-show-detail {
+.store-goods-title {
   height: 40px;
   margin: 6px 0 8px;
   overflow: hidden;
@@ -1712,11 +1712,11 @@ $theme_hover: color-mix(in srgb, #{$theme_color} 88%, #000);
   transition: color 0.15s ease;
 }
 
-.goods-show-info:hover .goods-show-detail {
+.store-goods-card:hover .store-goods-title {
   color: $theme_color;
 }
 
-.goods-show-num {
+.store-goods-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1724,11 +1724,12 @@ $theme_hover: color-mix(in srgb, #{$theme_color} 88%, #000);
   margin-top: auto;
   color: #6b7280;
   font-size: 12px;
+  font-weight: 400;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
 
-.goods-show-sales {
+.store-goods-sales {
   flex-shrink: 0;
 }
 
@@ -1824,15 +1825,15 @@ $theme_hover: color-mix(in srgb, #{$theme_color} 88%, #000);
   .store-search-form,
   .store-search-btn,
   .sort-btn,
-  .goods-list,
-  .goods-show-info,
-  .goods-show-img :deep(img),
-  .goods-show-detail,
+  .store-goods-grid,
+  .store-goods-card,
+  .store-goods-img :deep(img),
+  .store-goods-title,
   .goods-state-box .state-btn {
     transition: none;
   }
 
-  .goods-show-info:hover .goods-show-img :deep(img) {
+  .store-goods-card:hover .store-goods-img :deep(img) {
     transform: none;
   }
 }

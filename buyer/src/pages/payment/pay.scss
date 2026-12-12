@@ -1,107 +1,150 @@
 /**
  * 买家端订单结算页（Pay.vue）样式表
- * 从 Pay.vue 抽离，保持原有布局、无障碍焦点环、减少动态效果及促销卡片样式不变。
+ * 统一品牌色、步进流程、地址卡片、积分/金额汇总与底部提交栏样式，避免全局 global.scss 污染。
  *
  * @author Bulbasaur
  * @since 2026-12-06
  */
 
+.pay-order {
+  min-height: 100vh;
+  background: #f6f7f9;
+}
+
 .goods-msg {
   overflow: hidden;
 }
 
-/** logo start */
+/** 顶部品牌与步骤栏 */
+.checkout-header {
+  background: #fff;
+  border-bottom: 1px solid #eceef2;
+}
+
 .logo {
-  height: 40px;
+  height: 76px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 20px auto 0;
+  margin: 0 auto;
+}
 
-  div:nth-child(1) {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+.logo-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
 
-    .logo-link {
-      display: inline-flex;
-      align-items: center;
-      border-radius: 4px;
+.logo-link {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 4px;
 
-      &:focus-visible {
-        outline: 2px solid $theme_color;
-        outline-offset: 2px;
-      }
-    }
-
-    img {
-      width: 150px;
-      height: auto;
-      display: block;
-    }
-
-    .pay-page-title {
-      width: 200px;
-      color: #606266;
-      font-size: 16px;
-      font-weight: normal;
-      margin: 0 20px;
-
-      span {
-        color: $theme_color;
-      }
-    }
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
+
+  img {
+    width: 140px;
+    height: auto;
+    display: block;
+  }
+}
+
+.logo-sep {
+  width: 1px;
+  height: 20px;
+  background: #e5e7eb;
+}
+
+.pay-page-title {
+  margin: 0;
+  color: #14171f;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
 }
 
 .cart-steps {
-  height: 30px;
   display: flex;
   align-items: center;
   gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
-  span {
-    @include content_color($light_content_color);
-    height: 30px;
-    text-align: center;
-    line-height: 30px;
-    display: inline-block;
-    padding: 0 15px;
-    flex-shrink: 0;
+.step-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #9ca3af;
+  font-size: 13px;
+
+  .step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid #d1d5db;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #9ca3af;
+    background: #fff;
   }
 
-  .icon-next {
-    flex-shrink: 0;
-    font-size: 14px;
+  &.is-done {
+    color: #5a606c;
+
+    .step-num {
+      border-color: rgba(255, 60, 42, 0.35);
+      color: $theme_color;
+      background: #fff5f4;
+    }
   }
 
-  .el-icon {
-    @include content_color($light_content_color);
-    font-size: 20px;
-    margin: 0 15px;
-  }
+  &.is-active {
+    color: #14171f;
+    font-weight: 600;
 
-  .active {
-    border-radius: 50px;
-    background-color: $theme_color;
-    color: #fff;
-  }
-
-  .active-arrow {
-    color: $theme_color;
+    .step-num {
+      border-color: $theme_color;
+      background: $theme_color;
+      color: #fff;
+    }
   }
 }
 
-/** logo end */
-/** content start */
+.step-arrow {
+  color: #cbd5e1;
+  font-size: 16px;
+  line-height: 1;
+}
+
+/** 主内容区 */
 .content {
-  margin: 20px auto;
+  margin: 20px auto 32px;
   background-color: #fff;
+  border: 1px solid #eceef2;
+  border-radius: 10px;
   min-height: 200px;
   padding: 8px 28px 0;
   box-sizing: border-box;
 }
 
+.checkout-section {
+  padding-top: 20px;
+
+  &:first-child {
+    padding-top: 12px;
+  }
+}
+
+/** 配送方式 */
 .delivery-method {
   display: flex;
   flex-wrap: wrap;
@@ -110,21 +153,27 @@
 
   .method-item {
     position: relative;
-    min-width: 108px;
-    height: 44px;
+    min-width: 112px;
+    height: 42px;
     margin: 0;
-    padding: 0 20px;
-    border: 1px solid #e5e5e5;
-    border-radius: 4px;
+    padding: 0 22px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
     background: #fff;
     font-family: inherit;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color: #171A26;
-    font-size: 15px;
+    color: #14171f;
+    font-size: 14px;
+    font-weight: 500;
     box-sizing: border-box;
+    transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+
+    &:hover {
+      border-color: #cbd5e1;
+    }
 
     &:focus-visible {
       outline: 2px solid $theme_color;
@@ -142,99 +191,118 @@
     position: absolute;
     right: -1px;
     bottom: -1px;
+    width: 20px;
+    height: 20px;
+    border-bottom-right-radius: 5px;
+    background: linear-gradient(135deg, transparent 50%, $theme_color 50%);
     pointer-events: none;
 
     > span {
-      display: block;
-      width: 0;
-      border-top: 18px solid transparent;
-      border-right: 18px solid $theme_color;
+      display: none;
     }
 
     .el-icon {
-      font-size: 12px;
+      font-size: 11px;
       position: absolute;
-      bottom: 0;
-      right: 0;
+      bottom: 1px;
+      right: 1px;
       color: #fff;
     }
   }
 }
 
-/** 地址管理 */
+/** 收货地址 */
 .address-manage {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin-top: 16px;
 
-  :deep(.address-default-tag) {
-    --el-tag-bg-color: var(--el-color-danger);
-    --el-tag-border-color: var(--el-color-danger);
-    --el-tag-text-color: #fff;
-    color: #fff;
-  }
-
-  :deep(.address-alias-tag) {
-    --el-tag-bg-color: var(--el-color-warning);
-    --el-tag-border-color: var(--el-color-warning);
-    --el-tag-text-color: #fff;
-    color: #fff;
-  }
-
-  >div {
-    border: 1px solid #e5e5e5;
-    border-radius: 4px;
-    width: auto;
-    min-height: 128px;
-    height: auto;
-    margin: 0;
-    padding: 14px 16px;
-    cursor: pointer;
-    color: #666;
-    box-sizing: border-box;
-  }
-
   .address-item {
     position: relative;
-    font-size: 14px;
-    line-height: 22px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    min-height: 124px;
+    padding: 14px 16px;
+    cursor: pointer;
+    color: #5a606c;
+    font-size: 13px;
+    line-height: 21px;
+    box-sizing: border-box;
+    background: #fff;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+
+    &:hover {
+      border-color: #cbd5e1;
+    }
 
     &:focus-visible {
       outline: 2px solid $theme_color;
       outline-offset: 2px;
     }
 
-    >div:nth-child(1) {
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-
-      span {
-        margin-right: 0;
-      }
-
-      >span:nth-child(1) {
-        color: #171A26;
-        font-size: 16px;
-        font-weight: 600;
-      }
+    &.border-red {
+      border-color: $theme_color;
+      background: #fff8f7;
     }
 
-    >div:nth-child(2),
-    >div:nth-child(3) {
-      color: #666;
+    .addr-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .addr-person {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .addr-name {
+      color: #14171f;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .addr-alias {
+      color: #6b7280;
+      font-size: 13px;
+    }
+
+    .addr-default-text {
+      flex-shrink: 0;
+      color: $theme_color;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .addr-mobile {
+      color: #4b5563;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 4px;
+    }
+
+    .addr-detail {
+      color: #6b7280;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
     }
 
     .edit-btn {
       display: none;
-      font-size: 14px;
+      font-size: 13px;
       position: absolute;
       top: 14px;
       right: 14px;
-      color: $theme_color;
+      background: inherit;
+      padding-left: 8px;
 
       &.is-visible {
         display: flex;
@@ -251,7 +319,7 @@
         border-radius: 2px;
 
         &:hover {
-          border-bottom: 1px solid $theme_color;
+          text-decoration: underline;
         }
 
         &:focus-visible {
@@ -267,53 +335,81 @@
       align-items: center;
     }
 
+    &:hover .addr-default-text,
+    &:focus-within .addr-default-text {
+      visibility: hidden;
+    }
+
     .corner-icon {
       position: absolute;
       right: -1px;
       bottom: -1px;
+      width: 22px;
+      height: 22px;
+      border-bottom-right-radius: 7px;
+      background: linear-gradient(135deg, transparent 50%, $theme_color 50%);
+      pointer-events: none;
 
       div {
-        width: 0;
-        border-top: 20px solid transparent;
-        border-right: 20px solid $theme_color;
+        display: none;
       }
 
       .el-icon {
-        font-size: 12px;
+        font-size: 11px;
         position: absolute;
-        bottom: 0;
+        bottom: 1px;
         right: 1px;
-        transform: rotate(-15deg);
         color: #fff;
       }
     }
   }
+}
 
-  .border-red {
-    border-color: $theme_color;
-    background: #fff5f4;
+.addr-empty {
+  margin-top: 16px;
+  padding: 20px 18px;
+  border: 1px dashed #d8dde6;
+  border-radius: 8px;
+  background: #fafbfc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.addr-empty-btn {
+  padding: 7px 16px;
+  border: 1px solid $theme_color;
+  border-radius: 6px;
+  background: #fff;
+  color: $theme_color;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+
+  &:hover {
+    background: $theme_color;
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
   }
 }
 
-/** 购买商品列表 start */
+/** 商品列表 */
 .shop-name {
   display: flex;
   justify-content: space-between;
   margin-top: 16px;
-  color: #171A26;
+  color: #14171f;
   font-size: 15px;
-
-  >span:nth-child(1) {
-    font-weight: 600;
-
-    .el-icon {
-      color: #ff8f23;
-
-      &:hover {
-        color: $theme_color;
-      }
-    }
-  }
+  font-weight: 600;
 
   .shop-link-btn {
     border: none;
@@ -329,50 +425,22 @@
       outline-offset: 2px;
     }
   }
-
-  >span:nth-child(2) {
-    color: #606266;
-    position: relative;
-    display: flex;
-    width: 200px;
-  }
-
-  .delivery-list {
-    position: absolute;
-    right: 0;
-    top: 20px;
-    background-color: #f3fafe;
-    box-shadow: 0px 0px 5px #b9b2b2;
-    display: flex;
-    flex-wrap: wrap;
-    width: 200px;
-    min-height: 100px;
-    padding: 10px;
-
-    li {
-      width: 90px;
-      height: 30px;
-      text-align: center;
-
-      &:hover {
-        cursor: pointer;
-      }
-    }
-  }
 }
 
 .goods-head,
 .goods-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px 72px 72px 120px;
+  grid-template-columns: minmax(0, 1fr) 130px 72px 72px 136px;
   column-gap: 12px;
   align-items: center;
 }
 
 .goods-head {
   margin-top: 12px;
-  padding: 0 8px 8px;
-  color: #606266;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #f8f9fb;
+  color: #6b7280;
   font-size: 13px;
 
   span:not(:first-child) {
@@ -384,27 +452,27 @@
   }
 }
 
-.goods-list {
+.checkout-goods-list {
   display: block;
   width: 100%;
-  margin: 0 0 16px;
-  background: transparent;
+  margin: 0 0 12px;
 
   .goods-item {
-    width: auto;
-    margin: 0;
-    padding: 14px 8px;
-    border-top: 1px solid #f0f0f0;
-    justify-content: initial;
+    padding: 14px 10px;
+    border-bottom: 1px solid #f1f3f5;
 
-    >span {
-      width: auto;
+    > span {
       text-align: center;
-      color: #171A26;
+      color: #14171f;
       font-size: 14px;
+      font-variant-numeric: tabular-nums;
     }
 
-    >span:last-child {
+    .goods-stock {
+      color: #5a606c;
+    }
+
+    .goods-subtotal {
       text-align: right;
       color: $theme_color;
       font-weight: 600;
@@ -436,30 +504,45 @@
   img {
     width: 72px;
     height: 72px;
-    border-radius: 4px;
+    border-radius: 6px;
     object-fit: cover;
     flex-shrink: 0;
-    background: #f5f5f5;
+    background: #f5f6f8;
   }
 
   .goods-name {
-    color: #171A26;
-    font-size: 15px;
+    color: #14171f;
+    font-size: 14px;
     line-height: 22px;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
+    word-break: break-word;
+  }
+
+  .gift-badge {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: #fff2f0;
+    color: $theme_color;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+    vertical-align: middle;
   }
 
   .goods-price {
-    font-size: 15px;
+    font-size: 14px;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 }
 
 .order-mark {
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 .mark-link {
@@ -470,13 +553,14 @@
   padding: 0;
   border: none;
   background: none;
-  color: #438cde;
+  color: #5a606c;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 22px;
   text-align: left;
   cursor: pointer;
   border-radius: 3px;
+  transition: color 0.16s ease;
 
   &:hover {
     color: $theme_color;
@@ -490,45 +574,45 @@
 
 .mark-label {
   flex-shrink: 0;
-  color: #666;
+  color: #6b7280;
 }
 
 .mark-text {
-  color: #171A26;
-  word-break: break-all;
+  color: #14171f;
+  word-break: break-word;
 }
 
 .mark-field {
-  max-width: 640px;
+  max-width: 560px;
 
   :deep(.el-input__wrapper) {
-    min-height: 40px;
+    min-height: 38px;
+    border-radius: 6px;
   }
 
   :deep(.el-input__inner) {
-    color: #171A26;
+    color: #14171f;
     font-size: 14px;
   }
 }
 
 .mark-tip {
   display: block;
-  margin-top: 8px;
-  color: #606266;
-  font-size: 13px;
-  line-height: 20px;
+  margin-top: 6px;
+  color: #8c929f;
+  font-size: 12px;
+  line-height: 18px;
 }
 
-/** 购买商品列表 end */
-/** 发票信息 start */
+/** 发票信息 */
 .invoice {
   .inovice-content {
-    margin-top: 12px;
-    color: #171A26;
+    margin-top: 14px;
+    color: #14171f;
     font-size: 14px;
     line-height: 22px;
 
-    >span {
+    > span {
       margin-right: 16px;
     }
 
@@ -542,7 +626,7 @@
       border-radius: 2px;
 
       &:hover {
-        border-bottom: 1px solid $theme_color;
+        text-decoration: underline;
       }
 
       &:focus-visible {
@@ -553,64 +637,137 @@
   }
 }
 
-/** 发票信息 end */
-
-/** 订单价格 */
+/** 订单价格汇总 */
 .order-price {
   text-align: right;
   margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #f1f3f5;
   font-size: 14px;
-  color: #606266;
-  line-height: 22px;
+  color: #5a606c;
+  line-height: 26px;
   font-variant-numeric: tabular-nums;
 
-  >div>span:nth-child(2) {
-    width: 140px;
-    text-align: right;
-    display: inline-block;
-    margin-top: 8px;
-    color: #171A26;
+  .price-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 4px;
   }
 
-  .actrual-price {
+  .price-row--total {
+    margin-top: 10px;
+  }
+
+  .price-label {
+    color: #5a606c;
+  }
+
+  .price-val {
+    min-width: 148px;
+    text-align: right;
+    color: #14171f;
+    font-weight: 500;
+  }
+
+  .price-val--total {
+    color: $theme_color;
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .price-val--freight {
     color: $theme_color;
     font-weight: 600;
-    font-size: 22px;
+  }
+
+  .price-unit {
+    margin-left: 4px;
+    font-size: 14px;
+    font-weight: 500;
   }
 }
 
-/** content end */
-/** 底部支付栏 */
+/** 底部提交栏 */
 .order-footer {
   z-index: 20;
   position: sticky;
   bottom: 0;
-  height: 64px;
+  min-height: 68px;
   display: flex;
   align-items: center;
-  flex-direction: row-reverse;
-  border-top: 1px solid #f0f0f0;
-  margin: 16px -28px 0;
-  padding-left: 28px;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid #eceef2;
+  margin: 20px -28px 0;
+  padding: 0 0 0 28px;
   width: calc(100% + 56px);
   box-sizing: border-box;
   background: #fff;
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
 
-  div {
-    text-align: center;
+  .pay-address {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: #6b7280;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .footer-submit-group {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-shrink: 0;
+    height: 68px;
+  }
+
+  .footer-total {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .footer-total-label {
+    font-size: 13px;
+    color: #6b7280;
+    margin-right: 4px;
+  }
+
+  .footer-total-val {
+    font-size: 20px;
+    font-weight: 700;
+    color: $theme_color;
+    line-height: 1;
+  }
+
+  .footer-total-unit {
+    font-size: 13px;
+    font-weight: 500;
+    color: $theme_color;
   }
 
   .pay {
     border: none;
-    padding: 0;
+    padding: 0 28px;
     font-family: inherit;
     background-color: $theme_color;
-    width: 160px;
+    min-width: 160px;
     font-size: 16px;
+    font-weight: 600;
     color: #fff;
     height: 100%;
-    line-height: 64px;
     cursor: pointer;
+    border-bottom-right-radius: 9px;
+    transition: opacity 0.16s ease;
 
     &:hover {
       opacity: 0.92;
@@ -622,34 +779,34 @@
     }
 
     &:focus-visible {
-      outline: 2px solid #171A26;
+      outline: 2px solid #14171f;
       outline-offset: -3px;
     }
   }
 }
 
-/** 公共表头 */
+/** 公共分区表头 */
 .card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #dddddd;
-  height: 40px;
+  border-bottom: 1px solid #eef0f4;
+  padding-bottom: 12px;
 
-  > h2,
-  > span:first-child {
+  > h2 {
     margin: 0;
     font-size: 16px;
     font-weight: 600;
-    color: #171A26;
+    color: #14171f;
   }
 
   .card-head-link {
-    font-size: 14px;
-    font-weight: 400;
-    color: #438cde;
+    font-size: 13px;
+    font-weight: 500;
+    color: #5a606c;
     text-decoration: none;
     border-radius: 3px;
+    transition: color 0.16s ease;
 
     &:hover {
       color: $theme_color;
@@ -672,11 +829,16 @@
     background: transparent;
     padding: 0;
     font-family: inherit;
-    font-size: 14px;
-    font-weight: 400;
-    color: #438cde;
+    font-size: 13px;
+    font-weight: 500;
+    color: #5a606c;
     cursor: pointer;
     border-radius: 3px;
+    transition: color 0.16s ease;
+
+    &.is-primary {
+      color: $theme_color;
+    }
 
     &:hover {
       color: $theme_color;
@@ -689,20 +851,6 @@
   }
 }
 
-.el-divider {
-  background: $theme_color;
-  height: 2px;
-}
-
-.order-footer .pay-address {
-  flex: 1;
-  padding-right: 20px;
-  font-size: 14px;
-  line-height: 22px;
-  color: #666;
-  text-align: right;
-}
-
 .more-addr {
   border: none;
   background: transparent;
@@ -713,9 +861,10 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #438cde;
-  font-size: 14px;
+  color: #5a606c;
+  font-size: 13px;
   border-radius: 3px;
+  transition: color 0.16s ease;
 
   &:hover {
     color: $theme_color;
@@ -728,15 +877,16 @@
 }
 
 .pay-empty {
-  margin-top: 12px;
-  color: #606266;
+  margin-top: 14px;
+  color: #8c929f;
   font-size: 14px;
   line-height: 22px;
 }
 
+/** 优惠券卡片 */
 .pay-coupon-list {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin: 16px 0 0;
   padding: 0;
@@ -748,19 +898,26 @@
 }
 
 .pay-coupon {
-  width: 360px;
-  min-height: 108px;
+  position: relative;
+  width: 100%;
+  min-height: 104px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 14px 14px 16px;
-  border: 1px solid #f0d0cc;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid #eceef2;
   border-radius: 8px;
   background: #fff;
   box-sizing: border-box;
   cursor: pointer;
   font-family: inherit;
   text-align: left;
+  overflow: hidden;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+
+  &:hover {
+    border-color: #f3c4be;
+  }
 
   &:focus-visible {
     outline: 2px solid $theme_color;
@@ -769,17 +926,27 @@
 
   &.is-used {
     border-color: $theme_color;
-    background: #fff5f4;
+    background: #fff8f7;
   }
 }
 
 .pay-coupon-price {
   flex-shrink: 0;
-  width: 88px;
+  min-width: 78px;
+  padding-right: 12px;
+  border-right: 1px dashed #e5e7eb;
   color: $theme_color;
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 24px;
+  font-weight: 700;
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+
+  .coupon-yen,
+  .coupon-unit {
+    font-size: 13px;
+    font-weight: 600;
+  }
 }
 
 .pay-coupon-info {
@@ -788,28 +955,46 @@
 
   p {
     margin: 0;
-    color: #666;
-    font-size: 13px;
+    color: #6b7280;
+    font-size: 12px;
     line-height: 20px;
-    word-break: break-all;
+    word-break: break-word;
   }
 
-  p:first-child {
-    color: #171A26;
+  .coupon-threshold {
+    color: #14171f;
     font-size: 14px;
     font-weight: 600;
+    margin-bottom: 2px;
   }
 }
 
+.coupon-corner {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 22px;
+  height: 22px;
+  background: linear-gradient(135deg, transparent 50%, $theme_color 50%);
+  color: #fff;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 2px;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+/** 礼品卡 */
 .pay-gcc-deduct {
-  margin-left: 8px;
-  font-size: 14px;
-  font-weight: normal;
-  color: #666;
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #6b7280;
 }
 
 .pay-gcc-deduct-num {
-  color: #e54d42;
+  color: $theme_color;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -819,29 +1004,25 @@
   background: transparent;
   padding: 0;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 400;
-  color: #438cde;
+  font-size: 13px;
+  font-weight: 500;
+  color: #5a606c;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  text-decoration: none;
   border-radius: 3px;
-}
+  transition: color 0.16s ease;
 
-.pay-gcc-help:hover {
-  color: $theme_color;
-}
+  &:hover {
+    color: $theme_color;
+  }
 
-.pay-gcc-help:focus-visible {
-  outline: 2px solid $theme_color;
-  outline-offset: 2px;
+  &:focus-visible {
+    outline: 2px solid $theme_color;
+    outline-offset: 2px;
+  }
 }
 
 .pay-gcc-body {
-  min-height: 120px;
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
 .pay-gcc-panel {
@@ -850,13 +1031,11 @@
 
 .pay-gcc-grid-wrap {
   position: relative;
-  min-height: 100px;
 }
 
 .pay-gcc-empty {
-  padding: 24px 0;
-  text-align: center;
-  color: #606266;
+  padding: 16px 0;
+  color: #8c929f;
   font-size: 14px;
 }
 
@@ -877,9 +1056,9 @@
   text-align: left;
   border-radius: 10px;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
   outline: 2px solid transparent;
   outline-offset: 0;
 
@@ -896,15 +1075,6 @@
 .pay-gcc-item:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pay-gcc-item {
-    transition: none;
-  }
-  .pay-gcc-item:hover {
-    transform: none;
-  }
 }
 
 .pay-gcc-item-inner {
@@ -949,7 +1119,7 @@
 
 .pay-gcc-face {
   margin-top: 6px;
-  font-size: 14px;
+  font-size: 13px;
   opacity: 0.92;
 }
 
@@ -959,13 +1129,13 @@
 }
 
 .pay-gcc-type {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
 }
 
 .pay-gcc-valid {
   margin-top: 6px;
-  font-size: 14px;
+  font-size: 13px;
   opacity: 0.9;
   white-space: nowrap;
 }
@@ -981,6 +1151,7 @@
   font-size: 22px;
   font-weight: 700;
   letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .pay-gcc-bal-label {
@@ -990,9 +1161,9 @@
 
 .pay-gcc-no {
   margin-top: 10px;
-  font-size: 14px;
-  opacity: 0.75;
-  word-break: break-all;
+  font-size: 13px;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
   line-height: 1.4;
 }
 
@@ -1014,7 +1185,7 @@
   bottom: -22px;
   width: 44px;
   height: 44px;
-  background: #e54d42;
+  background: $theme_color;
   transform: rotate(45deg);
 }
 
@@ -1030,7 +1201,7 @@
 .pay-gcc-notice-p {
   line-height: 1.75;
   color: #515a6e;
-  margin-bottom: 16px;
+  margin: 0 0 16px;
 }
 
 .pay-gcc-notice-foot {
@@ -1038,6 +1209,26 @@
 }
 
 .gift-zero-price {
-  color: #e4393c !important;
+  color: $theme_color !important;
   font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .method-item,
+  .address-manage .address-item,
+  .addr-empty-btn,
+  .mark-link,
+  .order-footer .pay,
+  .card-head .card-head-link,
+  .card-head-links .card-head-action,
+  .more-addr,
+  .pay-coupon,
+  .pay-gcc-help,
+  .pay-gcc-item {
+    transition: none;
+  }
+
+  .pay-gcc-item:hover {
+    transform: none;
+  }
 }
