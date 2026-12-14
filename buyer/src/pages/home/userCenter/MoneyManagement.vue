@@ -207,7 +207,13 @@
             <template #append>元</template>
           </el-input>
           <div class="form-tip">
-            最低提现 ¥{{ $filters.unitPrice(withdrawApplyFormData.minPrice) }}，当前可用 ¥{{ $filters.unitPrice(memberDeposit) }}
+            <template v-if="Number(withdrawApplyFormData.minPrice) > 0">
+              最低提现 ¥{{ $filters.unitPrice(withdrawApplyFormData.minPrice) }}，
+            </template>
+            <template v-else>
+              不设最低提现门槛（0.01 元起），
+            </template>
+            单笔最高 ¥9,999.00，当前可用 ¥{{ $filters.unitPrice(memberDeposit) }}
           </div>
         </el-form-item>
         <el-form-item v-if="withdrawApplyFormData.type === 'ALI'" label="真实姓名" prop="realName">
@@ -298,6 +304,7 @@ const withdrawApplyForm = reactive({
 });
 
 const AMOUNT_PATTERN = /^[1-9]\d{0,3}(\.\d{1,2})?$/;
+const WITHDRAW_AMOUNT_PATTERN = /^(0\.(0[1-9]|[1-9]\d?)|[1-9]\d{0,3}(\.\d{1,2})?)$/;
 
 const withdrawApplyFormValidate = {
   price: [
@@ -306,13 +313,13 @@ const withdrawApplyFormValidate = {
       trigger: "blur",
       validator: (_rule, value, callback) => {
         const text = String(value ?? "").trim();
-        if (!text || !AMOUNT_PATTERN.test(text)) {
+        if (!text || !WITHDRAW_AMOUNT_PATTERN.test(text)) {
           callback(new Error("请输入大于 0 且不超过 9999 的合法金额（最多两位小数）"));
           return;
         }
         const amount = Number(text);
-        const min = Number(withdrawApplyFormData.minPrice) || 1;
-        if (amount < min) {
+        const min = Number(withdrawApplyFormData.minPrice) > 0 ? Number(withdrawApplyFormData.minPrice) : 0;
+        if (min > 0 && amount < min) {
           callback(new Error(`提现金额不能低于 ${min} 元`));
           return;
         }
@@ -572,16 +579,17 @@ function rechargePrice() {
  */
 function withdrawalApply() {
   withdrawApplyModal.value = true;
-  withdrawApplyFormData.minPrice = 1;
-  withdrawApplyFormData.price = 1;
+  withdrawApplyFormData.minPrice = 0;
+  withdrawApplyFormData.price = "";
   withdrawApplyFormData.type = "";
   withdrawApplyFormData.realName = "";
   withdrawApplyFormData.connectNumber = "";
   withdrawalSettingVO().then((res) => {
     if (res.code === 200 && res.result) {
-      withdrawApplyFormData.minPrice = res.result.minPrice || 1;
+      const serverMin = res.result.minPrice != null ? Number(res.result.minPrice) : 0;
+      withdrawApplyFormData.minPrice = Number.isFinite(serverMin) && serverMin > 0 ? serverMin : 0;
       withdrawApplyFormData.type = res.result.type || "";
-      withdrawApplyFormData.price = withdrawApplyFormData.minPrice;
+      withdrawApplyFormData.price = withdrawApplyFormData.minPrice > 0 ? withdrawApplyFormData.minPrice : "";
     }
   });
 }

@@ -26,6 +26,7 @@
           :precision="2"
           :controls="false"
         />
+        <span class="min-price-tip">设为 0 表示不设提现门槛（微信小程序审核要求不可设置提现门槛）</span>
       </el-form-item>
 
       <el-form-item label="提现方式" prop="type">
@@ -69,12 +70,14 @@ import { ElMessage } from "element-plus";
 import { setSetting } from "@/api/index";
 import { handleSubmit } from "./validate";
 
-const DEFAULT_WITHDRAW_RULE = `1. 提现额度：单笔最低提现金额以页面展示为准，单日累计最高提现 5000 元；
-2. 提现次数：每个用户每日最多可申请提现 1 次；
+const DEFAULT_WITHDRAW_RULE = `1. 可提现额度：不设最低提现门槛，0.01 元起即可随时提现，单笔最高提现 9999 元，且不超过当前可用余额；
+2. 每日提现次数：每个用户每日最多可申请提现 5 次，单日累计限额以渠道官方限额为准；
 3. 提现时间：支持全天 24 小时随时发起提现申请；
-4. 到账时间：提交申请后预计 1~3 个工作日内审核并到账至您的微信零钱；
-5. 手续费说明：提现免收手续费；
-6. 如有其他疑问或遇到提现未到账，请联系在线客服协助处理。`;
+4. 到账时间：提交申请后由平台审核处理，审核通过后自动转账至您的微信零钱/支付宝账户，通常实时到账，最迟 1~3 个工作日内到账；
+5. 手续费说明：平台提现免收手续费；
+6. 异常处理：如提现未通过审核或打款失败，冻结金额将自动原路退回账户余额；如有疑问请联系在线客服协助处理。`;
+
+const PLACEHOLDER_RULES = new Set(["我是提现说明", "提现说明", "暂无", "暂无说明"]);
 
 const props = defineProps(["res", "type"]);
 
@@ -153,7 +156,10 @@ function init() {
     type: values.type || "WECHAT",
     wechatAppId: values.wechatAppId || "",
     wechatAppIdSource: values.wechatAppIdSource || null,
-    withdrawRule: values.withdrawRule || DEFAULT_WITHDRAW_RULE,
+    withdrawRule:
+      values.withdrawRule && !PLACEHOLDER_RULES.has(values.withdrawRule)
+        ? values.withdrawRule
+        : DEFAULT_WITHDRAW_RULE,
   };
 }
 
@@ -166,6 +172,13 @@ init();
 :deep(.el-form-item__content) {
   align-items: flex-start;
   padding-bottom: 5px;
+}
+
+.min-price-tip {
+  margin-left: 12px;
+  color: #909399;
+  font-size: 12px;
+  line-height: 32px;
 }
 
 .currency-prefix {
