@@ -134,11 +134,18 @@
             <el-descriptions-item label="银行支行联行号">
               <span class="mgmt-tabular">{{ blankFilter(storeInfo.settlementBankJointName) }}</span>
             </el-descriptions-item>
-            <el-descriptions-item label="结算日" :span="2">
+            <el-descriptions-item label="结算日">
               <span v-if="settlementCycles.length" class="mgmt-tabular">
                 每月 {{ settlementCycles.join("、") }} 日
               </span>
               <span v-else class="mgmt-empty-dash">—</span>
+            </el-descriptions-item>
+            <el-descriptions-item label="佣金规则">
+              <template v-if="storeInfo.commissionMode === 'STORE'">
+                <el-tag size="small" effect="light" type="warning">按店铺比例</el-tag>
+                <span class="mgmt-tabular" style="margin-left: 8px">{{ formatCommissionRate(storeInfo.commissionRate) }}%</span>
+              </template>
+              <el-tag v-else size="small" effect="light" type="info">按商品分类</el-tag>
             </el-descriptions-item>
           </el-descriptions>
         </el-tab-pane>
@@ -754,6 +761,12 @@ function back() {
 
 function blankFilter(v) {
   return isValid(v) ? v : "—";
+}
+function formatCommissionRate(v) {
+  if (v === null || v === undefined || v === "") return "0";
+  const num = Number(v);
+  if (Number.isNaN(num)) return "0";
+  return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, "");
 }
 function orderTypeText(v) {
   const map = {

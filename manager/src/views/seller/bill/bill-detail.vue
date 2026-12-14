@@ -282,6 +282,37 @@
         </el-table-column>
 
         <el-table-column label="支出" align="center">
+          <el-table-column label="佣金来源" prop="commissionMode" width="96" align="center">
+            <template #default="{ row }">
+              <template v-if="row">
+                <el-tag
+                  v-if="row.commissionMode === 'STORE'"
+                  size="small"
+                  effect="light"
+                  type="warning"
+                >
+                  按店铺
+                </el-tag>
+                <el-tag
+                  v-else-if="row.commissionMode === 'CATEGORY'"
+                  size="small"
+                  effect="light"
+                  type="info"
+                >
+                  按分类
+                </el-tag>
+                <span v-else class="mgmt-empty-dash">—</span>
+              </template>
+            </template>
+          </el-table-column>
+          <el-table-column label="佣金比例" prop="commissionRate" width="90" align="right">
+            <template #default="{ row }">
+              <template v-if="row">
+                <span v-if="formatCommissionRate(row.commissionRate) === '-'" class="mgmt-empty-dash">—</span>
+                <span v-else class="mgmt-tabular">{{ formatCommissionRate(row.commissionRate) }}</span>
+              </template>
+            </template>
+          </el-table-column>
           <el-table-column label="平台服务费" prop="commissionPrice" width="110" align="right">
             <template #default="{ row }">
               <template v-if="row">
@@ -478,6 +509,13 @@ function orderIncomeTotal(row) {
 }
 function orderCommissionDisplay(row) {
   return row.commissionPrice == 0 ? "-" : row.commissionPrice;
+}
+function formatCommissionRate(rate) {
+  if (rate === null || rate === undefined || rate === "") return "-";
+  const num = Number(rate);
+  if (Number.isNaN(num)) return "-";
+  const text = Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, "");
+  return `${text}%`;
 }
 function orderDistributionRebateDisplay(row) {
   return row.distributionRebate == 0 ? "-" : row.distributionRebate;

@@ -148,9 +148,15 @@
           <el-descriptions-item label="支行联行号">
             {{ blankFilter(storeInfo.settlementBankJointName) }}
           </el-descriptions-item>
-          <el-descriptions-item label="结算日" :span="2">
+          <el-descriptions-item label="结算日">
             <span v-if="settlementCycles.length">每月 {{ settlementCycles.join("、") }} 日</span>
             <span v-else>-</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="平台佣金规则">
+            <span v-if="storeInfo.commissionMode === 'STORE'">
+              按店铺统一比例（{{ formatCommissionRate(storeInfo.commissionRate) }}%）
+            </span>
+            <span v-else>按商品分类</span>
           </el-descriptions-item>
         </el-descriptions>
       </div>
@@ -173,6 +179,13 @@ const isValid = (v) => v !== null && v !== undefined && v !== "" && v !== "null"
 
 function blankFilter(v) {
   return isValid(v) ? v : "-";
+}
+
+function formatCommissionRate(v) {
+  if (v === null || v === undefined || v === "") return "0";
+  const num = Number(v);
+  if (Number.isNaN(num)) return "0";
+  return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, "");
 }
 
 function storeStatusText(status) {

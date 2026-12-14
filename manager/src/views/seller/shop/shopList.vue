@@ -143,6 +143,17 @@
           </template>
         </el-table-column>
 
+        <el-table-column label="佣金规则" width="132" align="center">
+          <template #default="{ row }">
+            <template v-if="row">
+              <span v-if="row.commissionMode === 'STORE'" class="mgmt-tabular mgmt-cell-primary">
+                按店铺 {{ formatCommissionRate(row.commissionRate) }}%
+              </span>
+              <span v-else class="mgmt-cell-sub">按商品分类</span>
+            </template>
+          </template>
+        </el-table-column>
+
         <el-table-column label="店铺状态" width="96" align="center">
           <template #default="{ row }">
             <el-tag
@@ -299,6 +310,13 @@ function formatAddress(path) {
     .map((s) => s.trim())
     .filter(Boolean)
     .join(" · ");
+}
+
+function formatCommissionRate(v) {
+  if (v === null || v === undefined || v === "") return "0";
+  const num = Number(v);
+  if (Number.isNaN(num)) return "0";
+  return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, "");
 }
 
 function storeDisableText(v) {

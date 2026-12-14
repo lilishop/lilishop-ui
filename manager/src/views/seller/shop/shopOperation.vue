@@ -457,6 +457,7 @@
           </el-tab-pane>
 
           <el-tab-pane label="结算信息" class="tab" name="settlement">
+            <div v-if="isRead" class="mask">只读不可修改</div>
             <el-alert type="info" :closable="false" show-icon class="settlement-alert">
               已添加 <span class="theme_color mgmt-tabular">{{ settlementCycle.length }}</span>
               个结算日，最多可添加 5 个结算日，当月不包含所设日期时，将会顺延到下一个结算日
@@ -505,6 +506,41 @@
                     + 添加结算日期
                   </el-button>
                 </div>
+              </div>
+            </el-form-item>
+
+            <el-form-item label="佣金收取方式" prop="commissionMode">
+              <div class="commission-config-field">
+                <el-radio-group
+                  v-model="shopForm.commissionMode"
+                  @change="handleCommissionModeChange"
+                >
+                  <el-radio value="CATEGORY">按商品分类</el-radio>
+                  <el-radio value="STORE">按店铺统一比例</el-radio>
+                </el-radio-group>
+                <div class="commission-field-tip">
+                  默认按商品末级分类佣金比例收取；修改规则仅对新创建订单生效，不影响已下单及历史流水。
+                </div>
+              </div>
+            </el-form-item>
+
+            <el-form-item
+              v-if="shopForm.commissionMode === 'STORE'"
+              label="店铺佣金比例"
+              prop="commissionRate"
+            >
+              <div class="commission-rate-row">
+                <el-input-number
+                  v-model="shopForm.commissionRate"
+                  :min="0"
+                  :max="100"
+                  :precision="2"
+                  :controls="false"
+                  placeholder="请输入 0-100 的佣金比例"
+                  class="commission-rate-input"
+                />
+                <span class="commission-rate-unit">%</span>
+                <span class="commission-field-tip">填 0 表示该店铺免平台交易佣金</span>
               </div>
             </el-form-item>
           </el-tab-pane>
@@ -688,6 +724,27 @@ const shopValidate = reactive({
       trigger: "blur",
     },
   ],
+  commissionRate: [
+    {
+      validator: (_rule, value, callback) => {
+        if (shopForm.value.commissionMode !== "STORE") {
+          callback();
+          return;
+        }
+        if (value === null || value === undefined || value === "") {
+          callback(new Error("按店铺收取佣金时请填写店铺佣金比例"));
+          return;
+        }
+        const num = Number(value);
+        if (Number.isNaN(num) || num < 0 || num > 100) {
+          callback(new Error("店铺佣金比例需在 0 至 100 之间"));
+          return;
+        }
+        callback();
+      },
+      trigger: ["blur", "change"],
+    },
+  ],
 });
 
 /** 表单字段到所属 Tab 的映射，用于跨 Tab 校验失败时自动定位。 */
@@ -720,6 +777,8 @@ const fieldTabMap = {
   settlementBankBranchName: "entry",
   settlementBankJointName: "entry",
   goodsManagementCategory: "category",
+  commissionMode: "settlement",
+  commissionRate: "settlement",
 };
 const indeterminate = ref(true); // 复选框全选样式
 const checkAll = ref(false); // 全选
@@ -758,6 +817,8 @@ const shopForm = ref({
   storeLogo: "",
   storeDesc: "",
   ddCode: "",
+  commissionMode: "CATEGORY",
+  commissionRate: null,
 });
 const categories = ref([]); // 分类
 const infoResult = ref({}); // 店铺详情
@@ -935,6 +996,14 @@ function prev() {
   tabName.value = tabNameList.value[index];
 }
 
+// 切换佣金收取方式
+function handleCommissionModeChange(mode) {
+  if (mode !== "STORE") {
+    shopForm.value.commissionRate = null;
+    shopFormRef.value?.clearValidate?.("commissionRate");
+  }
+}
+
 // 获取店铺详情
 function getShopDetail() {
   loading.value = true;
@@ -944,6 +1013,14 @@ function getShopDetail() {
         infoResult.value = res.result;
         shopForm.value = res.result;
         shopForm.value.selfOperated = shopForm.value.selfOperated ? "true" : "false";
+        shopForm.value.commissionMode = shopForm.value.commissionMode || "CATEGORY";
+        shopForm.value.commissionRate =
+          shopForm.value.commissionMode === "STORE" &&
+          shopForm.value.commissionRate !== null &&
+          shopForm.value.commissionRate !== undefined &&
+          shopForm.value.commissionRate !== ""
+            ? Number(shopForm.value.commissionRate)
+            : null;
 
         checkAllGroup.value = shopForm.value.goodsManagementCategory
           ? shopForm.value.goodsManagementCategory.split(",").filter(Boolean)
@@ -998,6 +1075,10 @@ function save() {
     const params = JSON.parse(JSON.stringify(shopForm.value));
     params.goodsManagementCategory = checkAllGroup.value;
     params.settlementCycle = settlementCycle.value;
+    params.commissionMode = params.commissionMode || "CATEGORY";
+    if (params.commissionMode !== "STORE") {
+      delete params.commissionRate;
+    }
     if (shopId.value) {
       delete params.memberId;
       submitLoading.value = true;
@@ -1037,11 +1118,11 @@ function save() {
   });
 }
 
-// 筛选值为空的参数
+// 筛选值为空的参数（保留数值 0 与布尔值 false，避免免佣比例 0% 被误删）
 function filterFun(params) {
-  Object.entries(params).map((value) => {
-    if (!value[1] || value[1] === "" || value[1] === "null") {
-      delete params[value[0]];
+  Object.entries(params).forEach(([key, val]) => {
+    if (val === undefined || val === null || val === "" || val === "null") {
+      delete params[key];
     }
   });
   return params;
@@ -1398,6 +1479,34 @@ init();
 }
 
 .form-tip {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.commission-config-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.commission-rate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.commission-rate-input {
+  width: 180px;
+}
+
+.commission-rate-unit {
+  color: var(--el-text-color-regular);
+  font-size: 14px;
+}
+
+.commission-field-tip {
   color: var(--el-text-color-secondary);
   font-size: 12px;
   line-height: 1.5;
