@@ -1,6 +1,6 @@
 {
   "name": "@lilishop/e2e",
-  "version": "5.1.0",
+  "version": "5.1.1",
   "private": true,
   "description": "Lilishop Web 四端 Playwright E2E 核心电商生命线回归套件",
   "type": "module",
