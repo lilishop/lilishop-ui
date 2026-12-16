@@ -27,7 +27,7 @@
     "dplayer": "^1.26.0",
     "element-plus": "^2.14.1",
     "hls.js": "^1.6.16",
-    "js-cookie": "^2.2.1",
+    "js-cookie": "^3.0.8",
     "nprogress": "^0.2.0",
     "pinia": "^4.0.3",
     "sockjs-client": "^1.4.0",
