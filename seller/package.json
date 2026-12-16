@@ -24,7 +24,7 @@
     "axios": "^1.7.9",
     "dplayer": "^1.27.1",
     "element-plus": "^2.14.1",
-    "js-cookie": "^2.2.1",
+    "js-cookie": "^3.0.8",
     "nprogress": "^0.2.0",
     "pinia": "^4.0.3",
     "swiper": "^6.3.5",
