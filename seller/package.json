@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@amap/amap-jsapi-loader": "0.0.7",
-    "@antv/g2": "^4.1.14",
+    "@antv/g2": "^5.4.9",
     "@element-plus/icons-vue": "^2.3.2",
     "@lilishop/shared": "workspace:*",
     "axios": "^1.7.9",
