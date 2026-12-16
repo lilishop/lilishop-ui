@@ -41,7 +41,7 @@ COPY ${APP} ./${APP}
 
 RUN pnpm --filter "@lilishop/${APP}" build
 
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.29-alpine AS runtime
 
 ARG APP=buyer
 LABEL org.opencontainers.image.title="lilishop-${APP}" \
