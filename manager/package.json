@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@amap/amap-jsapi-loader": "0.0.7",
-    "@antv/g2": "^4.1.12",
+    "@antv/g2": "^5.4.9",
     "@element-plus/icons-vue": "^2.3.2",
     "@lilishop/shared": "workspace:*",
     "@tencentcloud/chat": "^3.6.6",
