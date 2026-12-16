@@ -11,7 +11,7 @@
 # 创建日期：2026-12-06
 # ==============================================================================
 
-FROM node:22-alpine AS builder
+FROM node:25-alpine AS builder
 
 ARG APP=buyer
 WORKDIR /workspace
