@@ -33,6 +33,6 @@
     "openapi-typescript": "^7.13.0",
     "typescript": "^5.9.3",
     "vitest": "^2.1.9",
-    "vue-tsc": "^3.4.0"
+    "vue-tsc": "^3.4.1"
   }
 }
